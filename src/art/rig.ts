@@ -21,7 +21,7 @@ export const SHADE = { rootZ: 13, waist: 2.5 };
 export const MOUNTS = ['mR', 'mL', 'sM', 'sR', 'tL'] as const;
 export type MountId = (typeof MOUNTS)[number];
 /** Rest rotation of the two holsters on the back socket [yaw, pitch, roll] (pointing back and diagonally up/down). */
-export const STOW_M: V3 = [205, 60, 0];
+export const STOW_M: V3 = [215, -40, 0];
 export const STOW_R: V3 = [150, 50, 0];
 /** Canonical weapon reach per mount (voxels), used for the behind flag only (independent of the weapon model). */
 const MOUNT_LEN: Record<MountId, number> = { mR: 16, mL: 10, sM: 14, sR: 10, tL: 8 };

@@ -1,7 +1,7 @@
 /**
  * Contact sheets of the player body from parts (PNG, nearest-neighbour upscaled on a dark factory floor), composed
  * exactly like the renderer (src/art/compose.ts). Usage: tsx scripts/art-sheets.ts [outDir] [--only a,b]
- * Default outDir: media/art.
+ * Default outDir: media/art (the six sheets of MEDIA; --all for every sheet).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +15,9 @@ import { USE } from '../src/art/anims';
 
 const args = process.argv.slice(2);
 const OUT = args.find((a) => !a.startsWith('--')) ?? 'media/art';
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+/** the sheets kept in media/art (all sheets with --all or another output folder) */
+const MEDIA = ['a_looks_idle', 'a_game_size', 'b_blade_chain', 'b_hammer_chain', 'd_full', 'e_weapons'];
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : OUT === 'media/art' && !args.includes('--all') ? MEDIA : null;
 mkdirSync(OUT, { recursive: true });
 
 const BG = 0x15181d, GRID = 0x1d2128, CW = 56, CH = 72, GY = 60;
@@ -29,8 +31,8 @@ function sheet(name: string, rows: Cell[][], scale = 2, cw = CW, ch = CH): void 
   rows.forEach((row, ri) => row.forEach((cell, ci) => {
     for (let x = 0; x < cw; x++) img.set(ci * cw + x, ri * ch, rgba(GRID));
     for (let y = 0; y < ch; y++) img.set(ci * cw, ri * ch + y, rgba(GRID));
-    for (let d = -4; d <= 4; d++) img.set(ci * cw + cw / 2 + d, ri * ch + GY - (ch - CH), rgba(0x2a303a));
-    cell(img, ci * cw + cw / 2, ri * ch + GY - (ch - CH));
+    for (let d = -4; d <= 4; d++) img.set(ci * cw + cw / 2 + d, ri * ch + ch - (CH - GY), rgba(0x2a303a));
+    cell(img, ci * cw + cw / 2, ri * ch + ch - (CH - GY));
   }));
   const out = new Img(img.w * scale, img.h * scale);
   for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) out.px[y * out.w + x] = img.px[((y / scale) | 0) * img.w + ((x / scale) | 0)];

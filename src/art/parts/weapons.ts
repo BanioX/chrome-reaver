@@ -82,7 +82,8 @@ export function weaponPiece(model: string, s: PartStyle): Piece {
         const a = (i / 12) * Math.PI * 2, y = Math.round(3 + Math.cos(a) * 3.4), z = Math.round(3 + Math.sin(a) * 3.4);
         v.box(7 + (i % 2), Math.max(0, Math.min(6, y)), Math.max(0, Math.min(6, z)), 9, Math.max(0, Math.min(6, y)), Math.max(0, Math.min(6, z)), C(i % 2 ? 0xb0b5bb : pal.base));
       }
-      v.box(8, 2, 2, 8, 4, 4, k.accent2(pal.accent)); // crown core (gold on the signature)
+      v.box(8, 2, 2, 8, 4, 4, k.accent2(pal.accent)); // core
+      for (let x = 6; x <= 10; x += 2) v.set(x, 3, 6, k.accent2(pal.stencil)).set(x, 2, 6, k.accent2(pal.stencil)); // crown points on top (gold on the signature)
       v.set(11, 3, 3, k.energy());
       return { vox: v, pivot: P3(0.5, 3.5, 3.5), sockets: { grip: P3(0.5, 3.5, 3.5), tip: P3(12, 3.5, 3.5) }, layer: LAYER.weapon };
     }
