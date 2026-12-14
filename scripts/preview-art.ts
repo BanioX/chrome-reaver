@@ -1,7 +1,8 @@
 /** Vorschau einzelner Modelle als PNG (Entwicklung): tsx scripts/preview-art.ts <name> <out.png> */
 import { writeFileSync } from 'node:fs';
 import { encodePng } from './png';
-import { Canvas2, renderStack, pose, outline, type Img } from '../src/art/voxel';
+import { Canvas2, pose, outline, type Img } from '../src/art/voxel';
+import { renderStack } from '../src/art/raster';
 import { humanRig, NULL_STYLE, HUMAN_ANIMS } from '../src/art/humanoid';
 import { P } from '../src/art/palette';
 
