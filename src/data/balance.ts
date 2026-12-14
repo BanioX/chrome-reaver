@@ -243,6 +243,7 @@ export const ZONE_WEAR: Record<keyof typeof ZONE_GS_BASE, Record<string, number>
 /** saves: builds per save, starter build item level */
 export const BUILD_COUNT = 5;
 export const STARTER_GS = 1;
+export const STARTER_QUALITY = 50;
 export const SAVE_DEBOUNCE = 1;
 /** Sim target: seconds between reward events [min, max], median at most REWARD_MEDIAN */
 export const REWARD_INTERVAL: readonly [number, number] = [20, 40];
