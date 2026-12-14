@@ -3,8 +3,8 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity } from './types';
-import { PROJ_HIT_MEMORY } from '../data/balance';
+import type { LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
 import type { CombatProfile } from '../data/testfoes';
 
 export type PState =
@@ -70,8 +70,20 @@ export class Player {
   swingGain = 0; swingReflect = 0;
   /** Schusswaffe: Abklingzeit, Streuung durch Dauerfeuer, Rückstoss (Darstellung), Schuss-Zähler */
   fireCd = 0; bloom = 0; recoil = 0; shotId = 0;
-  /** Fähigkeiten: Abklingzeit je Knopf */
+  /** Fähigkeiten: Abklingzeit je Knopf, Sperre des laufenden Wirkens (s), Abklingkürzung je Merkmal (Kit), Zahl der Einsätze */
   readonly abCd = new Float32Array(4);
+  lockT = 0;
+  readonly tagCdr = new Float32Array(10);
+  abilityCasts = 0;
+  /** Die sieben Zustände (STATUS_IDS): Restzeit, Stapel, Stärke (Grundschaden), Takt */
+  readonly stT = new Float32Array(N_STATES);
+  readonly stN = new Uint8Array(N_STATES);
+  readonly stV = new Float32Array(N_STATES);
+  stTick = 0;
+  /** Verstärkungen (feste Plätze): Index in BUFFS (-1 frei), Restzeit, Stapel */
+  readonly buffId = new Int16Array(BUFF_SLOTS).fill(-1);
+  readonly buffT = new Float32Array(BUFF_SLOTS);
+  readonly buffN = new Uint8Array(BUFF_SLOTS);
   combo = 0;
   comboT = 0;
   style = 0;
@@ -169,6 +181,13 @@ export class Enemy {
   /** Die sieben Zustände: Restzeit und Stapel (Index STATUS_IDS) */
   readonly stT = new Float32Array(N_STATES);
   readonly stN = new Uint8Array(N_STATES);
+  /** Stärke je Zustand (Grundschaden des auslösenden Treffers x statusPower), Takt von Brand/Blutung/Schock/Hack */
+  readonly stV = new Float32Array(N_STATES);
+  stTick = 0; hackTick = 0;
+  /** Fähigkeit: Sperre nach dem Wirken, angekündigte Fähigkeit (Ausholen), Restzeit, Zielpunkt */
+  castT = 0;
+  castAb: CompiledAbility | null = null;
+  castWind = 0; castX = 0; castY = 0;
   /** Markierung: Restzeit, Bonus, gegen welche Quelle (MARK_FROMS) */
   markT = 0; markBonus = 0; markFrom = 2;
   /** Jonglieren in der Luft */
@@ -191,7 +210,8 @@ export class Enemy {
   bossAtk = 0;
   reset_(): void {
     this.z = this.vz = this.vx = this.vy = 0; this.stun = this.shock = this.slow = this.overload = 0; this.shockTick = 0;
-    this.stT.fill(0); this.stN.fill(0); this.markT = 0; this.markBonus = 0; this.markFrom = 2;
+    this.stT.fill(0); this.stN.fill(0); this.stV.fill(0); this.stTick = 0; this.hackTick = 0;
+    this.castT = 0; this.castAb = null; this.castWind = 0; this.markT = 0; this.markBonus = 0; this.markFrom = 2;
     this.flinch = 0; this.juggle = 0; this.smashed = false; this.flash = 0; this.spawnT = 0;
     this.a = this.b = this.c = 0; this.phaseOut = 0; this.boss = null; this.bossPhase = 0; this.bossAtk = 0; this.affixes = []; this.elite = false;
     this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9; this.tel = -1;
@@ -229,6 +249,8 @@ export class Proj {
   home: ActorRef = -1;
   /** Schuss-Nummer (Combo zählt je Schuss, nicht je Schrotkugel) */
   shot = 0;
+  /** Fähigkeit: Merkmale (Bitmaske), Index, ABILITY_FLAGS, Effekt-Treffer (proc) */
+  tags = 0; ability = -1; abFlags = 0; proc: 0 | 1 = 0;
   /** Trefferliste der letzten Gegner (ActorRef), kein Bitmasken-Aliasing */
   readonly hits = new Int32Array(PROJ_HIT_MEMORY);
   nHit = 0;

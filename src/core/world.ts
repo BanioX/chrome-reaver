@@ -25,7 +25,12 @@ import { killEnemy as killEnemyImpl } from './combat/kill';
 import { tickEnemyPools } from './combat/posture';
 import { updatePlayer, setKit } from './combat/player';
 import { updateSlow } from './combat/slowmo';
-import { DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS } from '../data/balance';
+import { Cast, Summon } from './abilities/entities';
+import { updateAbilities, useAbility } from './abilities';
+import { beginEffectTick, tickBuffs } from './effects';
+import { tickPlayerStates } from './status';
+import { trig, T } from './combat/triggers';
+import { ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS } from '../data/balance';
 
 export { GRAVITY };
 export const MAX_ENEMIES = POOL.enemies;
@@ -97,6 +102,13 @@ export class World {
   readonly areaPool = new Pool<Area>(POOL.areas, (i) => { const a = new Area(); a.idx = i; return a; });
   readonly pickupPool = new Pool<Pickup>(POOL.pickups, () => new Pickup());
   readonly wreckPool = new Pool<Wreck>(POOL.wrecks, () => new Wreck());
+  /** Laufende Fähigkeiten (alle Arten, auch Felder und Fallen) und Beschwörungen */
+  readonly castPool = new Pool<Cast>(ABILITY_EXEC.casts, (i) => { const c = new Cast(); c.idx = i; return c; });
+  readonly summonPool = new Pool<Summon>(ABILITY_EXEC.summons, (i) => { const s = new Summon(); s.idx = i; return s; });
+  readonly casts = this.castPool.items;
+  readonly summons = this.summonPool.items;
+  /** Effekt-Laufzeit: Ausführungen in diesem Schritt, verworfene (Deckel EFFECT_CAP), Ausführungen gesamt */
+  effRun = 0; effDropped = 0; effTotal = 0;
   /** Alle Plätze (auch tote) für Darstellung und alte Schleifen; heisse Pfade laufen über pool.act */
   readonly enemies = this.enemyPool.items;
   readonly projs = this.projPool.items;
@@ -174,7 +186,17 @@ export class World {
     this.time += sdt;
     this.frame++;
     this.enemyPool.compact(); this.projPool.compact(); this.areaPool.compact(); this.pickupPool.compact();
+    this.castPool.compact(); this.summonPool.compact();
+    beginEffectTick(this);
     const p = this.player;
+    tickBuffs(this, sdt);
+    tickPlayerStates(this, sdt);
+    if (p.state !== 'dead') {
+      if (intent.ab1) useAbility(this, 0);
+      if (intent.ab2) useAbility(this, 1);
+      if (intent.ab3) useAbility(this, 2);
+      if (intent.ab4) useAbility(this, 3);
+    }
     updatePlayer(this, sdt);
     // Gegner: Perfekt-Ausweichen verlangsamt nur sie, im Finisher handeln sie nicht
     const frozen = this.freezeT > 0 || p.state === 'finisher';
@@ -193,6 +215,7 @@ export class World {
       if (e.alive) updateEnemy(this, e, edt);
     }
     this.separate();
+    updateAbilities(this, sdt);
     updateProjs(this, edt, sdt);
     updateAreas(this, sdt);
     updateGhosts(this, sdt);
@@ -232,6 +255,7 @@ export class World {
     q.alive = true; q.kind = kind; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.dmg = dmg; q.team = team; q.life = life; q.t = 0; q.r = r;
     q.color = color; q.pierce = 0; q.nHit = 0; q.data = 0; q.owner = ACTOR_NONE; q.home = ACTOR_NONE; q.z = 6;
     q.posture = 0; q.type = 0; q.from = team === 1 ? 1 : 1; q.flags = 0; q.knock = 70; q.status = -1; q.statusT = 0; q.statusChance = 0; q.shot = 0;
+    q.tags = 0; q.ability = -1; q.abFlags = 0; q.proc = 0;
     return q;
   }
   area(kind: AreaKind, x: number, y: number, r: number, life: number, dmg = 0, team = 1): Area | null {
@@ -376,7 +400,11 @@ export class World {
     else if (q.kind === 'scrap') this.scrapGot += Math.round(q.v * p.stats.scrapFind);
     else if (q.kind === 'hp') { p.structure = Math.min(p.structureMax, p.structure + q.v); this.fx.emit('heal', p.x, p.y, 0, q.v); }
     this.fx.emit('pickup', q.x, q.y, 0, q.v, q.kind);
+    trig(this, T.pickup, ACTOR_NONE, null, q.x, q.y);
   }
+
+  /** Raum beginnt (Spiel ruft das beim Betreten): Effekte mit Auslöser roomStart */
+  roomStart(): void { trig(this, T.roomStart, ACTOR_NONE, null, this.player.x, this.player.y); }
 
   /** Raum gewonnen: alle liegende Beute fliegt zur Spielerfigur */
   pullAll(): void { for (const q of this.pickups) if (q.alive && q.kind !== 'hp') { q.pull = true; q.t = Math.max(q.t, PICKUP_DELAY); } }

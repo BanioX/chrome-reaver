@@ -2,6 +2,7 @@
  * Verhalten der Gegner: Bewegung (Flussfeld um Hindernisse herum) und angekündigte Angriffe.
  * Jeder Angriff hat eine sichtbare Ausholphase (Warnanzeige) – darauf beruht das Perfekt-Ausweichen.
  */
+import { tickEnemyCast } from './abilities';
 import type { World } from './world';
 import { GRAVITY } from './world';
 import type { Enemy } from './entities';
@@ -132,6 +133,7 @@ export function updateEnemy(w: World, e: Enemy, dt: number): void {
     const h = e.def.hover ?? 8;
     e.z += (h - e.z) * Math.min(1, dt * 4);
   }
+  if ((e.castAb || e.castT > 0) && tickEnemyCast(w, e.ref, dt)) return;
   if (e.boss) { updateBoss(w, e, dt); return; }
   if (e.staggerT > 0 || e.flinch > 0) return;
   if (e.stun > 0 || e.state === 'air' || (e.z > 3 && !e.def.fly)) return;

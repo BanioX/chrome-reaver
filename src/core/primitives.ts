@@ -116,7 +116,7 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
       for (const g of w.ghosts) if (g.alive && !g.clone && dist2(g.x, g.y, q.x, q.y) < 64) { g.life = Math.min(g.life, 0.05); q.alive = false; break; }
       if (!q.alive) continue;
       if (dist2(p.x, p.y, q.x, q.y) < (p.r + q.r) ** 2 && p.z < 20) {
-        if (w.hitPlayer(q.dmg, q.x - q.vx * 0.05, q.y - q.vy * 0.05, q.owner, 'shot', 0, q.type) || w.real >= p.iframes) q.alive = false;
+        if (enemyShotHit(w, q) || w.real >= p.iframes) q.alive = false;
         continue;
       }
     } else {
@@ -128,6 +128,8 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
         const h = resetHit(w.hit);
         h.attacker = q.owner === ACTOR_NONE ? ACTOR_PLAYER : q.owner; h.team = 1; h.from = q.from; h.type = q.type; h.amount = q.dmg; h.posture = q.posture;
         h.flags = q.flags; h.x = q.x - q.vx * 0.05; h.y = q.y - q.vy * 0.05; h.dir = Math.atan2(q.vy, q.vx); h.knock = q.knock; h.flinch = 0.12; h.move = q.kind;
+        h.tags = q.tags; h.ability = q.ability; h.abFlags = q.abFlags; h.proc = q.proc;
+        h.status = q.status; h.statusT = q.statusT; h.statusChance = q.statusChance;
         // a shot (all pellets) counts once for combo and posture
         if (q.shot > 0) { if (p.shotHit === q.shot) h.flags |= HF.NO_COMBO | HF.NO_POSTURE; else p.shotHit = q.shot; }
         const r = applyDamage(w, e.ref, h);
@@ -138,6 +140,14 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
   }
 }
 const projOut = [0, 0];
+/** An enemy-side projectile hits the player (full hit: type, posture-free, state of the projectile) */
+function enemyShotHit(w: World, q: Proj): boolean {
+  const h = resetHit(w.hit);
+  h.attacker = q.owner; h.team = 0; h.from = q.from; h.type = q.type; h.amount = q.dmg; h.flags = q.flags;
+  h.x = q.x - q.vx * 0.05; h.y = q.y - q.vy * 0.05; h.dir = Math.atan2(w.player.y - h.y, w.player.x - h.x); h.move = 'shot';
+  h.tags = q.tags; h.ability = q.ability; h.status = q.status; h.statusT = q.statusT; h.statusChance = q.statusChance;
+  return applyDamage(w, ACTOR_PLAYER, h).ignored === 0;
+}
 function projHas(q: Proj, ref: ActorRef): boolean {
   const n = Math.min(q.nHit, q.hits.length);
   for (let k = 0; k < n; k++) if (q.hits[k] === ref) return true;

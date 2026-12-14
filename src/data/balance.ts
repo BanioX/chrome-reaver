@@ -155,6 +155,47 @@ export const STATUS = {
 } as const;
 /** combination damage relative to the hit that triggered it, thermal shock staggers instantly */
 export const COMBO_DMG_MUL = 1.5;
+/**
+ * Combination effects (2.7, src/data/combos.ts): shatter = extra posture (share of max) and damage x; short circuit
+ * = armor to 0 and an electric arc to neighbours (radius); deflagration = thermal blast radius; creeping current =
+ * shock jumps to `jumps` neighbours; system crash = disable time (elites/bosses x eliteMul) plus posture share.
+ */
+export const COMBO_FX = {
+  shatterPosture: 0.5, shatterMul: 2, shortRadius: 50, deflagRadius: 56, creepJumps: 2, crashT: 3, crashElite: 0.5, crashPosture: 0.3,
+} as const;
+/** States on top of STATUS: hack strike of a hacked normal enemy (period s, damage x its own hit), shock flinch (s) */
+export const HACK_STRIKE = { every: 0.6, range: 90, dmgMul: 1 } as const;
+export const SHOCK_FLINCH = 0.18;
+/** Damage-over-time base when the hit that applied the state carried no amount */
+export const STATE_DOT_MIN = 4;
+/** Player-side states: frost slows movement by this per stack, corrosion drains armor share per s */
+export const PLAYER_STATE = { frostSlow: 0.1, maxFrostSlow: 0.5 } as const;
+
+/** Ability executors (1.4) */
+export const ABILITY_EXEC = {
+  /** pools: running casts (all kinds, incl. fields and traps), summons */
+  casts: 96, summons: 16,
+  /** leap: contact radius on landing of the main stage; thrust and move: hit width (px) */
+  leapHitR: 30, thrustR: 18,
+  /** beam width when radius is 0 */
+  beamR: 8,
+  /** trap: arm time (s), trigger radius share of the blast radius, placement distance in front (px) */
+  trapArm: 0.4, trapTrigger: 0.6, trapPlace: 26,
+  /** whirl flag explodeEnd: blast radius x and damage x of one tick */
+  explodeR: 1.3, explodeDmg: 3,
+  /** shrapnel of a trap with count > 0: speed (px/s), life (s), damage x */
+  shrapnelSpeed: 320, shrapnelLife: 0.35, shrapnelMul: 0.4,
+  /** summon (sentry): orbit distance, shot speed, projectile radius */
+  summonOrbit: 22, summonShot: 420,
+  /** enemy casts: telegraph time before an enemy ability fires (s) */
+  enemyWindup: 0.5,
+  /** hit stun of ability hits (s) */
+  flinch: 0.15,
+} as const;
+/** Effect actions (1.3) without own numbers: bolt jump range, sentry summoned by an action (x gun damage), mark */
+export const ACTION_EXEC = { postureMul: 0.5, boltRange: 90, summonTick: 0.3, summonRange: 200, summonDmgMul: 1.2, shotsSpeed: 440, shotsLife: 0.55, beamR: 8, pullMax: 60 } as const;
+/** Nested hit records (effects inside effects); deeper nesting is dropped */
+export const HIT_DEPTH = 8;
 
 /** Effects engine (1.3): hard cap of effect executions per tick, buff slots per actor, slow-motion slots */
 export const EFFECT_CAP = 64;

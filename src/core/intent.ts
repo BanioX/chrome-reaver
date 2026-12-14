@@ -17,11 +17,13 @@ export interface Intent {
   fire: boolean; fireP: boolean;
   /** Fähigkeiten 1..4 (Flanken) und Ult */
   ab1: boolean; ab2: boolean; ab3: boolean; ab4: boolean; ult: boolean;
+  /** Fähigkeiten gehalten (Bit 0..3 = ab1..ab4; Kanalisieren endet beim Loslassen) */
+  abHeld: number;
 }
 export const emptyIntent = (): Intent => ({
   mx: 0, my: 0, ax: 0, ay: 0, point: false, px: 0, py: 0, attack: false, attackP: false, attackR: false,
   launcher: false, slam: false, dash: false, interact: false, fire: false, fireP: false,
-  ab1: false, ab2: false, ab3: false, ab4: false, ult: false,
+  ab1: false, ab2: false, ab3: false, ab4: false, ult: false, abHeld: 0,
 });
 export type BufferedAction = 'attack' | 'launcher' | 'slam' | 'dash' | 'interact';
 export const BUFFER_TIME = 0.22;

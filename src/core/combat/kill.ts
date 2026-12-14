@@ -7,13 +7,16 @@
  */
 import type { World } from '../world';
 import type { Enemy } from '../entities';
-import type { Hit } from '../types';
+import { ABILITY_FLAGS, type Hit } from '../types';
 import { AFFIXES } from '../../data/enemies';
 import { STYLE } from '../../data/balance';
 import { onEnemyKilled } from '../ai';
 import { trig, T } from './triggers';
 
 /** how: 0 normal, 1 crit, 2 finisher (its drop was already requested) */
+/** ABILITY_FLAGS bit doubleScrap (signature passive: kills during a whirl drop double scrap) */
+const AF_DOUBLE_SCRAP = 1 << ABILITY_FLAGS.indexOf('doubleScrap');
+
 export function killEnemy(w: World, e: Enemy, dir: number, how = 0, h: Hit | null = null): void {
   if (!e.alive || e.boss) return; // bosses die through their phase logic
   e.alive = false;
@@ -35,7 +38,9 @@ export function killEnemy(w: World, e: Enemy, dir: number, how = 0, h: Hit | nul
     const n = Math.min(4, total);
     for (let i = 0; i < n; i++) w.drop('credits', e.x, e.y, Math.floor(total / n) + (i < total % n ? 1 : 0));
   }
-  if (w.rng.chance(e.elite ? 0.4 : e.def.xp >= 20 ? 0.15 : 0.02)) w.drop('scrap', e.x, e.y, e.elite ? 2 : 1);
+  const scrapMul = h && (h.abFlags & AF_DOUBLE_SCRAP) ? 2 : 1;
+  if (w.rng.chance(e.elite ? 0.4 : e.def.xp >= 20 ? 0.15 : 0.02)) w.drop('scrap', e.x, e.y, (e.elite ? 2 : 1) * scrapMul);
+  else if (scrapMul > 1) w.drop('scrap', e.x, e.y, 1);
   if (w.rng.chance(0.035)) w.drop('hp', e.x, e.y, 14);
   if (!h || h.team === 1) trig(w, T.kill, e.ref, h, e.x, e.y);
   w.onKill?.(e);
