@@ -35,10 +35,10 @@ export const arenaById = (id: string): ArenaDef => {
 
 /** Testarena: steigende Wellen mit allen Grundtypen der Fabrik */
 export const ARENA_WAVES: WaveSpec[] = [
-  { groups: [['slasher', 4], ['drone', 6]] },
-  { groups: [['slasher', 4], ['gunner', 3], ['bomber', 2]] },
-  { groups: [['drone', 10], ['shieldguard', 2], ['sniper', 2]], elite: 0.1 },
-  { groups: [['mech', 1], ['pylon', 1], ['slasher', 5], ['gunner', 3]], elite: 0.15 },
+  { groups: [['slasher', 3], ['gunner', 2]] },
+  { groups: [['slasher', 3], ['ram_drone', 2], ['kamikaze', 2]] },
+  { groups: [['gunner', 3], ['shield_guard', 1], ['repair_drone', 1]], elite: 0.1 },
+  { groups: [['shield_guard', 1], ['slasher', 4], ['gunner', 2], ['kamikaze', 2], ['repair_drone', 1]], elite: 0.15 },
 ];
 
 /** Der Einsatz der Testarena: Halle, Wellen, Boss danach, Richtzeit in Sekunden */

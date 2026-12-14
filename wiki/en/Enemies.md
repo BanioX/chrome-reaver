@@ -5,65 +5,50 @@ All enemies of the factory hall. Elites carry an extra trait and take more punis
 
 ## Enemies
 
-| Enemy | KI | Health | Speed | Armor | Attacks | Credits | Description |
+| Enemy | KI | Class | Shield / Armor / Structure | Speed | Attacks | Parts | Description |
 |---|---|---|---|---|---|---|---|
-| Swarm Drone | swarm | 12 | 88 | 0% | melee | 1 | Small flying drone that comes in groups. |
-| Slasher | melee | 34 | 50 | 0% | melee | 2 | Melee droid with blade arms. |
-| Gunner | ranged | 30 | 42 | 0% | shot | 3 | Keeps its distance and fires bursts. |
-| Sniper | sniper | 26 | 34 | 0% | laser | 4 | Aims long, hits hard. The laser gives it away. |
-| Bomber | bomber | 18 | 96 | 0% | explode | 2 | Rushes in and blows itself up. Dodge in time. |
-| Shield Guard | shield | 70 | 38 | 0% | melee | 5 | Blocks from the front. Attack from behind or with heavy strikes. |
-| Walker | mech | 260 | 30 | 35% | burst, slam | 18 | Heavy biped with armor and a stomp attack. |
-| Relay | relay | 60 | 0 | 0% | – | 6 | Fixed pillar that feeds shields. |
-| Training Target | dummy | 999999 | 0 | 0% | – | 0 | Stands still and takes a lot. |
-
-### Swarm Drone
-
-<img src="../img/e_drone.png" alt="Swarm Drone" width="84" height="84">
-
-Small flying drone that comes in groups.
+| Slasher | melee | normal | 0% / 30% / 70% | 60 | blade, hammer | weapon_r, torso, head | KILN melee unit. Wears a blade (quick double slash) or a hammer (slow overhead smash with a big area). Both can be parried just before they land. |
+| Gunner | ranged | normal | 25% / 10% / 70% | 48 | pulse, scatter | weapon_l, back, head | Keeps its distance and strafes. A laser line announces the pulse burst; the scatter arm fires a wide cone. |
+| Breaker Drone | ram | normal | 0% / 40% / 60% | 72 | ram | – | Rams in a straight line, announced by a warning line. If it hits a wall, it is stunned for a moment. |
+| Shield Guard | guard | tough | 0% / 40% / 50% | 40 | blade | weapon_r, shield_arm, head | Blocks from the front and turns slowly. Attack from behind, stagger it with posture damage or reflect shots into the shield. |
+| Kamikaze Puppet | kamikaze | normal | 0% / 0% / 45% | 100 | blast | charge | Runs in, beeps faster and faster and explodes. Destroyed early, its charge only hurts its own side. |
+| Repair Drone | repair | normal | 40% / 0% / 50% | 62 | – | – | Repairs allies with a visible beam and keeps its distance. Take it out first. |
 
 ### Slasher
 
 <img src="../img/e_slasher.png" alt="Slasher" width="81" height="135">
 
-Melee droid with blade arms.
+KILN melee unit. Wears a blade (quick double slash) or a hammer (slow overhead smash with a big area). Both can be parried just before they land.
 
 ### Gunner
 
 <img src="../img/e_gunner.png" alt="Gunner" width="112" height="164">
 
-Keeps its distance and fires bursts.
+Keeps its distance and strafes. A laser line announces the pulse burst; the scatter arm fires a wide cone.
 
-### Sniper
+### Breaker Drone
 
-<img src="../img/e_sniper.png" alt="Sniper" width="92" height="112">
+<img src="../img/e_ram_drone.png" alt="Breaker Drone" width="84" height="84">
 
-Aims long, hits hard. The laser gives it away.
-
-### Bomber
-
-<img src="../img/e_bomber.png" alt="Bomber" width="84" height="100">
-
-Rushes in and blows itself up. Dodge in time.
+Rams in a straight line, announced by a warning line. If it hits a wall, it is stunned for a moment.
 
 ### Shield Guard
 
-<img src="../img/e_shieldguard.png" alt="Shield Guard" width="112" height="164">
+<img src="../img/e_shield_guard.png" alt="Shield Guard" width="112" height="164">
 
-Blocks from the front. Attack from behind or with heavy strikes.
+Blocks from the front and turns slowly. Attack from behind, stagger it with posture damage or reflect shots into the shield.
 
-### Walker
+### Kamikaze Puppet
 
-<img src="../img/e_mech.png" alt="Walker" width="126" height="165">
+<img src="../img/e_kamikaze.png" alt="Kamikaze Puppet" width="84" height="100">
 
-Heavy biped with armor and a stomp attack.
+Runs in, beeps faster and faster and explodes. Destroyed early, its charge only hurts its own side.
 
-### Relay
+### Repair Drone
 
-<img src="../img/e_pylon.png" alt="Relay" width="57" height="162">
+<img src="../img/e_repair_drone.png" alt="Repair Drone" width="57" height="162">
 
-Fixed pillar that feeds shields.
+Repairs allies with a visible beam and keeps its distance. Take it out first.
 
 ### Training Target
 
@@ -91,9 +76,9 @@ Placeholder boss of the test arena. Uses every attack kind of the boss engine.
 
 | Wave | Enemies | Elite chance |
 |---|---|---|
-| 1 | 4 × Slasher, 6 × Swarm Drone | 0% |
-| 2 | 4 × Slasher, 3 × Gunner, 2 × Bomber | 0% |
-| 3 | 10 × Swarm Drone, 2 × Shield Guard, 2 × Sniper | 10% |
-| 4 | 1 × Walker, 1 × Relay, 5 × Slasher, 3 × Gunner | 15% |
+| 1 | 3 × Slasher, 2 × Gunner | 0% |
+| 2 | 3 × Slasher, 2 × Breaker Drone, 2 × Kamikaze Puppet | 0% |
+| 3 | 3 × Gunner, 1 × Shield Guard, 1 × Repair Drone | 10% |
+| 4 | 1 × Shield Guard, 4 × Slasher, 2 × Gunner, 2 × Kamikaze Puppet, 1 × Repair Drone | 15% |
 | Boss | 1 × Gate Warden | – |
 

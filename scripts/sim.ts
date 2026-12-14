@@ -17,6 +17,9 @@ import { generateLevel } from '../src/core/levelgen';
 import { ArenaRun, type ArenaResult } from '../src/core/arena';
 import { Bot } from '../src/core/bot';
 import { TEST_RUN } from '../src/data/arenas';
+import { emptyIntent } from '../src/core/intent';
+import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
+import { TTK_TARGET } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
@@ -100,7 +103,7 @@ const L: string[] = [
   '<!-- Automatisch erzeugt (npm run sim -- --out docs/BALANCE.md). Nicht von Hand bearbeiten. -->',
   '# Balance: Simulation',
   '',
-  '**Stand Phase 2 (Verdrahtung): Testarena mit dem Starter-Build aus buildKit und echter Beute-Schicht.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.',
+  '**Stand Phase 2 (Gegner und Eliten): Testarena mit dem Starter-Build aus buildKit und echter Beute-Schicht.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.',
   `Läufe je Profil: ${RUNS}, Bot-Geschick ${SKILL}, Schwierigkeit ${DIFF}. Gleiche Parameter ergeben dasselbe Ergebnis.`,
   '',
 ];
@@ -137,11 +140,38 @@ for (const sc of SCENARIOS) {
     );
   }
 }
+/** Kill time of one enemy that stands still and does not fight back: starter kit, blade chain or heavies */
+function duel(id: string, heavy: boolean, elite: boolean): { t: number; staggers: number } {
+  const level = generateLevel({ seed: 3, arena: TEST_RUN.arena });
+  const w = new World(level, { seed: 1, kit: starterKit() }), p = w.player;
+  for (let i = 0; i < 30; i++) w.step(STEP, emptyIntent());
+  p.structure = p.structureMax = 1e7;
+  const e = w.spawnEnemy(id, p.x + 16, p.y, { spawnT: 0, elite })!;
+  let t = 0;
+  for (; t < 60 && e.alive; t += STEP) {
+    e.atkCd = 99; e.x = p.x + 16; e.y = p.y; e.z = 0; e.face = Math.PI; e.vx = e.vy = 0; e.state = 'idle';
+    const k = Math.round(t / STEP), i = emptyIntent();
+    i.point = true; i.px = p.x + 40; i.py = p.y;
+    if (heavy) { i.attack = k % 40 < 30; i.attackP = k % 40 === 0; } else { i.attack = k % 2 === 0; i.attackP = k % 6 === 0; }
+    w.step(STEP, i);
+  }
+  return { t, staggers: e.staggers };
+}
+L.push(
+  '## Toetungszeiten je Gegnerart (Starter-Build, Ziel steht still)', '',
+  `Ziele: normal ${TTK_TARGET.normal.join(' bis ')} s, zaeh ${TTK_TARGET.tough.join(' bis ')} s, Elite ${TTK_TARGET.elite.join(' bis ')} s. Eine reine Klingenkette toetet normale Gegner vor dem Taumel, schwere Hiebe bringen sie zum Taumeln.`, '',
+  '| Gegner | Klasse | Klinge (s) | Taumel | Schwere Hiebe (s) | Taumel | Elite, Klinge (s) | Taumel |', '|---|---|---|---|---|---|---|---|',
+  ...ENEMY_IDS.map((id) => {
+    const d = enemyById(id), b = duel(id, false, false), h = duel(id, true, false), el = canBeElite(d) ? duel(id, false, true) : null;
+    return `| ${id} | ${d.ttk} | ${n1(b.t)} | ${b.staggers} | ${n1(h.t)} | ${h.staggers} | ${el ? n1(el.t) : '–'} | ${el ? el.staggers : '–'} |`;
+  }),
+  '',
+);
 L.push(
   '## Später',
   '',
   '- Bau-Profile (Nahkampf, Fernkampf, Rahmen, Teile) als weitere Einträge in `PROFILES`.',
-  '- Weitere Kennzahlen aus Abschnitt 9 des Designs: Ladeschüsse getrennt von normalen Schüssen, Abschusszeiten je Klasse, Zeit bis zur ersten Signatur, Kampfzeit des Bosses.',
+  '- Weitere Kennzahlen aus Abschnitt 9 des Designs: Ladeschüsse getrennt von normalen Schüssen, Zeit bis zur ersten Signatur, Kampfzeit des Bosses.',
   '',
 );
 const text = L.join('\n');

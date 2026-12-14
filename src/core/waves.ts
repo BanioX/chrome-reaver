@@ -4,11 +4,11 @@
  */
 import type { World } from './world';
 import type { AffixId } from './types';
-import { AFFIX_IDS } from '../data/enemies';
+import { AFFIX_IDS } from '../data/elites';
 
 export interface WaveSpec {
-  /** [Gegner-Id, Anzahl] */
-  groups: [string, number][];
+  /** [Gegner-Id, Anzahl, immer Elite] */
+  groups: [string, number, boolean?][];
   /** Elite-Wahrscheinlichkeit 0..1 */
   elite?: number;
   /** Pause nach der Welle (s), wenn nicht alle tot sind */
@@ -53,7 +53,7 @@ export class WaveDirector {
     this.count++;
     const spec = this.waves[this.wave];
     const scale = 1 + (this.loop ? Math.floor(w.time / 60) * 0.15 : 0);
-    for (const [id, n] of spec.groups) for (let i = 0; i < Math.round(n * scale); i++) this.queue.push({ id, elite: w.rng.chance(spec.elite ?? 0) });
+    for (const [id, n, el] of spec.groups) for (let i = 0; i < Math.round(n * scale); i++) this.queue.push({ id, elite: !!el || w.rng.chance(spec.elite ?? 0) });
     // mischen, damit Arten gemeinsam auftauchen
     for (let i = this.queue.length - 1; i > 0; i--) { const j = w.rng.int(0, i); [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]]; }
     w.fx.emit('text', w.player.x, w.player.y, 0, this.count, 'wave');

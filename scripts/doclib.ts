@@ -5,7 +5,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setLang, t, has } from '../src/i18n';
-import { ENEMIES } from '../src/data/enemies';
+import { COMBAT_ENEMIES, ENEMIES, variantsOf } from '../src/data/enemies';
 import { BOSSES } from '../src/data/bosses';
 import { MELEE } from '../src/data/melee';
 import { DIFFICULTIES } from '../src/core/world';
@@ -41,9 +41,11 @@ export const table = (head: string[], rows: (string | number)[][]): string[] => 
 ];
 
 export function enemyTable(lang: Lang): string[] {
+  const lay = (e: (typeof ENEMIES)[number]): string => `${pct(e.layers.shield, lang)} / ${pct(e.layers.armor, lang)} / ${pct(e.layers.structure, lang)}`;
+  const atk = (e: (typeof ENEMIES)[number]): string => [...new Set(variantsOf(e.id, false).flatMap((v) => v.attacks.map((a) => a.id ?? a.kind)))].join(', ') || '–';
   return table(
-    [x(lang, 'Gegner', 'Enemy'), 'KI', x(lang, 'Leben', 'Health'), x(lang, 'Tempo', 'Speed'), x(lang, 'Panzer', 'Armor'), x(lang, 'Angriffe', 'Attacks'), 'Credits', x(lang, 'Beschreibung', 'Description')],
-    ENEMIES.map((e) => [T(lang, `e.${e.id}.name`), e.ai, e.hp, e.speed, pct(e.armor, lang), e.attacks.map((a) => a.kind).join(', ') || '–', e.credits, T(lang, `e.${e.id}.desc`)]),
+    [x(lang, 'Gegner', 'Enemy'), 'KI', x(lang, 'Klasse', 'Class'), x(lang, 'Schild / Panzer / Struktur', 'Shield / Armor / Structure'), x(lang, 'Tempo', 'Speed'), x(lang, 'Angriffe', 'Attacks'), x(lang, 'Teile', 'Parts'), x(lang, 'Beschreibung', 'Description')],
+    COMBAT_ENEMIES.map((e) => [T(lang, `e.${e.id}.name`), e.ai, e.ttk, lay(e), e.speed, atk(e), (e.parts ?? []).join(', ') || '–', T(lang, `e.${e.id}.desc`)]),
   );
 }
 

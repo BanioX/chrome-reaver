@@ -10,17 +10,17 @@ import type { DropResult, DropSource, GearRef, LootCtx, Rarity } from './types';
 import { rarityRank } from './items';
 import { dropRng, rollDrop } from './loot';
 import { Rng } from './rng';
-import { PARTS, combatOf } from '../data/testfoes';
+import { PARTS, findEnemy } from '../data/enemies';
 
 const atLeast = (g: GearRef, min: Rarity): GearRef => (rarityRank(g.rarity) >= rarityRank(min) ? g : { ...g, rarity: min });
 
 /** Worn gear an elite still carries: the gear of parts not torn yet (parts carry the worn item of their slot) */
 function remainingGear(d: DropReq): GearRef[] {
-  const prof = combatOf(d.enemy);
+  const def = findEnemy(d.enemy);
   const out: GearRef[] = [];
   for (let gi = 0; gi < d.gear.length; gi++) {
-    const slot = prof.wears[gi]?.slot;
-    const torn = (prof.parts ?? []).some((id) => { const p = PARTS[id]; return !!p && p.wears === slot && (d.partMask & p.bit) !== 0; });
+    const slot = def?.wears[gi]?.slot;
+    const torn = (def?.parts ?? []).some((id) => { const p = PARTS[id]; return !!p && p.wears === slot && (d.partMask & p.bit) !== 0; });
     if (!torn) out.push(d.gear[gi]);
   }
   return out;
