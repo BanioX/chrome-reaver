@@ -33,7 +33,7 @@ const G: Record<string, string[]> = {
   /** dash: double chevron */
   dash: ['.........', 'w...w....', '.w...w...', '..w...w..', '...c...c.', '..w...w..', '.w...w...', 'w...w....', '.........'],
   /** interact: hand grip / pick up */
-  interact: ['.........', '...www...', '..w...w..', '..w...w..', '.wwwwwww.', '.w.....w.', '.w..c..w.', '.w.....w.', '.wwwwwww.'],
+  interact: ['....w....', '....w....', '..w.w.w..', '...www...', '....w....', '.........', 'w.......w', 'w.ccccc.w', 'wwwwwwwww'],
   boss: ['o.o.o.o.o', 'ooooooooo', 'o.......o', 'o.ww.ww.o', 'o.......o', 'o..OOO..o', 'oo.....oo', '.ooooooo.', '.........'],
 };
 const cache: Record<string, string> = {};

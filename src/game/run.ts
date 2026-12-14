@@ -145,6 +145,8 @@ export class RunScene extends Phaser.Scene {
     this.world.onKill = () => undefined;
     this.layout();
     this.scale.on('resize', this.layout, this);
+    window.addEventListener('resize', this.checkOrient);
+    this.checkOrient();
     audio.music(cfg.music ?? 'action');
     this.events.once('shutdown', () => this.cleanup());
     (window as unknown as { reaver: Record<string, unknown> }).reaver = Object.assign((window as unknown as { reaver?: Record<string, unknown> }).reaver ?? {}, { scene: this, world: this.world, fast: (s: number) => this.fast(s) });
@@ -152,7 +154,6 @@ export class RunScene extends Phaser.Scene {
 
   private layout(): void {
     const w = this.scale.width, h = this.scale.height;
-    this.setPortrait(isTouchDevice() && h > w * 1.05);
     // Ziel: ca. 360 Weltpixel hoch sichtbar
     const zoom = h / 320;
     this.rend.baseZoom = zoom;
@@ -160,6 +161,7 @@ export class RunScene extends Phaser.Scene {
     this.cameras.main.setSize(w, h);
   }
 
+  private checkOrient = (): void => { this.setPortrait(isTouchDevice() && window.innerHeight > window.innerWidth * 1.05); };
   /** Portrait during combat: overlay "rotate your device" and the fight pauses (design 6) */
   private setPortrait(on: boolean): void {
     if (on === this.portrait && (!on || this.rotEl)) return;
@@ -321,14 +323,14 @@ export class RunScene extends Phaser.Scene {
   private reticlePos(inp: Input): [number, number] | null {
     if (this.hud.device === 'kb') return inp.mouseClient();
     if (this.hud.device !== 'pad') return null;
-    const p = this.world.player, d = 46;
+    const p = this.world.player, d = 64;
     return this.toClient(p.x + Math.cos(p.aim) * d, p.y + Math.sin(p.aim) * d, 10);
   }
   /** Screen position of the finisher prompt: above the staggered target */
   private finisherPos(): [number, number] | null {
     const i = this.rend.finTarget, e = i >= 0 ? this.world.enemies[i] : null;
     if (!e || !e.alive) return null;
-    return this.toClient(e.x, e.y, e.z + e.r * 2 + 26);
+    return this.toClient(e.x, e.y, e.z + e.r * 2 + 44);
   }
 
   toggleDebug(): void {
@@ -338,6 +340,7 @@ export class RunScene extends Phaser.Scene {
   }
   private cleanup(): void {
     this.scale.off('resize', this.layout, this);
+    window.removeEventListener('resize', this.checkOrient);
     this.input2.destroy();
     this.hud.destroy();
     this.debugEl?.remove(); this.debugEl = null;
