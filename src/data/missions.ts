@@ -45,8 +45,8 @@ export const FIRST_MISSION_SEED = 0x5eed01;
 export const FIRST_ELITE = { kind: 'gunner', variant: 1, affix: 'shielded' } as const;
 /** Enemies of the first room (short fight, 2 waves) */
 export const FIRST_FIGHT: readonly (readonly [string, number])[][] = [
-  [['slasher', 3]],
-  [['slasher', 2], ['gunner', 2]],
+  [['slasher', 3], ['gunner', 1]],
+  [['slasher', 2], ['gunner', 2], ['ram_drone', 1]],
 ];
 
 /** Wave mix per room kind: enemy kinds with weights (zone enemies outside this list are not used in waves) */

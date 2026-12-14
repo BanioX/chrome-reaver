@@ -115,3 +115,7 @@ Begründung: Treffer sollen fair und lesbar sein, Parade und Perfekt-Ausweichen 
 
 Haltung normal 120, zäh 180, Elite 220 (Design: 60/90/110). Die Klingen-Kette landet 6 Treffer je 1,6 s; mit den alten Werten liess eine reine Kette normale Gegner vor dem Tod taumeln. Parade x12 (statt x3) lässt einen normalen Gegner sofort taumeln, ein schwerer Hieb macht 50. Nur Arten mit mindestens zwei Teilen werden Elite (Drohnen und Kamikaze nicht).
 Begründung: Ziele aus Design 1.9: reine Kette tötet vor dem Taumel, Taumel kommt aus bewusstem Spiel; Elite 15 bis 25 s.
+
+## E-024 Einsatz-Sitzung: Speicherpunkt am Raumeingang, Funde als Angebot (14.12.2026)
+
+Die Sitzung (`src/core/session.ts`) besitzt den Laufstand. Gespeichert wird voll am Raumeingang (Zähler der Beute 0), dazu entprellt nach Aufheben und Anlegen und sofort beim Verlassen der Seite. Ein Neuladen beginnt den Raum am Eingang; nach einem Speichern mitten im Raum läuft der Beute-Zähler weiter, damit nichts doppelt fällt. Im Einsatz hebt Darüberlaufen nichts mehr auf: der nächste Fund ist ein Angebot (Anlegen, Einpacken, Zerlegen), was liegen bleibt, wandert beim Verlassen in die Tasche. Deckung bricht unter Hieben, Schüssen und Explosionen; die Vorschau einer Kampf-Tür ist ein Versprechen (Gegenstand des Platzes, Credits oder Schrott beim Säubern).
