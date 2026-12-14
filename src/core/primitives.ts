@@ -5,7 +5,7 @@
  */
 import type { World } from './world';
 import type { Enemy, Area } from './entities';
-import type { StatusId } from './types';
+import type { LegacyStatusId as StatusId } from './types';
 import { applyStatus } from './status';
 import { dist2 } from './math';
 

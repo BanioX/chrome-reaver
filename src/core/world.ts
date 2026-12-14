@@ -8,7 +8,7 @@ import { FxBuffer } from './fx';
 import { Grid } from './spatial';
 import { Level } from './level';
 import { Player, Enemy, Proj, Area, Ghost, Pickup, type PlayerStats, BASE_STATS, type PState, type AreaKind, type ProjKind, type PickupKind } from './entities';
-import type { AttackStep, EnemyDef, AffixId, StatusId, MeleeDef } from './types';
+import type { AttackStep, LegacyEnemyDef as EnemyDef, AffixId, LegacyStatusId as StatusId, MeleeDef } from './types';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
 import { calcDamage, calcPlayerDamage, rankOf } from './damage';
 import { TAU, angDiff, clamp, dist2, segDist2, wrap } from './math';

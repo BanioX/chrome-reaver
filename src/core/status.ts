@@ -4,7 +4,7 @@
  */
 import type { World } from './world';
 import type { Enemy } from './entities';
-import type { StatusId } from './types';
+import type { LegacyStatusId as StatusId } from './types';
 
 export const OVERLOAD_MAX = 5;
 export const SHOCK_TICK = 0.5;
