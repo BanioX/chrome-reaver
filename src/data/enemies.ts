@@ -34,7 +34,7 @@ export const ENEMIES: readonly FoeDef[] = [
   E({ id: 'ram_drone', body: 'drone', ttk: 'normal', layers: { shield: 0, armor: 0.4, structure: 0.6 }, posture: POSTURE_MAX.normal,
     ai: 'ram', wears: [], finisher: 'kill', mass: 1.2, speed: 72, r: 7, fly: true, hover: 8, attacks: [RAM_CHARGE],
     art: 'drone', xp: 4, credits: 2, role: 'charger' }),
-  E({ id: 'shield_guard', body: 'humanoid', ttk: 'tough', layers: { shield: 0, armor: 0.5, structure: 0.6 }, posture: POSTURE_MAX.tough,
+  E({ id: 'shield_guard', body: 'humanoid', ttk: 'tough', layers: { shield: 0, armor: 0.4, structure: 0.5 }, posture: POSTURE_MAX.tough,
     ai: 'guard', wears: [{ slot: 'melee', pool: ['blade'] }, body('arms'), body('head')], parts: ['weapon_r', 'shield_arm', 'head'],
     finisher: 'tear', mass: 1.8, speed: 40, r: 8, poise: 12, shield: true, art: 'shieldguard', humanoid: true, xp: 8, credits: 4, role: 'shield' }),
   E({ id: 'kamikaze', body: 'humanoid', ttk: 'normal', layers: { shield: 0, armor: 0, structure: 0.45 }, posture: POSTURE_MAX.normal,

@@ -66,11 +66,11 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 
 | Hieb | Dauer (s) | Schadensfaktor | Schaden | Reichweite | Winkel | Taumeln (s) |
 |---|---|---|---|---|---|---|
-| Kette 1 | 0,3 | ×1 | 15 | 30 | 140° | 0,24 |
-| Kette 2 | 0,3 | ×1,05 | 15,8 | 30 | 140° | 0,24 |
-| Kette 3 | 0,38 | ×1,4 | 21 | 33 | 110° | 0,24 |
-| Kette 4 (Vorstoss) | 0,34 | ×1,35 | 20,3 | 40 | 50° | 0,24 |
-| Kette 5 (Wirbel) | 0,52 | ×1,25 | 18,8 | 36 | 360° | 0,4 |
+| Kette 1 | 0,3 | ×0,68 | 10,2 | 30 | 140° | 0,24 |
+| Kette 2 | 0,3 | ×0,72 | 10,8 | 30 | 140° | 0,24 |
+| Kette 3 | 0,38 | ×0,95 | 14,3 | 33 | 110° | 0,24 |
+| Kette 4 (Vorstoss) | 0,34 | ×0,9 | 13,5 | 40 | 50° | 0,24 |
+| Kette 5 (Wirbel) | 0,52 | ×0,85 | 12,8 | 36 | 360° | 0,4 |
 | Schwerer Hieb (halten) | 0,46 | ×3 | 45 | 42 | 190° | 0,7 |
 | Aufwärtsschlag | 0,42 | ×1,2 | 18 | 32 | 140° | 1,1 |
 | Luftschlag | 0,27 | ×1 | 15 | 32 | 170° | 0,5 |
@@ -78,7 +78,7 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 
 ## Starter-Build (aus buildKit)
 
-Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 3,6), Struktur 100, Schild 45, Panzer 30, Ladung 100.
+Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,8), Struktur 100, Schild 45, Panzer 30, Ladung 100.
 
 | Platz | Fähigkeit | Schaden | Haltung | Abklingzeit (s) | Ladung |
 |---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 3,
 | Schlitzer | melee | normal | 0 % / 30 % / 70 % | 60 | blade, hammer | weapon_r, torso, head | Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren. |
 | Schütze | ranged | normal | 25 % / 10 % / 70 % | 48 | pulse, scatter | weapon_l, back, head | Hält Abstand und weicht seitlich aus. Ein Laserstrahl kündigt die Pulssalve an, der Schrotarm feuert einen breiten Kegel. |
 | Brecher-Drohne | ram | normal | 0 % / 40 % / 60 % | 72 | ram | – | Rammt in gerader Linie, angekündigt durch eine Warnlinie. Prallt sie gegen eine Wand, ist sie kurz betäubt. |
-| Schildwache | guard | tough | 0 % / 50 % / 60 % | 40 | blade | weapon_r, shield_arm, head | Blockt von vorn und dreht sich langsam. Von hinten angreifen, mit Haltungsschaden zum Taumeln bringen oder Schüsse in den Schild zurückwerfen. |
+| Schildwache | guard | tough | 0 % / 40 % / 50 % | 40 | blade | weapon_r, shield_arm, head | Blockt von vorn und dreht sich langsam. Von hinten angreifen, mit Haltungsschaden zum Taumeln bringen oder Schüsse in den Schild zurückwerfen. |
 | Kamikaze-Puppe | kamikaze | normal | 0 % / 0 % / 45 % | 100 | blast | charge | Rennt heran, piept immer schneller und explodiert. Früh zerstört, trifft ihre Ladung nur die eigenen Leute. |
 | Reparatur-Drohne | repair | normal | 40 % / 0 % / 50 % | 62 | – | – | Repariert Verbündete mit einem sichtbaren Strahl und hält Abstand. Zuerst ausschalten. |
 

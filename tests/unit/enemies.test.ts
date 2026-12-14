@@ -285,12 +285,13 @@ describe('elites (design 5.2)', () => {
     }
   });
 
-  it('a normal kamikaze finisher tears its charge: nothing drops, no blast', () => {
+  it('a normal kamikaze finisher tears its charge: only the normal kill drop, no blast', () => {
     const w = mkWorld(), p = w.player;
     const e = spawnAt(w, 'kamikaze', 20);
     const p0 = pools(p);
     addPosture(w, e, e.postureMax, null); startFinisher(w, e); tear(w, e);
     expect(e.alive).toBe(false);
+    expect(w.takeDrop()?.kind).toBe('enemy');
     expect(w.takeDrop()).toBeNull();
     expect(pools(p)).toBe(p0);
   });

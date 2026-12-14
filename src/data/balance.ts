@@ -26,11 +26,9 @@ export const THREAT_GS = 5;
 export const power = (gs: number): number => Math.pow(POWER_GROWTH, gs - 1);
 export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.max(0, threat - 1);
 
-/**
- * Reference DPS: melee chain DPS of a blade at equal gs. Calibrated in stage C1a to the measured starter blade chain
- * (about 49 at gs 1: hit 10 x step multipliers, a chain of 6 hits in about 1.25 s); the design start value was 24.
- */
-export const REF_DPS = 48;
+/** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 steps = 6 hits in about 1.6 s with the step
+ * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
+export const REF_DPS = 24;
 /** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
 export const SHOT_DPS_SHARE = 0.6;
 export const CHARGED_MUL = 2;
@@ -58,14 +56,14 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  pulse: { dmg: 3.6, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
-  scatter: { dmg: 3.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
+  pulse: { dmg: 1.8, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
+  scatter: { dmg: 1.9, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
 
 /** Posture (1.9): meter size per class, growth per previous stagger, damage per move */
-/** normal, tough and elite doubled in stage C1a with REF_DPS (the chain lands twice the hits the design assumed) */
+/** normal, tough and elite doubled in stage C1a (design: 60/90/110): a chain lands 6 hits per 1.6 s, and a plain chain must not stagger a normal enemy before it dies; heavies (50) and parries (x12) stagger */
 export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 220, boss: 220 };
 export const POSTURE_GROWTH = 0.25;
 export const POSTURE_DMG = { chain: 10, heavy: 50, launcher: 18, slam: 35, air: 8, reflect: 25, shot: 1, scatterShot: 6 } as const;
@@ -87,6 +85,8 @@ export const FINISHER_T = 0.62;
 export const FINISHER_TEAR_AT = 0.32;
 export const FINISHER_SLOWMO = { scale: 0.3, t: 0.55 } as const;
 export const FINISHER_RANGE = 40;
+/** half-angle (rad) of the finisher lookup when aim assist is off: the finisher never depends on the assist slider */
+export const FINISHER_CONE = 0.6;
 /** elite tear: share of max structure dealt as damage (flag tear) */
 export const TEAR_DMG = 0.2;
 export const ELITE_PARTS_MAX = 3;
@@ -192,8 +192,8 @@ export const CRIT_CHANCE = 0.05;
 export const CRIT_DMG = 1.5;
 
 /** States (2.7): default state per damage type and tuning of the seven states */
-export const TYPE_STATUS: Record<DmgType, StatusId> = {
-  energy: 'shock', electric: 'shock', kinetic: 'leak', explosive: 'concussion', impact: 'concussion',
+export const TYPE_STATUS: Record<DmgType, StatusId | null> = {
+  energy: null, electric: 'shock', kinetic: 'leak', explosive: 'concussion', impact: 'concussion',
   thermal: 'burn', corrosive: 'corrosion',
 };
 export const STATUS_CHANCE = 0.15;

@@ -223,6 +223,26 @@ describe('Abriss-Finisher', () => {
     expect(p.state).not.toBe('finisher');
     expect(p.finishers).toBe(0);
   });
+  it('Finisher auf einen Gegner ohne Abriss (kill) gibt die normale Abschuss-Beute', () => {
+    const w = mkWorld(), p = w.player;
+    run(w, 30);
+    const e = ahead(w, 'ram_drone', 20);
+    addPosture(w, e, e.postureMax, null);
+    press(w, 1, false);
+    expect(p.state).toBe('finisher');
+    run(w, Math.ceil(FINISHER_T / STEP) + 30);
+    expect(e.alive).toBe(false);
+    const d = w.takeDrop();
+    expect(d?.kind).toBe('enemy');
+  });
+  it('Finisher geht auch mit Zielhilfe 0 (assist slider off)', () => {
+    const w = mkWorld({ assist: 0 }), p = w.player;
+    run(w, 30);
+    const e = ahead(w, 'slasher', 20);
+    addPosture(w, e, e.postureMax, null);
+    press(w, 1, false);
+    expect(p.state).toBe('finisher');
+  });
   it('Druck auf den taumelnden Zielgegner: Finisher, das getragene Teil faellt immer', () => {
     const w = mkWorld(), p = w.player;
     run(w, 30);

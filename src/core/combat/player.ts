@@ -109,8 +109,8 @@ export function updatePlayer(w: World, dt: number): void {
       // HOLD: the press that started this step is still held
       if (st === 'attack' && p.pressHeld && p.heavyHold >= HOLD_T) {
         p.pressHeld = false;
-        if (p.chainIdx <= 1) { setState(w, 'heavyCharge'); return; }
-        if (p.chainIdx <= 4) { startStep(w, 'launcher', m[mv.launcher]); return; }
+        if (p.chainIdx <= 0) { setState(w, 'heavyCharge'); return; }
+        if (p.chainIdx <= 3) { startStep(w, 'launcher', m[mv.launcher]); return; }
       }
       const ready = p.st >= step.dur * k * (step.chainAt ?? 0.5) && p.hitIdx >= step.hits.length;
       if (ready) {

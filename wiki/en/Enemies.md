@@ -10,7 +10,7 @@ All enemies of the factory hall. Elites carry an extra trait and take more punis
 | Slasher | melee | normal | 0% / 30% / 70% | 60 | blade, hammer | weapon_r, torso, head | KILN melee unit. Wears a blade (quick double slash) or a hammer (slow overhead smash with a big area). Both can be parried just before they land. |
 | Gunner | ranged | normal | 25% / 10% / 70% | 48 | pulse, scatter | weapon_l, back, head | Keeps its distance and strafes. A laser line announces the pulse burst; the scatter arm fires a wide cone. |
 | Breaker Drone | ram | normal | 0% / 40% / 60% | 72 | ram | – | Rams in a straight line, announced by a warning line. If it hits a wall, it is stunned for a moment. |
-| Shield Guard | guard | tough | 0% / 50% / 60% | 40 | blade | weapon_r, shield_arm, head | Blocks from the front and turns slowly. Attack from behind, stagger it with posture damage or reflect shots into the shield. |
+| Shield Guard | guard | tough | 0% / 40% / 50% | 40 | blade | weapon_r, shield_arm, head | Blocks from the front and turns slowly. Attack from behind, stagger it with posture damage or reflect shots into the shield. |
 | Kamikaze Puppet | kamikaze | normal | 0% / 0% / 45% | 100 | blast | charge | Runs in, beeps faster and faster and explodes. Destroyed early, its charge only hurts its own side. |
 | Repair Drone | repair | normal | 40% / 0% / 50% | 62 | – | – | Repairs allies with a visible beam and keeps its distance. Take it out first. |
 

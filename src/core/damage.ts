@@ -192,7 +192,9 @@ function hurtPlayer(w: World, h: Hit, r: DamageResult): DamageResult {
     return r;
   }
   const before = p.structure / Math.max(1, p.structureMax);
-  const v = h.amount * w.diff.enemyDmg * s.dmgTaken * (1 - p.resType[h.type]);
+  let v = h.amount * w.diff.enemyDmg * s.dmgTaken * (1 - p.resType[h.type]);
+  // corrosion: takes more (design 2.7), as on enemies
+  if (p.stN[CORR] > 0) v *= 1 + STATUS.corrosion.dmgTaken;
   layerDamage(p, v, h.type, r);
   if (h.flags & HF.DOT) {
     // state damage over time: no hurt reaction, no i-frames, no shake
