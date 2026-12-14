@@ -28,13 +28,13 @@ Läufe je Profil: 8, Bot-Geschick 0.8, Schwierigkeit normal. Gleiche Parameter e
 | Abschüsse je Minute | 11,8 |
 | Boss erreicht und besiegt | 8 von 8 |
 | Abrisse je Lauf | 2,8 |
-| Gegenstände je Lauf (aufgehoben) | 9,6 |
+| Gegenstände je Lauf (aufgehoben) | 9,3 |
 | Schaden nach Quelle | melee 30 %, ranged 33 %, ability 28 %, reflect 1 %, finisher 8 % |
 | Ladung nach Quelle | Nahkampf 20 %, Perfekt-Ausweichen 73 %, Konter 1 %, Finisher 1 %, Fähigkeit 4 % |
 | Zeit bis zum ersten Abriss | 47 s (7 von 8) |
-| Zeit bis zur ersten Legende | 40 s (2 von 8) |
-| Sekunden zwischen Belohnungen | 11 s (8 von 8) |
-| Seltenheiten gesamt | normal 44, reinforced 14, rare 17, legendary 2, signature 0 |
+| Zeit bis zur ersten Legende | 64 s (4 von 8) |
+| Sekunden zwischen Belohnungen | 13 s (8 von 8) |
+| Seltenheiten gesamt | normal 42, reinforced 12, rare 16, legendary 4, signature 0 |
 
 ## Später
 

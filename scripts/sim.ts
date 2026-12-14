@@ -8,7 +8,7 @@
  */
 import { starterKit } from '../src/core/starter';
 import { FieldLoot } from '../src/core/fieldloot';
-import { lootCtx, runStreams } from '../src/core/loot';
+import { lootCtx } from '../src/core/loot';
 import { DEFAULT_ZONE } from '../src/data/zones';
 import { FROMS, type Kit, type Rarity } from '../src/core/types';
 import { writeFileSync } from 'node:fs';
@@ -47,7 +47,7 @@ function play(sc: Scenario, pr: Profile, seed: number): SimRow {
   const level = generateLevel({ seed: seed % 9973, arena: sc.run.arena });
   const diff = DIFFICULTIES.find((d) => d.id === DIFF) ?? DIFFICULTIES[1];
   const w = new World(level, { seed, diff, kit: pr.kit() });
-  const loot = new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), {}, runStreams(seed).loot);
+  const loot = new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), {}, { runSeed: seed, room: 0, drops: 0 });
   const run = new ArenaRun(w, { waves: sc.run.waves, boss: sc.run.boss, par: sc.run.par }, loot);
   const bot = new Bot(SKILL, seed * 31 + 7);
   const limit = Math.max(600, sc.run.par * 4);
