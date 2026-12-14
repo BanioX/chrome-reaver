@@ -16,15 +16,15 @@ export interface ArenaDef {
   pillars: boolean;
   /** Anzahl Spawn-Punkte im Ring um die Mitte */
   spawns: number;
-  /** Lichtfarben der Hallenlampen */
+  /** Lichtfarben der Hallenlampen (kühles Grundlicht, warme Ofenakzente) */
   lights: number[];
 }
 
 export const ARENAS: ArenaDef[] = [
   {
     id: 'test_hall', cols: 40, rows: 32,
-    cover: ['crate', 'crate_y', 'barrier', 'tank', 'pipes', 'rack', 'container_r', 'container_b'],
-    coverCount: 9, pillars: true, spawns: 10, lights: [0x3ff0ff, 0xffd23f],
+    cover: ['crate', 'crate_hz', 'barrier', 'coolant', 'pipes', 'conveyor', 'press', 'scrapbin', 'console'],
+    coverCount: 9, pillars: true, spawns: 10, lights: [0x9fb8d8, 0xff7a2a],
   },
 ];
 export const arenaById = (id: string): ArenaDef => {

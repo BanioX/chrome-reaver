@@ -6,7 +6,7 @@
 import type { Intent } from '../core/intent';
 import { emptyIntent } from '../core/intent';
 import type { View } from '../render/view';
-import { touch } from './touch';
+import { touch, isTouchDevice } from './touch';
 
 import { ACTIONS, DEFAULT_KEYS, PAD, type Action } from './keys';
 export type { Action } from './keys';
@@ -14,7 +14,8 @@ export type Device = 'kb' | 'pad' | 'touch';
 
 export class Input {
   keys: Record<Action, string[]> = structuredClone(DEFAULT_KEYS);
-  device: Device = 'kb';
+  /** Auf Touch-Geräten gilt Touch von Anfang an, sonst stünde die Anzeige bis zur ersten Berührung auf Tastatur */
+  device: Device = isTouchDevice() ? 'touch' : 'kb';
   private down = new Set<string>();
   private pressed = new Set<string>();
   private released = new Set<string>();

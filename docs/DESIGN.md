@@ -1,0 +1,117 @@
+<!-- Automatisch erzeugt aus den Spieldaten (npm run docs). Nicht von Hand bearbeiten. -->
+# Chrome Reaver: Werte (Stand Phase 1)
+
+Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fernkampf kommen in späteren Phasen dazu.
+
+## Spielerfigur
+
+| Wert | Grundwert |
+|---|---|
+| Leben | 100 |
+| Tempo | 112 |
+| Kritische Chance | 5 % |
+| Kritischer Schaden | ×1,8 |
+| Dashes in Folge | 2 |
+| Dash-Abklingzeit (s) | 1,05 |
+| Dash-Weite | 78 |
+| Perfekt-Ausweichen: Zeitfenster (s) | 0,16 |
+| Overclock-Dauer (s) | 2,2 |
+| Finisher ab Gegner-Leben | 22 % |
+| Kombo bleibt (s) | 2,6 |
+
+## Stil-Ränge
+
+| Stil-Rang | Ab Stilpunkten | Schadensbonus |
+|---|---|---|
+| D | 0 | +0 % |
+| C | 40 | +4 % |
+| B | 100 | +8 % |
+| A | 180 | +12 % |
+| S | 280 | +16 % |
+| SS | 400 | +20 % |
+| SSS | 560 | +24 % |
+
+## Steuerung
+
+| Aktion | Tastatur und Maus | Gamepad (Knopf) |
+|---|---|---|
+| Hoch | W, ↑ | – |
+| Runter | S, ↓ | – |
+| Links | A, ← | – |
+| Rechts | D, → | – |
+| Angriff (halten: schwer) | Linke Maustaste, J | 2 |
+| Aufwärtsschlag | C, Mittlere Maustaste | 3 |
+| Stampfer | X | 1 |
+| Dash | ␣, Rechte Maustaste | 0 |
+| Finisher | F, V | 5, 13 |
+| Kamera links | , | 14 |
+| Kamera rechts | . | 15 |
+| Pause | Esc, P | 9, 8 |
+
+## Nahkampfwaffen
+
+| Nahkampfwaffe | Schaden | Kritisch | Kombo-Schläge | Beschreibung |
+|---|---|---|---|---|
+| Klinge | 15 | 5 % | 5 | Schlichte Energieklinge. Schnell, sauber, ohne Schnörkel. |
+
+### Hiebe: blade
+
+| Hieb | Dauer (s) | Schadensfaktor | Schaden | Reichweite | Winkel | Taumeln (s) |
+|---|---|---|---|---|---|---|
+| Kette 1 | 0,3 | ×1 | 15 | 30 | 140° | 0,24 |
+| Kette 2 | 0,3 | ×1,05 | 15,8 | 30 | 140° | 0,24 |
+| Kette 3 | 0,38 | ×1,4 | 21 | 33 | 110° | 0,24 |
+| Kette 4 (Vorstoss) | 0,34 | ×1,35 | 20,3 | 40 | 50° | 0,24 |
+| Kette 5 (Wirbel) | 0,52 | ×1,25 | 18,8 | 36 | 360° | 0,4 |
+| Schwerer Hieb (halten) | 0,46 | ×3 | 45 | 42 | 190° | 0,7 |
+| Aufwärtsschlag | 0,42 | ×1,2 | 18 | 32 | 140° | 1,1 |
+| Luftschlag | 0,27 | ×1 | 15 | 32 | 170° | 0,5 |
+| Stampfer | 0,42 | ×1,9 | 28,5 | 42 | 360° | 0,8 |
+
+## Gegner
+
+| Gegner | KI | Leben | Tempo | Panzer | Angriffe | Credits | Beschreibung |
+|---|---|---|---|---|---|---|---|
+| Schwarmdrohne | swarm | 12 | 88 | 0 % | melee | 1 | Kleine Flugdrohne, kommt in Gruppen. |
+| Schlitzer | melee | 34 | 50 | 0 % | melee | 2 | Nahkampf-Droide mit Klingenarmen. |
+| Schütze | ranged | 30 | 42 | 0 % | shot | 3 | Hält Abstand und feuert Salven. |
+| Scharfschütze | sniper | 26 | 34 | 0 % | laser | 4 | Zielt lange, trifft hart. Der Laser verrät ihn. |
+| Bomber | bomber | 18 | 96 | 0 % | explode | 2 | Rast heran und sprengt sich selbst. Rechtzeitig ausweichen. |
+| Schildwache | shield | 70 | 38 | 0 % | melee | 5 | Blockt von vorn. Von hinten oder mit schweren Schlägen angreifen. |
+| Läufer | mech | 260 | 30 | 35 % | burst, slam | 18 | Schwerer Zweibeiner mit Panzerung und Stampfangriff. |
+| Relais | relay | 60 | 0 | 0 % | – | 6 | Feste Säule, die Schilde speist. |
+| Übungsziel | dummy | 999999 | 0 | 0 % | – | 0 | Steht still und hält viel aus. |
+
+## Bosse
+
+| Boss | Leben | Panzer | Phasen | Angriffe | Credits | Schrott |
+|---|---|---|---|---|---|---|
+| Torwächter | 4200 | 35 % | 3 | charge, aimed, summon, slam, mines, dashChain, beam, lanes, shieldUp, spiral, laserGrid, nova, rain, teleport, sweep, ring, grab | 300 | 40 |
+
+## Schwierigkeit
+
+| Stufe | Gegner-Leben | Gegner-Schaden | Eigener Schaden |
+|---|---|---|---|
+| Leicht | ×0,6 | ×0,45 | ×1,25 |
+| Normal | ×1 | ×1 | ×1 |
+| Hart | ×1,35 | ×1,4 | ×0,95 |
+
+## Testarena
+
+| Arena | Grösse (Kacheln) | Deckungen | Säulen | Spawn-Punkte |
+|---|---|---|---|---|
+| test_hall | 40 × 32 | 9 | ja | 10 |
+
+| Welle | Gegner | Elite-Chance |
+|---|---|---|
+| 1 | 4 × Schlitzer, 6 × Schwarmdrohne | 0 % |
+| 2 | 4 × Schlitzer, 3 × Schütze, 2 × Bomber | 0 % |
+| 3 | 10 × Schwarmdrohne, 2 × Schildwache, 2 × Scharfschütze | 10 % |
+| 4 | 1 × Läufer, 1 × Relais, 5 × Schlitzer, 3 × Schütze | 15 % |
+| Boss | 1 × Torwächter | – |
+
+Richtzeit für die Wertung: 300 s.
+
+## Spielstand
+
+- Version 1, 3 Plätze

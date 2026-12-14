@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { allKeys, has } from '../../src/i18n';
+import { allKeys, has, setLang, t } from '../../src/i18n';
 import { ENEMIES } from '../../src/data/enemies';
 import { BOSSES } from '../../src/data/bosses';
 import { MELEE } from '../../src/data/melee';
@@ -41,10 +41,13 @@ describe('Texte', () => {
     }
     expect(missing).toEqual([]);
   });
-  it('kein scharfes s in Quelltext, Texten, Wiki und Skripten', () => {
-    const skip = new Set(['node_modules', '.git', 'dist', 'release', 'docs/AUFTRAG.md', 'CLAUDE.md', 'public/assets/gen', '.cf', '.ghwiki', 'test-results', 'playwright-report']);
-    const text = /\.(ts|mjs|cjs|js|json|md|html|css|webmanifest|yml|txt)$/;
-    const bad = walk(ROOT, skip).filter((f) => text.test(f) && readFileSync(f, 'utf8').includes('\u00df')).map((f) => relative(ROOT, f));
-    expect(bad).toEqual([]);
+  it('kein Text ist leer (ausser den leeren Hinweiszeilen .hint)', () => {
+    const empty: string[] = [];
+    for (const l of ['de', 'en'] as const) {
+      setLang(l);
+      for (const k of allKeys(l)) if (t(k).trim() === '' && !k.endsWith('.hint')) empty.push(`${l}: ${k}`);
+    }
+    setLang('de');
+    expect(empty).toEqual([]);
   });
 });

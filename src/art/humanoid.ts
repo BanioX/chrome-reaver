@@ -1,100 +1,141 @@
 /**
  * Humanoide Figuren (Spielerfigur, Androiden) als Voxel-Teile mit Gelenken, dazu alle Animationen als Posen.
- * Blick nach +x. Die rechte Hand hält die Nahkampfwaffe; die Klinge selbst ist Energie und wird zur Laufzeit gezeichnet,
+ * Blick nach +x. Die rechte Hand hält die Nahkampfwaffe; die Klinge selbst ist Kühlmittel-Energie und wird zur Laufzeit gezeichnet,
  * deshalb liefert jede Pose die Lage von Hand und Klingenspitze.
  */
-import { Vox, col, glow, type Rig, type Pose, type V3 } from './voxel';
+import { Vox, col, glow, mix, type Rig, type Pose, type V3 } from './voxel';
 import { P } from './palette';
 
 export interface HumanStyle {
-  /** Jacke / Körper */
+  /** Körperplatten: Grundton, Schatten, Glanz */
   body: number; bodyD: number; bodyL: number;
-  /** Hose, Handschuhe */
+  /** Unterbau: Hüfte, Gelenkkapseln, Füsse */
   dark: number; darkL: number;
-  /** Helm */
+  /** Kopf */
   helm: number; helmL: number;
-  /** Visier, Nähte (leuchtend) */
+  /** Visier, Nähte, Leuchtpunkte (visor und accent leuchten) */
   visor: number; seam: number; accent: number;
-  /** Breite/Grösse */
+  /** Breite: 0 normal, negativ schlank, positiv massig */
   bulk?: number;
-  /** Kopfform: visor (Spielerfigur, eine Visierlinie), dome (Bot), mono (Kamera-Kopf), horn (Elite) */
-  head?: 'visor' | 'dome' | 'mono' | 'horn';
+  /** Kopfform: skull (blanker Chromschädel mit Visierlinie), dome (Wachkopf), mono (Kameraauge), horn (Schneidkamm) */
+  head?: 'skull' | 'dome' | 'mono' | 'horn';
+  /** Fremde Platten (Schrottteile) in dieser Farbe; 0 = alles aus einem Guss */
+  scrap?: number;
+  /** Offene Gelenke: Farbe der Gelenkkapseln; 0 = verdeckt */
+  joint?: number;
+  /** Warnstreifen auf Schultern und Rücken (Fabrik-Einheiten von KILN) */
+  hazard?: boolean;
+  /** Cyborg: synthetische Haut mit Nähten an Armen und Gesicht, dazu verschraubtes Metall */
+  skin?: boolean;
+  /** Leuchtpunkte an Händen, Ellbogen, Fersen und Gürtel (Standard an); aus = nur Visier und Kern leuchten */
+  glints?: boolean;
 }
 
-/** Stil "null": schlichter Körper aus dunklem Stahl, helle Chromplatten, eine cyanfarbene Visierlinie */
+/**
+ * Null: entlaufener Prototyp. Schlank, blanker Chromschädel mit einer Kühlmittel-Visierlinie, offene Gelenke,
+ * Platten, die nicht zusammenpassen (aus Schrott zusammengesetzt). Platzhalter, bis Teile den Körper bilden.
+ */
 export const NULL_STYLE: HumanStyle = {
-  body: P.graph2, bodyD: P.graph1, bodyL: P.chrome, dark: P.graph1, darkL: P.graph3, helm: P.graph2, helmL: P.chrome,
-  visor: P.cyan, seam: P.chromeD, accent: P.cyanD, head: 'visor',
+  body: P.chromeD, bodyD: P.graph3, bodyL: P.chrome, dark: P.graph1, darkL: P.graph3, helm: P.chromeD, helmL: P.chromeL,
+  visor: P.cyan, seam: P.graph0, accent: P.cyan, head: 'skull', bulk: -1, scrap: P.primer, joint: P.graph0, glints: false,
 };
 
 export function humanRig(s: HumanStyle): Rig {
   const b = s.bulk ?? 0;
   const g = (c: number) => glow(c);
   const C = (c: number) => col(c);
-  const glitchy = (_x: number, _y: number, _z: number, c: number) => c;
+  const scrap = s.scrap ?? 0, joint = s.joint ?? 0;
+  /** Leuchtpunkt oder (ohne glints) nur dunkler Farbpunkt */
+  const gl = (c: number) => (s.glints === false ? C(mix(c, P.ink, 0.45)) : g(c));
+  /** Warnstreifen: schräge Bänder Ocker/Schwarz */
+  const stripe = (x: number, y: number, z: number) => C(((x + y + z) >> 1) % 2 ? P.hazard : P.soot);
 
-  // Becken
-  const pelvis = new Vox(5, 7 + b, 3).box(0, 0, 0, 4, 6 + b, 2, (x, y, z) => glitchy(x, y, z, C(z === 2 ? s.darkL : s.dark)));
-  pelvis.box(4, 2, 2, 4, 4 + b, 2, C(s.seam & 0xffffff)); // Gürtelschnalle
-  // Beine mit Füssen und Dash-Düsen hinten
-  const leg = () => {
+  // Becken: dunkler Unterbau, seitliche Hüftplatten
+  const pw = 7 + b;
+  const pelvis = new Vox(5, pw, 3).box(0, 0, 0, 4, pw - 1, 2, (_x, _y, z) => C(z === 2 ? s.darkL : s.dark));
+  pelvis.box(1, 0, 1, 3, 0, 2, C(s.body)); pelvis.box(1, pw - 1, 1, 3, pw - 1, 2, C(scrap || s.body));
+  pelvis.set(4, Math.floor(pw / 2), 1, gl(s.accent));
+  // Beine: Schienbein-Platte, offenes Knie, Fuss; das rechte Bein trägt eine fremde Oberschenkelplatte
+  const leg = (right: boolean) => {
     const v = new Vox(3, 3, 11);
-    v.box(0, 0, 3, 2, 2, 10, (x, y, z) => glitchy(x, y, z, C(z === 7 && x === 2 ? s.darkL : s.dark)));
-    v.box(0, 0, 0, 2, 2, 2, C(s.darkL));
+    v.box(0, 0, 0, 2, 2, 1, C(s.darkL));
     v.box(2, 0, 0, 2, 2, 0, C(P.graph0));
-    v.set(0, 1, 1, g(s.accent)); // Düse
-    v.set(2, 1, 2, C(s.seam));
+    v.box(0, 0, 2, 2, 2, 5, (x, _y, z) => C(x === 2 ? (z === 5 ? s.bodyL : s.body) : s.bodyD)); // Schienbein
+    if (joint) { v.box(1, 1, 6, 1, 1, 6, C(joint)); v.set(2, 1, 6, C(P.graph2)); v.box(0, 0, 6, 0, 2, 6, C(joint)); } // Knie offen
+    else v.box(0, 0, 6, 2, 2, 6, C(s.dark));
+    const thigh = right && scrap ? scrap : s.body;
+    v.box(0, 0, 7, 2, 2, 10, (x, _y, z) => C(x === 2 && z >= 8 ? (right && scrap ? thigh : s.bodyL) : thigh));
+    if (s.hazard && !right) v.box(2, 0, 9, 2, 2, 9, stripe);
+    v.set(0, 1, 1, gl(s.accent)); // Düse an der Ferse
     return v;
   };
-  // Oberkörper: Stahlrumpf mit heller Brustplatte und Schulterplatten
+  // Oberkörper: Brustplatte, offene Wirbelsäule mit Kühlmittel-Leitung, Schulterkappen
   const tw = 8 + b;
   const torso = new Vox(5, tw, 8);
-  torso.box(0, 0, 0, 4, tw - 1, 7, (x, y, z) => glitchy(x, y, z, C(z >= 6 ? s.bodyL : x === 0 ? s.bodyD : s.body)));
-  torso.box(4, 2, 3, 4, tw - 3, 5, C(s.bodyL)); // Brustplatte
-  torso.box(4, 2, 2, 4, tw - 3, 2, C(s.seam));
-  torso.box(3, 0, 5, 4, 0, 6, C(s.bodyL)); torso.box(3, tw - 1, 5, 4, tw - 1, 6, C(s.bodyL)); // Schulterplatten
-  // Arme mit Handschuhen
+  const half = Math.floor(tw / 2);
+  torso.box(0, 0, 0, 4, tw - 1, 7, (x, y, z) => {
+    if (x === 0 && y === half && z >= 1 && z <= 6) return joint ? C(joint) : C(s.bodyD); // Rückgrat
+    const plate = scrap && y >= half ? scrap : s.body;
+    return C(z >= 6 ? (scrap && y >= half ? mixC(scrap, P.white, 0.15) : s.bodyL) : x === 0 ? s.bodyD : plate);
+  });
+  torso.box(4, 1, 3, 4, half - 1, 5, C(s.bodyL)); // linke Brustplatte (Chrom)
+  if (scrap) torso.box(4, half + 1, 2, 4, tw - 2, 5, C(mixC(scrap, P.ink, 0.15))); // rechte: fremde Platte
+  torso.box(4, half, 1, 4, half, 5, C(s.seam)); // Mittelnaht
+  torso.set(4, half, 4, g(s.accent)); // Kern
+  if (joint) torso.box(0, half, 2, 0, half, 5, (_x, _y, z) => (z % 2 ? gl(s.accent) : C(joint))); // Kühlmittel im Rückgrat
+  torso.box(1, 0, 5, 4, 0, 7, C(s.bodyL)); torso.box(1, tw - 1, 5, 4, tw - 1, 7, C(scrap || s.bodyL)); // Schulterkappen
+  if (s.hazard) { torso.box(1, 0, 6, 4, 0, 7, stripe); torso.box(1, tw - 1, 6, 4, tw - 1, 7, stripe); torso.box(0, 1, 3, 0, tw - 2, 4, stripe); }
+  // Arme: Oberarm, offenes Ellbogengelenk, Unterarm, Hand; der linke ist Chrom, der rechte ein fremder Schrottarm
   const arm = (right: boolean) => {
     const v = new Vox(2, 2, 8);
-    v.box(0, 0, 2, 1, 1, 7, (x, y, z) => glitchy(x, y, z, C(z === 6 ? s.bodyL : s.body)));
-    v.box(0, 0, 5, 1, 1, 5, C(s.bodyD)); // Ärmelstreifen
+    const plate = s.skin ? P.skin : right && scrap ? scrap : s.body;
+    v.box(0, 0, 5, 1, 1, 7, (_x, y, z) => (s.skin && z === 6 && y === 0 ? C(P.stitch) : C(z === 7 ? s.bodyL : plate)));
+    if (joint) { v.box(0, 0, 4, 1, 1, 4, C(joint)); v.set(1, right ? 1 : 0, 4, gl(s.accent)); } else v.box(0, 0, 4, 1, 1, 4, C(s.bodyD));
+    v.box(0, 0, 2, 1, 1, 3, (x, _y, z) => C(s.skin ? (z === 3 && x === 1 ? P.stitch : P.skinD) : x === 1 && z === 3 ? s.bodyL : s.body));
+    if (s.skin) v.set(1, 0, 2, C(P.graph4)); // Schraube in der Haut
     v.box(0, 0, 0, 1, 1, 1, C(s.dark));
-    v.set(1, right ? 1 : 0, 1, g(s.accent));
+    v.set(1, right ? 1 : 0, 1, gl(s.accent));
     return v;
   };
   // Kopf
   const head = new Vox(7, 9, 10);
-  const hx0 = 0, hy0 = 1;
-  const kind = s.head ?? 'visor';
-  if (kind === 'visor') {
-    head.ell(3.5, 4.5, 3, 3.4, 3.4, 3.4, (_x, _y, z) => C(z >= 5 ? s.helmL : s.helm));
-    head.box(hx0 + 1, hy0 + 1, 0, 5, 6, 0, C(s.helm));
-    // eine Visierlinie quer über das Gesicht
-    head.box(6, 2, 3, 6, 6, 3, g(s.visor));
+  const kind = s.head ?? 'skull';
+  if (kind === 'skull') {
+    // blanker Schädel: Hinterkopf rund, Kiefer schmaler und dunkler, eine Visierlinie, Schädelnaht
+    head.ell(3.2, 4.5, 3.6, 3.1, 2.9, 3.4, (x, y, z) => C(z >= 6 ? s.helmL : x <= 1 ? s.bodyD : y === 4 && z >= 4 ? s.helm : s.helm));
+    head.box(3, 3, 0, 6, 5, 2, (x, _y, z) => C(x === 6 && z === 1 ? s.seam : z === 0 ? s.dark : s.bodyD)); // Kiefer
+    head.box(6, 2, 3, 6, 6, 3, C(P.ink));
+    head.box(6, 3, 3, 6, 5, 3, g(s.visor)); // Visierlinie
+    head.set(5, 2, 3, g(s.visor)); head.set(5, 6, 3, C(s.bodyD));
+    head.line(1, 4, 7, 5, 4, 6, C(s.bodyD)); // Schädelnaht
+    if (joint) head.box(3, 4, 0, 3, 4, 0, C(joint)); // Halsgelenk
   } else if (kind === 'dome') {
-    head.ell(3.5, 4.5, 2.6, 3, 3, 2.8, (x, y, z) => glitchy(x, y, z, C(z >= 4 ? s.helmL : s.helm)));
+    head.ell(3.5, 4.5, 2.6, 3, 3, 2.8, (_x, _y, z) => C(z >= 4 ? s.helmL : s.helm));
     head.box(6, 3, 2, 6, 5, 2, g(s.visor));
+    if (s.hazard) head.box(1, 2, 4, 5, 6, 4, (x, y, z) => stripe(x, y, z));
   } else if (kind === 'mono') {
-    head.box(1, 2, 0, 5, 6, 4, (x, y, z) => glitchy(x, y, z, C(z === 4 ? s.helmL : s.helm)));
+    head.box(1, 2, 0, 5, 6, 3, (x, y, z) => C(z === 3 ? (s.hazard && (x + y) % 3 === 0 ? P.hazard : s.helmL) : y === 2 || y === 6 ? s.helmL : s.helm));
     head.box(6, 3, 1, 6, 5, 3, C(P.graph0));
-    head.set(6, 4, 2, g(s.visor));
+    head.set(6, 4, 2, g(s.visor)); head.set(6, 4, 1, g(P.hostileD));
+    if (s.skin) { head.box(1, 2, 0, 1, 6, 2, C(P.skin)); head.line(1, 3, 2, 1, 5, 0, C(P.stitch)); } // Gesichtshaut hinten am Kiefer
   } else {
-    head.ell(3.5, 4.5, 3, 3.2, 3.2, 3.2, (x, y, z) => glitchy(x, y, z, C(z >= 5 ? s.helmL : s.helm)));
+    head.ell(3.5, 4.5, 3, 3.2, 3.2, 3.2, (_x, _y, z) => C(z >= 5 ? s.helmL : s.helm));
     head.box(6, 2, 2, 6, 6, 2, g(s.visor));
-    head.line(2, 1, 5, 0, 0, 8, C(s.accent)); head.line(2, 7, 5, 0, 8, 8, C(s.accent));
+    head.line(1, 4, 6, 5, 4, 8, C(s.accent === s.visor ? P.hazard : s.seam)); // Schneidkamm
+    head.line(0, 4, 6, 3, 4, 9, C(P.graph4));
   }
   // Griff der Nahkampfwaffe (Klinge = Energie, zur Laufzeit)
   const grip = new Vox(5, 1, 1);
   grip.box(0, 0, 0, 2, 0, 0, C(P.graph2));
   grip.set(3, 0, 0, C(s.seam));
-  grip.set(4, 0, 0, g(P.cyanL));
+  grip.set(4, 0, 0, g(s.visor === P.cyan ? P.cyanL : s.visor));
 
   const W = 34, D = 34, H = 36;
   const parts: import('./voxel').Part[] = [
-    { name: 'pelvis', vox: pelvis, pivot: [2.5, (7 + b) / 2, 1] as V3, at: [0, 0, 0] as V3 },
-    { name: 'legL', vox: leg(), pivot: [1.5, 1.5, 11] as V3, at: [2.5, 1.5, 0.5] as V3, parent: 'pelvis' },
-    { name: 'legR', vox: leg(), pivot: [1.5, 1.5, 11] as V3, at: [2.5, 5.5 + b, 0.5] as V3, parent: 'pelvis' },
-    { name: 'torso', vox: torso, pivot: [2.5, tw / 2, 0] as V3, at: [2.5, (7 + b) / 2, 3] as V3, parent: 'pelvis' },
+    { name: 'pelvis', vox: pelvis, pivot: [2.5, pw / 2, 1] as V3, at: [0, 0, 0] as V3 },
+    { name: 'legL', vox: leg(false), pivot: [1.5, 1.5, 11] as V3, at: [2.5, 1.5, 0.5] as V3, parent: 'pelvis' },
+    { name: 'legR', vox: leg(true), pivot: [1.5, 1.5, 11] as V3, at: [2.5, pw - 1.5, 0.5] as V3, parent: 'pelvis' },
+    { name: 'torso', vox: torso, pivot: [2.5, tw / 2, 0] as V3, at: [2.5, pw / 2, 3] as V3, parent: 'pelvis' },
     { name: 'head', vox: head, pivot: [3.5, 4.5, 0] as V3, at: [2.5, tw / 2, 8] as V3, parent: 'torso', points: { visor: [7, 4.5, 2.5] as V3, top: [3.5, 4.5, 8] as V3 } },
     { name: 'armL', vox: arm(false), pivot: [1, 1, 7.5] as V3, at: [2.5, -0.8, 7.2] as V3, parent: 'torso', points: { handL: [1, 1, 0.5] as V3 } },
     { name: 'armR', vox: arm(true), pivot: [1, 1, 7.5] as V3, at: [2.5, tw - 0.2 + 1, 7.2] as V3, parent: 'torso', points: { hand: [1, 1, 0.5] as V3 } },
@@ -102,6 +143,9 @@ export function humanRig(s: HumanStyle): Rig {
   ];
   return { parts, size: [W, D, H], root: [W / 2, D / 2, 11] };
 }
+
+/** Farben mischen (0xRRGGBB) */
+function mixC(a: number, b: number, t: number): number { return mix(a, b, t); }
 
 // ---------------------------------------------------------------------------------------------
 // Animationen: Liste von Posen je Animation. Winkel [yaw, pitch, roll] in Grad.

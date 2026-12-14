@@ -5,14 +5,12 @@ Was ein Gegner trägt, kannst du haben. / What an enemy wears, you can have.
 
 ## Deutsch
 
-- [Waffen](de/Waffen.md)
+- [Grundlagen](de/Grundlagen.md)
+- [Kampf](de/Kampf.md)
 - [Gegner](de/Gegner.md)
-- [Bosse](de/Bosse.md)
-- [Schwierigkeit](de/Schwierigkeit.md)
 
 ## English
 
-- [Weapons](en/Weapons.md)
+- [Basics](en/Basics.md)
+- [Combat](en/Combat.md)
 - [Enemies](en/Enemies.md)
-- [Bosses](en/Bosses.md)
-- [Difficulty](en/Difficulty.md)

@@ -7,7 +7,8 @@ export const TILE = 16;
 export const T_FREE = 0, T_WALL = 1, T_LOW = 2, T_THIN = 3, T_DOOR = 4, T_VOID = 5;
 
 /** Boden-Material für die Darstellung */
-export const M = { asphalt: 0, walk: 1, indoor: 2, grate: 3, rail: 4, roof: 5, puddle: 6, grass: 7, marking: 8, carpet: 9, server: 10, dock: 11, water: 12, rubble: 13, neonfloor: 14 } as const;
+/** Bodenmaterialien der Fabrik (nur für die Darstellung des Bodens) */
+export const M = { plate: 0, grating: 1, concrete: 2, hazard: 3, slag: 4 } as const;
 
 export interface Prop {
   /** Modell-Schlüssel (Sprite-Stack im Atlas) */
@@ -20,7 +21,7 @@ export interface Prop {
   /** Kollision als Kachelrechteck (bereits im Gitter eingetragen) */
   solid?: boolean;
 }
-export interface Light { x: number; y: number; r: number; color: number; kind: 'lamp' | 'neon' | 'cone' | 'sign' | 'holo'; a: number; flicker: number; on: boolean; id?: number; }
+export interface Light { x: number; y: number; r: number; color: number; kind: 'lamp' | 'console' | 'furnace'; a: number; flicker: number; on: boolean; id?: number; }
 export interface Marker { kind: string; x: number; y: number; a?: number; id?: number; data?: string; }
 
 export class Level {
@@ -32,8 +33,7 @@ export class Level {
   theme = 'factory';
   /** Startpunkt des Spielers */
   sx = 0; sy = 0;
-  /** Regen (0..1) und Nebel */
-  rain = 0;
+  /** Nebel (0..1) */
   fog = 0.2;
   constructor(readonly cols: number, readonly rows: number) {
     this.tiles = new Uint8Array(cols * rows);

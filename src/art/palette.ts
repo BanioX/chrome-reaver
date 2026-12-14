@@ -1,50 +1,91 @@
-/** Farbwelt der Fabrik: Nachtblau, Graphit, Chrom, Cyan-Energie, gelbe Warnakzente, Rot für Feinde. */
+/**
+ * Farbwelt der Recycling-Fabrik von KILN: Stahl, Chrom, Russ, Funken, flüssiges Metall.
+ * Farbrollen (fest für das ganze Spiel, siehe docs/ART_SPEC.md):
+ * - Kühlmittel-Cyan: Null und alles Freundliche (eigene Schüsse, Klinge, Fokus in Menüs).
+ * - Ofen-Orange bis glühendes Rotorange mit dunklem Kern: KILN, feindliche Geschosse und Warnflächen.
+ * - Chromweiss: Glanzlichter.
+ * - Seltenheitsfarben (RARITY) sind reserviert und tauchen in der Oberfläche für nichts anderes auf.
+ */
 export const P = {
-  ink: 0x05060c,
-  night0: 0x070912,
-  night1: 0x0c1433,
-  night2: 0x14204a,
-  night3: 0x22346e,
-  night4: 0x34508f,
-  graph0: 0x131419,
-  graph1: 0x1d1f27,
-  graph2: 0x2a2d36,
-  graph3: 0x3d414e,
-  graph4: 0x5a6072,
-  steel: 0x8b93a8,
-  white: 0xe8f4ff,
-  cyan: 0x3ff0ff,
-  cyanD: 0x18a8d8,
-  cyanL: 0xb4fbff,
-  yellow: 0xffd23f,
-  yellowD: 0xc28a12,
+  /** fast schwarz, Umrisse */
+  ink: 0x07080a,
+  // Geschützmetall: kühle, dunkle Stahltöne (Böden, Hintergründe), von dunkel nach hell
+  night0: 0x0a0c10,
+  night1: 0x10141a,
+  night2: 0x171c24,
+  night3: 0x222a35,
+  night4: 0x34404e,
+  // Graphit: neutrale Stahltöne der Maschinen
+  graph0: 0x14161a,
+  graph1: 0x1e2127,
+  graph2: 0x2b2f37,
+  graph3: 0x3e434d,
+  graph4: 0x5b616d,
+  steel: 0x8d95a3,
+  white: 0xeef2f6,
+  // Chrom
+  chrome: 0xc9d0da,
+  chromeD: 0x8b939f,
+  chromeL: 0xf4f8fc,
+  // Kühlmittel-Cyan: Spielerfigur und Freundliches
+  cyan: 0x3fe0ff,
+  cyanD: 0x1590b8,
+  cyanL: 0xb6f4ff,
+  // Ofen: KILN und alles Feindliche
+  hostile: 0xff6a1f,
+  hostileD: 0x8a2a08,
+  hostileL: 0xffb36b,
+  /** glühendes Rotorange (heisseste Stelle, Strahlen) */
+  red: 0xff4a2a,
+  redD: 0x7c1a0c,
   orange: 0xff8a2a,
-  red: 0xff3355,
-  redD: 0x9c1430,
-  magenta: 0xff3cc8,
-  pink: 0xff7ad9,
-  violet: 0x9b5cff,
-  violetD: 0x55309c,
-  green: 0x4dff9a,
-  greenD: 0x14995a,
-  teal: 0x2de2c0,
-  hostile: 0xff2f6e,
-  hostileD: 0x8c1240,
-  hostileL: 0xff9cc0,
-  chrome: 0xc4ccd8,
-  chromeD: 0x8a93a3,
-  rust: 0x7a3f2a,
-  concrete: 0x2b2e3a,
-  concreteL: 0x3a3e4e,
-  asphalt: 0x15161d,
-  water: 0x0a1a30,
+  /** flüssiges Metall, Funkenkern */
+  molten: 0xffd08a,
+  /** Schlacke, abgekühltes Metall */
+  slag: 0x3a2418,
+  // Warnstreifen (gedämpftes Ocker, bewusst nicht das Gelb der Seltenheit "selten")
+  hazard: 0xc98f1c,
+  hazardD: 0x6e4c10,
+  // Werkstoffe
+  rust: 0x6a3a24,
+  soot: 0x0f0f11,
+  concrete: 0x2a2c30,
+  concreteL: 0x3a3d43,
+  primer: 0x4a5040,
+  // Synthetische Haut (Cyborgs): stilisiert, ohne Blut
+  skin: 0xc79a82,
+  skinD: 0x8e6656,
+  stitch: 0x3a2a2a,
+  // Zustände und Hilfsfarben (nur im Kampf, nicht für Seltenheit)
+  yellow: 0xffc94a,
+  yellowD: 0xa8780e,
+  violet: 0x9b6cff,
+  violetD: 0x4a3480,
+  green: 0x5ee08a,
+  greenD: 0x1f7a4a,
 } as const;
 
-/** Seltenheiten: Farben normal und farbenblind-freundlich (dazu immer eine Form als zweites Merkmal) */
-export const RARITY_COLORS = {
-  normal: [0xb8c0d0, 0x5ee08a, 0x3fa8ff, 0xb46cff, 0xffa53a, 0xff4d6d, 0xe8fbff],
-  cb: [0xd0d0d0, 0x009e73, 0x0072b2, 0xcc79a7, 0xe69f00, 0xd55e00, 0xf0e442],
+/** Seltenheiten in fester Reihenfolge. Farbe und Form gehören zusammen (Farbschwäche: Form ist das zweite Merkmal). */
+export type RarityId = 'normal' | 'reinforced' | 'rare' | 'legendary' | 'signature' | 'set' | 'ancient';
+export interface RarityLook {
+  /** Grundfarbe */
+  color: number;
+  /** Zweitfarbe (Krone, Kern); 0 = keine */
+  accent: number;
+  /** Formmerkmal als Zeichen */
+  shape: string;
+  /** Formmerkmal als Name (für Rahmen im Spiel) */
+  frame: 'plain' | 'bar' | 'notch' | 'diamond' | 'crown' | 'link' | 'core';
+}
+export const RARITY: Record<RarityId, RarityLook> = {
+  normal: { color: 0xe6e9ee, accent: 0, shape: '○', frame: 'plain' },
+  reinforced: { color: 0x4a8cff, accent: 0, shape: '▬', frame: 'bar' },
+  rare: { color: 0xffde3a, accent: 0, shape: '▲', frame: 'notch' },
+  legendary: { color: 0xff2b2b, accent: 0, shape: '◆', frame: 'diamond' },
+  signature: { color: 0xff2b2b, accent: 0xffc23a, shape: '♛', frame: 'crown' },
+  set: { color: 0x3ee07a, accent: 0, shape: '⬡', frame: 'link' },
+  ancient: { color: 0xd8202a, accent: 0x9a3cff, shape: '✦', frame: 'core' },
 };
-export const RARITY_SHAPES = ['●', '▲', '◆', '★', '⬟', '✦', '✶'];
+export const RARITY_IDS = Object.keys(RARITY) as RarityId[];
 
 export const hex = (c: number): string => '#' + c.toString(16).padStart(6, '0');

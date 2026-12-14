@@ -9,6 +9,10 @@ import { ENEMIES } from '../src/data/enemies';
 import { BOSSES } from '../src/data/bosses';
 import { MELEE } from '../src/data/melee';
 import { DIFFICULTIES } from '../src/core/world';
+import { ARENAS, ARENA_WAVES, TEST_RUN } from '../src/data/arenas';
+import { BASE_STATS } from '../src/core/entities';
+import { RANKS, RANK_AT, RANK_BONUS } from '../src/core/damage';
+import { DEFAULT_KEYS, PAD, ACTIONS, keyLabel } from '../src/input/keys';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,8 +32,8 @@ export function T(lang: Lang, key: string): string {
   return t(key);
 }
 
-const x = (lang: Lang, de: string, en: string): string => (lang === 'de' ? de : en);
-const table = (head: string[], rows: (string | number)[][]): string[] => [
+export const x = (lang: Lang, de: string, en: string): string => (lang === 'de' ? de : en);
+export const table = (head: string[], rows: (string | number)[][]): string[] => [
   '| ' + head.join(' | ') + ' |',
   '|' + head.map(() => '---').join('|') + '|',
   ...rows.map((r) => '| ' + r.map((c) => String(c).replace(/\|/g, '\\|')).join(' | ') + ' |'),
@@ -60,5 +64,75 @@ export function difficultyTable(lang: Lang): string[] {
   return table(
     [x(lang, 'Stufe', 'Level'), x(lang, 'Gegner-Leben', 'Enemy health'), x(lang, 'Gegner-Schaden', 'Enemy damage'), x(lang, 'Eigener Schaden', 'Own damage')],
     DIFFICULTIES.map((d) => [T(lang, `diff.${d.id}`), '×' + num(d.enemyHp, lang), '×' + num(d.enemyDmg, lang), '×' + num(d.playerDmg, lang)]),
+  );
+}
+
+/** Namen der Hiebe einer Nahkampfwaffe (Kette 1 bis 5 und Sonderhiebe) */
+const STEP_NAMES: Record<string, [string, string]> = {
+  atk1: ['Kette 1', 'Chain 1'], atk2: ['Kette 2', 'Chain 2'], atk3: ['Kette 3', 'Chain 3'], atk4: ['Kette 4 (Vorstoss)', 'Chain 4 (lunge)'],
+  atk5: ['Kette 5 (Wirbel)', 'Chain 5 (whirl)'], heavy: ['Schwerer Hieb (halten)', 'Heavy strike (hold)'], launch: ['Aufwärtsschlag', 'Launcher'],
+  air: ['Luftschlag', 'Air strike'], slam: ['Stampfer', 'Slam'],
+};
+
+export function stepTable(lang: Lang, m: (typeof MELEE)[number]): string[] {
+  const steps = [...m.chain, m.heavy, m.launcher, m.air, m.slam];
+  return table(
+    [x(lang, 'Hieb', 'Strike'), x(lang, 'Dauer (s)', 'Duration (s)'), x(lang, 'Schadensfaktor', 'Damage factor'), x(lang, 'Schaden', 'Damage'), x(lang, 'Reichweite', 'Range'), x(lang, 'Winkel', 'Arc'), x(lang, 'Taumeln (s)', 'Stagger (s)')],
+    steps.map((s) => [(STEP_NAMES[s.anim] ?? [s.anim, s.anim])[lang === 'de' ? 0 : 1], num(s.dur, lang), '×' + num(s.dmg, lang), num(m.dmg * s.dmg, lang, 1), s.range, s.arc + '°', num(s.stagger, lang)]),
+  );
+}
+
+export function controlsTable(lang: Lang): string[] {
+  return table(
+    [x(lang, 'Aktion', 'Action'), x(lang, 'Tastatur und Maus', 'Keyboard and mouse'), x(lang, 'Gamepad (Knopf)', 'Gamepad (button)')],
+    ACTIONS.filter((a) => a !== 'debug').map((a) => [
+      T(lang, `ac.${a}`),
+      DEFAULT_KEYS[a].map((c) => (c.startsWith('Mouse') ? [x(lang, 'Linke Maustaste', 'Left mouse'), x(lang, 'Mittlere Maustaste', 'Middle mouse'), x(lang, 'Rechte Maustaste', 'Right mouse')][Number(c.slice(5))] : keyLabel(c))).join(', '),
+      (PAD[a] ?? []).join(', ') || '–',
+    ]),
+  );
+}
+
+export function rankTable(lang: Lang): string[] {
+  return table(
+    [x(lang, 'Stil-Rang', 'Style rank'), x(lang, 'Ab Stilpunkten', 'From style points'), x(lang, 'Schadensbonus', 'Damage bonus')],
+    RANKS.map((r, i) => [r, RANK_AT[i], '+' + pct(RANK_BONUS * i, lang)]),
+  );
+}
+
+export function statsTable(lang: Lang): string[] {
+  const b = BASE_STATS;
+  return table(
+    [x(lang, 'Wert', 'Stat'), x(lang, 'Grundwert', 'Base value')],
+    [
+      [x(lang, 'Leben', 'Health'), b.maxHp],
+      [x(lang, 'Tempo', 'Speed'), b.speed],
+      [x(lang, 'Kritische Chance', 'Crit chance'), pct(b.crit, lang)],
+      [x(lang, 'Kritischer Schaden', 'Crit damage'), '×' + num(b.critMul, lang)],
+      [x(lang, 'Dashes in Folge', 'Dashes in a row'), b.dashMax],
+      [x(lang, 'Dash-Abklingzeit (s)', 'Dash cooldown (s)'), num(b.dashCd, lang)],
+      [x(lang, 'Dash-Weite', 'Dash distance'), b.dashDist],
+      [x(lang, 'Perfekt-Ausweichen: Zeitfenster (s)', 'Perfect dodge window (s)'), num(b.perfectWindow, lang)],
+      [x(lang, 'Overclock-Dauer (s)', 'Overclock duration (s)'), num(b.overclockDur, lang)],
+      [x(lang, 'Finisher ab Gegner-Leben', 'Finisher below enemy health'), pct(b.finisherAt, lang)],
+      [x(lang, 'Kombo bleibt (s)', 'Combo window (s)'), num(b.comboKeep, lang)],
+    ],
+  );
+}
+
+export function arenaTable(lang: Lang): string[] {
+  return table(
+    [x(lang, 'Arena', 'Arena'), x(lang, 'Grösse (Kacheln)', 'Size (tiles)'), x(lang, 'Deckungen', 'Cover'), x(lang, 'Säulen', 'Pillars'), x(lang, 'Spawn-Punkte', 'Spawn points')],
+    ARENAS.map((a) => [a.id, `${a.cols} × ${a.rows}`, a.coverCount, a.pillars ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no'), a.spawns]),
+  );
+}
+
+export function waveTable(lang: Lang): string[] {
+  return table(
+    [x(lang, 'Welle', 'Wave'), x(lang, 'Gegner', 'Enemies'), x(lang, 'Elite-Chance', 'Elite chance')],
+    [
+      ...ARENA_WAVES.map((w, i) => [i + 1, w.groups.map(([id, n]) => `${n} × ${T(lang, `e.${id}.name`)}`).join(', '), pct(w.elite ?? 0, lang)]),
+      [x(lang, 'Boss', 'Boss'), `1 × ${T(lang, `b.${TEST_RUN.boss}.name`)}`, '–'],
+    ],
   );
 }

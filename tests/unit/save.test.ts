@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION } from '../../src/core/save';
+import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION, SETTINGS_VERSION } from '../../src/core/save';
 
 describe('Spielstand', () => {
   it('Version 1, neuer Stand hat Startwerte', () => {
@@ -32,5 +32,13 @@ describe('Spielstand', () => {
     expect(s.music).toBe(0.2);
     expect(s.keys.attack).toEqual(['KeyK']);
     expect(s.keys.dash).toEqual(freshSettings().keys.dash);
+  });
+  it('Einstellungen Version 1 → 2: alter Regen-Schalter fällt weg, der Rest bleibt', () => {
+    const s = migrateSettings({ version: 1, rain: false, lights: false, music: 0.3 });
+    expect(s.version).toBe(SETTINGS_VERSION);
+    expect(SETTINGS_VERSION).toBe(2);
+    expect('rain' in s).toBe(false);
+    expect(s.lights).toBe(false);
+    expect(s.music).toBe(0.3);
   });
 });

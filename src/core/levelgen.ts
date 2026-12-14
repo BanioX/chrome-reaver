@@ -14,8 +14,8 @@ export interface GenOpts {
 
 /** Fussabdruck eines Requisits in Kacheln (Breite, Tiefe) und welche Kachel es setzt */
 const PROP_FOOT: Record<string, [number, number, number]> = {
-  crate: [1, 1, T_LOW], crate_y: [1, 1, T_LOW], barrier: [1, 1, T_LOW], pipes: [1, 1, T_LOW], terminal: [1, 1, T_LOW],
-  container_r: [2, 1, T_WALL], container_b: [2, 1, T_WALL], tank: [1, 1, T_WALL], rack: [1, 1, T_WALL], pillar: [1, 1, T_WALL],
+  crate: [1, 1, T_LOW], crate_hz: [1, 1, T_LOW], barrier: [1, 1, T_LOW], pipes: [1, 1, T_LOW], console: [1, 1, T_LOW],
+  press: [2, 1, T_WALL], scrapbin: [2, 1, T_WALL], coolant: [1, 1, T_WALL], conveyor: [1, 1, T_WALL], pillar: [1, 1, T_WALL],
 };
 
 export function generateLevel(o: GenOpts): Level {
@@ -30,7 +30,8 @@ function placeProp(lv: Level, model: string, cx: number, cy: number, rot: number
   for (let y = cy; y < cy + d; y++) for (let x = cx; x < cx + w; x++) if (lv.t(x, y) !== T_FREE) return false;
   if (f[2]) lv.fillT(cx, cy, cx + w - 1, cy + d - 1, f[2]);
   lv.props.push({ model, x: (cx + w / 2) * TILE, y: (cy + d / 2) * TILE, rot, solid: !!f[2], v: rng.int(0, 3) });
-  if (model === 'terminal') lv.lights.push({ x: (cx + 0.5) * TILE, y: (cy + 0.5) * TILE, r: 26, color: 0x3ff0ff, kind: 'sign', a: 0, flicker: 0, on: true });
+  if (model === 'console') lv.lights.push({ x: (cx + 0.5) * TILE, y: (cy + 0.5) * TILE, r: 26, color: 0xff6a1f, kind: 'console', a: 0, flicker: 0, on: true });
+  if (model === 'press') lv.lights.push({ x: (cx + w / 2) * TILE, y: (cy + d / 2) * TILE, r: 44, color: 0xff6a1f, kind: 'furnace', a: 0, flicker: 0.4, on: true });
   return true;
 }
 
@@ -38,9 +39,12 @@ function placeProp(lv: Level, model: string, cx: number, cy: number, rot: number
 function genArena(a: ArenaDef, rng: Rng): Level {
   const W = a.cols, H = a.rows;
   const lv = new Level(W, H);
-  lv.theme = 'factory'; lv.rain = 0; lv.fog = 0.15;
-  lv.fillM(0, 0, W - 1, H - 1, M.indoor);
-  lv.fillM(4, 4, W - 5, H - 5, M.grate);
+  lv.theme = 'factory'; lv.fog = 0.15;
+  // Boden: Beton am Rand, Warnband, Stahlplatten innen, Gitterrost in der Mitte
+  lv.fillM(0, 0, W - 1, H - 1, M.concrete);
+  lv.fillM(3, 3, W - 4, H - 4, M.hazard);
+  lv.fillM(4, 4, W - 5, H - 5, M.plate);
+  lv.fillM(Math.floor(W / 2) - 4, Math.floor(H / 2) - 3, Math.floor(W / 2) + 3, Math.floor(H / 2) + 2, M.grating);
   lv.fillT(0, 0, W - 1, 1, T_WALL); lv.fillT(0, H - 2, W - 1, H - 1, T_WALL); lv.fillT(0, 0, 1, H - 1, T_WALL); lv.fillT(W - 2, 0, W - 1, H - 1, T_WALL);
   const cx = W / 2, cy = H / 2;
   if (a.pillars) for (let i = 0; i < 4; i++) placeProp(lv, 'pillar', i % 2 ? 6 : W - 7, i < 2 ? 6 : H - 7, 0, rng);
@@ -78,7 +82,7 @@ function wallProps(lv: Level): void {
     let open = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = lv.t(x + dx, y + dy); if (n !== T_WALL && n !== T_THIN && n !== T_DOOR) open = true; }
     if (!open && t === T_WALL) continue;
-    lv.props.push({ model: t === T_DOOR ? 'door' : t === T_THIN ? 'low' : (x + y) % 7 === 0 ? 'wall_b' : 'wall', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, rot: 0, solid: true, v: t });
+    lv.props.push({ model: t === T_DOOR ? 'door' : t === T_THIN ? 'low' : (x + y) % 7 === 0 ? 'wall_vent' : 'wall', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, rot: 0, solid: true, v: t });
   }
 }
 

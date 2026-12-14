@@ -30,7 +30,7 @@ export async function createGame(progress: (p: number) => void): Promise<Phaser.
       type: Phaser.AUTO,
       parent: 'game',
       width: w, height: h,
-      backgroundColor: '#05060c',
+      backgroundColor: '#07080a',
       render: { antialias: true, smoothPixelArt: true, roundPixels: false, powerPreference: 'high-performance' },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       input: { gamepad: false, keyboard: false, mouse: { preventDefaultWheel: false } },

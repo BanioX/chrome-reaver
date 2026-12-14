@@ -18,7 +18,7 @@ function createWindow() {
   const st = readState();
   const win = new BrowserWindow({
     width: st.width || 1280, height: st.height || 720, minWidth: 640, minHeight: 400,
-    fullscreen: !!st.fullscreen, backgroundColor: '#070912', autoHideMenuBar: true, show: false,
+    fullscreen: !!st.fullscreen, backgroundColor: '#07080a', autoHideMenuBar: true, show: false,
     title: 'Chrome Reaver', icon: path.join(__dirname, '..', 'dist', 'icons', 'icon-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });

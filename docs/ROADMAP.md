@@ -1,0 +1,35 @@
+# Fahrplan
+
+Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: `npm run typecheck && npm test && npm run build`, committen, kurze Meldung mit Screenshots (Desktop und Handy quer).
+
+## Stand
+
+Phase 1 ist fertig. Phase 2 läuft: Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten.
+
+## Phasen
+
+- [x] **1. Gerüst:** neues Repo, Code-Basis übernommen und umbenannt, alles Fremde entfernt, Titel, leerer Hangar, CI grün.
+  - [x] Umbenannt: Paket, Spielstand-Schlüssel `reaver-slot-N`, `window.reaver`, Cache `reaver-v1`, Electron, Capacitor
+  - [x] Fremde Namen, Geschichte und Schleich-Einsätze entfernt
+  - [x] Titel, drei Spielstand-Plätze, Hangar, Testarena (Klinge, 8 Gegnerarten, Boss Torwächter)
+  - [x] Werkzeug: `npm run sim` (Bericht in `docs/BALANCE.md`), `npm run docs`, `npm run wiki` (Deutsch und Englisch, mit Bildern), `npm run shots`
+  - [x] Tests: Regeln für Schreibweise und verbotene Begriffe, Texte in beiden Sprachen, Browser-Tests (Fluss, Einstellungen, Bot, Stresstest, Handy quer)
+  - [x] CI: Typen, Unit-Tests, Build, Wiki- und Design-Prüfung, Browser-Tests, Wiki-Upload nur auf `main`
+- [ ] **2. Kampf-Kern (Vertical Slice):** Rahmen Schemen, Teile-Körper mit Laufzeit-Atlas, 2 Nahkampf- und 2 Fernkampfwaffen mit Fähigkeiten, Ladung, Konter, Haltung, Abriss-Finisher, 1 Zone mit 6 Räumen und Türen-Wahl, 6 Gegner, 1 Boss mit Signatur und Inszenierung, Feldtausch. Spass-Prüfung, 60 FPS im Stresstest.
+  - [x] Entwurf mit drei Gegenprüfungen (Kampfgefühl, Technik, Ausbaufähigkeit): `docs/plan/phase2-design.md`
+  - [x] Machbarkeit Laufzeit-Atlas gemessen (`spike/bake/`)
+  - [ ] Verträge: Typen für das ganze Spiel, Zahlenrahmen, Werte, Test-Kit
+  - [ ] A1 Kampfgefühl: Ketten, schwerer Schlag, Hochschleudern, Aufschlag, Ausweichen, Konter, Haltung, Taumel, Abriss-Finisher
+  - [ ] A2 Fähigkeiten, Effekte, Zustände und Kombos, Ladung und Ladeschüsse
+  - [ ] B1 Gegenstände, Daten des Ausschnitts, Bau wird zu Kampfwerten
+  - [ ] B2 Beute, Spielstand Version 2, Hangar-Logik
+  - [ ] C Gegner, Elite, Räume mit Türen, erster Einsatz, Boss Mahlwerk, Bot, Simulation
+  - [ ] D Körper aus Teilen mit Laufzeit-Atlas, Waffen als eigene Bilder, Gegner mit Abriss-Masken
+  - [ ] E Darstellung, Eingabe (Tastatur, Gamepad, Touch), HUD, Ablauf Hangar, Einsatz, Feldtausch
+  - [ ] F Zusammenbau, Stresstest, Spass-Prüfung, Meldung
+- [ ] **3. Beute-System komplett:** Seltenheiten, rote Legenden mit Wirkstufen, Archiv und Abdruck, Rang mit Übertrag, Sternkerne und Gleichtakt, Sätze, Pity, Lager, Werkstatt.
+- [ ] **4. Inhalt:** 6 Rahmen, 24 Waffen-Grundtypen, alle Körperteile von 6 Herstellern, 24 Gegner, 12 Elite-Eigenschaften, 6 Zonen, 6 Wächter, 12 Bosse, Raum-Arten, 40 Protokolle, Ereignisse, Kopfgelder, Exo-Formen, Funksprüche.
+- [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.
+- [ ] **6. Balance:** Simulation, Kurve gegen Abschnitt 9, `docs/BALANCE.md`. Keine Waffe und kein Rahmen dominiert, Nah- und Fernkampf sind beide stark.
+- [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
+- [ ] **8. Doku und Auslieferung:** README, Wiki DE/EN mit Bildern, `DESIGN.md`, Anleitung und Manual, E2E, Electron und Capacitor, Trailer, Bericht.

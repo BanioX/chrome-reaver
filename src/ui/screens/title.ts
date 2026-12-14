@@ -1,5 +1,5 @@
 /**
- * Titel und Spielstände: Schriftzug, Spielen und Einstellungen; danach 3 Plätze mit Neues Spiel, Laden,
+ * Titel und Spielstände: Logo (public/logo.png aus scripts/brand.ts), Spielen und Einstellungen; danach 3 Plätze mit Neues Spiel, Laden,
  * Export, Import und Löschen. Ein neuer Spielstand führt direkt in den Hangar.
  */
 import type { App } from '../app';
@@ -11,7 +11,7 @@ import { t } from '../../i18n';
 
 export function titleScreen(app: App): void {
   const el = h('div.title-screen',
-    h('div.logo', h('b', 'CHROME REAVER')),
+    h('div.logo', h('img', { src: 'logo.png', alt: 'Chrome Reaver', draggable: 'false' })),
     h('div.menu',
       h('button.btn.big', { 'data-autofocus': true, onclick: () => slotsScreen(app) }, t('ui.play')),
       h('button.btn.big', { onclick: () => app.openSettings() }, t('ui.settings')),

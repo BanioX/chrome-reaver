@@ -1,6 +1,6 @@
 /**
  * Funk-Porträts (48×48 Pixel, aus Code gezeichnet, 24er-Raster ×2). Vorerst nur neutrale Bilder:
- * das System (Bildschirm mit Textzeilen) und Null (Visierhelm). Bild 1 = spricht, Bild 2 = blinzelt.
+ * das Bordsystem (Bildschirm mit Textzeilen) und Null (Chromschädel mit Visierlinie). Bild 1 = spricht, Bild 2 = blinzelt.
  */
 import type { Speaker } from '../audio/api';
 
@@ -15,25 +15,28 @@ export function portraitUrl(who: Speaker, frame = 0): string {
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const px: Px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * 2, y * 2, w * 2, h * 2); };
-  // Hintergrund: Funk-Raster
-  px(0, 0, 24, 24, '#0a1024');
-  for (let y = 1; y < 24; y += 3) px(0, y, 24, 1, '#0d1630');
+  // Hintergrund: Funk-Raster auf dunklem Stahl
+  px(0, 0, 24, 24, '#10141a');
+  for (let y = 1; y < 24; y += 3) px(0, y, 24, 1, '#171c24');
   DRAW[who](px, frame);
   return (cache[key] = c.toDataURL());
 }
 
 const DRAW: Record<Speaker, (px: Px, f: number) => void> = {
   system(px, f) {
-    px(3, 4, 18, 14, '#1d1f27'); px(4, 5, 16, 12, '#05060c');
-    px(6, 7, 6, 1, '#3ff0ff'); px(6, 9, 10, 1, '#3ff0ff'); px(6, 11, 8, 1, '#3ff0ff');
-    if (f % 2) px(6, 13, 2, 2, '#ffd23f');
-    px(9, 18, 6, 2, '#3d414e'); px(6, 20, 12, 2, '#2a2d36');
+    // Bordsystem: Stahlschirm mit Textzeilen in Chrom
+    px(3, 4, 18, 14, '#2b2f37'); px(4, 5, 16, 12, '#07080a');
+    px(6, 7, 6, 1, '#c9d0da'); px(6, 9, 10, 1, '#8b939f'); px(6, 11, 8, 1, '#8b939f');
+    if (f % 2) px(6, 13, 2, 2, '#3fe0ff');
+    px(9, 18, 6, 2, '#3e434d'); px(6, 20, 12, 2, '#2b2f37');
   },
   hero(px, f) {
-    // Helm in Chrom, durchgehendes Visier, Hals und Schultern
-    px(7, 4, 10, 11, '#8a93a3'); px(8, 3, 8, 1, '#8a93a3'); px(8, 4, 8, 10, '#c4ccd8');
-    px(7, 8, 10, 3, '#05060c'); px(8, 9, 8, 1, f === 2 ? '#1a6f80' : '#5fe8ff');
-    if (f === 1) px(10, 13, 4, 1, '#3d414e');
-    px(10, 15, 4, 3, '#3d414e'); px(4, 18, 16, 6, '#2a2d36'); px(5, 18, 14, 1, '#8a93a3');
+    // Null: blanker Chromschädel, eine Kühlmittel-Visierlinie, schmaler Kiefer, offene Halsgelenke
+    px(7, 4, 10, 9, '#8b939f'); px(8, 3, 8, 1, '#c9d0da'); px(8, 4, 7, 8, '#c9d0da'); px(9, 4, 4, 2, '#f4f8fc');
+    px(15, 5, 2, 6, '#5b616d');
+    px(7, 8, 10, 2, '#07080a'); px(8, 8, 8, 1, f === 2 ? '#1590b8' : '#3fe0ff');
+    px(9, 11, 6, 3, '#8b939f'); px(10, 13, 4, 1, f === 1 ? '#3e434d' : '#5b616d');
+    px(11, 14, 2, 3, '#14161a'); px(11, 15, 2, 1, '#1590b8');
+    px(4, 18, 16, 6, '#2b2f37'); px(5, 18, 7, 1, '#c9d0da'); px(12, 18, 7, 1, '#4a5040');
   },
 };

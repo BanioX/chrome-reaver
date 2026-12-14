@@ -19,7 +19,7 @@ export class Hud {
   private dashes: HTMLElement; private ocBar: HTMLElement;
   private lootCr: HTMLElement; private lootFr: HTMLElement;
   private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement;
-  private katBox: HTMLElement; private katName: HTMLElement;
+  private meleeBox: HTMLElement; private meleeName: HTMLElement;
   private obj: HTMLElement; private boss: HTMLElement; private bossFill: HTMLElement; private bossName: HTMLElement;
   private banner: HTMLElement;
   private cache: Record<string, string | number | boolean> = {};
@@ -48,8 +48,8 @@ export class Hud {
     this.rankL = el('rank', this.comboBox);
     const rb = el('rbar', this.comboBox); this.rankBar = el('f', rb);
     // Nahkampfwaffe
-    this.katBox = el('h-kat', r);
-    this.katName = el('name', this.katBox);
+    this.meleeBox = el('h-melee', r);
+    this.meleeName = el('name', this.meleeBox);
     // Fortschritt, Boss
     this.obj = el('h-obj', r);
     this.boss = el('h-boss', r); this.bossName = el('nm', this.boss); const bb = el('bb', this.boss); this.bossFill = el('bf', bb);
@@ -99,9 +99,9 @@ export class Hud {
     this.set('rb', Math.round(((p.style - prev) / (next - prev)) * 40), () => { this.rankBar.style.width = Math.max(0, Math.min(1, (p.style - prev) / (next - prev))) * 100 + '%'; });
     // Nahkampfwaffe
     const m = p.melee;
-    this.set('kat', m.id, () => {
-      this.katName.textContent = t('melee.' + m.id + '.name');
-      this.katBox.style.setProperty('--kc', hex(m.color));
+    this.set('melee', m.id, () => {
+      this.meleeName.textContent = t('melee.' + m.id + '.name');
+      this.meleeBox.style.setProperty('--kc', hex(m.color));
     });
     this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
     // Boss

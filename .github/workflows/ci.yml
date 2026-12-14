@@ -1,4 +1,4 @@
-# Prüft jeden Push und Pull Request: Typen, Unit-Tests, Build, Wiki passt zu den Spieldaten, Browser-Tests.
+# Prüft jeden Push und Pull Request: Typen, Unit-Tests, Build, Wiki und Design-Dokument passen zu den Spieldaten, Browser-Tests.
 name: ci
 on:
   push:
@@ -21,7 +21,8 @@ jobs:
       - run: npm run build
       # Wiki muss zu den Spieldaten passen: npm run wiki ausführen und mitcommitten
       - run: npm run wiki:check
-        if: hashFiles('scripts/wiki.ts') != ''
+      # Design-Dokument ebenso: npm run docs ausführen und docs/DESIGN.md mitcommitten
+      - run: npm run docs && git diff --exit-code docs/DESIGN.md
       # Browser-Tests gegen den Build (Chromium mit Software-WebGL)
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -78,5 +79,5 @@ jobs:
           cd wiki-repo
           git add -A
           if git diff --cached --quiet; then echo "Wiki unverändert"; exit 0; fi
-          git -c user.name="Byte-Ninja-CI" -c user.email="noreply@github.com" commit -q -m "Wiki aus ${GITHUB_SHA::7}"
+          git -c user.name="Chrome-Reaver-CI" -c user.email="noreply@github.com" commit -q -m "Wiki aus ${GITHUB_SHA::7}"
           git push -q

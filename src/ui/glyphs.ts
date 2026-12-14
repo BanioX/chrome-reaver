@@ -1,19 +1,21 @@
 /**
- * Kleine Pixel-Symbole aus Code (9×9): Währungen, Zustände, Ablauf.
- * Zeichen: . leer, c Cyan, C dunkles Cyan, y Gelb, Y dunkles Gelb, w Weiss, r Rot, v Violett, g Grau, b Blau, o Orange, k fast schwarz.
+ * Kleine Pixel-Symbole aus Code (9×9): Währungen, Ergebnis, Ablauf. Keine Seltenheitsfarben (die sind reserviert).
+ * Zeichen: . leer, w Chromweiss, s Chrom, d dunkles Chrom, k fast schwarz, c Kühlmittel-Cyan, C dunkles Cyan,
+ * o Ofen-Orange, O dunkles Orange, h Warnocker.
  */
-const PAL: Record<string, string> = { c: '#3ff0ff', C: '#18a8d8', y: '#ffd23f', Y: '#c8961a', w: '#e8f4ff', r: '#ff3355', v: '#9b5cff', g: '#8b93a8', b: '#3a6cff', o: '#ff8a2a', k: '#14182a', p: '#ff2f6e', G: '#5ee08a' };
+const PAL: Record<string, string> = { w: '#f4f8fc', s: '#c9d0da', d: '#8b939f', k: '#10141a', c: '#3fe0ff', C: '#1590b8', o: '#ff6a1f', O: '#8a2a08', h: '#c98f1c' };
 
 const G: Record<string, string[]> = {
-  credits: ['..yyyyy..', '.yYYYYYy.', 'yYy.y.yYy', 'yY.yyy.Yy', 'yYy.y.yYy', 'yY.yyy.Yy', 'yYy.y.yYy', '.yYYYYYy.', '..yyyyy..'],
-  scrap: ['....c....', '...cwc...', '..cCwCc..', '.cC.w.Cc.', 'cwwwwwwwc', '.cC.w.Cc.', '..cCwCc..', '...cwc...', '....c....'],
-  lock: ['..ggggg..', '.g.....g.', '.g.....g.', 'ggggggggg', 'gkkkkkkkg', 'gkkkykkkg', 'gkkkykkkg', 'gkkkkkkkg', 'ggggggggg'],
-  check: ['.........', '........G', '.......GG', '......GG.', 'G....GG..', 'GG..GG...', '.GGGG....', '..GG.....', '.........'],
-  cross: ['r.......r', '.r.....r.', '..r...r..', '...r.r...', '....r....', '...r.r...', '..r...r..', '.r.....r.', 'r.......r'],
-  star: ['....y....', '....y....', '...yyy...', 'yyyywyyyy', '.yywwwyy.', '..yyyyy..', '..yy.yy..', '.yy...yy.', 'y.......y'],
+  /** Credits: Chip aus Chrom mit Kerbe */
+  credits: ['..wwwww..', '.wsssssd.', 'ws.....sd', 'ws.ccc.sd', 'ws.cCc.sd', 'ws.ccc.sd', 'ws.....sd', '.wsssssd.', '..ddddd..'],
+  /** Schrott: Mutter mit Loch */
+  scrap: ['...www...', '.wwsssd..', 'wss...sd.', 'ws.....sd', 'ws..k..sd', 'ws.....sd', '.ss...sd.', '..ssddd..', '....d....'],
+  lock: ['..ddddd..', '.d.....d.', '.d.....d.', 'sssssssss', 'skkkkkkks', 'skkkckkks', 'skkkckkks', 'skkkkkkks', 'sssssssss'],
+  check: ['.........', '........c', '.......cc', '......cc.', 'c....cc..', 'cc..cc...', '.cccc....', '..cc.....', '.........'],
+  cross: ['o.......o', '.o.....o.', '..o...o..', '...o.o...', '....o....', '...o.o...', '..o...o..', '.o.....o.', 'o.......o'],
+  star: ['....w....', '....w....', '...wsw...', 'wwwsssddd', '.dssssd..', '..sssss..', '..sd.sd..', '.sd...sd.', 'd.......d'],
   waves: ['c.......c', '.c.....c.', '..c...c..', '...ccc...', '..cwwwc..', '...ccc...', '..c...c..', '.c.....c.', 'c.......c'],
-  boss: ['p.p.p.p.p', 'ppppppppp', 'p.......p', 'p.ww.ww.p', 'p.......p', 'p..ppp..p', 'pp.....pp', '.ppppppp.', '.........'],
-  blade: ['........w', '.......wc', '......wc.', '.....wc..', '....wc...', '.y.wc....', '..yc.....', '.y.y.....', 'y........'],
+  boss: ['o.o.o.o.o', 'ooooooooo', 'o.......o', 'o.ww.ww.o', 'o.......o', 'o..OOO..o', 'oo.....oo', '.ooooooo.', '.........'],
 };
 const cache: Record<string, string> = {};
 

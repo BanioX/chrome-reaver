@@ -1,0 +1,48 @@
+<!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
+# Combat
+
+Combat is about flow: chain strikes, dodge at the right moment, tear off staggering enemies.
+
+## Melee weapon
+
+| Melee weapon | Damage | Crit | Combo hits | Description |
+|---|---|---|---|---|
+| Blade | 15 | 5% | 5 | A plain energy blade. Fast, clean, no frills. |
+
+### Blade
+
+| Strike | Duration (s) | Damage factor | Damage | Range | Arc | Stagger (s) |
+|---|---|---|---|---|---|---|
+| Chain 1 | 0.3 | ×1 | 15 | 30 | 140° | 0.24 |
+| Chain 2 | 0.3 | ×1.05 | 15.8 | 30 | 140° | 0.24 |
+| Chain 3 | 0.38 | ×1.4 | 21 | 33 | 110° | 0.24 |
+| Chain 4 (lunge) | 0.34 | ×1.35 | 20.3 | 40 | 50° | 0.24 |
+| Chain 5 (whirl) | 0.52 | ×1.25 | 18.8 | 36 | 360° | 0.4 |
+| Heavy strike (hold) | 0.46 | ×3 | 45 | 42 | 190° | 0.7 |
+| Launcher | 0.42 | ×1.2 | 18 | 32 | 140° | 1.1 |
+| Air strike | 0.27 | ×1 | 15 | 32 | 170° | 0.5 |
+| Slam | 0.42 | ×1.9 | 28.5 | 42 | 360° | 0.8 |
+
+## Moves
+
+<img src="../img/hero_moves.png" alt="Moves of the player figure" width="675" height="153">
+
+- **Chain:** press attack repeatedly, up to five strikes; the fifth is a whirl.
+- **Heavy strike:** hold attack and release.
+- **Launcher:** throws enemies up, the chain continues in the air. The slam smashes them back down.
+- **Dash and perfect dodge:** dodging just before a hit triggers overclock: slow motion for enemies and double damage on the counter.
+- **Tear-off finisher:** when an enemy staggers and is low on health, tear it off with the finisher key.
+- **Style:** combo and variety fill the style rank; higher ranks give a damage bonus.
+
+## Style ranks
+
+| Style rank | From style points | Damage bonus |
+|---|---|---|
+| D | 0 | +0% |
+| C | 40 | +4% |
+| B | 100 | +8% |
+| A | 180 | +12% |
+| S | 280 | +16% |
+| SS | 400 | +20% |
+| SSS | 560 | +24% |
+

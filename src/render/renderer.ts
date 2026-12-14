@@ -1,6 +1,7 @@
 /**
  * Darstellung einer Welt mit Phaser 4: eigene Ansichts-Drehung, Sprite-Stacks, gestellte Figuren, Energieklingen,
- * Hieb-Bögen, Treffer- und Zerfallseffekte, Lichtkarte (multiplizierend), Bloom, Regen, Kamera-Wackeln und -Zoom.
+ * Hieb-Bögen, Treffer- und Zerfallseffekte, Lichtkarte (multiplizierend), Bloom, Nebel, Kamera-Wackeln und -Zoom.
+ * Farbrollen: Kühlmittel-Cyan für Null und Freundliches, Ofen-Orange für KILN und Feindliches (foe()).
  * Liest nur die Welt; Ereignisse (FxBuffer) lösen Effekte, Töne und Vibration aus.
  */
 import { t } from '../i18n';
@@ -31,18 +32,22 @@ export interface RenderSettings {
   /** Chromatische Aberration bei Treffern */
   chroma: boolean;
   dmgNumbers: boolean;
-  rain: boolean;
+  /** Aus den gespeicherten Einstellungen übernommen; die Fabrik hat keinen Regen, derzeit ohne Wirkung */
   lights: boolean;
 }
-export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: true, calm: false, chroma: true, dmgNumbers: true, rain: true, lights: true });
+export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: true, calm: false, chroma: true, dmgNumbers: true, lights: true });
 /** Aus den gespeicherten Einstellungen */
-export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; rain: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm, chroma: s.chroma, dmgNumbers: s.dmgNumbers, rain: s.rain, lights: s.lights, colorblind: s.colorblind });
+export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm, chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
 
-const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_RAIN = 4e6, DEPTH_TEXT = 5e6;
+const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_FOG = 4e6, DEPTH_TEXT = 5e6;
 
 interface Slash { on: boolean; x: number; y: number; z: number; a: number; r: number; arc: number; side: number; kind: number; t: number; life: number; color: number; core: number; w: number; }
 interface Bolt { on: boolean; x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; t: number; life: number; color: number; w: number; seed: number; beam?: boolean; }
 interface DynLight { x: number; y: number; r: number; color: number; t: number; life: number; }
+/** Farbrolle Feind: Farbtöne aus der Logik (frühere Rosa- und Rottöne) auf die Ofenfarben von KILN abbilden */
+const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
+const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
+
 interface DmgText { tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; }
 
 export class Renderer {
@@ -68,7 +73,6 @@ export class Renderer {
   private eOver: Phaser.GameObjects.Image[] = [];
   private eShadow: Phaser.GameObjects.Image[] = [];
   private eGlow: Phaser.GameObjects.Image[] = [];
-  private eCone: Phaser.GameObjects.Image[] = [];
   private ePhase: Float32Array;
   private pImg!: Phaser.GameObjects.Image;
   private pSil!: Phaser.GameObjects.Image;
@@ -93,8 +97,6 @@ export class Renderer {
   private texts: DmgText[] = [];
   private lightTex: Phaser.Textures.DynamicTexture | null = null;
   private lightImg: Phaser.GameObjects.Image | null = null;
-  private rain: Phaser.GameObjects.Image[] = [];
-  private rainV: Float32Array;
   bloom: { parallelFilters: Phaser.Filters.ParallelFilters } | null = null;
   private grade: Phaser.Filters.ColorMatrix | null = null;
   vignette: Phaser.Filters.Vignette | null = null;
@@ -115,16 +117,13 @@ export class Renderer {
     for (const p of world.level.props) {
       const img = scene.add.image(0, 0, ATLAS, stackFrame(p.model, p.rot)).setVisible(false);
       const sz = meta.stackSize[p.model] ?? [16, 16, 16];
-      const glow = p.model.startsWith('holo');
-      if (glow) img.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.85);
-      this.props.push({ img, x: p.x, y: p.y, rot: p.rot, model: p.model, tall: sz[2] > 30, h: sz[2], glow });
+      this.props.push({ img, x: p.x, y: p.y, rot: p.rot, model: p.model, tall: sz[2] > 30, h: sz[2], glow: false });
     }
-    this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.yellow).setScale(1.6).setVisible(false);
+    this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
     for (let i = 0; i < world.enemies.length; i++) {
       this.eShadow.push(scene.add.image(0, 0, ATLAS, 'fx/shadow').setVisible(false).setDepth(DEPTH_DECAL + 1).setAlpha(0.8));
       this.eGlow.push(scene.add.image(0, 0, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
-      this.eCone.push(scene.add.image(0, 0, ATLAS, 'fx/cone').setOrigin(0, 0.5).setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_LIGHT + 3));
       this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     }
@@ -153,16 +152,10 @@ export class Renderer {
       if (scene.textures.exists(key)) scene.textures.remove(key);
       this.lightTex = scene.textures.addDynamicTexture(key, 400, 240);
       this.lightImg = scene.add.image(0, 0, key).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(DEPTH_LIGHT).setOrigin(0.5);
-      // Farbiger Lichtschein (additiv) über dem Boden: Neon färbt nasse Strassen
+      // Farbiger Lichtschein (additiv) über dem Boden: Ofenglut färbt die Stahlplatten
       if (scene.textures.exists('glowmap')) scene.textures.remove('glowmap');
       this.glowTex = scene.textures.addDynamicTexture('glowmap', 400, 240);
       this.glowImg = scene.add.image(0, 0, 'glowmap').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_LIGHT + 1).setOrigin(0.5);
-    }
-    // Regen (Bildschirmraum)
-    this.rainV = new Float32Array(320 * 2);
-    for (let i = 0; i < 320; i++) {
-      this.rain.push(scene.add.image(0, 0, ATLAS, 'fx/rain').setDepth(DEPTH_RAIN).setTint(0xa8d8ff).setAlpha(0.35).setVisible(false));
-      this.rainV[i * 2] = Math.random(); this.rainV[i * 2 + 1] = Math.random();
     }
     this.flashImg = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 1).setDepth(DEPTH_TEXT + 10).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.applyFilters();
@@ -268,7 +261,7 @@ export class Renderer {
         this.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.1, frame: 'fx/glow', color: col, s0: crit ? 0.9 : 0.55, s1: 0.2, a0: calm ? 0.4 : 0.9 });
         if (crit) this.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.18, frame: 'fx/ring', color: 0xffffff, s0: 0.1, s1: 0.7, a0: 0.8 });
         this.addLight(e.x, e.y, crit ? 70 : 45, col, 0.12);
-        this.dmgText(e.x, e.y, e.z + 6, e.v, crit ? '#ffd23f' : '#ffffff', crit);
+        this.dmgText(e.x, e.y, e.z + 6, e.v, crit ? '#3fe0ff' : '#eef2f6', crit);
         this.onSfx(crit ? 'crit' : e.v > 40 ? 'hitHeavy' : 'hit', { pan: this.pan(e.x, e.y) });
         this.onRumble(crit ? 0.5 : 0.25, crit ? 60 : 30);
         break;
@@ -299,7 +292,7 @@ export class Renderer {
         break;
       }
       case 'ghostBoom':
-        this.explode(e.x, e.y, e.v, e.k === 'stun' ? 0xffd23f : P.cyan, 0.6);
+        this.explode(e.x, e.y, e.v, e.k === 'stun' ? P.cyanL : P.cyan, 0.6);
         this.onSfx('afterimageBoom', { pan: this.pan(e.x, e.y) });
         break;
       case 'launch': this.ring(e.x, e.y, 0.5, kcol, 0.2); this.onSfx('launch'); break;
@@ -340,13 +333,13 @@ export class Renderer {
         this.flash(P.hostile, calm ? 0.05 : 0.2); this.aberrate(0.8); this.onSfx('bossPhase'); this.onRumble(0.9, 250);
         break;
       case 'beam':
-        if (e.k === 'boss') { this.addBolt(e.x, e.y, (e.z || 0) + 6, e.x2, e.y2, 6, e.c || P.hostile, 1 / 40, 7, true); if (this.t - this.beamSfxT > 0.25) { this.beamSfxT = this.t; this.onSfx('laser', { pan: this.pan(e.x, e.y), vol: 0.6 }); } break; }
+        if (e.k === 'boss') { this.addBolt(e.x, e.y, (e.z || 0) + 6, e.x2, e.y2, 6, foe(e.c), 1 / 40, 7, true); if (this.t - this.beamSfxT > 0.25) { this.beamSfxT = this.t; this.onSfx('laser', { pan: this.pan(e.x, e.y), vol: 0.6 }); } break; }
         if (e.k === 'bolt') { this.addBolt(e.x2, e.y2, 200, e.x2, e.y2, 0, e.c || 0xffd84a, 0.25, 3); this.addLight(e.x2, e.y2, 110, e.c || 0xffd84a, 0.2); this.onSfx('skillThunder', { pan: this.pan(e.x2, e.y2) }); this.flash(0xffffff, calm ? 0.04 : 0.12); }
-        else { this.addBolt(e.x, e.y, (e.z || 0) + 8, e.x2, e.y2, 8, e.c || P.red, 0.18, 2.5); this.onSfx('laser', { pan: this.pan(e.x, e.y) }); }
+        else { this.addBolt(e.x, e.y, (e.z || 0) + 8, e.x2, e.y2, 8, foe(e.c, P.red), 0.18, 2.5); this.onSfx('laser', { pan: this.pan(e.x, e.y) }); }
         break;
       case 'explode': {
         const big = e.v > 60 || e.k === 'nova' || e.k === 'plasma';
-        this.explode(e.x, e.y, e.v, e.c || P.orange, big ? 1 : 0.7);
+        this.explode(e.x, e.y, e.v, foe(e.c, P.orange), big ? 1 : 0.7);
         this.onSfx(big ? 'explodeBig' : 'explode', { pan: this.pan(e.x, e.y) });
         if (big) { this.onRumble(0.8, 160); this.flash(e.c || 0xffffff, calm ? 0.05 : 0.15); }
         break;
@@ -355,7 +348,7 @@ export class Renderer {
       case 'shot': this.onSfx('enemyShot', { pan: this.pan(e.x, e.y), vol: 0.6 }); break;
       case 'spawn':
         this.ring(e.x, e.y, 0.5, P.hostile, 0.35);
-        for (let i = 0; i < 6; i++) this.parts.spawn({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, z: 0, vz: 60 + Math.random() * 80, life: 0.5, frame: Math.random() < 0.5 ? 'fx/bit' : 'fx/zero', color: P.hostile });
+        for (let i = 0; i < 6; i++) this.parts.spawn({ x: e.x + (Math.random() - 0.5) * 12, y: e.y + (Math.random() - 0.5) * 12, z: 0, vz: 60 + Math.random() * 80, life: 0.5, frame: 'fx/spark', color: Math.random() < 0.5 ? P.hostile : P.molten, orient: 1 });
         break;
       case 'status':
         if (e.k === 'shock') this.onSfx('zap', { vol: 0.4, pan: this.pan(e.x, e.y) });
@@ -429,7 +422,7 @@ export class Renderer {
   /** Spektakulärer Zerfall: Teile fliegen entlang des Schnitts auseinander, Stacks blättern in Schichten ab */
   private killFx(e: FxEvent): void {
     const img = this.eImg[e.id];
-    const col = e.c || P.hostile;
+    const col = foe(e.c);
     if (img && img.visible) {
       const f = img.frame, fw = f.width, fh = f.height;
       const en = this.w.enemies[e.id];
@@ -457,9 +450,9 @@ export class Renderer {
         }
       }
     }
-    // Schnittlinie, Datenschnipsel, Bögen, Schrott
+    // Schnittlinie, Funken, Bögen, Schrott
     this.addSlash(e.x, e.y, 10, e.a, 22, 0.15, 1, 3, 0xffffff, 0xffffff, 0.12);
-    for (let i = 0; i < 10; i++) this.parts.spawn({ x: e.x, y: e.y, z: 10, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, vz: 60 + Math.random() * 120, life: 0.6 + Math.random() * 0.5, frame: Math.random() < 0.5 ? 'fx/bit' : 'fx/zero', color: Math.random() < 0.6 ? col : P.cyan, grav: 80, drag: 0.2 });
+    for (let i = 0; i < 10; i++) this.parts.spawn({ x: e.x, y: e.y, z: 10, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, vz: 60 + Math.random() * 120, life: 0.6 + Math.random() * 0.5, frame: 'fx/spark', color: Math.random() < 0.6 ? col : P.molten, orient: 1, stretch: 1.2, grav: 260, drag: 0.1 });
     for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, z: 8, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, vz: 100 + Math.random() * 100, life: 0.7, frame: 'fx/shard', color: i % 2 ? P.graph4 : P.steel, add: false, grav: 500, orient: 2, spin: 14 }); }
     for (let i = 0; i < 2; i++) { const a = Math.random() * TAU; this.addBolt(e.x, e.y, 10, e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 26, 2, P.cyan, 0.15, 1); }
     this.parts.spawn({ x: e.x, y: e.y, z: 10, life: 0.15, frame: 'fx/glow', color: 0xffffff, s0: 0.8, s1: 0.2 });
@@ -520,10 +513,10 @@ export class Renderer {
     const gt = this.gTop; gt.clear();
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
-      const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i], cone = this.eCone[i];
-      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); cone.setVisible(false); } continue; }
+      const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
+      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
-      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); cone.setVisible(false); continue; }
+      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
     // ---- Spielerfigur
@@ -544,7 +537,7 @@ export class Renderer {
       if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
       if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { im.setVisible(false); continue; }
-      const col = q.color || (q.team === 0 ? P.hostile : P.cyan);
+      const col = q.team === 0 ? foe(q.color) : q.color || P.cyan;
       const ang = Math.atan2(q.vy, q.vx) + this.rot;
       im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
       switch (q.kind) {
@@ -561,7 +554,7 @@ export class Renderer {
       const q = w.pickups[i], im = this.puImg[i];
       if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
-      const col = q.kind === 'credits' ? P.yellow : q.kind === 'scrap' ? P.chrome : P.green;
+      const col = q.kind === 'credits' ? P.chromeL : q.kind === 'scrap' ? P.steel : P.green;
       im.setVisible(true).setFrame(q.kind === 'hp' ? 'fx/glowS' : 'fx/hex').setPosition(sx, sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5).setTint(col).setDepth(sy).setRotation(q.kind === 'scrap' ? this.t * 3 : 0).setScale(q.pull ? 0.9 : 1.15)
         .setAlpha(!q.pull && q.t > PICKUP_LIFE - 5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.25) : 1);
     }
@@ -580,7 +573,6 @@ export class Renderer {
       d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > 0.5 ? (0.75 - d.t) / 0.25 : 1).setScale(d.t < 0.06 ? 1.6 - d.t * 10 : 1);
     }
     this.drawLights(dt, hw, hh);
-    this.drawRain(dt, hw, hh);
     this.drawFog(dt, hw, hh);
     // Farbsaum
     this.chromaT = Math.max(0, this.chromaT - dt * 3.2);
@@ -598,7 +590,7 @@ export class Renderer {
   }
 
   private drawEnemy(e: Enemy, i: number, sx: number, sy: number, dt: number): void {
-    const w = this.w, d = e.def, img = this.eImg[i], sh = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i], cone = this.eCone[i];
+    const w = this.w, d = e.def, img = this.eImg[i], sh = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
     const hover = d.hover ?? 0;
     const z = e.z + hover + (d.fly ? Math.sin(this.t * 4 + i) * 1.5 : 0);
     const ang = e.face + this.rot;
@@ -617,7 +609,7 @@ export class Renderer {
     img.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
     // Färbung: Treffer weiss, Ausholen rot pulsierend, langsam blau
     if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    else if (e.state === 'windup') img.setTint((Math.floor(this.t * 16) % 2) ? 0xff5070 : 0xffffff).setTintMode(Phaser.TintModes.ADD);
+    else if (e.state === 'windup') img.setTint((Math.floor(this.t * 16) % 2) ? 0xff7a30 : 0xffffff).setTintMode(Phaser.TintModes.ADD);
     else if (e.slow > 0 || w.freezeT > 0) img.setTint(0x9fb8ff).setTintMode(Phaser.TintModes.MULTIPLY);
     else img.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
     // Schatten
@@ -625,26 +617,25 @@ export class Renderer {
     sh.setVisible(true).setPosition(sx, sy).setScale(r / 12, r / 14).setAlpha(z > 2 ? 0.5 : 0.8);
     // Elite-Schein
     if (e.elite || e.boss) {
-      const col = e.affixes.length ? AFFIXES[e.affixes[0]].color : P.hostile;
+      const col = e.affixes.length ? foe(AFFIXES[e.affixes[0]].color) : P.hostile;
       gl.setVisible(true).setPosition(sx, sy - 2).setTint(col).setScale(r / 14, r / 22).setAlpha(0.45);
     } else if (gl.visible) gl.setVisible(false);
     if (e.marked > 0 || e.overload > 0) {
       ov.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.marked > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
-    if (cone.visible) cone.setVisible(false);
     const g = this.gFx, gt = this.gTop;
     const top = sy - z - (d.humanoid ? 34 : Math.max(10, r * 1.6));
     // Lebensbalken für Elite und Schwere
     if ((e.elite || d.hp >= 150) && !e.boss && e.hp < e.maxHp) {
       const bw = Math.max(16, r * 2.4);
       gt.fillStyle(0x05060c, 0.8).fillRect(sx - bw / 2 - 1, top - 1, bw + 2, 4);
-      gt.fillStyle(e.elite ? 0xffa53a : P.hostile, 1).fillRect(sx - bw / 2, top, bw * (e.hp / e.maxHp), 2);
+      gt.fillStyle(e.elite ? P.hostileL : P.hostile, 1).fillRect(sx - bw / 2, top, bw * (e.hp / e.maxHp), 2);
     }
     // Finisher möglich
     const p = w.player;
     if (!e.boss && e.hp > 0 && e.hp <= e.maxHp * p.stats.finisherAt && w.time - e.hitT < 3 && d.role !== 'swarm') {
       const pulse = 1 + Math.sin(this.t * 12) * 0.2;
-      gt.lineStyle(1.5, P.yellow, 1); gt.strokeTriangle(sx - 3 * pulse, top - 4, sx + 3 * pulse, top - 4, sx, top + 1);
+      gt.lineStyle(1.5, P.cyanL, 1); gt.strokeTriangle(sx - 3 * pulse, top - 4, sx + 3 * pulse, top - 4, sx, top + 1);
     }
     // Status
     if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = this.t * 6 + (k * TAU) / 3; gt.fillStyle(P.yellow, 1).fillRect(sx + Math.cos(a) * 6 - 1, top - 2 + Math.sin(a) * 2, 2, 2); }
@@ -693,7 +684,7 @@ export class Renderer {
     this.pImg.setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(blink ? 0.5 : 1);
     if (p.overclock > 0) this.pImg.setTint(0xbff8ff).setTintMode(Phaser.TintModes.ADD); else this.pImg.setTint(0x000000).setTintMode(Phaser.TintModes.ADD);
     this.pShadow.setPosition(sx, sy).setScale(0.5 - Math.min(0.2, z / 200), 0.45).setAlpha(0.85);
-    this.pRing.setPosition(sx, sy).setScale(0.9, 0.5).setAlpha(s === 'dead' ? 0 : 0.28 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.yellow : P.cyan);
+    this.pRing.setPosition(sx, sy).setScale(0.9, 0.5).setAlpha(s === 'dead' ? 0 : 0.28 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     // Röntgen-Silhouette, wenn eine hohe Requisite davor steht
     let hidden = false;
     for (const q of this.props) if (q.tall && q.img.visible && q.img.alpha < 0.5) { hidden = true; break; }
@@ -879,7 +870,7 @@ export class Renderer {
         case 'telegraph': {
           // Warnung: Umriss + füllende Fläche
           const cb = !!this.settings.colorblind;
-          const c = a.team === 0 ? (cb ? 0xffa000 : 0xff3355) : col;
+          const c = a.team === 0 ? (cb ? 0xffa000 : foe(a.color, P.red)) : col;
           g.lineStyle(cb ? 2 : 1.5, c, 0.9);
           if (cb) this.hatch(g, sx, sy, a, c);
           if (a.shape === 1) {
@@ -964,7 +955,7 @@ export class Renderer {
       stamp(l.x, l.y, l.r, l.color, a);
     }
     for (const d of this.dyn) if (d.t < d.life) { d.t += dt; stamp(d.x, d.y, d.r, d.color, 1 - d.t / d.life); }
-    for (const q of w.projs) if (q.alive) stamp(q.x, q.y, 26, q.color || (q.team === 0 ? P.hostile : P.cyan), 0.7);
+    for (const q of w.projs) if (q.alive) stamp(q.x, q.y, 26, q.team === 0 ? foe(q.color) : q.color || P.cyan, 0.7);
     // Spielerfigur immer ein wenig sichtbar
     stamp(w.player.x, w.player.y, 56, 0x9fb4e0, 0.75);
     tex.render();
@@ -976,7 +967,7 @@ export class Renderer {
   /** Nebelschwaden im Bildraum, Farbe nach Kulisse */
   private drawFog(dt: number, hw: number, hh: number): void {
     const lv = this.w.level, n = Math.round(lv.fog * 10);
-    if (!this.fog.length) for (let i = 0; i < 8; i++) this.fog.push(this.sc.add.image(0, 0, ATLAS, 'fx/glow').setDepth(DEPTH_RAIN - 1).setVisible(false));
+    if (!this.fog.length) for (let i = 0; i < 8; i++) this.fog.push(this.sc.add.image(0, 0, ATLAS, 'fx/glow').setDepth(DEPTH_FOG - 1).setVisible(false));
     const col = lookOf(lv.theme).fog;
     for (let i = 0; i < this.fog.length; i++) {
       const im = this.fog[i];
@@ -986,20 +977,6 @@ export class Renderer {
       im.setVisible(true).setPosition(x, y).setScale(hw / 18, hh / 26).setTint(col).setAlpha(0.22 + 0.08 * Math.sin(t * 5 + i));
     }
     void dt;
-  }
-
-  private drawRain(dt: number, hw: number, hh: number): void {
-    const on = this.settings.rain && this.w.level.rain > 0;
-    const n = on ? Math.round(this.rain.length * this.w.level.rain) : 0;
-    for (let i = 0; i < this.rain.length; i++) {
-      const im = this.rain[i];
-      if (i >= n) { if (im.visible) im.setVisible(false); continue; }
-      let ry = this.rainV[i * 2 + 1] + dt * 1.6;
-      let rx = this.rainV[i * 2];
-      if (ry > 1) { ry -= 1; rx = Math.random(); if (Math.random() < 0.35) { const sx = (rx - 0.5) * hw * 2 + 20, sy = (Math.random() - 0.5) * hh * 2; this.parts.spawn({ x: this.view.wx(sx, sy), y: this.view.wy(sx, sy), life: 0.18, frame: 'fx/splash', color: 0x9fc8ff, s0: 1, s1: 1, a0: 0.5, ground: true }); } }
-      this.rainV[i * 2] = rx; this.rainV[i * 2 + 1] = ry;
-      im.setVisible(true).setPosition((rx - 0.5) * hw * 2 + ry * 30, (ry - 0.5) * hh * 2 - 20).setRotation(-0.1).setScale(1, 1.4);
-    }
   }
 
   destroy(): void {
@@ -1014,7 +991,7 @@ export class Renderer {
 function skillAnim(a: string): string {
   if (!a) return 'atk5';
   if (animLenSafe(a)) return a;
-  return a === 'cast' ? 'hack' : a === 'up' ? 'launch' : a === 'down' ? 'slam' : 'atk5';
+  return a === 'up' ? 'launch' : a === 'down' ? 'slam' : 'atk5';
 }
 const animLenSafe = (a: string): boolean => animLen('hero', a) > 0;
 

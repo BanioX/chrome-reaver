@@ -1,0 +1,58 @@
+# Entscheidungen
+
+Grundsatzentscheidungen mit Datum und Begründung. Neue Einträge kommen unten dazu. Der Auftrag selbst steht in `docs/AUFTRAG.md`, Abschnitte sind als A§ zitiert.
+
+## E-001 Name und Kürzel (14.12.2026)
+
+Das Spiel heisst „Chrome Reaver“, im Code `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache `reaver-vN`).
+Begründung: Vorgabe aus A§0. Eine Websuche fand kein Spiel dieses Namens. Amtliche Markenregister wurden nicht abgefragt, das gehört vor eine Veröffentlichung.
+
+## E-002 Code-Grundlage (14.12.2026)
+
+Das Gerüst stammt aus einem früheren Spiel desselben Besitzers: Phaser 4, TypeScript strict, Vite, PWA, Electron, Capacitor, Vitest, Playwright. Namen, Geschichte, Figuren und Schleich-Einsätze des alten Spiels sind entfernt.
+Begründung: A§3. Ein Test (`tests/unit/terms.test.ts`) hält fremde Namen, verbotene Begriffe und das scharfe s dauerhaft draussen.
+
+## E-003 Farben mit Bedeutung (14.12.2026)
+
+Kühlmittel-Cyan gehört Null und allem Freundlichen, Ofen-Orange gehört KILN und allem Feindlichen. Seltenheiten haben neben der Farbe immer eine eigene Form.
+Begründung: Lesbarkeit im Gewühl (A§10) und Farbfehlsichtigkeit. Die Tabelle steht in `docs/ART_SPEC.md`.
+
+## E-004 Erst die Verträge für das ganze Spiel, dann der Kampf-Kern (14.12.2026)
+
+Die Typen für Gegenstände, Werte, Fähigkeiten, Effekte, Gegner, Räume und Spielstand sind von Anfang an für das ganze Spiel ausgelegt (`src/core/types/`). Phase 2 füllt davon nur einen Ausschnitt. Der alte Kampf-Code läuft daneben weiter, bis der neue ihn ablöst.
+Begründung: Rang, Abdruck, Sternkerne und Sätze (Phase 3) hängen an denselben Datenformen. Ein späterer Umbau wäre teurer als die Vorarbeit, und jeder Zwischenstand bleibt lauffähig.
+
+## E-005 Tippen und Halten statt vieler Tasten (14.12.2026)
+
+Tippen ist die schnelle Aktion, Halten die grosse: schwerer Schlag aus dem Stand, Hochschleudern in der Kette, Aufschlag in der Luft. Drücken wählt selbst das Wichtigste: Abriss-Finisher vor Konter vor Kette.
+Begründung: A§4 verlangt tiefen Kampf, der auch auf dem Handy mit zwei Daumen geht.
+
+## E-006 Abriss nur im Taumel (14.12.2026)
+
+Ein Gegner ist nur dann reif für den Abriss-Finisher, wenn seine Haltung gebrochen ist (Taumel). Wenig Struktur allein reicht nicht.
+Begründung: Eine einzige, klar lesbare Regel. Haltung brechen wird so zum Ziel des Nahkampfs, und der Finisher bleibt eine Belohnung statt Zufall.
+
+## E-007 Ladeschüsse (14.12.2026)
+
+Ladung aus dem Nahkampf fliesst in jeden Schuss: Geladene Schüsse kosten Ladung und treffen doppelt so hart. Fernkampf-Fähigkeiten kosten 25 bis 60 Ladung.
+Begründung: „Nahkampf lädt, Fernkampf entlädt“ (A§4) muss man in jeder Sekunde spüren, nicht nur beim Zünden einer Fähigkeit.
+
+## E-008 Waffen sind eigene Bilder, nicht Teil des Körpers (14.12.2026)
+
+Der Körper wird zur Laufzeit aus Teilen gebacken (untere und obere Hälfte getrennt, 16 Richtungen). Waffen liegen als eigene Bilder an einem Griffpunkt je Bild.
+Begründung: Ein Waffentausch im Kampf (Feldtausch, A§7) braucht so keinen neuen Körper-Atlas. Die Machbarkeit ist gemessen: Ein ganzer Körper backt auf einem gebremsten Gerät in rund einer Sekunde, ohne ein Bild über 20 ms.
+
+## E-009 Der erste Einsatz ist fest gebaut (14.12.2026)
+
+Im ersten Einsatz eines neuen Spielstands stehen die Räume fest: kurzer Kampf, Elite-Schütze mit Streuarm, Kampf, Fundraum mit sicherer Legende, Kampf, Boss.
+Begründung: Die Abnahme (A§14) verlangt Kampf in 60 Sekunden, einen abgerissenen und angelegten Elite-Arm in 5 Minuten und die erste rote Legende in 15 Minuten. Das darf nicht vom Zufall abhängen.
+
+## E-010 Tod beendet den Einsatz, nimmt aber nichts weg (14.12.2026)
+
+Bei Zerstörung endet der Einsatz. Alle Funde und Credits bleiben, verloren gehen nur die Protokolle. „Nochmal“ startet denselben Einsatz sofort neu.
+Begründung: A§7 wörtlich.
+
+## E-011 Kleine, gesicherte Schritte (14.12.2026)
+
+Die Arbeit läuft in kleinen Schritten, die jeweils geprüft, übernommen und hochgeladen werden. Der Plan für Phase 2 steht in `docs/plan/phase2-design.md`, der Stand in `docs/ROADMAP.md`.
+Begründung: Die erste Runde lief in ein Nutzungslimit und verlor laufende Arbeit. Was hochgeladen ist, kann nicht verloren gehen.

@@ -104,20 +104,11 @@ fx('px', 1, 1, (c) => c.fill(0, 0, 1, 1, 0xffffff));
 fx('spark', 8, 2, (c) => { c.fill(0, 0, 8, 2, 0xffffff, 120); c.fill(2, 0, 6, 2, 0xffffff); });
 fx('ring', 64, 64, (c) => { c.ring(32, 32, 30, 2, 0xffffff); c.ring(32, 32, 28, 2, 0xffffff, 110); });
 fx('ringS', 24, 24, (c) => c.ring(12, 12, 11, 1.5, 0xffffff));
-fx('disc', 64, 64, (c) => c.circle(32, 32, 31.5, 0xffffff));
 fx('shadow', 32, 16, (c) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) { const d = ((x - 15.5) / 16) ** 2 + ((y - 7.5) / 8) ** 2; if (d < 1) c.blend(x, y, 0x000000, Math.round(150 * (1 - d * d))); } });
 fx('shard', 4, 4, (c) => { c.fill(0, 0, 3, 3, 0xffffff); c.fill(1, 1, 3, 3, 0xffffff, 160); });
-fx('rain', 1, 7, (c) => { for (let y = 0; y < 7; y++) c.fill(0, y, 1, 1, 0xffffff, 40 + y * 30); });
-fx('splash', 6, 3, (c) => { c.fill(0, 2, 1, 1, 0xffffff); c.fill(5, 2, 1, 1, 0xffffff); c.fill(1, 1, 1, 1, 0xffffff); c.fill(4, 1, 1, 1, 0xffffff); c.fill(2, 0, 2, 1, 0xffffff, 160); });
-fx('cone', 128, 128, (c) => { // Sichtkegel 1 rad, Spitze links Mitte
-  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const dx = x, dy = y - 64; const a = Math.atan2(dy, dx), d = Math.hypot(dx, dy) / 127; if (Math.abs(a) < 0.5 && d < 1) c.blend(x, y, 0xffffff, Math.round(140 * (1 - d) * (1 - (Math.abs(a) / 0.5) ** 4))); }
-});
 fx('beam', 16, 4, (c) => { c.fill(0, 0, 16, 4, 0xffffff, 90); c.fill(0, 1, 16, 2, 0xffffff); });
 fx('hex', 12, 12, (c) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, b = ((i + 1) / 6) * Math.PI * 2; c.lineTo(6 + Math.cos(a) * 5, 6 + Math.sin(a) * 5, 6 + Math.cos(b) * 5, 6 + Math.sin(b) * 5, 0xffffff); } });
-fx('bit', 3, 5, (c) => { c.fill(1, 0, 1, 5, 0xffffff); c.fill(0, 0, 1, 1, 0xffffff); c.fill(0, 4, 3, 1, 0xffffff); });
-fx('zero', 3, 5, (c) => { c.fill(0, 0, 3, 5, 0xffffff); c.fill(1, 1, 1, 3, 0, 0); for (let y = 1; y < 4; y++) c.px[y * 3 + 1] = 0; });
 fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 0xffffff); });
-fx('scan', 4, 64, (c) => { for (let y = 0; y < 64; y++) c.fill(0, y, 4, 1, 0xffffff, Math.round(255 * Math.max(0, 1 - Math.abs(y - 32) / 32) ** 2)); });
 
 // ---------------------------------------------------------------- Packen (Regal-Verfahren)
 entries.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);

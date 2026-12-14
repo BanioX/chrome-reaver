@@ -6,7 +6,7 @@
 import { DEFAULT_KEYS, type Action } from '../input/keys';
 
 export const SAVE_VERSION = 1;
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
 export interface Settings {
@@ -17,7 +17,7 @@ export interface Settings {
   dmgNumbers: boolean; textSize: number; lang: 'auto' | 'de' | 'en';
   keys: Record<Action, string[]>;
   touch: { size: number; opacity: number; left: boolean; offX: number; offY: number };
-  vibration: boolean; showFps: boolean; rain: boolean; lights: boolean;
+  vibration: boolean; showFps: boolean; lights: boolean;
   /** Bevorzugte Steuerungshilfe (automatisch, Tastatur, Gamepad, Touch) */
   prompts: 'auto' | 'kb' | 'pad' | 'touch';
   /** Zielhilfe-Stärke 0..1 */
@@ -47,7 +47,7 @@ export function freshSettings(): Settings {
     version: SETTINGS_VERSION, music: 0.7, sfx: 0.85, voice: 0.8, shake: 1, hitstop: 1,
     bloom: true, scanlines: true, chroma: true, calm: false, colorblind: false, dmgNumbers: true, textSize: 1, lang: 'auto',
     keys: structuredClone(DEFAULT_KEYS), touch: { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 },
-    vibration: true, showFps: false, rain: true, lights: true, prompts: 'auto', aimAssist: 1,
+    vibration: true, showFps: false, lights: true, prompts: 'auto', aimAssist: 1,
   };
 }
 export function freshStats(): LifeStats {
@@ -82,5 +82,7 @@ export function migrateSettings(raw: unknown): Settings {
   const out = { ...base, ...s, version: SETTINGS_VERSION } as Settings;
   out.keys = { ...base.keys, ...(s.keys ?? {}) };
   out.touch = { ...base.touch, ...(s.touch ?? {}) };
+  // Version 2: der Schalter für Regen und Nebel der Stadt-Kulisse ist weg (die Fabrik hat keinen Regen)
+  delete (out as unknown as Record<string, unknown>).rain;
   return out;
 }

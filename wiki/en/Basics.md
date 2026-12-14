@@ -1,0 +1,62 @@
+<!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
+# Basics
+
+Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear parts off enemies, build your own body from them. What an enemy wears, you can have.
+
+**State: phase 1.** There is one test arena with the blade, eight enemy types and one boss. Ranged combat, body parts and loot are still to come.
+
+<img src="../img/hero.png" alt="Null" width="100" height="180">
+
+## Flow
+
+1. Press Play on the title screen and pick one of the three slots (new game, load, export, import, delete).
+2. In the hangar you see your frame and the result of the last mission. "Start mission" takes you to the test arena.
+3. The arena sends waves of enemies, then the boss. Whether you win or fall, you return to the hangar; credits and scrap are banked either way.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad (button) |
+|---|---|---|
+| Up | W, ↑ | – |
+| Down | S, ↓ | – |
+| Left | A, ← | – |
+| Right | D, → | – |
+| Attack (hold: heavy) | Left mouse, J | 2 |
+| Launcher | C, Middle mouse | 3 |
+| Slam | X | 1 |
+| Dash | ␣, Right mouse | 0 |
+| Finisher | F, V | 5, 13 |
+| Camera left | , | 14 |
+| Camera right | . | 15 |
+| Pause | Esc, P | 9, 8 |
+
+On a phone: drag on the left to move, buttons on the right for attack, dash and finisher.
+
+## Player stats
+
+| Stat | Base value |
+|---|---|
+| Health | 100 |
+| Speed | 112 |
+| Crit chance | 5% |
+| Crit damage | ×1.8 |
+| Dashes in a row | 2 |
+| Dash cooldown (s) | 1.05 |
+| Dash distance | 78 |
+| Perfect dodge window (s) | 0.16 |
+| Overclock duration (s) | 2.2 |
+| Finisher below enemy health | 22% |
+| Combo window (s) | 2.6 |
+
+## Difficulty
+
+| Level | Enemy health | Enemy damage | Own damage |
+|---|---|---|---|
+| Easy | ×0.6 | ×0.45 | ×1.25 |
+| Normal | ×1 | ×1 | ×1 |
+| Hard | ×1.35 | ×1.4 | ×0.95 |
+
+- **Easy:** Enemies have less health and hit softer.
+- **Normal:** As intended: demanding but fair.
+- **Hard:** Stronger enemies, more elites, more rewards.
+

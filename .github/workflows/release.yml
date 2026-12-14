@@ -25,4 +25,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "Byte-Ninja $GITHUB_REF_NAME" --notes "Desktop-Versionen für Linux und Windows. Im Browser: https://byte-ninja.hyseni-alban.workers.dev" release/*.AppImage release/*.tar.gz release/*.exe release/*.zip
+          gh release create "$GITHUB_REF_NAME" --title "Chrome Reaver $GITHUB_REF_NAME" --notes "Desktop-Versionen für Linux und Windows. Im Browser: https://chrome-reaver.hyseni-alban.workers.dev" release/*.AppImage release/*.tar.gz release/*.exe release/*.zip

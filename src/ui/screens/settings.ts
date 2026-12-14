@@ -19,7 +19,7 @@ const TABS: SetTab[] = ['audio', 'video', 'controls', 'touch', 'access', 'game']
 let tab: SetTab = 'audio';
 
 type NumKey = 'music' | 'sfx' | 'voice' | 'shake' | 'hitstop' | 'aimAssist' | 'textSize';
-type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'rain' | 'lights';
+type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'lights';
 
 export function settingsScreen(app: App, back?: () => void): void {
   const s = app.settings;
@@ -112,7 +112,7 @@ export function settingsScreen(app: App, back?: () => void): void {
         slider('music', 0, 1, 0.05, pct), slider('sfx', 0, 1, 0.05, pct, () => audio.sfx('hit', { vol: 0.8 })), slider('voice', 0, 1, 0.05, pct, () => audio.voice('Null', 'hero')),
       ];
       case 'video': return [
-        toggle('bloom'), toggle('scanlines'), toggle('chroma'), toggle('rain'), toggle('lights'), toggle('dmgNumbers'),
+        toggle('bloom'), toggle('scanlines'), toggle('chroma'), toggle('lights'), toggle('dmgNumbers'),
         slider('shake', 0, 1, 0.1, pct), toggle('showFps'),
       ];
       case 'controls': return [
