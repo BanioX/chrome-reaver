@@ -1,0 +1,129 @@
+/**
+ * Tear-off finisher (design 2.5): only a STAGGERED enemy that is the current aim-assist target within
+ * FINISHER_RANGE. Player state `finisher` (FINISHER_T, i-frames, slow motion, camera focus); at FINISHER_TEAR_AT the
+ * tear happens:
+ * - normal enemy (finisher 'tear'): dies, its worn part (weapon first) drops ALWAYS (drop request 'tear')
+ * - normal enemy (finisher 'kill'): dies without a part
+ * - elite: next part of the parts bar (weapon arm first) is torn: TEAR_DMG of max structure (flag TEAR), the part's
+ *   capability goes (PartDef.removes), its item drops ALWAYS (at least rare), posture restarts; the third tear kills.
+ */
+import type { World } from '../world';
+import type { Enemy } from '../entities';
+import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
+import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_FX, FINISHER_RANGE, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG } from '../../data/balance';
+import { PARTS } from '../../data/testfoes';
+import { enemyAt } from '../actors';
+import { applyDamage } from '../damage';
+import { cancelSlow, requestSlow } from './slowmo';
+import { gainCharge, mixAbility, CS_FINISHER } from './charge';
+import { meleeTarget } from './aim';
+import { finishable } from './posture';
+import { trig, T } from './triggers';
+
+/** Enemy the press would tear, or null: the aim-assist target, staggered, within FINISHER_RANGE */
+export function finisherTarget(w: World, range: number): Enemy | null {
+  const e = enemyAt(w, meleeTarget(w, range));
+  if (!e || !finishable(e)) return null;
+  const p = w.player, d = Math.hypot(e.x - p.x, e.y - p.y) - e.r;
+  return d <= FINISHER_RANGE ? e : null;
+}
+
+export function startFinisher(w: World, e: Enemy): void {
+  const p = w.player;
+  p.state = 'finisher'; p.st = 0; p.hitIdx = 0;
+  p.targetRef = e.ref;
+  p.finDone = false;
+  p.face = p.aim = Math.atan2(e.y - p.y, e.x - p.x);
+  p.stance = 0;
+  e.staggerT = Math.max(e.staggerT, FINISHER_T + 0.3);
+  p.finSlot = requestSlow(w, FINISHER_SLOWMO.scale, FINISHER_SLOWMO.t);
+  w.focusT = FINISHER_FX.focus; w.focusX = (p.x + e.x) / 2; w.focusY = (p.y + e.y) / 2;
+  p.iframes = Math.max(p.iframes, w.real + FINISHER_FX.iframes);
+  w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, 0, 0, 0, 0, e.idx);
+}
+
+/** Per tick while state 'finisher' */
+export function updateFinisher(w: World): void {
+  const p = w.player;
+  if (!p.finDone && p.st >= FINISHER_TEAR_AT) {
+    p.finDone = true;
+    const e = enemyAt(w, p.targetRef);
+    if (e) tear(w, e);
+  }
+  if (p.st >= FINISHER_T) {
+    p.state = 'move'; p.st = 0; p.hitIdx = 0;
+    cancelSlow(w, p.finSlot); p.finSlot = -1;
+    p.targetRef = ACTOR_NONE;
+  }
+}
+
+const maxRarity = (a: Rarity, b: Rarity): Rarity => (RARITY_IDX[a] >= RARITY_IDX[b] ? a : b);
+
+/** The tear moment */
+export function tear(w: World, e: Enemy): void {
+  const p = w.player, dir = Math.atan2(e.y - p.y, e.x - p.x);
+  p.finishers++;
+  p.style += STYLE.finisher;
+  gainCharge(w, CHARGE_GAIN.tearoff, CS_FINISHER);
+  mixAbility(w);
+  w.hitstop = Math.max(w.hitstop, FINISHER_FX.hitstop);
+  w.addShake(FINISHER_FX.shake);
+  const parts = e.prof.parts;
+  if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir); return; }
+  // normal enemy: the worn part (weapon first) drops always, the enemy dies
+  const g = e.gear.length > 0 && e.prof.finisher === 'tear' ? e.gear[0] : null;
+  if (g) {
+    p.tears++;
+    w.pushDrop('tear', e, 0, g.rarity);
+    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g.rarity], g.base, 0, e.z + 8, 0, 0, e.idx);
+    trig(w, T.tearoff, e.ref, null, e.x, e.y);
+  }
+  trig(w, T.finisher, e.ref, null, e.x, e.y);
+  execute(w, e, dir);
+}
+
+function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number): void {
+  const p = w.player;
+  const part = PARTS[parts[e.tears]];
+  e.tears++;
+  p.tears++;
+  if (part) {
+    e.partMask |= part.bit;
+    // which worn item the part carries
+    let gi = -1;
+    const wears = e.prof.wears;
+    for (let k = 0; k < wears.length; k++) if (wears[k].slot === part.wears) { gi = k; break; }
+    const g = gi >= 0 ? e.gear[gi] : null;
+    if (g) {
+      w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare'));
+      w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 0, e.z + 8, part.bit, 0, e.idx);
+    } else w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX.rare, part.id, 0, e.z + 8, part.bit, 0, e.idx);
+    removeCapability(e, part.removes);
+  }
+  trig(w, T.tearoff, e.ref, null, e.x, e.y);
+  trig(w, T.finisher, e.ref, null, e.x, e.y);
+  if (e.tears >= Math.min(ELITE_PARTS_MAX, parts.length)) { execute(w, e, dir); return; }
+  // tear damage, posture restarts
+  e.staggerT = 0; e.posture = 0;
+  const h = resetHit(w.hit);
+  h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = TEAR_DMG * e.structureMax;
+  h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'tear';
+  applyDamage(w, e.ref, h);
+}
+
+/** Capability removal of a torn part: attack kinds go (e.disabled bit per attack index); 'armor' empties the armor pool */
+export function removeCapability(e: Enemy, removes: readonly string[]): void {
+  for (const id of removes) {
+    if (id === 'armor') { e.armor = 0; e.armorMax = 0; continue; }
+    const at = e.def.attacks;
+    for (let i = 0; i < at.length; i++) if (at[i].kind === id) e.disabled |= 1 << i;
+  }
+}
+
+/** Finisher kill through every layer */
+function execute(w: World, e: Enemy, dir: number): void {
+  const p = w.player, h = resetHit(w.hit);
+  h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = 1;
+  h.flags = HF.EXECUTE | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE | HF.NO_COMBO; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'finisher';
+  applyDamage(w, e.ref, h);
+}

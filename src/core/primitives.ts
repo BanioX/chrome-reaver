@@ -4,7 +4,10 @@
  * entstehen in späteren Ausbaustufen aus diesen Bausteinen.
  */
 import type { World } from './world';
-import type { Enemy, Area } from './entities';
+import type { Enemy, Area, Proj } from './entities';
+import { ACTOR_NONE, ACTOR_PLAYER, HF, resetHit, type ActorRef } from './types';
+import { applyDamage } from './damage';
+import { enemyAt } from './actors';
 import type { LegacyStatusId as StatusId } from './types';
 import { applyStatus } from './status';
 import { dist2 } from './math';
@@ -70,7 +73,7 @@ export function chainFrom(w: World, from: Enemy, n: number, range: number, mult:
     // markierte Ziele (Daten-Spike) zuerst
     w.near(cur.x, cur.y, range, (e) => {
       if (seen.has(e.idx) || !w.targetable(e)) return;
-      const d = dist2(cur.x, cur.y, e.x, e.y) * (e.marked > 0 ? 0.3 : 1);
+      const d = dist2(cur.x, cur.y, e.x, e.y) * (e.markT > 0 ? 0.3 : 1);
       if (d < bd) { bd = d; best = e; }
     });
     if (!best) break;
@@ -84,12 +87,28 @@ export function chainFrom(w: World, from: Enemy, n: number, range: number, mult:
 }
 
 // ======================================================================== Geschosse
+const pbuf = new Int32Array(32);
+/**
+ * Projectiles on the dense list: enemy side (team 0) hits the player, player side (team 1) hits enemies through
+ * applyDamage. Hit memory = the last PROJ_HIT_MEMORY enemy refs (idx + gen), no bitmask aliasing. Combo and posture
+ * count once per SHOT (first pellet that lands), not per pellet. Homing only while the target ref is still valid.
+ */
 export function updateProjs(w: World, edt: number, pdt: number): void {
-  const p = w.player, out = [0, 0];
-  for (const q of w.projs) {
+  const p = w.player, out = projOut, pool = w.projPool;
+  for (let k = 0; k < pool.n; k++) {
+    const q = pool.items[pool.act[k]];
     if (!q.alive) continue;
     const dt = q.team === 1 ? pdt : edt;
+    if (dt <= 0) continue;
     q.t += dt;
+    if (q.home >= 0) {
+      const t = enemyAt(w, q.home);
+      if (!t) q.home = ACTOR_NONE;
+      else {
+        const sp = Math.hypot(q.vx, q.vy), a = Math.atan2(t.y - q.y, t.x - q.x);
+        q.vx += (Math.cos(a) * sp - q.vx) * Math.min(1, dt * 8); q.vy += (Math.sin(a) * sp - q.vy) * Math.min(1, dt * 8);
+      }
+    }
     q.x += q.vx * dt; q.y += q.vy * dt;
     if (q.t >= q.life) { q.alive = false; if (q.kind === 'wave' && q.data === 1) splitWave(w, q.x, q.y, Math.atan2(q.vy, q.vx), q.dmg, q.color); continue; }
     if (q.kind !== 'wave' && w.level.collide(q.x, q.y, 1, out)) { q.alive = false; w.fx.emit('spark', q.x, q.y, 0, 0, 'wall', q.color); continue; }
@@ -97,20 +116,32 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
       for (const g of w.ghosts) if (g.alive && !g.clone && dist2(g.x, g.y, q.x, q.y) < 64) { g.life = Math.min(g.life, 0.05); q.alive = false; break; }
       if (!q.alive) continue;
       if (dist2(p.x, p.y, q.x, q.y) < (p.r + q.r) ** 2 && p.z < 20) {
-        if (w.hitPlayer(q.dmg, q.x - q.vx * 0.05, q.y - q.vy * 0.05, q.owner, 'shot') || w.real >= p.iframes) q.alive = false;
+        if (w.hitPlayer(q.dmg, q.x - q.vx * 0.05, q.y - q.vy * 0.05, q.owner, 'shot', 0, q.type) || w.real >= p.iframes) q.alive = false;
         continue;
       }
     } else {
-      w.near(q.x, q.y, q.r, (e) => {
-        if (!w.targetable(e)) return;
-        const bit = 1 << (e.idx % 30);
-        if (q.hitMask & bit) return;
-        q.hitMask |= bit;
-        w.hitEnemy(e, { kind: 'skill', mult: q.dmg, dir: Math.atan2(q.vy, q.vx), x: q.x - q.vx * 0.05, y: q.y - q.vy * 0.05, knock: 70, stagger: 0.3, unblockable: q.kind === 'wave', color: q.color, move: 'wave', style: 6 });
-        if (--q.pierce < 0) { q.alive = false; return true; }
-      });
+      const n = w.nearInto(q.x, q.y, q.r, pbuf);
+      for (let j = 0; j < n; j++) {
+        const e = w.enemies[pbuf[j]];
+        if (!w.targetable(e) || projHas(q, e.ref)) continue;
+        q.hits[q.nHit % q.hits.length] = e.ref; q.nHit++;
+        const h = resetHit(w.hit);
+        h.attacker = q.owner === ACTOR_NONE ? ACTOR_PLAYER : q.owner; h.team = 1; h.from = q.from; h.type = q.type; h.amount = q.dmg; h.posture = q.posture;
+        h.flags = q.flags; h.x = q.x - q.vx * 0.05; h.y = q.y - q.vy * 0.05; h.dir = Math.atan2(q.vy, q.vx); h.knock = q.knock; h.flinch = 0.12; h.move = q.kind;
+        // a shot (all pellets) counts once for combo and posture
+        if (q.shot > 0) { if (p.shotHit === q.shot) h.flags |= HF.NO_COMBO | HF.NO_POSTURE; else p.shotHit = q.shot; }
+        const r = applyDamage(w, e.ref, h);
+        if (r.ignored) continue;
+        if (--q.pierce < 0) { q.alive = false; break; }
+      }
     }
   }
+}
+const projOut = [0, 0];
+function projHas(q: Proj, ref: ActorRef): boolean {
+  const n = Math.min(q.nHit, q.hits.length);
+  for (let k = 0; k < n; k++) if (q.hits[k] === ref) return true;
+  return false;
 }
 function splitWave(w: World, x: number, y: number, a: number, dmg: number, col: number): void {
   for (const o of [-0.8, 0.8]) {
@@ -160,7 +191,7 @@ export function updateAreas(w: World, dt: number): void {
           w.fx.emit('explode', a.x, a.y, 0, a.r, 'blast', a.color || 0xff8a2a);
           w.addShake(3);
           if (a.team === 1) w.near(a.x, a.y, a.r, (e) => { if (w.targetable(e)) w.hitEnemy(e, { kind: 'skill', mult: a.dmg, dir: Math.atan2(e.y - a.y, e.x - a.x), x: a.x, y: a.y, knock: 140, stagger: 0.5, unblockable: true, move: 'blast', style: 6, status: a.flags & 4 ? 'stun' : undefined, statusT: 1 }); });
-          else if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2) w.hitPlayer(a.dmg, a.x, a.y, -1, 'blast');
+          else if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2) w.hitPlayer(a.dmg, a.x, a.y, ACTOR_NONE, 'blast', HF.TELE, 3);
           a.life = a.t + 0.1;
         }
         break;
@@ -169,7 +200,7 @@ export function updateAreas(w: World, dt: number): void {
         // Schallwelle (Gegner): wächst, trifft die Spielerfigur an der Kante
         a.r = 4 + a.a * a.t;
         const d = Math.sqrt(dist2(a.x, a.y, p.x, p.y));
-        if (!(a.flags & 1) && Math.abs(d - a.r) < 7 && p.z < 12) { if (w.hitPlayer(a.dmg, a.x, a.y, a.owner, 'wave')) a.flags |= 1; else if (w.real < p.iframes) a.flags |= 1; }
+        if (!(a.flags & 1) && Math.abs(d - a.r) < 7 && p.z < 12) { if (w.hitPlayer(a.dmg, a.x, a.y, a.owner >= 0 ? w.enemies[a.owner].ref : ACTOR_NONE, 'wave', HF.TELE)) a.flags |= 1; else if (w.real < p.iframes) a.flags |= 1; }
         if (a.r >= a.b) a.alive = false;
         break;
       }

@@ -35,6 +35,8 @@ export interface AttackStep {
   chainAt?: number;
   /** Statuseffekt mit Wahrscheinlichkeit */
   status?: { id: LegacyStatusId; chance: number; t: number; v?: number };
+  /** Haltungsschaden des Hiebs (Phase 2, Werte aus POSTURE_DMG); fehlt = POSTURE_DMG.chain */
+  posture?: number;
 }
 
 /** Nahkampfwaffe: Grundwerte und alle Hiebe (5er-Kette, schwer, Hochschleudern, Luft, Stampfer) */
@@ -71,6 +73,8 @@ export interface EnemyAttack {
   n?: number;
   speed?: number;
   r?: number;
+  /** Nicht parierbar (andere Warnfarbe), Phase 2 */
+  unblockable?: boolean;
 }
 
 export interface LegacyEnemyDef {

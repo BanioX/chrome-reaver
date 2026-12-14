@@ -8,11 +8,11 @@ describe('Wirkungs-Bausteine', () => {
     const w = mkWorld();
     run(w, 2);
     const p = w.player;
-    p.hp = p.maxHp = 1e9;
+    p.structure = p.structureMax = 1e9;
     const x = p.x + 80, y = p.y;
     const es = [0, 1, 2].map((i) => w.spawnEnemy('mech', x + i * 14, y + (i - 1) * 10, { spawnT: 0 })!);
     run(w, 2); // Gegner einmal ticken lassen (Auftritt)
-    const hp = () => es.reduce((s, e) => s + e.hp, 0);
+    const hp = () => es.reduce((s, e) => s + e.shield + e.armor + e.structure, 0);
     return { w, x, y, es, hp };
   };
   const cases: [string, (c: ReturnType<typeof setup>) => void][] = [

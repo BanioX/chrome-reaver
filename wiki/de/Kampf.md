@@ -36,13 +36,13 @@ Der Kampf lebt von Fluss: Hiebe verketten, im richtigen Moment ausweichen, taume
 
 ## Stil-Ränge
 
-| Stil-Rang | Ab Stilpunkten | Schadensbonus |
-|---|---|---|
-| D | 0 | +0 % |
-| C | 40 | +4 % |
-| B | 100 | +8 % |
-| A | 180 | +12 % |
-| S | 280 | +16 % |
-| SS | 400 | +20 % |
-| SSS | 560 | +24 % |
+| Stil-Rang | Ab Stilpunkten |
+|---|---|
+| D | 0 |
+| C | 40 |
+| B | 100 |
+| A | 180 |
+| S | 280 |
+| SS | 400 |
+| SSS | 560 |
 

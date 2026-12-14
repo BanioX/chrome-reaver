@@ -10,8 +10,9 @@ import { BOSSES } from '../src/data/bosses';
 import { MELEE } from '../src/data/melee';
 import { DIFFICULTIES } from '../src/core/world';
 import { ARENAS, ARENA_WAVES, TEST_RUN } from '../src/data/arenas';
-import { BASE_STATS } from '../src/core/entities';
-import { RANKS, RANK_AT, RANK_BONUS } from '../src/core/damage';
+import { baseStats } from '../src/data/stats';
+import { RANKS, RANK_AT } from '../src/core/damage';
+import { FINISHER_RANGE, COMBO_KEEP, PERFECT_SLOWMO } from '../src/data/balance';
 import { DEFAULT_KEYS, PAD, ACTIONS, keyLabel } from '../src/input/keys';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -95,27 +96,29 @@ export function controlsTable(lang: Lang): string[] {
 
 export function rankTable(lang: Lang): string[] {
   return table(
-    [x(lang, 'Stil-Rang', 'Style rank'), x(lang, 'Ab Stilpunkten', 'From style points'), x(lang, 'Schadensbonus', 'Damage bonus')],
-    RANKS.map((r, i) => [r, RANK_AT[i], '+' + pct(RANK_BONUS * i, lang)]),
+    [x(lang, 'Stil-Rang', 'Style rank'), x(lang, 'Ab Stilpunkten', 'From style points')],
+    RANKS.map((r, i) => [r, RANK_AT[i]]),
   );
 }
 
 export function statsTable(lang: Lang): string[] {
-  const b = BASE_STATS;
+  const b = baseStats();
   return table(
     [x(lang, 'Wert', 'Stat'), x(lang, 'Grundwert', 'Base value')],
     [
-      [x(lang, 'Leben', 'Health'), b.maxHp],
+      [x(lang, 'Struktur', 'Structure'), b.structure],
+      [x(lang, 'Schild', 'Shield'), b.shield],
+      [x(lang, 'Panzer', 'Armor'), b.armor],
       [x(lang, 'Tempo', 'Speed'), b.speed],
-      [x(lang, 'Kritische Chance', 'Crit chance'), pct(b.crit, lang)],
-      [x(lang, 'Kritischer Schaden', 'Crit damage'), '×' + num(b.critMul, lang)],
-      [x(lang, 'Dashes in Folge', 'Dashes in a row'), b.dashMax],
+      [x(lang, 'Kritische Chance', 'Crit chance'), pct(b.critChance, lang)],
+      [x(lang, 'Kritischer Schaden', 'Crit damage'), '×' + num(b.critDmg, lang)],
+      [x(lang, 'Dashes in Folge', 'Dashes in a row'), b.dashCharges],
       [x(lang, 'Dash-Abklingzeit (s)', 'Dash cooldown (s)'), num(b.dashCd, lang)],
       [x(lang, 'Dash-Weite', 'Dash distance'), b.dashDist],
       [x(lang, 'Perfekt-Ausweichen: Zeitfenster (s)', 'Perfect dodge window (s)'), num(b.perfectWindow, lang)],
-      [x(lang, 'Overclock-Dauer (s)', 'Overclock duration (s)'), num(b.overclockDur, lang)],
-      [x(lang, 'Finisher ab Gegner-Leben', 'Finisher below enemy health'), pct(b.finisherAt, lang)],
-      [x(lang, 'Kombo bleibt (s)', 'Combo window (s)'), num(b.comboKeep, lang)],
+      [x(lang, 'Overclock-Dauer (s)', 'Overclock duration (s)'), num(PERFECT_SLOWMO.t, lang)],
+      [x(lang, 'Finisher-Reichweite (px, nur im Taumel)', 'Finisher range (px, staggered only)'), FINISHER_RANGE],
+      [x(lang, 'Kombo bleibt (s)', 'Combo window (s)'), num(COMBO_KEEP, lang)],
     ],
   );
 }

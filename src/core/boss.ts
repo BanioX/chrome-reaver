@@ -8,6 +8,8 @@
 import type { World } from './world';
 import type { Enemy } from './entities';
 import type { BossAttack, LegacyBossDef as BossDef } from './types';
+import { HF } from './types';
+import { requestSlow } from './combat/slowmo';
 import { TAU, dist2, segDist2, turnTo, clamp } from './math';
 import { bossById, bossEnemyDef } from '../data/bosses';
 
@@ -31,7 +33,7 @@ export function spawnBoss(w: World, id: string, x: number, y: number): Enemy | n
   if (!def) return null;
   const e = w.spawnEnemy(bossEnemyDef(def), x, y, { spawnT: 1.4 });
   if (!e) return null;
-  e.boss = def; e.bossPhase = 0; e.armor = def.armor;
+  e.boss = def; e.bossPhase = 0; e.dmgRed = def.armor;
   e.atkCd = 2; e.state = 'idle'; e.st = 0;
   e.face = Math.atan2(w.player.y - y, w.player.x - x);
   states.set(e, { relays: [], expose: 0, next: 0, tick: 0, shots: 0, sx: 0, sy: 0, lanes: [], shieldOpen: 0 });
@@ -55,15 +57,18 @@ export function updateBoss(w: World, e: Enemy, dt: number): void {
     return;
   }
   const phases = def.phases;
-  const frac = e.hp / e.maxHp;
+  const nx0 = phases[e.bossPhase + 1];
+  e.floor = nx0 ? Math.round(e.structureMax * nx0.below) - 1 : 1;
+  const frac = e.structure / e.structureMax;
   if (e.hp <= 1 && e.bossPhase >= phases.length - 1) { startDying(w, e); return; }
   // ---- Phasenwechsel
   const nxt = phases[e.bossPhase + 1];
   if (nxt && frac < nxt.below && e.state !== 'phase') {
     e.bossPhase++;
-    e.hp = Math.max(e.hp, Math.round(e.maxHp * nxt.below) - 1);
+    // no phase skipping: the structure is held at the threshold of the phase it entered
+    e.structure = Math.max(e.structure, Math.round(e.structureMax * nxt.below) - 1);
     clearTelegraphs(w, e);
-    e.state = 'phase'; e.st = 0; e.armor = 0.97; s.expose = 0;
+    e.state = 'phase'; e.st = 0; e.dmgRed = 0.97; s.expose = 0;
     w.fx.emit('phase', e.x, e.y, 0, e.bossPhase, def.id);
     w.fx.emit('text', e.x, e.y, 0, e.bossPhase, 'bossPhase');
     w.fx.emit('quake', e.x, e.y, 0, 70);
@@ -73,7 +78,7 @@ export function updateBoss(w: World, e: Enemy, dt: number): void {
     if (d < 90) { p.vx += ((p.x - e.x) / d) * 260; p.vy += ((p.y - e.y) / d) * 260; }
     return;
   }
-  if (e.state === 'phase') { if (e.st > 1.6) { e.state = 'idle'; e.st = 0; e.armor = def.armor; e.atkCd = 0.6; } return; }
+  if (e.state === 'phase') { if (e.st > 1.6) { e.state = 'idle'; e.st = 0; e.dmgRed = def.armor; e.atkCd = 0.6; } return; }
   const ph = phases[e.bossPhase];
   // ---- Schild über Relais
   if (s.relays.length) {
@@ -83,10 +88,10 @@ export function updateBoss(w: World, e: Enemy, dt: number): void {
   // ---- Lücke (verwundbar)
   if (s.expose > 0) {
     s.expose -= dt;
-    e.armor = 0; e.flash = Math.max(e.flash, (Math.floor(w.time * 6) % 2) * 0.02);
-    if (s.expose <= 0) e.armor = s.relays.length ? 0.95 : def.armor;
+    e.dmgRed = 0; e.flash = Math.max(e.flash, (Math.floor(w.time * 6) % 2) * 0.02);
+    if (s.expose <= 0) e.dmgRed = s.relays.length ? 0.95 : def.armor;
     if (e.state === 'exposed') { if (s.expose <= 0) { e.state = 'idle'; e.st = 0; } return; }
-  } else e.armor = s.relays.length ? 0.95 : def.armor;
+  } else e.dmgRed = s.relays.length ? 0.95 : def.armor;
   if (e.stun > 0 && e.state === 'idle') return;
   switch (e.state) {
     case 'windup': {
@@ -153,7 +158,7 @@ function pendingBlasts(w: World, e: Enemy): void {
       a.flags = 0; a.alive = false;
       w.fx.emit('explode', a.x, a.y, 0, a.r, 'boss', 0xff2f6e);
       w.addShake(a.r > 28 ? 4 : 2);
-      if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2 && p.z < 18) w.hitPlayer(a.dmg, a.x, a.y, e.idx, 'blast');
+      if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2 && p.z < 18) w.hitPlayer(a.dmg, a.x, a.y, e.ref, 'blast', HF.TELE);
     }
   }
 }
@@ -261,7 +266,7 @@ function fire(w: World, e: Enemy, a: BossAttack, s: BossState): void {
       e.z = 0;
       w.fx.emit('quake', e.tx, e.ty, 0, a.r ?? 50, 'boss');
       w.addShake(6);
-      if (dist2(e.tx, e.ty, p.x, p.y) < ((a.r ?? 50) + p.r) ** 2 && p.z < 16) w.hitPlayer(a.dmg, e.tx, e.ty, e.idx, 'slam');
+      if (dist2(e.tx, e.ty, p.x, p.y) < ((a.r ?? 50) + p.r) ** 2 && p.z < 16) w.hitPlayer(a.dmg, e.tx, e.ty, e.ref, 'slam', HF.TELE);
       break;
     }
     case 'aimed': {
@@ -270,7 +275,7 @@ function fire(w: World, e: Enemy, a: BossAttack, s: BossState): void {
       for (let k = 0; k < n; k++) {
         const ang = base + (k - (n - 1) / 2) * 0.16;
         const q = w.proj('bolt', e.x + Math.cos(ang) * e.r, e.y + Math.sin(ang) * e.r, Math.cos(ang) * (a.speed ?? 220), Math.sin(ang) * (a.speed ?? 220), a.dmg, 0, 3, 4, 0xff2f6e);
-        if (q) { q.owner = e.idx; q.z = 10; }
+        if (q) { q.owner = e.ref; q.z = 10; }
       }
       w.fx.emit('shot', e.x, e.y, base, n, 'boss');
       break;
@@ -280,7 +285,7 @@ function fire(w: World, e: Enemy, a: BossAttack, s: BossState): void {
         const ang = (k / (a.n ?? 16)) * TAU + wave * (Math.PI / (a.n ?? 16));
         const sp = (a.speed ?? 120) * (wave ? 0.75 : 1);
         const q = w.proj('orb', e.x, e.y, Math.cos(ang) * sp, Math.sin(ang) * sp, a.dmg, 0, 3.2, 4, 0xff7ad9);
-        if (q) q.owner = e.idx;
+        if (q) q.owner = e.ref;
       }
       w.fx.emit('shot', e.x, e.y, 0, a.n ?? 16, 'boss');
       break;
@@ -350,7 +355,7 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
       const dx = Math.cos(e.face) * step, dy = Math.sin(e.face) * step;
       const blocked = w.level.collide(e.x + dx, e.y + dy, e.r, tmp, false, false);
       e.x = tmp[0]; e.y = tmp[1];
-      if (s.shots === 0 && dist2(e.x, e.y, p.x, p.y) < (e.r + p.r + 4) ** 2 && w.hitPlayer(a.dmg, e.x, e.y, e.idx, 'charge')) s.shots = 1;
+      if (s.shots === 0 && dist2(e.x, e.y, p.x, p.y) < (e.r + p.r + 4) ** 2 && w.hitPlayer(a.dmg, e.x, e.y, e.ref, 'charge', HF.TELE)) s.shots = 1;
       if (blocked || dist2(e.x, e.y, s.sx, s.sy) > 320 * 320) {
         if (blocked) { w.fx.emit('quake', e.x, e.y, 0, 40, 'boss'); w.addShake(6); s.expose = (a.expose ?? 1.5) * 1.6; e.state = 'exposed'; }
         return true;
@@ -368,7 +373,7 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
       const x0 = e.x, y0 = e.y;
       const blocked = w.level.collide(e.x + Math.cos(e.face) * step, e.y + Math.sin(e.face) * step, e.r, tmp, false, false);
       e.x = tmp[0]; e.y = tmp[1];
-      if (s.tick <= 0 && segDist2(p.x, p.y, x0, y0, e.x, e.y) < (p.r + 8) ** 2) { if (w.hitPlayer(a.dmg, x0, y0, e.idx, 'dash')) s.tick = 0.3; }
+      if (s.tick <= 0 && segDist2(p.x, p.y, x0, y0, e.x, e.y) < (p.r + 8) ** 2) { if (w.hitPlayer(a.dmg, x0, y0, e.ref, 'dash', HF.TELE)) s.tick = 0.3; }
       s.shots += step;
       if (blocked || s.shots > 240) {
         w.fx.emit('slash', e.x, e.y, e.face, 30, 'enemy', 0xff2f6e, 0);
@@ -382,7 +387,7 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
       if (s.tick <= 0) {
         s.tick = 0.07;
         w.fx.emit('beam', e.x, e.y, e.face, BEAM_LEN, 'boss', 0xff2f6e, 10, x2, y2);
-        if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < ((a.r ?? 10) + p.r) ** 2) w.hitPlayer(a.dmg, e.x, e.y, e.idx, 'laser');
+        if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < ((a.r ?? 10) + p.r) ** 2) w.hitPlayer(a.dmg, e.x, e.y, e.ref, 'laser', HF.TELE);
       }
       return e.st > 0.7;
     }
@@ -393,7 +398,7 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
       if (s.tick <= 0) {
         s.tick = 0.05;
         w.fx.emit('beam', e.x, e.y, e.face, BEAM_LEN, 'boss', 0xff2f6e, 10, x2, y2);
-        if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < (10 + p.r) ** 2 && p.z < 14) w.hitPlayer(a.dmg, e.x, e.y, e.idx, 'laser');
+        if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < (10 + p.r) ** 2 && p.z < 14) w.hitPlayer(a.dmg, e.x, e.y, e.ref, 'laser', HF.TELE);
       }
       return e.st * sp >= total;
     }
@@ -404,7 +409,7 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
         const ang = e.c + s.shots * 0.42;
         for (const off of [0, Math.PI]) {
           const q = w.proj('orb', e.x, e.y, Math.cos(ang + off) * (a.speed ?? 120), Math.sin(ang + off) * (a.speed ?? 120), a.dmg, 0, 3.4, 4, 0xff7ad9);
-          if (q) q.owner = e.idx;
+          if (q) q.owner = e.ref;
         }
         s.shots++;
       }
@@ -418,11 +423,11 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
           if (a.kind === 'lanes') {
             const sp = a.speed ?? 400;
             const q = w.proj('wave', sx, sy, Math.cos(ang) * sp, Math.sin(ang) * sp, a.dmg, 0, 640 / sp, 12, 0xff2f6e);
-            if (q) { q.owner = e.idx; q.z = 6; }
+            if (q) { q.owner = e.ref; q.z = 6; }
           } else {
             const x2 = sx + Math.cos(ang) * 520, y2 = sy + Math.sin(ang) * 520;
             w.fx.emit('beam', sx, sy, ang, 520, 'boss', 0xff2f6e, 6, x2, y2);
-            if (segDist2(p.x, p.y, sx, sy, x2, y2) < (8 + p.r) ** 2 && p.z < 14) w.hitPlayer(a.dmg, sx, sy, e.idx, 'laser');
+            if (segDist2(p.x, p.y, sx, sy, x2, y2) < (8 + p.r) ** 2 && p.z < 14) w.hitPlayer(a.dmg, sx, sy, e.ref, 'laser', HF.TELE);
           }
         }
         if (a.kind === 'lanes') w.fx.emit('shot', e.x, e.y, 0, 0, 'lanes');
@@ -434,10 +439,10 @@ function active(w: World, e: Enemy, a: BossAttack, s: BossState, dt: number): bo
 }
 
 function startDying(w: World, e: Enemy): void {
-  e.state = 'dying'; e.st = 0; e.hp = 1; e.armor = 1;
+  e.state = 'dying'; e.st = 0; e.floor = 1; e.dmgRed = 1;
   clearTelegraphs(w, e);
   for (const q of w.projs) if (q.alive && q.team === 0) q.alive = false;
-  w.slow = 0.25; w.slowT = 1.2;
+  requestSlow(w, 0.25, 1.2);
   w.fx.emit('boss', e.x, e.y, 0, 1, e.boss!.id);
   w.addShake(8);
 }

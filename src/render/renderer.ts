@@ -4,6 +4,7 @@
  * Farbrollen: Kühlmittel-Cyan für Null und Freundliches, Ofen-Orange für KILN und Feindliches (foe()).
  * Liest nur die Welt; Ereignisse (FxBuffer) lösen Effekte, Töne und Vibration aus.
  */
+import { finishable } from '../core/combat/posture';
 import { t } from '../i18n';
 import Phaser from 'phaser';
 import type { World } from '../core/world';
@@ -232,7 +233,7 @@ export class Renderer {
   // ======================================================================================== Ereignisse
   handle(e: FxEvent): void {
     const w = this.w, p = w.player, calm = this.settings.calm;
-    const kcol = p.melee?.color ?? P.cyan;
+    const kcol = P.cyan; void p;
     switch (e.type) {
       case 'slash': {
         if (e.id === -1 || e.k === 'enemy') { this.onSfx('whoosh', { pitch: 1.3, vol: 0.5 }); break; }
@@ -602,7 +603,7 @@ export class Renderer {
       if (e.state === 'windup') an = 'windup';
       else if (e.state === 'active') { an = 'atk'; fr = Math.min(animLen(art, 'atk') - 1, Math.floor(e.st * 14)); }
       else if (e.state === 'recover') { an = 'atk'; fr = animLen(art, 'atk') - 1; }
-      else if (e.state === 'air' || e.state === 'down' || e.stagger > 0 || e.stun > 0) { an = 'hurt'; }
+      else if (e.state === 'air' || e.state === 'down' || e.flinch > 0 || e.staggerT > 0 || e.stun > 0) { an = 'hurt'; }
       else if (sp > 6) { this.ePhase[i] = (this.ePhase[i] + sp * dt / 7) % 4; an = 'run'; fr = Math.floor(this.ePhase[i]); }
       frame = figFrame(art, an, fr, ang);
     } else frame = stackFrame(art, ang);
@@ -620,20 +621,24 @@ export class Renderer {
       const col = e.affixes.length ? foe(AFFIXES[e.affixes[0]].color) : P.hostile;
       gl.setVisible(true).setPosition(sx, sy - 2).setTint(col).setScale(r / 14, r / 22).setAlpha(0.45);
     } else if (gl.visible) gl.setVisible(false);
-    if (e.marked > 0 || e.overload > 0) {
-      ov.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.marked > 0 ? P.red : P.violet).setAlpha(0.3);
+    if (e.markT > 0 || e.overload > 0 || e.staggerT > 0) {
+      ov.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
     const g = this.gFx, gt = this.gTop;
     const top = sy - z - (d.humanoid ? 34 : Math.max(10, r * 1.6));
     // Lebensbalken für Elite und Schwere
-    if ((e.elite || d.hp >= 150) && !e.boss && e.hp < e.maxHp) {
-      const bw = Math.max(16, r * 2.4);
-      gt.fillStyle(0x05060c, 0.8).fillRect(sx - bw / 2 - 1, top - 1, bw + 2, 4);
-      gt.fillStyle(e.elite ? P.hostileL : P.hostile, 1).fillRect(sx - bw / 2, top, bw * (e.hp / e.maxHp), 2);
+    if (!e.boss && (e.elite || (w.time - e.hitT < 2 && e.poolFrac < 1))) {
+      const bw = Math.max(16, r * 2.4), tot = e.shieldMax + e.armorMax + e.structureMax || 1;
+      gt.fillStyle(0x05060c, 0.8).fillRect(sx - bw / 2 - 1, top - 1, bw + 2, 5);
+      let x0 = sx - bw / 2;
+      gt.fillStyle(0xf0f4ff, 1).fillRect(x0, top, bw * (Math.max(0, e.structure) / tot), 2); x0 += bw * (Math.max(0, e.structure) / tot);
+      gt.fillStyle(0xc0743a, 1).fillRect(x0, top, bw * (e.armor / tot), 2); x0 += bw * (e.armor / tot);
+      gt.fillStyle(0x3fa8ff, 1).fillRect(x0, top, bw * (e.shield / tot), 2);
+      if (e.postureMax > 0) gt.fillStyle(P.yellow, 1).fillRect(sx - bw / 2, top + 3, bw * Math.min(1, e.staggerT > 0 ? 1 : e.posture / e.postureMax), 1);
     }
     // Finisher möglich
     const p = w.player;
-    if (!e.boss && e.hp > 0 && e.hp <= e.maxHp * p.stats.finisherAt && w.time - e.hitT < 3 && d.role !== 'swarm') {
+    if (finishable(e)) { void p;
       const pulse = 1 + Math.sin(this.t * 12) * 0.2;
       gt.lineStyle(1.5, P.cyanL, 1); gt.strokeTriangle(sx - 3 * pulse, top - 4, sx + 3 * pulse, top - 4, sx, top + 1);
     }
@@ -641,7 +646,7 @@ export class Renderer {
     if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = this.t * 6 + (k * TAU) / 3; gt.fillStyle(P.yellow, 1).fillRect(sx + Math.cos(a) * 6 - 1, top - 2 + Math.sin(a) * 2, 2, 2); }
     if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jag(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
     if (e.overload > 0) for (let k = 0; k < e.overload; k++) gt.fillStyle(P.violet, 1).fillRect(sx - 6 + k * 3, top - 6, 2, 2);
-    if (e.marked > 0) { gt.lineStyle(1, P.red, 0.9); gt.strokeCircle(sx, sy - z - 6, r + 3 + Math.sin(this.t * 8)); }
+    if (e.markT > 0) { gt.lineStyle(1, P.red, 0.9); gt.strokeCircle(sx, sy - z - 6, r + 3 + Math.sin(this.t * 8)); }
     if (d.shield && e.a <= 0 && e.stun <= 0) this.arcLine(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
     // Laser-Visier der Scharfschützen
     if (d.ai === 'sniper' && e.state === 'windup') {
@@ -695,7 +700,7 @@ export class Renderer {
     const pts = ptsOf(frame);
     const gb = this.gBlade; gb.clear();
     if (!pts || s === 'dead') return;
-    const col = p.melee.color, core = 0xffffff;
+    const col = P.cyan, core = 0xffffff;
     const gx = sx + pts[2], gy = sy - z + pts[3];
     let tx = sx + pts[4], ty = sy - z + pts[5];
     // Klinge etwas länger als das Modell (Energie)

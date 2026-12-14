@@ -3,9 +3,12 @@
  */
 import type { SaveData, Settings } from '../core/save';
 import type { RunConfig } from './run';
-import { MELEE } from '../data/melee';
+import { testKit } from './testkit';
 import { TEST_RUN } from '../data/arenas';
 import { renderSettingsFrom } from '../render/renderer';
+
+/** Test elite (three-part bar) in the second wave of the test arena */
+const ELITE_WAVE = { groups: [['elite_gunner', 1], ['slasher', 2]] as [string, number][] };
 
 export interface ArenaRunOpts {
   seed?: number;
@@ -23,8 +26,8 @@ export function arenaRunConfig(save: SaveData | null, settings: Settings, o: Are
     seed,
     level: { seed: seed % 9973, arena: TEST_RUN.arena },
     difficulty: save?.difficulty ?? 'normal',
-    melee: MELEE[0],
-    arena: { waves: TEST_RUN.waves, boss: o.loop ? undefined : TEST_RUN.boss, par: TEST_RUN.par, loop: o.loop },
+    kit: testKit(),
+    arena: { waves: [...TEST_RUN.waves.slice(0, 1), ELITE_WAVE, ...TEST_RUN.waves.slice(1)], boss: o.loop ? undefined : TEST_RUN.boss, par: TEST_RUN.par, loop: o.loop },
     music: 'action',
     render: renderSettingsFrom(settings),
     bot: o.bot,

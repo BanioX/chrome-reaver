@@ -36,16 +36,18 @@ Auf dem Handy: links ziehen zum Bewegen, rechts Tasten für Angriff, Dash und Fi
 
 | Wert | Grundwert |
 |---|---|
-| Leben | 100 |
+| Struktur | 100 |
+| Schild | 40 |
+| Panzer | 30 |
 | Tempo | 112 |
 | Kritische Chance | 5 % |
-| Kritischer Schaden | ×1,8 |
+| Kritischer Schaden | ×1,5 |
 | Dashes in Folge | 2 |
 | Dash-Abklingzeit (s) | 1,05 |
 | Dash-Weite | 78 |
 | Perfekt-Ausweichen: Zeitfenster (s) | 0,16 |
-| Overclock-Dauer (s) | 2,2 |
-| Finisher ab Gegner-Leben | 22 % |
+| Overclock-Dauer (s) | 0,6 |
+| Finisher-Reichweite (px, nur im Taumel) | 40 |
 | Kombo bleibt (s) | 2,6 |
 
 ## Schwierigkeit

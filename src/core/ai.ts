@@ -9,19 +9,28 @@ import type { EnemyAttack } from './types';
 import { TILE } from './level';
 import { angDiff, dist2, segDist2, turnTo, TAU } from './math';
 import { updateBoss } from './boss';
+import { healEnemy } from './damage';
+import { HF } from './types';
+import { WEAK_PUNCH } from '../data/balance';
+
+/** Fallback when every attack of an enemy was torn off: weak punches (attack index WEAK_ATK) */
+const WEAK: EnemyAttack = { kind: 'melee', windup: WEAK_PUNCH.windup, range: WEAK_PUNCH.range, cd: WEAK_PUNCH.cd, dmg: WEAK_PUNCH.dmg };
+export const WEAK_ATK = 31;
+/** The attack an enemy is running (or about to) */
+export const atkOf = (e: Enemy): EnemyAttack => (e.atk === WEAK_ATK ? WEAK : e.def.attacks[e.atk]);
 
 // ---------------------------------------------------------------- Flussfeld zum Ziel (Breitensuche auf Kacheln)
-interface Flow { d: Int16Array; tile: number; t: number; }
+interface Flow { d: Int16Array; q: Int32Array; tile: number; t: number; }
 const flows = new WeakMap<World, Flow>();
 function flowOf(w: World): Flow {
   let f = flows.get(w);
-  if (!f) { f = { d: new Int16Array(w.level.cols * w.level.rows), tile: -1, t: 0 }; flows.set(w, f); }
+  if (!f) { f = { d: new Int16Array(w.level.cols * w.level.rows), q: new Int32Array(w.level.cols * w.level.rows), tile: -1, t: 0 }; flows.set(w, f); }
   const L = w.level, p = w.player;
   const tile = Math.floor(p.y / TILE) * L.cols + Math.floor(p.x / TILE);
   if (tile !== f.tile && w.time - f.t > 0.2) {
     f.tile = tile; f.t = w.time;
     const d = f.d; d.fill(32767);
-    const q = new Int32Array(L.cols * L.rows);
+    const q = f.q;
     let h = 0, t = 0;
     if (tile >= 0 && tile < d.length) { d[tile] = 0; q[t++] = tile; }
     while (h < t) {
@@ -91,6 +100,7 @@ function pickTarget(w: World, e: Enemy, out: number[]): number {
 function relayBuff(w: World, e: Enemy): number {
   if (e.def.ai === 'relay') return 1;
   let f = 1;
+  if (w.relays === 0) return 1;
   for (const o of w.enemies) if (o.alive && o.def.ai === 'relay' && dist2(o.x, o.y, e.x, e.y) < 130 * 130) { f = 1.3; break; }
   return f;
 }
@@ -123,7 +133,7 @@ export function updateEnemy(w: World, e: Enemy, dt: number): void {
     e.z += (h - e.z) * Math.min(1, dt * 4);
   }
   if (e.boss) { updateBoss(w, e, dt); return; }
-  if (e.stagger > 0) { e.stagger -= dt; if (e.state === 'windup') e.state = 'recover'; return; }
+  if (e.staggerT > 0 || e.flinch > 0) return;
   if (e.stun > 0 || e.state === 'air' || (e.z > 3 && !e.def.fly)) return;
   if (e.state === 'down') { if (e.st > 0.45) { e.state = 'idle'; e.st = 0; } return; }
   if (e.phaseOut > 0) e.phaseOut -= dt;
@@ -141,18 +151,19 @@ export function updateEnemy(w: World, e: Enemy, dt: number): void {
     case 'turret': turretAi(w, e, tx, ty, dt); break;
     case 'relay': break;
     case 'healer': healerAi(w, e, dt); break;
-    case 'dummy': if (w.time - e.hitT > 3) e.hp = e.maxHp; break;
+    case 'dummy': if (w.time - e.hitT > 3) healEnemy(e, e.structureMax); break;
     default: brawler(w, e, tx, ty, dt);
   }
 }
 
 // ---------------------------------------------------------------- Angriffe
 function startAttack(w: World, e: Enemy, i: number, tx: number, ty: number): void {
-  const a = e.def.attacks[i];
+  const a = i === WEAK_ATK ? WEAK : e.def.attacks[i];
   e.state = 'windup'; e.st = 0; e.atk = i;
   e.face = Math.atan2(ty - e.y, tx - e.x);
   e.tx = tx; e.ty = ty;
   const tel = w.area('telegraph', e.x, e.y, a.r ?? a.range, a.windup, 0, 0);
+  e.tel = tel ? tel.idx : -1;
   if (tel) {
     tel.owner = e.idx;
     if (a.kind === 'laser' || a.kind === 'charge' || a.kind === 'dashcut') { tel.shape = 1; tel.a = e.face; tel.b = a.range; }
@@ -175,11 +186,11 @@ function runAttack(w: World, e: Enemy, dt: number): boolean {
   if (e.state === 'recover') { if (e.st > 0.45) { e.state = 'chase'; e.st = 0; } return true; }
   if (e.state === 'active') { activeAttack(w, e, dt); return true; }
   if (e.state !== 'windup') return false;
-  const a = e.def.attacks[e.atk];
+  const a = atkOf(e);
   const p = w.player;
   // Ziel bis kurz vor dem Schlag nachführen
   if (e.st < a.windup * 0.7 && a.kind !== 'bomb') e.face = turnTo(e.face, Math.atan2(p.y - e.y, p.x - e.x), dt * (a.kind === 'laser' ? 1.5 : 4));
-  for (const t of w.areas) if (t.alive && t.kind === 'telegraph' && t.owner === e.idx) { t.x = a.kind === 'bomb' ? t.x : e.x; t.y = a.kind === 'bomb' ? t.y : e.y; if (t.shape) t.a = e.face; }
+  if (e.tel >= 0) { const t = w.areas[e.tel]; if (t.alive && t.kind === 'telegraph' && t.owner === e.idx) { t.x = a.kind === 'bomb' ? t.x : e.x; t.y = a.kind === 'bomb' ? t.y : e.y; if (t.shape) t.a = e.face; } }
   const left = a.windup - e.st;
   // Warnung für das Perfekt-Ausweichen
   if (left < 0.2 && (a.kind === 'melee' ? canHitPlayerArc(w, e, a.range + 8, 1.3) : a.kind === 'explode' || a.kind === 'slam' ? dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 30) + 6) ** 2 : true)) w.warn(e, left);
@@ -190,13 +201,13 @@ function runAttack(w: World, e: Enemy, dt: number): boolean {
 function fire(w: World, e: Enemy, a: EnemyAttack): void {
   const p = w.player;
   e.atkCd = a.cd * w.rng.range(0.85, 1.2);
-  e.state = 'recover'; e.st = 0;
+  e.state = 'recover'; e.st = 0; e.tel = -1;
   const dmg = a.dmg;
   switch (a.kind) {
     case 'melee': {
       w.fx.emit('slash', e.x, e.y, e.face, a.range, 'enemy', 0xff2f6e, e.z);
       if (hitGhostsArc(w, e, a.range)) break;
-      if (canHitPlayerArc(w, e, a.range, 1.2) && Math.abs(p.z - e.z) < 24) w.hitPlayer(dmg, e.x, e.y, e.idx);
+      if (canHitPlayerArc(w, e, a.range, 1.2) && Math.abs(p.z - e.z) < 24) w.hitPlayer(dmg, e.x, e.y, e.ref, 'melee', HF.TELE);
       break;
     }
     case 'shot': case 'burst': {
@@ -204,7 +215,7 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
       for (let k = 0; k < n; k++) {
         const ang = e.face + (n > 1 ? (k - (n - 1) / 2) * 0.12 : 0);
         const q = w.proj('bolt', e.x + Math.cos(ang) * e.r, e.y + Math.sin(ang) * e.r, Math.cos(ang) * (a.speed ?? 160), Math.sin(ang) * (a.speed ?? 160), dmg, 0, (a.range / (a.speed ?? 160)) * 1.3, 3, 0xff2f6e);
-        if (q) { q.owner = e.idx; q.z = e.z + 6; }
+        if (q) { q.owner = e.ref; q.z = e.z + 6; }
       }
       w.fx.emit('shot', e.x, e.y, e.face, n, e.def.id);
       break;
@@ -212,7 +223,7 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
     case 'laser': {
       const x2 = e.x + Math.cos(e.face) * a.range, y2 = e.y + Math.sin(e.face) * a.range;
       w.fx.emit('beam', e.x, e.y, e.face, a.range, 'laser', 0xff3355, e.z, x2, y2);
-      if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < 8 * 8 && w.level.los(e.x, e.y, p.x, p.y)) w.hitPlayer(dmg, e.x, e.y, e.idx, 'laser');
+      if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < 8 * 8 && w.level.los(e.x, e.y, p.x, p.y)) w.hitPlayer(dmg, e.x, e.y, e.ref, 'laser', HF.TELE);
       break;
     }
     case 'charge': case 'dashcut': {
@@ -223,14 +234,14 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
     case 'explode': {
       w.fx.emit('explode', e.x, e.y, 0, a.r ?? 30, e.def.id, 0xff8a2a);
       w.addShake(4);
-      if (dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 30) + p.r) ** 2) w.hitPlayer(dmg, e.x, e.y, e.idx, 'blast');
+      if (dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 30) + p.r) ** 2) w.hitPlayer(dmg, e.x, e.y, e.ref, 'blast', HF.TELE);
       w.killEnemy(e, 0, 1);
       break;
     }
     case 'slam': {
       w.fx.emit('quake', e.x, e.y, 0, a.r ?? 40, e.def.id);
       w.addShake(4);
-      if (dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 40) + p.r) ** 2 && p.z < 16) w.hitPlayer(dmg, e.x, e.y, e.idx, 'slam');
+      if (dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 40) + p.r) ** 2 && p.z < 16) w.hitPlayer(dmg, e.x, e.y, e.ref, 'slam', HF.TELE);
       break;
     }
     case 'ring': {
@@ -240,16 +251,17 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
       } else for (let k = 0; k < a.n; k++) {
         const ang = (k / a.n) * TAU + w.time;
         const q = w.proj('orb', e.x, e.y, Math.cos(ang) * (a.speed ?? 110), Math.sin(ang) * (a.speed ?? 110), dmg, 0, 2.4, 3, 0xff7ad9);
-        if (q) q.owner = e.idx;
+        if (q) q.owner = e.ref;
       }
       w.fx.emit('shot', e.x, e.y, 0, a.n ?? 0, e.def.id);
       break;
     }
     case 'bomb': {
-      const t = w.areas.find((x) => x.alive && x.kind === 'telegraph' && x.owner === e.idx);
+      const t0 = e.tel >= 0 ? w.areas[e.tel] : null;
+      const t = t0 && t0.alive && t0.kind === 'telegraph' && t0.owner === e.idx ? t0 : null;
       const bx = t ? t.x : e.tx, by = t ? t.y : e.ty;
       w.fx.emit('explode', bx, by, 0, a.r ?? 26, 'bomb', 0xff8a2a);
-      if (dist2(bx, by, p.x, p.y) < ((a.r ?? 26) + p.r) ** 2) w.hitPlayer(dmg, bx, by, e.idx, 'blast');
+      if (dist2(bx, by, p.x, p.y) < ((a.r ?? 26) + p.r) ** 2) w.hitPlayer(dmg, bx, by, e.ref, 'blast', HF.TELE);
       break;
     }
   }
@@ -257,14 +269,14 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
 
 /** Laufende Angriffe (Rammen, Schnitt-Dash) */
 function activeAttack(w: World, e: Enemy, dt: number): void {
-  const a = e.def.attacks[e.atk];
+  const a = atkOf(e);
   const sp = a.kind === 'charge' ? e.def.speed * 2.2 : 420;
   const step = sp * dt;
   e.x += Math.cos(e.face) * step; e.y += Math.sin(e.face) * step;
   e.c += step;
   const p = w.player;
   if (e.b !== w.frame && dist2(e.x, e.y, p.x, p.y) < (e.r + p.r + 3) ** 2 && e.a !== -7) {
-    if (w.hitPlayer(a.dmg, e.x - Math.cos(e.face) * 10, e.y - Math.sin(e.face) * 10, e.idx, 'charge')) e.a = -7;
+    if (w.hitPlayer(a.dmg, e.x - Math.cos(e.face) * 10, e.y - Math.sin(e.face) * 10, e.ref, 'charge', HF.TELE)) e.a = -7;
   }
   for (const g of w.ghosts) if (g.alive && dist2(e.x, e.y, g.x, g.y) < 14 * 14) g.life = Math.min(g.life, 0.05);
   const blocked = w.level.collide(e.x, e.y, e.r, tmp, false, !!e.def.fly);
@@ -285,7 +297,10 @@ function hitGhostsArc(w: World, e: Enemy, range: number): boolean {
 // ---------------------------------------------------------------- Verhaltensmuster
 function chooseAttack(w: World, e: Enemy, d: number): number {
   if (e.atkCd > 0 || !e.def.attacks.length) return -1;
+  const all = (1 << e.def.attacks.length) - 1;
+  if ((e.disabled & all) === all) return d <= WEAK.range + e.r + 4 ? WEAK_ATK : -1;
   for (let i = 0; i < e.def.attacks.length; i++) {
+    if (e.disabled & (1 << i)) continue;
     const a = e.def.attacks[i];
     const reach = a.kind === 'melee' ? a.range + e.r + 4 : a.kind === 'explode' ? a.range + e.r + 6 : a.kind === 'slam' ? (a.r ?? 30) * 0.8 : a.range;
     if (d <= reach && (a.kind === 'melee' || a.kind === 'explode' || a.kind === 'slam' || w.level.los(e.x, e.y, e.tx, e.ty))) {
@@ -305,12 +320,20 @@ function brawler(w: World, e: Enemy, tx: number, ty: number, dt: number): void {
   // Schwärmer kreisen leicht, statt sich zu stapeln
   const wob = e.def.ai === 'swarm' ? Math.sin(w.time * 3 + e.idx) * 0.6 : 0;
   if (wob) { const a = Math.atan2(ty - e.y, tx - e.x) + wob; tx = e.x + Math.cos(a) * d; ty = e.y + Math.sin(a) * d; }
-  const keep = e.def.attacks[0] ? Math.max(0, (e.def.attacks[0].kind === 'melee' ? e.def.attacks[0].range * 0.6 : 0)) : 0;
+  const a0 = e.def.attacks[0];
+  const keep = a0 && !(e.disabled & 1) ? Math.max(0, (a0.kind === 'melee' ? a0.range * 0.6 : 0)) : 0;
   if (e.def.ai === 'shield') { e.face = turnTo(e.face, Math.atan2(w.player.y - e.y, w.player.x - e.x), dt * 1.8); walk(w, e, tx, ty, 1, dt, keep); e.face = turnTo(e.face, Math.atan2(w.player.y - e.y, w.player.x - e.x), dt * 1.8); }
   else walk(w, e, tx, ty, 1, dt, keep);
 }
 
+/** Has the enemy still a usable ranged attack (a torn gun arm takes them away: it rushes instead) */
+function hasRanged(e: Enemy): boolean {
+  const at = e.def.attacks;
+  for (let i = 0; i < at.length; i++) if (!(e.disabled & (1 << i)) && at[i].kind !== 'melee') return true;
+  return false;
+}
 function shooter(w: World, e: Enemy, tx: number, ty: number, dt: number): void {
+  if (!hasRanged(e)) { brawler(w, e, tx, ty, dt); return; }
   if (runAttack(w, e, dt)) return;
   const d = Math.sqrt(dist2(e.x, e.y, tx, ty));
   e.state = 'chase';
@@ -348,11 +371,11 @@ function turretAi(w: World, e: Enemy, tx: number, ty: number, dt: number): void 
 
 function healerAi(w: World, e: Enemy, dt: number): void {
   let best: Enemy | null = null, bv = 0.95;
-  for (const o of w.enemies) if (o.alive && o !== e && !o.boss && o.hp / o.maxHp < bv && dist2(o.x, o.y, e.x, e.y) < 260 * 260) { bv = o.hp / o.maxHp; best = o; }
+  for (const o of w.enemies) if (o.alive && o !== e && !o.boss && o.structure / o.structureMax < bv && dist2(o.x, o.y, e.x, e.y) < 260 * 260) { bv = o.structure / o.structureMax; best = o; }
   if (best) {
     walk(w, e, best.x, best.y, 1, dt, 30);
     if (dist2(best.x, best.y, e.x, e.y) < 60 * 60) {
-      best.hp = Math.min(best.maxHp, best.hp + 9 * dt);
+      healEnemy(best, 9 * dt);
       if (w.frame % 12 === 0) w.fx.emit('heal', best.x, best.y, 0, 1, 'enemy', 0x4dff9a, 0, e.x, e.y);
     }
   } else flee(w, e, w.player.x, w.player.y, 0.6, dt);

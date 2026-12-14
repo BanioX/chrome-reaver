@@ -1,30 +1,34 @@
 /**
- * Nahkampfwaffen. Vorerst eine neutrale Klinge mit allen Hieben: 5er-Kette, schwerer Hieb (halten),
- * Hochschleudern, Luftkombo und Stampfer. Fähigkeiten kommen später über Merkmale aus der Ausrüstung.
+ * Nahkampf-Hiebe (Daten der Kampf-Kette A): je Waffenbasis ein Satz Hiebe mit den Ids aus MeleeMoves
+ * (atk1..atk5, heavy, launch, air, slam). Die Welt liest sie über `movesOf(base)` und Kit.melee.moves.
+ * `dmg` ist der Faktor auf den Treffer der Waffe (Kit.melee.dmg), `posture` der Haltungsschaden aus POSTURE_DMG
+ * (die Welt multipliziert mit Kit.melee.postureMul, Hammer x2).
+ * MELEE (MeleeDef) bleibt für Wiki und Design-Dokument, bis die Basen als BaseDef vorliegen.
  * Texte: melee.<id>.name in src/i18n.
  */
 import type { AttackStep, MeleeDef } from '../core/types';
+import { POSTURE_DMG } from './balance';
 
 /** Hieb-Baustein: Werte, die nicht angegeben sind, kommen aus dem Standard */
 const st = (anim: string, dur: number, hits: number[], range: number, arc: number, dmg: number, o: Partial<AttackStep> = {}): AttackStep => ({
-  anim, dur, hits, range, arc, dmg, lunge: 10, knock: 50, stagger: 0.24, stop: 0.045, shake: 1, chainAt: 0.45, ...o,
+  anim, dur, hits, range, arc, dmg, lunge: 10, knock: 50, stagger: 0.24, stop: 0.045, shake: 1, chainAt: 0.45, posture: POSTURE_DMG.chain, ...o,
 });
 
-/** Alle Hiebe aus Tempo, Reichweite und zusätzlichem Öffnungswinkel */
-export function meleeSteps(speed: number, reach: number, arcAdd: number): Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'> {
-  const s = speed, r = reach;
+/** Alle Hiebe aus Tempo, Reichweite, zusätzlichem Öffnungswinkel und Wucht (Hitstop/Beben) */
+export function meleeSteps(speed: number, reach: number, arcAdd: number, weight = 1): Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'> {
+  const s = speed, r = reach, k = weight;
   return {
     chain: [
-      st('atk1', 0.3 * s, [0.09 * s], 30 * r, 120 + arcAdd, 1.0, { lunge: 11 }),
-      st('atk2', 0.3 * s, [0.09 * s], 30 * r, 120 + arcAdd, 1.05, { lunge: 11 }),
-      st('atk3', 0.38 * s, [0.14 * s], 33 * r, 90 + arcAdd, 1.4, { lunge: 14, knock: 70, stop: 0.06, shake: 1.5 }),
-      st('atk4', 0.34 * s, [0.1 * s], 40 * r, 40 + arcAdd / 2, 1.35, { lunge: 24, knock: 60 }),
-      st('atk5', 0.52 * s, [0.12 * s, 0.26 * s], 36 * r, 360, 1.25, { lunge: 6, knock: 130, stagger: 0.4, stop: 0.08, shake: 2.2, chainAt: 0.9 }),
+      st('atk1', 0.3 * s, [0.09 * s], 30 * r, 120 + arcAdd, 1.0, { lunge: 11, stop: 0.045 * k, shake: k }),
+      st('atk2', 0.3 * s, [0.09 * s], 30 * r, 120 + arcAdd, 1.05, { lunge: 11, stop: 0.045 * k, shake: k }),
+      st('atk3', 0.38 * s, [0.14 * s], 33 * r, 90 + arcAdd, 1.4, { lunge: 14, knock: 70, stop: 0.06 * k, shake: 1.5 * k }),
+      st('atk4', 0.34 * s, [0.1 * s], 40 * r, 40 + arcAdd / 2, 1.35, { lunge: 24, knock: 60, stop: 0.045 * k, shake: k }),
+      st('atk5', 0.52 * s, [0.12 * s, 0.26 * s], 36 * r, 360, 1.25, { lunge: 6, knock: 130, stagger: 0.4, stop: 0.08 * k, shake: 2.2 * k, chainAt: 0.9 }),
     ],
-    heavy: st('heavy', 0.46 * s, [0.12 * s], 42 * r, 170 + arcAdd, 3.0, { lunge: 18, knock: 170, stagger: 0.7, stop: 0.11, shake: 3.2 }),
-    launcher: st('launch', 0.42 * s, [0.12 * s], 32 * r, 120 + arcAdd, 1.2, { lunge: 8, knock: 10, stagger: 1.1, stop: 0.07, shake: 1.8, launch: 250 }),
-    air: st('air', 0.27 * s, [0.08 * s], 32 * r, 150 + arcAdd, 1.0, { lunge: 4, knock: 15, stagger: 0.5, stop: 0.05, launch: 70, chainAt: 0.4 }),
-    slam: st('slam', 0.42 * s, [0.16 * s], 42 * r, 360, 1.9, { lunge: 0, knock: 90, stagger: 0.8, stop: 0.1, shake: 3.4, smash: true }),
+    heavy: st('heavy', 0.46 * s, [0.12 * s], 42 * r, 170 + arcAdd, 3.0, { lunge: 18, knock: 170, stagger: 0.7, stop: 0.11 * k, shake: 3.2 * k, posture: POSTURE_DMG.heavy }),
+    launcher: st('launch', 0.42 * s, [0.12 * s], 32 * r, 120 + arcAdd, 1.2, { lunge: 8, knock: 10, stagger: 1.1, stop: 0.07 * k, shake: 1.8 * k, launch: 250, posture: POSTURE_DMG.launcher }),
+    air: st('air', 0.27 * s, [0.08 * s], 32 * r, 150 + arcAdd, 1.0, { lunge: 4, knock: 15, stagger: 0.5, stop: 0.05 * k, launch: 70, chainAt: 0.4, posture: POSTURE_DMG.air }),
+    slam: st('slam', 0.42 * s, [0.16 * s], 42 * r, 360, 1.9, { lunge: 0, knock: 90, stagger: 0.8, stop: 0.1 * k, shake: 3.4 * k, smash: true, posture: POSTURE_DMG.slam }),
   };
 }
 
@@ -37,3 +41,24 @@ export const meleeById = (id: string): MeleeDef => {
   if (!m) throw new Error('Nahkampfwaffe fehlt: ' + id);
   return m;
 };
+
+/** Hiebe einer Basis nach Hieb-Id (MeleeMoves.chain/heavy/launcher/air/slam) */
+export type MoveSet = Readonly<Record<string, AttackStep>>;
+function toSet(m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'>): MoveSet {
+  const o: Record<string, AttackStep> = {};
+  for (const s of m.chain) o[s.anim] = s;
+  o[m.heavy.anim] = m.heavy; o[m.launcher.anim] = m.launcher; o[m.air.anim] = m.air; o[m.slam.anim] = m.slam;
+  return o;
+}
+/**
+ * Hiebe je Waffenbasis. Das Tempo der Kette kommt zur Laufzeit aus Kit.melee.speed (Hammer langsamer),
+ * hier nur Form, Reichweite und Wucht: Klinge schnell und eng, Hammer weite Bögen und schwerer Hitstop,
+ * Schredderfaust kurze, wuchtige Faustschläge.
+ */
+export const MOVE_SETS: Readonly<Record<string, MoveSet>> = {
+  blade: toSet(meleeSteps(1, 1, 20)),
+  hammer: toSet(meleeSteps(1, 1.2, 50, 1.6)),
+  shredder_fist: toSet(meleeSteps(1, 0.9, 30, 1.4)),
+};
+/** Hiebe einer Basis (unbekannte Basis: Klinge) */
+export const movesOf = (base: string): MoveSet => MOVE_SETS[base] ?? MOVE_SETS.blade;

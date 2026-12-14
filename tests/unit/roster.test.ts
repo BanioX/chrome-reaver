@@ -10,7 +10,7 @@ describe('Gegner: jeder Typ lebt 15 Sekunden neben der Spielerfigur ohne Fehler'
       const w = mkWorld();
       run(w, 2);
       const p = w.player;
-      p.hp = p.maxHp = 1e9;
+      p.structure = p.structureMax = 1e9;
       const e = w.spawnEnemy(def.id, p.x + 50, p.y + 10, { spawnT: 0 })!;
       expect(e).toBeTruthy();
       for (let k = 0; k < 15 * 60; k++) {

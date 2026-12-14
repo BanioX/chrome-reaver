@@ -36,16 +36,18 @@ On a phone: drag on the left to move, buttons on the right for attack, dash and 
 
 | Stat | Base value |
 |---|---|
-| Health | 100 |
+| Structure | 100 |
+| Shield | 40 |
+| Armor | 30 |
 | Speed | 112 |
 | Crit chance | 5% |
-| Crit damage | ×1.8 |
+| Crit damage | ×1.5 |
 | Dashes in a row | 2 |
 | Dash cooldown (s) | 1.05 |
 | Dash distance | 78 |
 | Perfect dodge window (s) | 0.16 |
-| Overclock duration (s) | 2.2 |
-| Finisher below enemy health | 22% |
+| Overclock duration (s) | 0.6 |
+| Finisher range (px, staggered only) | 40 |
 | Combo window (s) | 2.6 |
 
 ## Difficulty

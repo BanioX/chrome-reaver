@@ -25,7 +25,7 @@ export function applyStatus(w: World, e: Enemy, id: StatusId, t: number, v = 1):
       if (e.overload >= OVERLOAD_MAX) overloadBlast(w, e);
       break;
     case 'slow': e.slow = Math.max(e.slow, t * pw); break;
-    case 'marked': e.marked = Math.max(e.marked, t); break;
+    case 'marked': e.markT = Math.max(e.markT, t); e.markBonus = Math.max(e.markBonus, 0.25); e.markFrom = 2; break;
   }
   w.fx.emit('status', e.x, e.y, 0, t, id, 0, e.z, 0, 0, e.idx);
 }
@@ -44,7 +44,7 @@ function overloadBlast(w: World, e: Enemy): void {
 export function tickStatus(w: World, e: Enemy, dt: number): void {
   if (e.stun > 0) e.stun -= dt;
   if (e.slow > 0) e.slow -= dt;
-  if (e.marked > 0) e.marked -= dt;
+  if (e.markT > 0) { e.markT -= dt; if (e.markT <= 0) e.markBonus = 0; }
   if (e.flash > 0) e.flash -= dt;
   if (e.a > 0) e.a -= dt; // Frontschild aus
   if (e.shock > 0) {
@@ -52,7 +52,7 @@ export function tickStatus(w: World, e: Enemy, dt: number): void {
     e.shockTick += dt;
     if (e.shockTick >= SHOCK_TICK) {
       e.shockTick = 0;
-      w.hitEnemy(e, { kind: 'dot', mult: 0.25 * w.player.stats.statusPower, base: w.player.melee ? undefined : 5, dir: 0, x: e.x, y: e.y, unblockable: true, color: 0x3fc8ff });
+      w.hitEnemy(e, { kind: 'dot', mult: 0.25 * w.player.stats.statusPower, base: 12, dir: 0, x: e.x, y: e.y, unblockable: true, color: 0x3fc8ff });
       // springt auf einen Nachbarn über (schwächer)
       if (e.alive && e.c > 0.2) {
         const o = w.nearest(e.x, e.y, SHOCK_JUMP, (x) => x !== e && x.shock <= 0 && w.targetable(x));

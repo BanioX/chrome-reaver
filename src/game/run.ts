@@ -16,8 +16,9 @@ import { Hud } from '../ui/run/hud';
 import { audio } from '../audio/audio';
 import { haptic } from '../platform/storage';
 import { t } from '../i18n';
-import type { MeleeDef } from '../core/types';
-import type { PlayerStats } from '../core/entities';
+import type { Kit } from '../core/types';
+import { finishable } from '../core/combat/posture';
+import { MAX_TICKS_PER_FRAME } from '../data/balance';
 import type { Track } from '../audio/api';
 import { Bot } from '../core/bot';
 
@@ -27,8 +28,10 @@ export interface RunConfig {
   seed: number;
   level: GenOpts;
   difficulty?: string;
-  melee: MeleeDef;
-  stats?: PlayerStats;
+  /** Ausgerüstetes Kit (einzige Quelle der Spielerwerte) */
+  kit: Kit;
+  /** Einstellung "Ladeschuss automatisch" */
+  autoCharged?: boolean;
   /** Ablauf des Raums: Wellen, optional Boss, Richtzeit */
   arena: ArenaSpec;
   music?: Track;
@@ -77,6 +80,8 @@ export class RunScene extends Phaser.Scene {
   private loseWhy = 'run.lose.dead';
   private debugEl: HTMLElement | null = null;
   private fpsAcc = 0; private fpsN = 0; private fps = 60;
+  /** Logik-Schritt in ms (gleitend), Schritte im letzten Bild (Stresstest, Debug) */
+  stepMs = 0; ticksLast = 0;
   onPause: (() => void) | null = null;
   constructor() { super('run'); }
 
@@ -86,7 +91,7 @@ export class RunScene extends Phaser.Scene {
     const cfg = this.cfg;
     const level = generateLevel(cfg.level);
     const diff = DIFFICULTIES.find((d) => d.id === cfg.difficulty) ?? DIFFICULTIES[1];
-    const opts: WorldOpts = { seed: cfg.seed, diff, melee: cfg.melee, stats: cfg.stats, hitstopScale: cfg.hitstop, assist: cfg.aimAssist };
+    const opts: WorldOpts = { seed: cfg.seed, diff, kit: cfg.kit, hitstopScale: cfg.hitstop, assist: cfg.aimAssist, autoCharged: cfg.autoCharged, immune: !!cfg.stress };
     this.world = new World(level, opts);
     this.rules = new ArenaRun(this.world, cfg.arena);
     this.rend = new Renderer(this, this.world, cfg.render ?? defaultRenderSettings());
@@ -153,7 +158,7 @@ export class RunScene extends Phaser.Scene {
     if (this.bot) intent = this.bot.think(this.world, STEP);
     this.world.step(STEP, intent);
     this.rules.update(STEP * this.world.slow);
-    if (this.cfg.stress) this.fillStress(this.cfg.stress);
+    if (this.cfg.stress) { this.fillStress(this.cfg.stress); fillStressProjs(this.world, STRESS_PROJS); }
     if (!this.ended) this.checkEnd();
   }
 
@@ -207,12 +212,19 @@ export class RunScene extends Phaser.Scene {
     if (r && this.rotCd <= 0) { this.rend.turn(r); this.rotCd = 0.25; }
     inp.poll(this.rend.view, this.world.player.x, this.world.player.y, this.intent);
     this.acc += dt * this.speed;
-    let first = true;
-    while (this.acc >= STEP) {
+    let first = true, ticks = 0;
+    const cap = MAX_TICKS_PER_FRAME * Math.max(1, this.speed);
+    while (this.acc >= STEP && ticks < cap) {
+      const t0 = performance.now();
       this.tick(this.intent);
+      this.stepMs = this.stepMs * 0.9 + (performance.now() - t0) * 0.1;
+      ticks++;
       if (first) { first = false; clearEdges(this.intent); }
       this.acc -= STEP;
     }
+    // at most MAX_TICKS_PER_FRAME per frame: the leftover is dropped (the game slows instead of spiralling)
+    if (ticks >= cap) this.acc = 0;
+    this.ticksLast = ticks;
     inp.endFrame();
     this.rend.update(dt);
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
@@ -226,7 +238,7 @@ export class RunScene extends Phaser.Scene {
     audio.setIntensity(Math.min(1, w.alive / 40 + (w.player.combo > 10 ? 0.2 : 0)));
     audio.setRank(w.player.rank);
     audio.setOverclock(w.player.overclock > 0);
-    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projs.filter((q) => q.alive).length}  Zeit ${w.time.toFixed(1)}  Welle ${(this.director?.wave ?? 0) + 1}`;
+    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Zeit ${w.time.toFixed(1)}  Welle ${(this.director?.wave ?? 0) + 1}`;
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();
@@ -239,7 +251,7 @@ export class RunScene extends Phaser.Scene {
       ['move', () => w.time > 1, () => touchDev ? t('hint.move.touch') : t('hint.move', { m: hud.moveName(), a: k('attack') })],
       ['dash', () => w.time > 8, () => touchDev ? t('hint.dash.touch') : t('hint.dash', { d: k('dash') })],
       ['air', () => p.kills >= 6, () => touchDev ? t('hint.air.touch') : t('hint.air', { l: k('launcher'), s: k('slam') })],
-      ['finisher', () => w.enemies.some((e) => e.alive && !e.boss && e.hp <= e.maxHp * p.stats.finisherAt), () => touchDev ? t('hint.finisher.touch') : t('hint.finisher', { f: k('interact') })],
+      ['finisher', () => w.enemies.some((e) => finishable(e)), () => touchDev ? t('hint.finisher.touch') : t('hint.finisher', { f: k('interact') })],
     ];
     for (const [id, cond, text] of list) {
       if (this.hintsShown.has(id) || !cond()) continue;
@@ -265,6 +277,19 @@ export class RunScene extends Phaser.Scene {
   }
 }
 
+/** Stress test: keep this many projectiles alive (enemy bolts and own shots crossing the arena) */
+export const STRESS_PROJS = 600;
+export function fillStressProjs(w: World, n: number): void {
+  const p = w.player;
+  for (let k = 0; k < 80 && w.projPool.n < n; k++) {
+    const a = w.rng.range(0, Math.PI * 2), r = w.rng.range(60, 300), sp = w.rng.range(60, 160), team = k % 3 === 0 ? 1 : 0;
+    const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, d = a + Math.PI + w.rng.range(-0.6, 0.6);
+    if (w.level.tileAt(x, y) !== 0) continue;
+    w.proj(team ? 'shot' : 'bolt', x, y, Math.cos(d) * sp, Math.sin(d) * sp, 1, team, 4, 3, team ? 0x5fe8ff : 0xff8a2a);
+  }
+}
+
 function clearEdges(i: Intent): void {
-  i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = false;
+  i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = i.fireP = false;
+  i.ab1 = i.ab2 = i.ab3 = i.ab4 = i.ult = false;
 }

@@ -80,12 +80,12 @@ export class Hud {
     this.lagHp = this.lagHp > hp ? Math.max(hp, this.lagHp - dt * 0.6) : hp;
     this.set('hp', Math.round(hp * 1000), () => { this.hpFill.style.width = hp * 100 + '%'; this.hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`; this.root.classList.toggle('low', hp < 0.25); });
     this.set('lag', Math.round(this.lagHp * 500), () => { this.hpLag.style.width = this.lagHp * 100 + '%'; });
-    this.set('sh', Math.round(p.shieldHp), () => { this.shield.style.width = Math.min(100, (p.shieldHp / p.maxHp) * 100) + '%'; });
+    this.set('sh', Math.round(p.shield), () => { this.shield.style.width = Math.min(100, (p.shield / Math.max(1, p.shieldMax)) * 100) + '%'; });
     // Dash-Ladungen
-    const dk = `${p.dashCharges}/${p.stats.dashMax}/${Math.round((p.dashRecharge / p.stats.dashCd) * 10)}`;
+    const dk = `${p.dashCharges}/${p.stats.dashCharges}/${Math.round((p.dashRecharge / p.stats.dashCd) * 10)}`;
     this.set('dash', dk, () => {
       let h = '';
-      for (let i = 0; i < p.stats.dashMax; i++) h += `<i class="${i < p.dashCharges ? 'on' : i === p.dashCharges ? 'ch' : ''}" style="--p:${i === p.dashCharges ? p.dashRecharge / p.stats.dashCd : 0}"></i>`;
+      for (let i = 0; i < p.stats.dashCharges; i++) h += `<i class="${i < p.dashCharges ? 'on' : i === p.dashCharges ? 'ch' : ''}" style="--p:${i === p.dashCharges ? p.dashRecharge / p.stats.dashCd : 0}"></i>`;
       this.dashes.innerHTML = h;
     });
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
@@ -98,10 +98,10 @@ export class Hud {
     const next = [40, 100, 180, 280, 400, 560, 800][p.rank] ?? 800, prev = [0, 40, 100, 180, 280, 400, 560][p.rank] ?? 0;
     this.set('rb', Math.round(((p.style - prev) / (next - prev)) * 40), () => { this.rankBar.style.width = Math.max(0, Math.min(1, (p.style - prev) / (next - prev))) * 100 + '%'; });
     // Nahkampfwaffe
-    const m = p.melee;
-    this.set('melee', m.id, () => {
-      this.meleeName.textContent = t('melee.' + m.id + '.name');
-      this.meleeBox.style.setProperty('--kc', hex(m.color));
+    const mid = p.kit.melee ? (p.kit.melee.base === 'blade' ? 'blade' : p.kit.melee.base) : 'blade';
+    this.set('melee', mid, () => {
+      this.meleeName.textContent = t('melee.' + mid + '.name');
+      this.meleeBox.style.setProperty('--kc', hex(0x5fe8ff));
     });
     this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
     // Boss

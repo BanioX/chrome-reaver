@@ -9,6 +9,8 @@ import type { Intent } from './intent';
 import { emptyIntent } from './intent';
 import type { Enemy } from './entities';
 import { TILE, T_FREE } from './level';
+import { atkOf } from './ai';
+import { finishable } from './combat/posture';
 
 export class Bot {
   private i: Intent = emptyIntent();
@@ -21,6 +23,7 @@ export class Bot {
   private fieldTile = -1;
   private fieldT = -9;
   private dir = [0, 0];
+  private queue: Int32Array | null = null;
   constructor(public skill = 0.8, private seed = 1) {}
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
@@ -36,7 +39,7 @@ export class Bot {
     if (goal !== this.fieldTile || w.time - this.fieldT > 1.5) {
       this.fieldTile = goal; this.fieldT = w.time;
       const f = this.field; f.fill(32767);
-      const q = new Int32Array(L.tiles.length);
+      const q = this.queue && this.queue.length === L.tiles.length ? this.queue : (this.queue = new Int32Array(L.tiles.length));
       let h = 0, t = 0;
       f[goal] = 0; q[t++] = goal;
       while (h < t) {
@@ -70,7 +73,8 @@ export class Bot {
 
   think(w: World, dt: number): Intent {
     const i = this.i, p = w.player;
-    i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = false;
+    i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = i.fireP = false;
+    i.fire = false;
     i.point = false; i.ax = i.ay = 0;
     this.dodgeCd -= dt;
     // Ziel: nächster bedrohlicher Gegner
@@ -80,8 +84,8 @@ export class Bot {
       let d = Math.hypot(e.x - p.x, e.y - p.y);
       // hinter einer Wand: zählt als weit weg (sonst läuft der Bot gegen die Wand statt zum Ziel)
       if (d < 320 && !w.level.los(p.x, p.y, e.x, e.y)) d += 160;
-      if ((e.state === 'windup' || e.state === 'active') && d < 70 + (e.def.attacks[e.atk]?.range ?? 20)) threats++;
-      const score = d - (e.def.ai === 'relay' ? 40 : 0) - (e.hp < e.maxHp * 0.22 ? 30 : 0);
+      if ((e.state === 'windup' || e.state === 'active') && d < 70 + (atkOf(e)?.range ?? 20)) threats++;
+      const score = d - (e.def.ai === 'relay' ? 40 : 0) - (e.staggerT > 0 ? 40 : 0);
       if (score < bd) { bd = score; best = e; }
     }
     // Projektile in der Nähe
@@ -102,6 +106,9 @@ export class Bot {
       if (d > 60) { const st = this.steer(w, best.x, best.y); i.mx = st[0]; i.my = st[1]; } else { i.mx = dx / d; i.my = dy / d; }
       i.attack = false;
       if (d > 110 && p.dashCharges > 1 && this.rnd() < 0.02) i.dash = true;
+      // spend the charge melee built (charged shots) while closing in or backing off
+      const g = p.kit.gun;
+      if (g && d < 220 && w.level.los(p.x, p.y, best.x, best.y) && (p.charge >= g.def.chargeCost || d > 90)) i.fire = true;
     } else {
       // im Kampf: leicht seitlich bewegen
       i.mx = (dx / d) * 0.15; i.my = (dy / d) * 0.15;
@@ -114,7 +121,7 @@ export class Bot {
       if (p.state === 'air' && this.hitCount % 5 === 0) i.slam = true;
     }
     // Finisher, wenn möglich
-    if (best.hp <= best.maxHp * p.stats.finisherAt && d < 40 && !best.boss) i.interact = true;
+    if (finishable(best) && d < 40 + best.r) { i.attackP = true; i.attack = false; }
     return i;
   }
 }

@@ -27,4 +27,15 @@ export class Grid {
       while (i >= 0) { if (fn(i) === true) return; i = this.next[i]; }
     }
   }
+  /** Wie query, schreibt aber die Indizes in `out` (ohne Closure). Liefert die Anzahl. */
+  queryInto(x: number, y: number, r: number, out: Int32Array): number {
+    const x0 = Math.max(0, ((x - r) / this.cell) | 0), x1 = Math.min(this.cols - 1, ((x + r) / this.cell) | 0);
+    const y0 = Math.max(0, ((y - r) / this.cell) | 0), y1 = Math.min(this.rows - 1, ((y + r) / this.cell) | 0);
+    let n = 0;
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+      let i = this.head[cy * this.cols + cx];
+      while (i >= 0 && n < out.length) { out[n++] = i; i = this.next[i]; }
+    }
+    return n;
+  }
 }

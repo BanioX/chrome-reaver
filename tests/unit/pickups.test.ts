@@ -20,7 +20,8 @@ describe('Beute einsammeln', () => {
   it('Schrott und Heilung werden gutgeschrieben', () => {
     const w = mkWorld();
     const p = w.player;
-    p.hp = p.maxHp - 20;
+    p.structure = p.structureMax - 20;
+    p.stats.repair = 0;
     w.drop('scrap', p.x + 20, p.y, 2);
     w.drop('hp', p.x - 20, p.y, 14);
     run(w, 90);
@@ -32,7 +33,7 @@ describe('Beute einsammeln', () => {
     const p = w.player;
     w.drop('credits', p.x + 600, p.y + 600, 7);
     expect(w.loot(false).credits).toBe(0);
-    expect(w.loot(true).credits).toBe(Math.round(7 * p.stats.credits));
+    expect(w.loot(true).credits).toBe(Math.round(7 * p.stats.creditFind));
     run(w, Math.ceil((PICKUP_LIFE + 1) * 60));
     expect(w.pickups.some((q) => q.alive)).toBe(false);
     expect(w.loot(true).credits).toBe(0);

@@ -13,10 +13,15 @@ export interface Intent {
   launcher: boolean; slam: boolean; dash: boolean;
   /** Finisher-Taste */
   interact: boolean;
+  /** Fernkampf: Feuer gehalten, Flanke (Design 2.1) */
+  fire: boolean; fireP: boolean;
+  /** Fähigkeiten 1..4 (Flanken) und Ult */
+  ab1: boolean; ab2: boolean; ab3: boolean; ab4: boolean; ult: boolean;
 }
 export const emptyIntent = (): Intent => ({
   mx: 0, my: 0, ax: 0, ay: 0, point: false, px: 0, py: 0, attack: false, attackP: false, attackR: false,
-  launcher: false, slam: false, dash: false, interact: false,
+  launcher: false, slam: false, dash: false, interact: false, fire: false, fireP: false,
+  ab1: false, ab2: false, ab3: false, ab4: false, ult: false,
 });
 export type BufferedAction = 'attack' | 'launcher' | 'slam' | 'dash' | 'interact';
 export const BUFFER_TIME = 0.22;
