@@ -205,8 +205,9 @@ export const DROP = {
 /** minimum rarities */
 export const MIN_RARITY = { tear: 'normal', eliteTear: 'rare', eliteDeath: 'rare', bossTear: 'rare' } as const satisfies Record<string, Rarity>;
 /** rarity weights per drop source (signature, set and ancient never come from these tables) */
-export const RARITY_WEIGHTS: Record<'enemy' | 'elite' | 'cache' | 'boss', Partial<Record<Rarity, number>>> = {
+export const RARITY_WEIGHTS: Record<'enemy' | 'tear' | 'elite' | 'cache' | 'boss', Partial<Record<Rarity, number>>> = {
   enemy: { normal: 70, reinforced: 22, rare: 7, legendary: 1 },
+  tear: { normal: 55, reinforced: 30, rare: 12, legendary: 3 },
   elite: { rare: 80, legendary: 20 },
   cache: { reinforced: 40, rare: 45, legendary: 15 },
   boss: { rare: 70, legendary: 30 },
@@ -217,6 +218,31 @@ export const LEGEND_PITY = 12;
 export const SALVAGE_SCRAP: Record<Rarity, number> = { normal: 2, reinforced: 5, rare: 12, legendary: 30, signature: 60, set: 30, ancient: 80 };
 /** Stash: cap of unequipped items, save debounce (s) */
 export const STASH_CAP = 300;
+/** legend potency 1..5: weights by tier (index = tier - 1) */
+export const LEGEND_TIER_WEIGHTS: readonly number[] = [34, 28, 20, 12, 6];
+/** item chance of a kill without finisher, by kill-time class */
+export const ITEM_CHANCE: Record<TtkClass, number> = { normal: DROP.normalItemChance, tough: 0.2, elite: 1, guardian: 1, boss: 1 };
+/** credit and scrap drops grow with the zone level: x CURRENCY_GROWTH^(gs-1), jitter +-CURRENCY_JITTER */
+export const CURRENCY_GROWTH = 1.04;
+export const CURRENCY_JITTER = 0.25;
+/** cache room: credits besides the items */
+export const CACHE_CREDITS = 25;
+/** signature tear without the signature: scrap and legend shards instead */
+export const SIG_MISS = { scrap: 30, shards: 5 } as const;
+/** salvage of a legendary or better also gives legend shards */
+export const SALVAGE_SHARDS: Partial<Record<Rarity, number>> = { legendary: 2, signature: 5, ancient: 8 };
+/** zones (src/data/zones.ts): item level base and the weights of what enemies wear (base id -> weight) */
+export const ZONE_GS_BASE = { scrapyard: 1 } as const;
+export const ZONE_WEAR: Record<keyof typeof ZONE_GS_BASE, Record<string, number>> = {
+  scrapyard: {
+    blade: 10, hammer: 6, pulse: 10, scatter: 6, reactor_mk1: 3,
+    ferrox_head: 3, ferrox_torso: 3, ferrox_arms: 3, ferrox_legs: 3, ferrox_back: 3,
+    nivex_head: 3, nivex_torso: 3, nivex_arms: 3, nivex_legs: 3, nivex_back: 3,
+  },
+};
+/** saves: builds per save, starter build item level */
+export const BUILD_COUNT = 5;
+export const STARTER_GS = 1;
 export const SAVE_DEBOUNCE = 1;
 /** Sim target: seconds between reward events [min, max], median at most REWARD_MEDIAN */
 export const REWARD_INTERVAL: readonly [number, number] = [20, 40];
