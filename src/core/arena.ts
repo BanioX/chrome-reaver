@@ -8,7 +8,7 @@ import { spawnBoss } from './boss';
 import type { SaveData } from './save';
 import type { ItemSeed } from './types';
 import type { FieldLoot } from './fieldloot';
-import { pickup } from './meta';
+import { autoSalvageOverflow, pickup } from './meta';
 
 export interface ArenaSpec {
   waves: WaveSpec[];
@@ -99,7 +99,8 @@ export function rateArena(r: RateInput): { score: number; rank: string } {
 }
 
 /** Ergebnis eines Kampfs in den Spielstand buchen: Lebenszahlen, Beute (auch bei Niederlage) und letzte Zeile für den Hangar. */
-export function applyRun(s: SaveData, r: ArenaResult, realSeconds: number): SaveData {
+export function applyRun(save: SaveData, r: ArenaResult, realSeconds: number): SaveData {
+  const s = structuredClone(save); // pure: (save, input) -> new save (design 1.8)
   const st = s.stats;
   st.runs++; if (r.win) st.wins++; else st.deaths++;
   if (r.boss) st.bosses++;
@@ -112,5 +113,6 @@ export function applyRun(s: SaveData, r: ArenaResult, realSeconds: number): Save
   if (r.pity) s.pity = { ...r.pity };
   let out = s;
   for (const it of r.items ?? []) out = pickup(out, it);
-  return out;
+  // stash cap (design 4.5): the overflow beyond STASH_CAP is salvaged automatically
+  return autoSalvageOverflow(out);
 }

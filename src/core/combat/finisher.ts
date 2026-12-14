@@ -3,7 +3,7 @@
  * FINISHER_RANGE. Player state `finisher` (FINISHER_T, i-frames, slow motion, camera focus); at FINISHER_TEAR_AT the
  * tear happens:
  * - normal enemy (finisher 'tear'): dies, its worn part (weapon first) drops ALWAYS (drop request 'tear')
- * - normal enemy (finisher 'kill'): dies without a part
+ * - normal enemy (finisher 'kill'): dies without a part, with the normal kill drop request ('enemy')
  * - elite: next part of the parts bar (weapon arm first) is torn: TEAR_DMG of max structure (flag TEAR), the part's
  *   capability goes (PartDef.removes), its item drops ALWAYS (at least rare), posture restarts; the third tear kills.
  */
@@ -82,7 +82,9 @@ export function tear(w: World, e: Enemy): void {
     w.pushDrop('tear', e, 0, g.rarity);
     w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g.rarity], g.base, 0, e.z + 8, 0, 0, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
-  }
+  } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
+  // finisher 'kill' (nothing to tear): the normal kill drop, so a finisher never drops less than a kill
+  else w.pushDrop('enemy', e, -1, 'normal');
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   execute(w, e, dir);
 }

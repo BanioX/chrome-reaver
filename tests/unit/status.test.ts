@@ -36,3 +36,21 @@ describe('default states per damage type (design 2.7)', () => {
     expect(TYPE_STATE[DMG_IDX.electric]).toBe(STATUS_IDX.shock);
   });
 });
+
+describe('corrosion on the player (design 2.7: takes more)', () => {
+  it('a corroded player takes more damage', async () => {
+    const { STATUS_IDX } = await import('../../src/core/types');
+    const { STATUS } = await import('../../src/data/balance');
+    const hit = (corr: boolean): number => {
+      const w = mkWorld();
+      run(w, 5);
+      const p = w.player;
+      p.shield = 0; p.armor = 0;
+      if (corr) p.stN[STATUS_IDX.corrosion] = 1;
+      const before = p.structure;
+      w.hitPlayer(10, p.x + 10, p.y, -1);
+      return before - p.structure;
+    };
+    expect(hit(true)).toBeCloseTo(hit(false) * (1 + STATUS.corrosion.dmgTaken), 5);
+  });
+});

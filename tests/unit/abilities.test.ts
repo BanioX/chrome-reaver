@@ -6,6 +6,7 @@ import { testKit } from './fixtures/kit';
 import { ab, ALL_IDS } from './fixtures/abilities';
 import { hand } from './fixtures/effects';
 import { ABILITIES } from '../../src/data/abilities';
+import { CHARGE_GAIN } from '../../src/data/balance';
 
 const pools = (e: { shield: number; armor: number; structure: number }) => e.shield + e.armor + e.structure;
 
@@ -91,6 +92,19 @@ describe('Fähigkeiten: Ausführer', () => {
     expect(p.charge).toBeLessThanOrEqual(12 * p.stats.chargeGain + 1e-6);
   });
 
+  it('melee ability charge counts per target, not per tick (whirl on one target = one gain)', () => {
+    for (const id of ['whirl_cut', 'hammer_whirl']) {
+      const w = mkWorld({ kit: testKit({ abilities: [ab(id, 0), null, null, null] }) });
+      run(w, 2);
+      const p = w.player;
+      dummyAhead(w, 'dummy', 20);
+      p.charge = 0;
+      expect(useAbility(w, 0)).toBe(true);
+      run(w, 90);
+      expect(p.charge, id).toBeGreaterThan(0);
+      expect(p.charge, id).toBeLessThanOrEqual(CHARGE_GAIN.abilityPerTarget * p.stats.chargeGain + 1e-6);
+    }
+  });
   it('cdr verkürzt die Abklingzeit, eine freie Fernkampf-Fähigkeit kostet nichts', () => {
     const w = mkWorld({ kit: testKit({ stats: { cdr: 0.2 }, abilities: [null, null, ab('burst_volley', 2), null] }) });
     run(w, 2);
