@@ -222,6 +222,80 @@ export const SAVE_DEBOUNCE = 1;
 export const REWARD_INTERVAL: readonly [number, number] = [20, 40];
 export const REWARD_MEDIAN = 30;
 
+// --- item bases (B1): stats of a base at gs 1, quality 50 (x qualityMul, scaled with power(gs) where STAT_DEFS says so) ---
+
+/** Weapon base stats besides the hit damage (WEAPON_BASE): small identity bonuses */
+export const WEAPON_STATS = {
+  blade: { critChance: 0.03, attackSpeed: 0.05 },
+  hammer: { postureDmg: 0.1, structure: 10 },
+  shredder_fist: { postureDmg: 0.08, armor: 10, scrapFind: 0.25 },
+  pulse: { rangedDmg: 0.03 },
+  scatter: { postureDmg: 0.05, armor: 5 },
+} as const;
+/** Projectiles of the guns (GunDef.proj) */
+export const GUN_PROJ = {
+  pulse: { speed: 430, life: 0.85, r: 2, pierce: 0, kind: 'bolt' },
+  scatter: { speed: 380, life: 0.42, r: 2, pierce: 0, kind: 'pellet' },
+} as const;
+/** Ability reference hit of ranged weapons (melee abilities use the melee weapon hit); AbilityDef.p.dmg multiplies it */
+export const RANGED_ABILITY_REF = 10;
+/** Core reactor_mk1 stats (chargeMax stays the stat base CHARGE_MAX) */
+export const CORE_STATS = { reactor_mk1: { chargeGain: 0.05, shield: 5 } } as const;
+/** Body parts per maker and slot: ferrox = heavy armor and structure, nivex = shield and speed */
+export const PART_STATS = {
+  ferrox: {
+    head: { structure: 10, armor: 10, critChance: 0.02 },
+    torso: { structure: 30, armor: 25, res_kinetic: 0.06 },
+    arms: { armor: 10, postureDmg: 0.1, meleeDmg: 0.04 },
+    legs: { structure: 15, armor: 10, speed: 2 },
+    back: { armor: 12, structure: 10, dashCd: -0.05 },
+  },
+  nivex: {
+    head: { shield: 10, critChance: 0.04, aimAssist: 0.08 },
+    torso: { shield: 25, structure: 15, shieldRegen: 4, res_energy: 0.06 },
+    arms: { shield: 6, attackSpeed: 0.06, rangedDmg: 0.04 },
+    legs: { shield: 6, speed: 10, dashDist: 8 },
+    back: { shield: 15, shieldRegen: 3, dashCd: -0.12 },
+  },
+} as const;
+/** Property ranges at gs 1 (PropDef.range = lerp by roll; x power(gs) when the property scales) */
+export const PROP_RANGES = {
+  structure: [8, 16], shield: [6, 12], armor: [5, 10], shieldRegen: [2, 5],
+  meleeDmg: [0.04, 0.09], rangedDmg: [0.04, 0.09], abilityDmg: [0.05, 0.1],
+  critChance: [0.02, 0.05], critDmg: [0.1, 0.25], attackSpeed: [0.03, 0.07], postureDmg: [0.05, 0.12],
+  speed: [4, 9], cdr: [0.03, 0.06], chargeGain: [0.05, 0.12], res_kinetic: [0.04, 0.08], res_energy: [0.04, 0.08],
+} as const satisfies Record<string, readonly [number, number]>;
+
+/** Frames (A section 5): base stats per species and frame, dash per frame, passive numbers */
+export const FRAME_STATS = {
+  shade: { repair: ANDROID_REPAIR, speed: 6 },
+  breaker: { structure: 30, lifesteal: 0.03, speed: -8 },
+  visor: { repair: ANDROID_REPAIR, critChance: 0.03 },
+  ember: { structure: 15, lifesteal: 0.03 },
+  weaver: { repair: ANDROID_REPAIR, summonCount: 1 },
+  bastion: { structure: 25, armor: 20, lifesteal: 0.02, speed: -10 },
+} as const;
+export const FRAME_DASH = {
+  shade: { kind: 'phase', dist: PLAYER_DASH.dist, t: PLAYER_DASH.t, iframes: PLAYER_DASH.iframes },
+  breaker: { kind: 'ram', dist: 70, t: 0.2, iframes: 0.2, hit: { dmg: 12, posture: 25, type: 'impact', knock: 120 } },
+  visor: { kind: 'backjump', dist: 90, t: 0.22, iframes: 0.24 },
+  ember: { kind: 'trail', dist: 80, t: 0.18, iframes: 0.2, trail: { status: 'burn', dur: 2.5 } },
+  weaver: { kind: 'grapple', dist: 120, t: 0.24, iframes: 0.18, pull: 140 },
+  bastion: { kind: 'bash', dist: 56, t: 0.18, iframes: 0.26, hit: { dmg: 8, posture: 30, type: 'impact', knock: 160 } },
+} as const;
+/** Frame passives (ModDef stats): shade x2 perfect-dodge charge, breaker +30 % posture, visor +40 % vs staggered,
+ *  ember burn stacks x2, weaver summons inherit 30 %, bastion counter window doubled */
+export const FRAME_PASSIVE = {
+  shade: SHADE_PERFECT_CHARGE_MUL - 1, breaker: 0.3, visor: 0.4, ember: 1, weaver: 0.3, bastion: COUNTER_WINDOW,
+} as const;
+
+/** kitPower (src/core/power.ts): time share of melee vs shots when both weapons are equipped, seconds of shield
+ *  regeneration and repair counted into effective HP, weight of dps vs ehp in the score, reference enemy */
+export const POWER_MIX = { melee: 0.5, ranged: 0.5 } as const;
+export const POWER_EHP_REGEN_T = 6;
+export const POWER_SCORE_DPS_EXP = 0.6;
+export const POWER_REF_LAYERS = { shield: 0.3, armor: 0.3, structure: 0.4 } as const;
+
 // === ROOMS ===
 
 /** Mission graph (4.1): rooms per mission and doors per step */
