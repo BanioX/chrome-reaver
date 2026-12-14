@@ -3,9 +3,10 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
 import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
 import type { CombatProfile } from '../data/enemies';
+import type { BossRt } from './bossrt';
 
 export type PState =
   | 'move' | 'attack' | 'heavyCharge' | 'heavy' | 'launcher' | 'air' | 'airAttack' | 'slam' | 'dash' | 'skill' | 'hurt'
@@ -224,6 +225,8 @@ export class Enemy {
   phaseOut = 0;
   /** Boss-Daten */
   boss: BossDef | null = null;
+  /** boss runtime (weak point meters, phase, attack, belts): src/core/bossrt.ts */
+  bossRt: BossRt | null = null;
   bossPhase = 0;
   bossAtk = 0;
   reset_(): void {
@@ -231,7 +234,7 @@ export class Enemy {
     this.stT.fill(0); this.stN.fill(0); this.stV.fill(0); this.stTick = 0; this.hackTick = 0;
     this.castT = 0; this.castAb = null; this.castWind = 0; this.markT = 0; this.markBonus = 0; this.markFrom = 2;
     this.flinch = 0; this.juggle = 0; this.smashed = false; this.flash = 0; this.spawnT = 0;
-    this.a = this.b = this.c = 0; this.phaseOut = 0; this.boss = null; this.bossPhase = 0; this.bossAtk = 0; this.affixes = []; this.elite = false;
+    this.a = this.b = this.c = 0; this.phaseOut = 0; this.boss = null; this.bossRt = null; this.bossPhase = 0; this.bossAtk = 0; this.affixes = []; this.elite = false;
     this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9; this.tel = -1;
     this.posture = 0; this.postureT = 99; this.staggerT = 0; this.staggers = 0; this.partMask = 0; this.tears = 0; this.disabled = 0;
     this.floor = 0; this.dmgRed = 0; this.dmgT = 99; this.lastAtt = -1; this.gear = []; this.variant = 0;
@@ -350,7 +353,7 @@ export class Wreck implements WreckT {
  * Wunsch nach Beute, den die Beute-Schicht später abholt (world.dropQ). Kein Würfeln hier: nur Quelle, Ort,
  * Gegnerart, getragene Ausrüstung (geteilte, unveränderliche Liste der Variante), Index des Teils und Mindestseltenheit.
  */
-export type DropKind = 'enemy' | 'tear' | 'eliteDeath';
+export type DropKind = 'enemy' | 'tear' | 'eliteDeath' | 'bossTear' | 'boss';
 export class DropReq {
   kind: DropKind = 'enemy';
   x = 0; y = 0;
@@ -364,6 +367,9 @@ export class DropReq {
   /** abgerissene Teile beim Tod (eliteDeath: nur Übriges fällt) */
   partMask = 0;
   minRarity: Rarity = 'normal';
+  /** bossTear: torn part id and whether it is the signature tear */
+  part = '';
+  sig = false;
   /** Weltzeit */
   t = 0;
 }

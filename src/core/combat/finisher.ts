@@ -19,6 +19,7 @@ import { gainCharge, mixAbility, CS_FINISHER } from './charge';
 import { assistTarget, lookDir, meleeTarget } from './aim';
 import { finishable } from './posture';
 import { trig, T } from './triggers';
+import { bossTear } from '../boss';
 
 /**
  * Enemy the press would tear, or null: the aim-assist target, staggered, within FINISHER_RANGE. With aim assist off
@@ -73,6 +74,7 @@ export function tear(w: World, e: Enemy): void {
   mixAbility(w);
   w.hitstop = Math.max(w.hitstop, FINISHER_FX.hitstop);
   w.addShake(FINISHER_FX.shake);
+  if (e.bossRt) { bossTear(w, e, dir); trig(w, T.tearoff, e.ref, null, e.x, e.y); trig(w, T.finisher, e.ref, null, e.x, e.y); return; }
   const parts = e.prof.parts;
   if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir); return; }
   // normal enemy: its first part (weapon arm) tears, the item it carries drops always, the enemy dies

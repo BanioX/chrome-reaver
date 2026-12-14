@@ -23,7 +23,14 @@ export type FxType =
   // x2 = radius, k = enemy id) and landed, conveyor gate opens (a = inward direction, k = enemy id), door opened or
   // closed (id = Door id, c = 1 open), room cleared (k = room kind), cache container opened, staging step started
   // (k = StageKind, v = duration s, c = rarity rank, id = step id)
-  | 'cover' | 'press' | 'pod' | 'podLand' | 'gate' | 'door' | 'roomClear' | 'container' | 'stage';
+  | 'cover' | 'press' | 'pod' | 'podLand' | 'gate' | 'door' | 'roomClear' | 'container' | 'stage'
+  // phase 2 boss (C2a, src/core/boss.ts, shredhall.ts): see docs in boss.ts. bossAtk (k = attack id, v = windup s,
+  // a = direction, id = enemy idx), bossMode (k = mode, v = duration s, c = prompt part index or -1), weakHit (k = part,
+  // v = meter share 0..1, id = enemy idx), weakBreak (k = part: stagger with the prompt), bossTear (k = part, c = 1 the
+  // signature dropped... decided by the loot layer: c = 1 for the fist), belt (id = lane, a = new speed px/s,
+  // v = s until the change, k 'announce' | 'switch'), grinder (v = grace share, c = 1 bites, k 'player' | 'enemy'),
+  // radio (k = text key, v = delay s, c = 0 KILN / 1 Null), music (k = layer 'boss', v = 1 on / 0 off)
+  | 'bossAtk' | 'bossMode' | 'weakHit' | 'weakBreak' | 'bossTear' | 'belt' | 'grinder' | 'radio' | 'music';
 
 export interface FxEvent {
   type: FxType;

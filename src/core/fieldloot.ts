@@ -11,6 +11,7 @@ import { rarityRank } from './items';
 import { dropRng, rollDrop } from './loot';
 import { Rng } from './rng';
 import { PARTS, findEnemy } from '../data/enemies';
+import { BOSS_PART_GEAR } from '../data/bosses';
 
 const atLeast = (g: GearRef, min: Rarity): GearRef => (rarityRank(g.rarity) >= rarityRank(min) ? g : { ...g, rarity: min });
 
@@ -39,6 +40,12 @@ export function dropSourceOf(d: DropReq): DropSource | null {
       const gear = remainingGear(d).map((g) => atLeast(g, d.minRarity));
       return gear.length ? { kind: 'eliteDeath', enemy: d.enemy, gear } : null;
     }
+    case 'bossTear': {
+      const g = BOSS_PART_GEAR[d.part];
+      return { kind: 'bossTear', boss: d.enemy, part: d.part, gear: g ? (d.sig ? g : atLeast(g, d.minRarity)) : null, sig: d.sig };
+    }
+    case 'boss':
+      return { kind: 'boss', boss: d.enemy };
   }
 }
 

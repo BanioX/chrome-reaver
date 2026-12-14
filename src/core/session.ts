@@ -38,7 +38,11 @@ export type SessionEvent =
   | { type: 'equip'; slot: string; base: string; rarity: Rarity }
   | { type: 'hintDone'; id: HintId }
   | { type: 'save'; reason: 'roomEntry' | 'pickup' | 'end' }
-  | { type: 'end'; win: boolean };
+  | { type: 'end'; win: boolean }
+  /** boss radio line: text key, speaker (KILN orange, Null cyan), delay s after now */
+  | { type: 'radio'; key: string; who: 'kiln' | 'null'; at: number }
+  /** music layer on top of the combat music */
+  | { type: 'music'; layer: string; on: boolean };
 
 export interface SessionOpts {
   /** seed for a new (non-first) mission; default derived from the save */
@@ -112,7 +116,7 @@ export class Session {
     const p = w.player;
     p.structure = Math.max(1, p.structureMax * run.pools.structure); p.shield = p.shieldMax * run.pools.shield; p.armor = p.armorMax * run.pools.armor;
     p.charge = run.charge;
-    w.onKill = (e) => this.kill(e.def.id, e.elite);
+    w.onKill = (e) => this.kill(e.def.id, e.elite, !!e.boss);
     this.world = w;
     this.loot = new FieldLoot(ctx, this.save.pity, { runSeed: this.spec.seed, room: node.id, drops: run.drops });
     this.loot.onDrop = (_src, drop, x, y) => { for (const it of drop.items) this.staging.pushDrop(x, y, it.rarity, it.base); };
@@ -147,9 +151,10 @@ export class Session {
     return { pools: { structure: ratio(p.structure, p.structureMax), shield: ratio(p.shield, p.shieldMax), armor: ratio(p.armor, p.armorMax) }, charge: p.charge };
   }
 
-  private kill(id: string, elite: boolean): void {
+  private kill(id: string, elite: boolean, boss = false): void {
     const s = this.save;
     s.kills[id] = (s.kills[id] ?? 0) + 1;
+    if (boss) { s.kills[`boss:${id}`] = (s.kills[`boss:${id}`] ?? 0) + 1; s.stats.bosses++; }
     if (elite) s.kills[`elite:${id}`] = (s.kills[`elite:${id}`] ?? 0) + 1;
     s.stats.kills++;
     if (s.run) s.run.kills++;
@@ -209,6 +214,8 @@ export class Session {
       const e: FxEvent = fx.ev[i % fx.ev.length];
       if (e.type === 'finisher') this.staging.push('finisher', e.x, e.y, null, e.k);
       else if (e.type === 'tearoff') this.staging.push('tear', e.x, e.y, null, e.k);
+      else if (e.type === 'radio') this.events.push({ type: 'radio', key: e.k, who: e.c === 1 ? 'null' : 'kiln', at: e.v });
+      else if (e.type === 'music') this.events.push({ type: 'music', layer: e.k, on: e.v > 0 });
     }
     this.fxSeen = fx.head;
   }
@@ -267,6 +274,9 @@ export class Session {
   card(lang: Lang): CompareCard | null { return this.offer ? compareCard(this.save, this.offer.seed, lang) : null; }
 
   // ------------------------------------------------------------------ transitions
+
+  /** Test and debug: go straight to a node of the graph (e.g. the boss room) as if through a door */
+  jump(node: number): void { if (this.state === 'room') this.leave(node); }
 
   private leave(next: number): void {
     const from = this.node.id;

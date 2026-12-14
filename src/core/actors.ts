@@ -28,7 +28,7 @@ export function bumpGen(e: Enemy): void {
  * a generated name. The variant is picked by the zone wear weight of its weapon (what is shown is what drops).
  */
 export function setupEnemy(w: World, e: Enemy, def: FoeDef, elite: boolean, boss: boolean, variant?: number): void {
-  const prof: CombatProfile = boss ? BOSS_PROFILE : profileOf(def, elite);
+  const prof: CombatProfile = boss ? { ...BOSS_PROFILE, layers: def.layers } : profileOf(def, elite);
   e.prof = prof;
   const hp = enemyHp(prof.ttk, w.gs, w.threat) * w.diff.enemyHp;
   e.shieldMax = e.shield = Math.round(hp * prof.layers.shield);
@@ -55,5 +55,5 @@ export function setupEnemy(w: World, e: Enemy, def: FoeDef, elite: boolean, boss
   }
 }
 
-/** Boss profile until the boss stage (weak points) replaces it */
+/** Boss profile: no body posture (weak points carry their own meters, src/core/boss.ts), layers from the def */
 export const BOSS_PROFILE: CombatProfile = { ttk: 'boss', layers: { shield: 0.15, armor: 0.3, structure: 0.75 }, posture: 0, finisher: 'none', wears: [] };

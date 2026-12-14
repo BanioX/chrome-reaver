@@ -308,6 +308,7 @@ export class World {
     if (this.dropHead - this.dropTail > this.dropQ.length) this.dropTail = this.dropHead - this.dropQ.length;
     d.kind = kind; d.x = e.x; d.y = e.y; d.enemy = e.def.id; d.ttk = e.prof.ttk; d.elite = e.elite;
     d.gear = e.gear as readonly GearRef[]; d.gearIdx = gearIdx; d.partMask = e.partMask; d.minRarity = minRarity; d.t = this.time;
+    d.part = ''; d.sig = false;
     return d;
   }
   /** Nächster offener Beute-Wunsch oder null (der Datensatz wird beim nächsten pushDrop wiederverwendet) */
