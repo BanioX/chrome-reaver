@@ -71,6 +71,8 @@ export const en: Record<string, string> = {
   'run.rank': "Rank {r}",
   'run.relay': "Relay destroyed",
   'run.wave': "Wave {n}",
+  'run.room': "Room {n} / {m}",
+  'run.won': "Mission complete",
   'set.accessInfo': "Radio calls can always be read as text and skipped at any time. The \"Easy\" difficulty makes fights much easier.",
   'set.aimAssist': "Aim assist",
   'set.aimAssist.hint': "Attacks turn toward the nearest enemy.",

@@ -29,7 +29,7 @@ export class Bot {
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
   /** Richtung zu (tx, ty) um Wände herum; nah und frei: direkt */
-  private steer(w: World, tx: number, ty: number): number[] {
+  steer(w: World, tx: number, ty: number): number[] {
     const p = w.player, L = w.level, out = this.dir;
     const d = Math.hypot(tx - p.x, ty - p.y) || 1;
     out[0] = (tx - p.x) / d; out[1] = (ty - p.y) / d;

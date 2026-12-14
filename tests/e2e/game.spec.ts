@@ -17,7 +17,7 @@ async function fresh(page: Page, url = '/'): Promise<void> {
   await page.goto(url);
 }
 
-test('Titel, neues Spiel, Hangar, Testarena, Ergebnis, zurück im Hangar', async ({ page }) => {
+test('Titel, neues Spiel, Hangar, Einsatz: Raum gesaeubert, Tuer, Abbruch, zurueck im Hangar', async ({ page }) => {
   const errs = watch(page);
   await fresh(page);
   await expect(page.locator('.title-screen')).toBeVisible({ timeout: 30_000 });
@@ -35,8 +35,18 @@ test('Titel, neues Spiel, Hangar, Testarena, Ergebnis, zurück im Hangar', async
   await page.evaluate(() => (window as unknown as RV).reaver.scene.fast(3));
   const hp = await page.evaluate(() => (window as unknown as RV).reaver.world.player.hp);
   expect(hp).toBeGreaterThan(0);
-  // Sieg erzwingen: Ergebniszeile im Hangar
-  await page.evaluate(() => { const s = (window as unknown as RV).reaver.scene; s.rules.win = true; s.fast(0.1); });
+  const room1 = await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; return { kind: r.session.node.kind, id: r.session.node.id }; });
+  expect(room1.kind).toBe('fight');
+  // the bot clears the room and walks through a door (fast-forward in steps: fast() stops at the door)
+  await page.evaluate(() => (window as unknown as RV).reaver.scene.autoBot());
+  for (let k = 0; k < 40; k++) {
+    const id = await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.scene.fast(5); return r.session.node.id; });
+    if (id !== room1.id) break;
+  }
+  // the next room is on screen (scene restarted after the fade)
+  await expect.poll(() => page.evaluate((id) => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.id !== id; }, room1.id), { timeout: 10_000 }).toBe(true);
+  // abort in the pause menu: the mission ends, the result line shows in the hangar
+  await page.evaluate(() => (window as unknown as RV).reaver.scene.abort());
   await expect(page.locator('.hangar-screen .last-result:not(.dim)')).toBeVisible({ timeout: 20_000 });
   const runs = await page.evaluate(() => (window as unknown as RV).reaver.app.save.stats.runs);
   expect(runs).toBe(1);
@@ -93,9 +103,13 @@ test('?play&bot: Starter-Build aus buildKit, Beute faellt als Gegenstaende ins F
   await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
   const kit = await page.evaluate(() => (window as unknown as RV).reaver.world.player.kit.abilities.map((a: { id: string } | null) => a?.id));
   expect(kit).toEqual(['whirl_cut', 'storm_thrust', 'burst_volley', 'stasis_mine']);
-  await page.evaluate(() => (window as unknown as RV).reaver.scene.fast(150));
-  const st = await page.evaluate(() => { const r = (window as unknown as RV).reaver; return { items: r.scene.rules.loot.items, tears: r.world.player.tears }; });
-  console.log(`Bot: ${st.items} Gegenstaende, ${st.tears} Abrisse in 150 s`);
+  // fast() stops at a door: step on room by room (items: rolled in this room plus the finds in the save)
+  let st = { items: 0, tears: 0 };
+  for (let k = 0; k < 30 && st.items === 0; k++) {
+    await page.waitForTimeout(300);
+    st = await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.scene.fast(5); return { items: r.session.loot.items + r.session.save.stash.length, tears: r.world.player.tears }; });
+  }
+  console.log(`Bot: ${st.items} Gegenstaende, ${st.tears} Abrisse`);
   expect(st.items).toBeGreaterThan(0);
   expect(errs).toEqual([]);
 });

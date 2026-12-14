@@ -8,11 +8,11 @@ import { applySettings } from './ui/settings-apply';
 import { App } from './ui/app';
 import { loadAtlasFrames } from './ui/dom';
 import { loadSettings, loadSlot, writeSlot } from './platform/storage';
-import { applyRun } from './core/arena';
-import type { SaveData } from './core/save';
+import { fresh, type SaveData } from './core/save';
 import { audio } from './audio/audio';
 import { createGame } from './game/boot';
-import { arenaRunConfig } from './game/arena';
+import { missionRunConfig } from './game/mission';
+import { Session } from './core/session';
 
 const splashBar = document.querySelector<HTMLElement>('#splash .bar i');
 const progress = (p: number) => { if (splashBar) splashBar.style.width = Math.round(p * 100) + '%'; };
@@ -29,27 +29,27 @@ async function boot(): Promise<void> {
   document.getElementById('splash')?.classList.add('gone');
   setTimeout(() => document.getElementById('splash')?.remove(), 700);
   const params = new URLSearchParams(location.search);
-  // URL-Schalter: ?play (direkt in den Kampf), ?bot (Bot spielt), ?stress (viele Gegner), ?seed=, ?endless
+  // URL-Schalter: ?play (straight into a fight room of a mission), ?bot (the bot plays the mission), ?stress (many
+  // enemies), ?seed=
   const start = async (): Promise<void> => {
     const seed = Number(params.get('seed') ?? 0) || (Date.now() % 100000);
     const stress = params.has('stress'), bot = params.has('bot');
-    // ?play plays the active build of save slot ?slot= (default 1st); without a save the starter build. Finds of a
-    // played (not bot) room go into that save.
-    let save: SaveData | null = stress || bot ? null : await loadSlot(Math.max(0, Number(params.get('slot') ?? 1) - 1));
-    // each room builds its config anew: next seed (fresh loot stream), the kit and the pity of the updated save
-    const configFor = (roomSeed: number): ReturnType<typeof arenaRunConfig> => {
-      const t0 = performance.now();
-      return arenaRunConfig(save, settings, {
-        seed: roomSeed, bot, loop: params.has('endless') || stress, stress: stress ? 120 : 0,
-        onEnd: (r) => {
-          if (save) { save = applyRun(save, r, (performance.now() - t0) / 1000); writeSlot(save); }
-          game.scene.start('run', configFor(roomSeed + 1));
-        },
+    // ?play plays the build of save slot ?slot= (default 1st) and writes its finds back; without a save (and for the
+    // bot and the stress test) a fresh save that is never written. The bot plays the fixed first mission.
+    const slot = stress || bot ? null : await loadSlot(Math.max(0, Number(params.get('slot') ?? 1) - 1));
+    const base: SaveData = slot ?? fresh();
+    if (!bot && !slot) base.flags.firstMission = 1;
+    const run = (session: Session): void => {
+      const cfg = missionRunConfig(session, settings, {
+        mode: stress ? 'stress' : 'play', bot, stress: stress ? 120 : 0,
+        onSave: (sv) => { if (slot) writeSlot(sv); },
+        // after the end: the same mission again from room 1
+        onEnd: (s) => run(s.again()),
       });
+      game.scene.start('run', cfg);
     };
-    const cfg = configFor(seed);
     document.getElementById('title')?.remove();
-    game.scene.start('run', cfg);
+    run(Session.start(base, { seed }));
   };
   if (params.has('play') || params.has('bot') || params.has('stress')) { await start(); return; }
   await loadAtlasFrames();
