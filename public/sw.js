@@ -1,14 +1,15 @@
 // Offline-Cache: beim ersten Laden alles Nötige ablegen, danach zuerst aus dem Cache liefern und im Hintergrund auffrischen.
 // Bei jeder Veröffentlichung CACHE hochzählen.
-const CACHE = 'reaver-v1';
+const CACHE = 'reaver-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './favicon.png', './logo.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './assets/gen/meta.json', './assets/gen/atlas.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
     await c.addAll(CORE);
     try {
-      const meta = await (await fetch('./assets/gen/meta.json')).json();
-      await c.addAll(Array.from({ length: meta.pages }, (_, i) => `./assets/gen/atlas${i}.png`));
+      // every file in dist/assets (list written at build time by vite.config.ts), incl. atlas pages and the bake worker
+      const list = await (await fetch('./precache.json', { cache: 'no-store' })).json();
+      await c.addAll(list);
       const html = await (await fetch('./index.html')).text();
       await c.addAll([...html.matchAll(/(?:src|href)="(\.?\/assets\/[^"]+)"/g)].map((m) => m[1]));
     } catch { /* weiter ohne */ }

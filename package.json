@@ -33,7 +33,9 @@
     "deploy": "npm run build && node scripts/cf-embed.mjs && cd .cf && npx -y wrangler@4 deploy",
     "shots": "node scripts/shots.mjs",
     "wiki:github": "node scripts/gh-wiki.mjs",
-    "brand": "tsx scripts/brand.ts"
+    "brand": "tsx scripts/brand.ts",
+    "bench:art": "tsx scripts/bench-art.ts",
+    "art:sheets": "tsx scripts/art-sheets.ts"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",

@@ -142,3 +142,15 @@ describe('art: look atlas (main-thread fallback in Node)', () => {
     expect(atlas.frame(atlas.current!, 'lower', 'run/3/5')?.waist).toBeDefined();
   }, 20000);
 });
+
+describe('art: hangar doll', () => {
+  it('renders 32 angles with weapons and caches them', async () => {
+    const { dollImage, clearDoll } = await import('../../src/art/doll');
+    clearDoll();
+    const a = dollImage(SAMPLE_LOOKS.mixed, 3), b = dollImage(SAMPLE_LOOKS.mixed, 35);
+    expect(b).toBe(a);
+    const noWeapons = dollImage({ ...SAMPLE_LOOKS.mixed, melee: null, ranged: null }, 3);
+    const n = (i: Img) => i.px.filter((v) => v >>> 24).length;
+    expect(n(a.img)).toBeGreaterThan(n(noWeapons.img));
+  });
+});

@@ -4,7 +4,7 @@
  * Wird übersprungen, wenn sich die Quellen nicht geändert haben.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodePng } from './png';
 import { Canvas2, Img, lerpPose, pose, projectPoint, type Pose, type V3 } from '../src/art/voxel';
@@ -12,6 +12,9 @@ import { renderStack } from '../src/art/raster';
 import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
 import { FIGURES, STACKS } from '../src/art/models';
 import { P } from '../src/art/palette';
+import { bakeSet, setsFor } from '../src/art/bake';
+import { lookKey } from '../src/art/look';
+import { STARTER_LOOK } from '../src/art/looks';
 
 const OUT = 'public/assets/gen';
 const PAGE = 2048;
@@ -110,6 +113,26 @@ fx('shard', 4, 4, (c) => { c.fill(0, 0, 3, 3, 0xffffff); c.fill(1, 1, 3, 3, 0xff
 fx('beam', 16, 4, (c) => { c.fill(0, 0, 16, 4, 0xffffff, 90); c.fill(0, 1, 16, 2, 0xffffff); });
 fx('hex', 12, 12, (c) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, b = ((i + 1) / 6) * Math.PI * 2; c.lineTo(6 + Math.cos(a) * 5, 6 + Math.sin(a) * 5, 6 + Math.cos(b) * 5, 6 + Math.sin(b) * 5, 0xffffff); } });
 fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 0xffffff); });
+
+// ---------------------------------------------------------------- Start-Aussehen (Laufzeit-Atlas, vorab gebacken)
+// Dasselbe Format wie die Laufzeit-Saetze (src/art/bake.ts): je Satz eigene Seiten bis 1024 px, look.json mit den
+// Bildtabellen. Der Renderer laedt die Seiten als Texturen textureKey(setKey, i) und meldet sie mit atlas.adopt() an.
+{
+  const t1 = Date.now();
+  const sets = setsFor(STARTER_LOOK).map((id) => bakeSet(STARTER_LOOK, id));
+  for (const f of readdirSync(OUT)) if (/^look\d+\.png$/.test(f)) unlinkSync(join(OUT, f));
+  let n = 0;
+  const metas = sets.map((s) => {
+    const files = s.pixels.map((px, i) => {
+      const f = `look${n++}.png`;
+      writeFileSync(join(OUT, f), encodePng(s.pages[i].w, s.pages[i].h, new Uint8Array(px.buffer)));
+      return f;
+    });
+    return { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, files };
+  });
+  writeFileSync(join(OUT, 'look.json'), JSON.stringify({ sig, key: lookKey(STARTER_LOOK), look: STARTER_LOOK, sets: metas }));
+  console.log(`Start-Aussehen: ${sets.length} Saetze, ${n} Seiten in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
+}
 
 // ---------------------------------------------------------------- Packen (Regal-Verfahren)
 entries.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);

@@ -40,6 +40,14 @@ export interface ResolvedLook {
   sets: Partial<Record<Role, SetMeta>>;
 }
 
+/** public/assets/gen/look.json: the starter look baked at build time (pages look<N>.png, listed per set). */
+export interface StarterAtlas { sig: string; key: string; look: BodyLook; sets: (SetMeta & { files: string[] })[] }
+
+/** The module Worker of the baker (Vite bundles it as its own chunk). Pass as `worker` to LookAtlas. */
+export function createBakeWorker(): Worker {
+  return new Worker(new URL('./bake.worker.ts', import.meta.url), { type: 'module' });
+}
+
 export const textureKey = (setKey: string, page: number): string => `look:${hash(setKey)}:${page}`;
 
 export function rolesOf(look: BodyLook): Record<Role, SetId | null> {

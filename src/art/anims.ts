@@ -108,7 +108,7 @@ const BLADE: Record<string, AnimDef> = {
 };
 
 /** two-hand hammer: slow, heavy; deep wind-up, a held peak, a fast strike, a long follow-through */
-const H_IDLE: J = { torso: [20, 8, 0], head: [-20, -4, 0], armR: [0, -60, 12], melee: [0, -55, 0], armL: [0, -55, 28], ranged: [0, -20, 0] };
+const H_IDLE: J = { torso: [20, 8, 0], head: [-20, -4, 0], armR: [0, -60, 12], melee: [10, -85, 0], armL: [0, -55, 28], ranged: [0, -20, 0] };
 const hammerSwing = (wind: J, peak: J, hit: J, follow: J, leanHit = 14): AnimDef => ({
   keys: [pose(wind, 0, [0, -4, 0]), pose(peak, 0, [0, -6, 0]), pose(hit, 0, [0, leanHit, 0]), pose(follow, 0, [0, leanHit + 2, 0])],
   sub: [2, 1, 2],

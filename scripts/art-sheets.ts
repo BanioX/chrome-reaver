@@ -107,3 +107,11 @@ sheet('e_weapons', ['blade', 'hammer', 'pulse', 'scatter', 'shredder_fist'].flat
 // 7. seam: lower runs in 4 directions, upper aims in 16
 sheet('f_seam', [0, 4, 8, 12].flatMap((ld) => [1, 5].map((lf) => Array.from({ length: 16 }, (_, ud) => split(L.mixed, 'ranged', 'run', lf, ld, 'aim', 0, ud)))), 1);
 void USE;
+// 8. hangar doll: 32 angles of the mixed look (melee) and the starter (ranged)
+import('../src/art/doll').then(({ dollImage }) => {
+  const dcell = (lk: BodyLook, st: 'melee' | 'ranged', step: number): Cell => (dst, x, y) => {
+    const d = dollImage(lk, step, st);
+    for (let yy = 0; yy < d.img.h; yy++) for (let xx = 0; xx < d.img.w; xx++) { const c = d.img.px[yy * d.img.w + xx]; if (c >>> 24) dst.set(Math.round(x - d.ax) + xx, Math.round(y - d.ay) + yy, c); }
+  };
+  sheet('g_doll', [0, 1].flatMap((h) => [[L.mixed, 'melee'], [L.starter, 'ranged']].map(([lk, st]) => Array.from({ length: 16 }, (_, i) => dcell(lk as BodyLook, st as 'melee', h * 16 + i)))), 1);
+});
