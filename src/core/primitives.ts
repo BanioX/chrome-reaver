@@ -4,6 +4,7 @@
  * entstehen in späteren Ausbaustufen aus diesen Bausteinen.
  */
 import { blast, BLAST_ALL } from './affixes';
+import { hitCoverAt, hitCoverIn } from './hazards';
 import type { World } from './world';
 import type { Enemy, Area, Proj } from './entities';
 import { ACTOR_NONE, ACTOR_PLAYER, HF, resetHit, type ActorRef } from './types';
@@ -112,7 +113,7 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
     }
     q.x += q.vx * dt; q.y += q.vy * dt;
     if (q.t >= q.life) { q.alive = false; if (q.kind === 'wave' && q.data === 1) splitWave(w, q.x, q.y, Math.atan2(q.vy, q.vx), q.dmg, q.color); continue; }
-    if (q.kind !== 'wave' && w.level.collide(q.x, q.y, 1, out)) { q.alive = false; w.fx.emit('spark', q.x, q.y, 0, 0, 'wall', q.color); continue; }
+    if (q.kind !== 'wave' && w.level.collide(q.x, q.y, 1, out)) { q.alive = false; if (q.team === 1 && w.room) hitCoverAt(w, q.x, q.y, q.dmg); w.fx.emit('spark', q.x, q.y, 0, 0, 'wall', q.color); continue; }
     if (q.team === 0) {
       for (const g of w.ghosts) if (g.alive && !g.clone && dist2(g.x, g.y, q.x, q.y) < 64) { g.life = Math.min(g.life, 0.05); q.alive = false; break; }
       if (!q.alive) continue;
@@ -201,6 +202,7 @@ export function updateAreas(w: World, dt: number): void {
           a.flags |= 128;
           w.fx.emit('explode', a.x, a.y, 0, a.r, 'blast', a.color || 0xff8a2a);
           w.addShake(3);
+          if (w.room) hitCoverIn(w, a.x, a.y, a.r, a.team === 1 ? a.dmg * (w.player.kit.melee?.dmg ?? 10) : a.dmg);
           if (a.team === 1) w.near(a.x, a.y, a.r, (e) => { if (w.targetable(e)) w.hitEnemy(e, { kind: 'skill', mult: a.dmg, dir: Math.atan2(e.y - a.y, e.x - a.x), x: a.x, y: a.y, knock: 140, stagger: 0.5, unblockable: true, move: 'blast', style: 6, status: a.flags & 4 ? 'stun' : undefined, statusT: 1 }); });
           else if (a.flags & BLAST_ALL) blast(w, a.x, a.y, a.r, a.dmg, a.dmg * 2, ACTOR_NONE, null, true, 0);
           else if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2) w.hitPlayer(a.dmg, a.x, a.y, ACTOR_NONE, 'blast', HF.TELE, 3);

@@ -74,7 +74,7 @@ function genArena(a: ArenaDef, rng: Rng): Level {
 }
 
 /** Wände als Stack-Kacheln entlang aller Wand-Kacheln, die an Freiflächen grenzen */
-function wallProps(lv: Level): void {
+export function wallProps(lv: Level): void {
   for (let y = 0; y < lv.rows; y++) for (let x = 0; x < lv.cols; x++) {
     const t = lv.t(x, y);
     if (t !== T_WALL && t !== T_THIN && t !== T_DOOR) continue;

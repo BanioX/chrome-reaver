@@ -1,0 +1,132 @@
+/**
+ * Field swap core (design 4.3): the nearest item on the floor within OFFER_REACH becomes an offer with its comparison
+ * (compareItems: stat deltas and the kitPower score delta). Actions on an offer: equip at once (FIELD_SWAP_IFRAMES of
+ * invulnerability, kit rebuilt, world.setKit keeps charge and unchanged cooldowns, fx 'equip' for the look change),
+ * take into the bag, or salvage. `compareCard` gives the data of the full compare card (both items, deltas,
+ * abilities, legend texts through describeMod). Pure: save in, save out; no DOM.
+ */
+import type { World } from './world';
+import type { FieldItem } from './entities';
+import type { Item, ItemSeed, SaveDataV2, SlotId } from './types';
+import { compareItems, type ItemCompare, type StatDelta } from './power';
+import { equip, kitCtxOf, pickupItem, salvage, salvageValue } from './meta';
+import { kitOf } from './starter';
+import { effectiveLegend, itemAbilities, sigMod } from './items';
+import { describeMod } from './mods';
+import type { Lang } from '../i18n';
+import { FIELD_SWAP_IFRAMES, OFFER_REACH } from '../data/balance';
+
+/** The current offer: the field item, its seed and the comparison with what is equipped in its slot */
+export interface Offer {
+  item: FieldItem;
+  seed: ItemSeed;
+  slot: SlotId;
+  cmp: ItemCompare;
+  /** one-line summary: kitPower score delta and the number of better / worse stats */
+  score: number; better: number; worse: number;
+}
+
+/** Equipped item of a slot in the active build, or null */
+export function equippedIn(save: SaveDataV2, slot: SlotId): Item | null {
+  const b = save.builds[save.activeBuild] ?? save.builds[0];
+  const uid = b?.equip[slot];
+  return uid ? save.stash.find((i) => i.uid === uid) ?? null : null;
+}
+
+/** Comparison of a seed against the active build (a temporary uid 0 item) */
+export function compareSeed(save: SaveDataV2, seed: ItemSeed): ItemCompare {
+  return compareItems(kitCtxOf(save), { ...seed, uid: 0 });
+}
+const LOWER_BETTER = new Set(['dmgTaken', 'chargeCost']);
+const isBetter = (d: StatDelta): boolean => (LOWER_BETTER.has(d.stat) ? d.to < d.from : d.to > d.from);
+
+/** Nearest field item within reach of the player, or null */
+export function nearestItem(w: World, reach = OFFER_REACH): FieldItem | null {
+  const p = w.player;
+  let best: FieldItem | null = null, bd = reach * reach;
+  for (let i = 0; i < w.fieldItems.length; i++) {
+    const q = w.fieldItems[i];
+    if (!q.alive || !q.seed || q.z > 2) continue;
+    const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
+/** Offer of the nearest item; reuses `prev` while the same item stays nearest (compareItems only on change) */
+export function findOffer(w: World, save: SaveDataV2, prev: Offer | null): Offer | null {
+  const q = nearestItem(w);
+  if (!q || !q.seed) return null;
+  if (prev && prev.item === q && prev.seed === q.seed) return prev;
+  const cmp = compareSeed(save, q.seed);
+  let better = 0, worse = 0;
+  for (const d of cmp.deltas) if (isBetter(d)) better++; else worse++;
+  return { item: q, seed: q.seed, slot: q.seed.slot, cmp, score: cmp.scoreDelta, better, worse };
+}
+
+/** Lift the item off the floor (no bag entry by the world; the save takes it) */
+function lift(q: FieldItem): ItemSeed | null {
+  const s = q.seed;
+  if (!q.alive || !s) return null;
+  q.alive = false; q.seed = null;
+  return s;
+}
+
+/** Equip at once: stash + bag, equip in the active build, kit rebuilt into the world, i-frames */
+export function equipOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
+  const s = lift(o.item);
+  if (!s) return save;
+  const r = pickupItem(save, s);
+  const out = equip(r.save, r.uid);
+  w.setKit(kitOf(out));
+  const p = w.player;
+  p.iframes = Math.max(p.iframes, w.real + FIELD_SWAP_IFRAMES);
+  return out;
+}
+/** Take into the bag (stash) without equipping */
+export function takeOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
+  const s = lift(o.item);
+  if (!s) return save;
+  w.fx.emit('pickup', o.item.x, o.item.y, 0, 1, 'item');
+  return pickupItem(save, s).save;
+}
+/** Salvage on the spot: scrap and shards of the item's rarity */
+export function salvageOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
+  const s = lift(o.item);
+  if (!s) return save;
+  const r = pickupItem(save, s);
+  const out = salvage(r.save, [r.uid]);
+  if (out.run) out.run.bag = out.run.bag.filter((u) => u !== r.uid);
+  w.fx.emit('pickup', o.item.x, o.item.y, 0, salvageValue(s).scrap, 'scrap');
+  return out;
+}
+
+/** One side of the compare card */
+export interface CardItem { item: ItemSeed; abilities: string[]; legend: string | null }
+/** Data of the full compare card (design 4.3) */
+export interface CompareCard {
+  slot: SlotId;
+  find: CardItem;
+  equipped: CardItem | null;
+  /** per stat: from (equipped kit) -> to (with the find), better = green arrow */
+  deltas: (StatDelta & { better: boolean })[];
+  score: number;
+  /** salvage value of the find */
+  salvage: { scrap: number; shards: number };
+}
+function cardItem(it: ItemSeed, lang: Lang): CardItem {
+  const full: Item = { ...it, uid: 0 };
+  const leg = effectiveLegend(full);
+  const sig = sigMod(full);
+  const legend = leg ? describeMod(leg.def, leg.tier, lang) : sig ? describeMod(sig, 1, lang) : null;
+  return { item: it, abilities: itemAbilities(full), legend };
+}
+/** Full compare card of a seed against the active build */
+export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang): CompareCard {
+  const cmp = compareSeed(save, seed);
+  const eq = equippedIn(save, seed.slot);
+  return {
+    slot: seed.slot, find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
+    deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, salvage: salvageValue(seed),
+  };
+}

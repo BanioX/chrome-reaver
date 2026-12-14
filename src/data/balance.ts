@@ -489,3 +489,38 @@ export const BOSS_P3_STAGGER = 5;
 export const BELT_ANNOUNCE_T = 1;
 export const GRINDER_GRACE_T = 1;
 export const BELT_TELEGRAPH_SAFE_T = 0.4;
+/** Room generation per kind (tiles of 16 px, walls included): size, cover, hazards, pod points */
+export const ROOM_GEN = {
+  fight: { cols: [38, 44] as readonly [number, number], rows: [28, 32] as readonly [number, number], crates: [4, 7] as readonly [number, number], tanks: [1, 2] as readonly [number, number], pillars: [2, 4] as readonly [number, number], conveyors: [0, 2] as readonly [number, number], presses: [0, 2] as readonly [number, number], pods: 10 },
+  elite: { cols: [34, 38] as readonly [number, number], rows: [26, 28] as readonly [number, number], crates: [3, 5] as readonly [number, number], tanks: [1, 2] as readonly [number, number], pillars: [2, 4] as readonly [number, number], conveyors: [0, 1] as readonly [number, number], presses: [1, 2] as readonly [number, number], pods: 8 },
+  cache: { cols: [24, 24] as readonly [number, number], rows: [20, 20] as readonly [number, number], crates: [2, 4] as readonly [number, number], tanks: [0, 0] as readonly [number, number], pillars: [0, 2] as readonly [number, number], conveyors: [0, 0] as readonly [number, number], presses: [0, 0] as readonly [number, number], pods: 0 },
+  boss: { cols: [44, 44] as readonly [number, number], rows: [34, 34] as readonly [number, number], crates: [0, 0] as readonly [number, number], tanks: [0, 0] as readonly [number, number], pillars: [4, 4] as readonly [number, number], conveyors: [0, 0] as readonly [number, number], presses: [0, 0] as readonly [number, number], pods: 8 },
+} as const;
+/** Door width in tiles; exits per room come from the mission graph */
+export const DOOR_W = 3;
+/** Destructible cover: crate and coolant tank hit points (absolute, the starter blade does about 24 per hit) */
+export const COVER_HP = { crate: 60, tank: 40 } as const;
+/** Crate debris: scrap left by a broken crate */
+export const CRATE_SCRAP = 2;
+/** Drop pod landing: damage to the player inside the circle (telegraphed DROP_POD_T), circle radius px */
+export const DROP_POD = { r: 22, dmg: 12, knock: 160 } as const;
+/** Share of waves that come through conveyor gates instead of drop pods (rooms with gates) */
+export const GATE_WAVE_CHANCE = 0.3;
+/** Press: crush window (s) after the telegraph; damage to enemies x of the player value */
+export const PRESS_CRUSH_T = 0.15;
+export const PRESS_ENEMY_MUL = 3;
+/** Room clear reward of a door preview: currencies of a 'credits' / 'scrap' preview, item rarity floor of 'items' */
+export const CLEAR_REWARD = { credits: 60, scrap: 12, itemMin: 'reinforced' } as const;
+/** Field swap offer: reach (px) of the nearest item that becomes an offer */
+export const OFFER_REACH = 26;
+/** Interact hold (s) that opens the full compare card while enemies are alive */
+export const CARD_HOLD_T = 0.5;
+/** Staging queue (design 4.4): step durations (s) */
+export const STAGING = { finisher: 0.45, tear: 0.35, drop: 0.6, legendary: 1.2, legendFreeze: 0.4, signature: 1.6 } as const;
+/** Debounced save after a pickup or equip (s) */
+export const SAVE_DEBOUNCE_T = 1;
+/** Waves: at least this many seconds between two wave starts; conveyor gate: seconds between two enemies */
+export const WAVE_MIN_GAP = 3;
+export const GATE_SPACING = 0.4;
+/** Boss room: seconds before the boss drops in */
+export const BOSS_DELAY = 1.5;

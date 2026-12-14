@@ -20,6 +20,8 @@ export interface Prop {
   v?: number;
   /** Kollision als Kachelrechteck (bereits im Gitter eingetragen) */
   solid?: boolean;
+  /** Raum-Requisit (RoomProp.id) bzw. Tür (1000 + Door.id); fehlt bei reiner Kulisse */
+  id?: number;
 }
 export interface Light { x: number; y: number; r: number; color: number; kind: 'lamp' | 'console' | 'furnace'; a: number; flicker: number; on: boolean; id?: number; }
 export interface Marker { kind: string; x: number; y: number; a?: number; id?: number; data?: string; }
@@ -35,6 +37,8 @@ export class Level {
   sx = 0; sy = 0;
   /** Nebel (0..1) */
   fog = 0.2;
+  /** Zählt jede Änderung an Kacheln oder Requisiten (zerstörte Deckung, offene Türen): Darstellung neu aufbauen */
+  version = 0;
   constructor(readonly cols: number, readonly rows: number) {
     this.tiles = new Uint8Array(cols * rows);
     this.mat = new Uint8Array(cols * rows);

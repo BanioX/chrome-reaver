@@ -23,4 +23,12 @@ export const worldDe: Record<string, string> = {
   'elite.a.6': 'Schwerer', 'elite.a.7': 'Flinker', 'elite.a.8': 'Gieriger', 'elite.a.9': 'Verbogener', 'elite.a.10': 'Lauter', 'elite.a.11': 'Letzter',
   'elite.b.0': 'Schrottfresser', 'elite.b.1': 'Funkenschläger', 'elite.b.2': 'Ofenwächter', 'elite.b.3': 'Nietenbrecher', 'elite.b.4': 'Schlackenkönig', 'elite.b.5': 'Bolzenzieher',
   'elite.b.6': 'Spulenreisser', 'elite.b.7': 'Pressenherz', 'elite.b.8': 'Drahtzieher', 'elite.b.9': 'Kesselbrecher', 'elite.b.10': 'Zahnradmahler', 'elite.b.11': 'Gussvogt',
+  // hints of the first mission (design 4.1)
+  'hint.hold': 'Halten = schwerer Hieb', 'hint.tear': 'Taumelnder Gegner + Nahkampf = Teil abreissen', 'hint.charge': 'Feuern verbraucht die Ladung, die der Nahkampf aufbaut',
+  // rooms and doors
+  'room.fight': 'Kampf', 'room.elite': 'Elite', 'room.cache': 'Lager', 'room.boss': 'Boss', 'room.guardian': 'Wächter',
+  'room.fieldshop': 'Feldwerkstatt', 'room.merchant': 'Händler', 'room.event': 'Ereignis', 'room.bounty': 'Kopfgeld',
+  'reward.items': 'Gegenstand', 'reward.elite': 'Elite-Beute', 'reward.legend': 'Legendär', 'reward.credits': 'Credits', 'reward.scrap': 'Schrott', 'reward.boss': 'Boss-Beute',
+  'room.clear': 'Raum gesäubert', 'room.locked': 'Tür verriegelt', 'cache.open': 'Container öffnen',
+  'stage.legendary': 'LEGENDE', 'stage.signature': 'SIGNATUR GEBORGEN',
 };
