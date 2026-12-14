@@ -2,6 +2,7 @@
 import type { DmgType, FrameId, Rarity, SlotId, Species, StatusId } from './ids';
 import type { GunDef, MeleeMoves } from './items';
 import type { Stats } from './stats';
+import type { EnemyAttack } from './legacy';
 
 export interface DashDef {
   kind: 'phase' | 'ram' | 'backjump' | 'trail' | 'grapple' | 'bash';
@@ -37,6 +38,31 @@ export interface EnemyDef {
   parts?: string[];
   finisher: 'tear' | 'kill' | 'none';
   mass: number; speed: number;
+}
+/**
+ * Runtime row of an enemy kind (src/data/enemies.ts): the contract plus what the world and the renderer read.
+ * Weapon attacks are NOT here: they derive from the worn base (ENEMY_ATTACKS) per variant.
+ */
+export interface FoeDef extends EnemyDef {
+  /** body radius px */
+  r: number;
+  /** flinch threshold of the inherited flinch rule */
+  poise: number;
+  fly?: boolean;
+  hover?: number;
+  /** front shield arc (shield_guard) */
+  shield?: boolean;
+  /** attacks of the kind itself (charge, blast); weapon attacks come from the worn base */
+  attacks: EnemyAttack[];
+  /** placeholder look key of the inherited renderer (FIGURES/STACKS) */
+  art: string;
+  humanoid?: boolean;
+  xp: number; credits: number;
+  /** codex role; 'special' = not a combat enemy (training dummy) */
+  role: string;
+  boss?: boolean;
+  /** priority target for aim assist and the bot (repair drone) */
+  priority?: boolean;
 }
 export interface PartDef {
   id: string;

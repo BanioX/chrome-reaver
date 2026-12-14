@@ -9,7 +9,7 @@ import type { World } from './world';
 import type { Enemy, Player } from './entities';
 import { enemyAt } from './actors';
 import { ACTOR_PLAYER, HF, LAYER_MUL, STATUS_IDX, TAGS, type ActorRef, type DamageResult, type Hit } from './types';
-import { COMBO_KEEP, CRIT_DMG, COUNTER_MUL, FRONT_BLOCK, HURT, LOW_STRUCTURE, STAGGER_DMG_TAKEN, STATUS, STYLE_BIG_MOVE, STYLE_GAIN, STYLE_REPEAT } from '../data/balance';
+import { COMBO_KEEP, CRIT_DMG, COUNTER_MUL, FRONT_BLOCK, SHIELD_GUARD, HURT, LOW_STRUCTURE, STAGGER_DMG_TAKEN, STATUS, STYLE_BIG_MOVE, STYLE_GAIN, STYLE_REPEAT } from '../data/balance';
 import { addPosture } from './combat/posture';
 import { killEnemy } from './combat/kill';
 import { mixMelee, mixShot, mixedStyle } from './combat/charge';
@@ -104,9 +104,13 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
     }
   }
   // front shield (shield guard): only from the front, not while stunned, staggered or exposed
-  if (e.def.shield && !e.boss && !(h.flags & (HF.UNBLOCKABLE | HF.TEAR | HF.EXECUTE)) && e.stun <= 0 && e.a <= 0 && e.staggerT <= 0 && e.state !== 'down') {
+  // the shield blocks inside its front arc; a reflected shot into it breaks the guard's posture (stagger)
+  if (e.guard && !e.boss && !(h.flags & (HF.TEAR | HF.EXECUTE)) && e.stun <= 0 && e.staggerT <= 0 && e.state !== 'down') {
     const from = Math.atan2(e.y - h.y, e.x - h.x);
-    if (Math.abs(angDiff(e.face, from)) >= 0.9) { r.blocked = 1; v *= FRONT_BLOCK; }
+    if (Math.abs(angDiff(e.face, from)) >= Math.PI - SHIELD_GUARD.arc) {
+      if (h.from === F_REFLECT) h.posture = Math.max(h.posture, e.postureMax);
+      else if (!(h.flags & HF.UNBLOCKABLE)) { r.blocked = 1; v *= FRONT_BLOCK; }
+    }
   }
   if (e.dmgRed > 0 && !(h.flags & HF.EXECUTE)) v *= 1 - e.dmgRed;
   // layers

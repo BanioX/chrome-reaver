@@ -122,6 +122,55 @@ export const PERFECT_SLOWMO = { scale: 0.35, t: 0.6 } as const;
 export const ENEMY_FIRE_RATE_MUL = 0.35;
 export const ENEMY_BURST: readonly [number, number] = [3, 5];
 export const ENEMY_LASER_T = 0.5;
+
+// ---------------------------------------------------------------- enemies of the slice (design 5.1, 5.2)
+/** shortest windup of ANY enemy attack (readable telegraph before damage), s; affixes never go below it */
+export const TELEGRAPH_MIN = 0.4;
+/** attack tokens: at most this many enemies attack the player at once, the others circle or hold */
+export const ATTACK_TOKENS = 3;
+/** a fresh enemy does not attack for this long (plus a random 0..SPAWN_GRACE_JITTER), s */
+export const SPAWN_GRACE = 1.1;
+export const SPAWN_GRACE_JITTER = 0.6;
+/** pause after an attack before the next (s), recover state */
+export const ENEMY_RECOVER = 0.45;
+/** ranged units keep this distance band (px) and strafe sideways at `strafe` x speed */
+export const RANGED_KEEP = { min: 95, max: 160, strafe: 0.55 } as const;
+/** melee units without a token circle the player at radius r (px) */
+export const CIRCLE = { r: 58, speed: 0.5 } as const;
+/**
+ * Enemy attacks per worn weapon family (design 5.1). dmg is per hit against the player's layers; gun timings derive
+ * from the player's rate x ENEMY_FIRE_RATE_MUL in src/data/enemies.ts. Melee windups are parryable in their last
+ * COUNTER_WINDOW s.
+ */
+export const ENEMY_ATK = {
+  /** quick double slash */
+  blade: { windup: 0.5, range: 18, arc: 1.1, dmg: 7, n: 2, gap: 0.2, cd: 1.5 },
+  /** slow overhead smash with a big area (circle of radius r in front) */
+  hammer: { windup: 0.95, range: 16, r: 30, dmg: 17, cd: 2.4 },
+  /** three-shot burst after a laser line */
+  pulse: { windup: 0.55, range: 180, dmg: 5, n: 3, speed: 230 },
+  /** cone blast */
+  scatter: { windup: 0.65, range: 110, dmg: 3, n: 6, arc: 0.34, speed: 210 },
+} as const;
+/** ram drone: telegraphed line charge; hitting a wall stuns it (an opening) */
+export const RAM = { windup: 0.8, range: 170, speed: 300, dmg: 14, cd: 2.6, stun: 1.8, minDist: 50 } as const;
+/** kamikaze: arms its fuse at `arm` px, explodes after `fuse` s; beeps faster while running and on the fuse */
+export const KAMIKAZE = { arm: 30, fuse: 0.85, r: 42, dmg: 24, enemyDmg: 60, beepRun: 0.7, beepSlow: 0.32, beepFast: 0.06, earlyMul: 1 } as const;
+/** repair drone: heals one hurt ally through a beam (fraction of max structure per s), keeps away from the player */
+export const REPAIR = { beam: 120, heal: 0.1, keep: 150, tick: 0.25, below: 0.98 } as const;
+/** shield guard: front shield half-arc (rad), slow turning (rad/s); a reflected shot into the shield staggers it */
+export const SHIELD_GUARD = { arc: 1.05, turn: 1.5 } as const;
+/** elites (5.2): render scale, name word lists (counts in world_de/en: elite.a.N, elite.b.N) */
+export const ELITE = { scale: 1.25, nameA: 12, nameB: 12 } as const;
+/** Elite-Eigenschaften as AffixDef numbers (hooks in src/core/affixes.ts) */
+export const AFFIX = {
+  /** regenerating shield pool: share of the elite HP budget, regen delay (s), regen per s (share of max) */
+  shielded: { pool: 0.35, delay: 1.5, regen: 0.4 },
+  /** telegraphed blast on death with a visible radius */
+  exploding: { r: 48, t: 1.0, dmg: 20 },
+  /** faster windups (never below TELEGRAPH_MIN) and movement */
+  accelerated: { windup: 0.7, speed: 1.35, cd: 0.75 },
+} as const;
 /** aim assist cone half-angles (rad) and range (px) */
 export const AIM_ASSIST = { cone: 0.35, range: 320, touchCone: 0.6 } as const;
 

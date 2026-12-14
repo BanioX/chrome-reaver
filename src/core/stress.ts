@@ -4,7 +4,7 @@
  */
 import type { World } from './world';
 
-const IDS = ['drone', 'slasher', 'gunner', 'bomber', 'shieldguard', 'sniper'] as const;
+const IDS = ['slasher', 'gunner', 'ram_drone', 'shield_guard', 'kamikaze', 'repair_drone'] as const;
 const tmp = [0, 0];
 
 /** Spawn missing enemies at free spots 120-320 px around the player (at most `per` per call) */

@@ -3,9 +3,9 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { ItemSeed, LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
 import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
-import type { CombatProfile } from '../data/testfoes';
+import type { CombatProfile } from '../data/enemies';
 
 export type PState =
   | 'move' | 'attack' | 'heavyCharge' | 'heavy' | 'launcher' | 'air' | 'airAttack' | 'slam' | 'dash' | 'skill' | 'hurt'
@@ -138,6 +138,24 @@ export class Enemy {
   ref: ActorRef = -1;
   def!: EnemyDef;
   prof!: CombatProfile;
+  /** attacks of this enemy: worn weapon (ENEMY_ATTACKS) + kind intrinsic; index = bit in `disabled` */
+  attacks: readonly EnemyAttack[] = [];
+  /** holds one of the world's attack tokens (attacks the player now) */
+  token = 0;
+  /** render scale (elites ELITE.scale) and elite glow; generated elite name (word indices, eliteNameKeys) */
+  scale = 1; glow = false; nameA = 0; nameB = 0;
+  /** front shield still mounted (shield_guard until its shield arm is torn) */
+  guard = false;
+  /** head torn: no aim tracking during windups */
+  blind = false;
+  /** charge torn: the kamikaze cannot explode any more */
+  disarmed = false;
+  /** next beep (kamikaze), next heal tick (repair drone) */
+  beepT = 0;
+  /** affix multipliers (accelerated): windup and cooldown */
+  windMul = 1; cdMul = 1;
+  /** windup of the running attack (s, >= TELEGRAPH_MIN), hits done and time to the next hit of a multi-hit attack */
+  wind = 0; shots = 0; shotT = 0;
   x = 0; y = 0; z = 0; vz = 0; vx = 0; vy = 0;
   r = 6;
   face = 0;
@@ -217,6 +235,7 @@ export class Enemy {
     this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9; this.tel = -1;
     this.posture = 0; this.postureT = 99; this.staggerT = 0; this.staggers = 0; this.partMask = 0; this.tears = 0; this.disabled = 0;
     this.floor = 0; this.dmgRed = 0; this.dmgT = 99; this.lastAtt = -1; this.gear = []; this.variant = 0;
+    this.attacks = []; this.token = 0; this.scale = 1; this.glow = false; this.nameA = this.nameB = 0; this.guard = false; this.blind = false; this.disarmed = false; this.beepT = 0; this.windMul = 1; this.cdMul = 1; this.wind = 0; this.shots = 0; this.shotT = 0;
   }
 }
 

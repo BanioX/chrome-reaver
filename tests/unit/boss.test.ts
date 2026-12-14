@@ -38,7 +38,7 @@ describe('Boss-Maschine', () => {
       expect(b.boss?.id).toBe(def.id);
       let tele = 0;
       for (let ph = 0; ph < def.phases.length; ph++) {
-        if (ph > 0) { b.structure = Math.floor(b.structureMax * def.phases[ph].below) - 2; step(2); expect(b.bossPhase).toBe(ph); }
+        if (ph > 0) { b.structure = Math.floor(b.structureMax * def.phases[ph].below) - 2; step(12); expect(b.bossPhase).toBe(ph); }
         for (let k = 0; k < 60 * 12; k++) { step(1); tele += w.areas.filter((a) => a.alive && a.kind === 'telegraph').length > 0 ? 1 : 0; }
         expect(b.alive).toBe(true);
       }
@@ -71,7 +71,7 @@ describe('Boss-Maschine', () => {
     expect(shielded).toBe(true);
     step(2);
     expect(b.dmgRed).toBeGreaterThan(0.9);
-    for (const e of w.enemies) if (e.alive && e.def.ai === 'relay') w.killEnemy(e, 0);
+    for (const e of w.enemies) if (e.alive && e.def.ai === 'repair') w.killEnemy(e, 0);
     step(2);
     expect(bossShielded(b)).toBe(false);
     expect(bossExposed(b)).toBe(true);

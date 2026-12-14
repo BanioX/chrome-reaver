@@ -11,7 +11,7 @@ import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
 import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_FX, FINISHER_RANGE, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG } from '../../data/balance';
-import { PARTS } from '../../data/testfoes';
+import { PARTS } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
 import { cancelSlow, requestSlow } from './slowmo';
@@ -70,16 +70,28 @@ export function tear(w: World, e: Enemy): void {
   w.addShake(FINISHER_FX.shake);
   const parts = e.prof.parts;
   if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir); return; }
-  // normal enemy: the worn part (weapon first) drops always, the enemy dies
-  const g = e.gear.length > 0 && e.prof.finisher === 'tear' ? e.gear[0] : null;
-  if (g) {
+  // normal enemy: its first part (weapon arm) tears, the item it carries drops always, the enemy dies
+  const part = parts && parts.length > 0 && e.prof.finisher === 'tear' ? PARTS[parts[0]] : undefined;
+  if (part) {
+    e.partMask |= part.bit;
+    removeCapability(e, part.removes);
+    const gi = gearIndex(e, part.wears);
+    const g = gi >= 0 ? e.gear[gi] : null;
     p.tears++;
-    w.pushDrop('tear', e, 0, g.rarity);
-    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g.rarity], g.base, 0, e.z + 8, 0, 0, e.idx);
+    if (g) w.pushDrop('tear', e, gi, g.rarity);
+    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, 0, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
   }
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   execute(w, e, dir);
+}
+
+/** Index of the worn item in slot `slot` (gear is aligned with prof.wears), -1 none */
+function gearIndex(e: Enemy, slot: string | undefined): number {
+  if (!slot) return -1;
+  const wears = e.prof.wears;
+  for (let k = 0; k < wears.length && k < e.gear.length; k++) if (wears[k].slot === slot) return k;
+  return -1;
 }
 
 function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number): void {
@@ -90,9 +102,7 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
   if (part) {
     e.partMask |= part.bit;
     // which worn item the part carries
-    let gi = -1;
-    const wears = e.prof.wears;
-    for (let k = 0; k < wears.length; k++) if (wears[k].slot === part.wears) { gi = k; break; }
+    const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
     if (g) {
       w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare'));
@@ -111,12 +121,19 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
   applyDamage(w, e.ref, h);
 }
 
-/** Capability removal of a torn part: attack kinds go (e.disabled bit per attack index); 'armor' empties the armor pool */
+/**
+ * Capability removal of a torn part (PartDef.removes): attack ids go (e.disabled bit per attack index); 'armor' and
+ * 'shield' empty that pool, 'guard' drops the front shield, 'sensors' stops aim tracking, 'blast' disarms the charge.
+ */
 export function removeCapability(e: Enemy, removes: readonly string[]): void {
   for (const id of removes) {
     if (id === 'armor') { e.armor = 0; e.armorMax = 0; continue; }
-    const at = e.def.attacks;
-    for (let i = 0; i < at.length; i++) if (at[i].kind === id) e.disabled |= 1 << i;
+    if (id === 'shield') { e.shield = 0; e.shieldMax = 0; continue; }
+    if (id === 'guard') { e.guard = false; continue; }
+    if (id === 'sensors') { e.blind = true; continue; }
+    if (id === 'blast') e.disarmed = true;
+    const at = e.attacks;
+    for (let i = 0; i < at.length; i++) if (at[i].id === id || (!at[i].id && at[i].kind === id)) e.disabled |= 1 << i;
   }
 }
 

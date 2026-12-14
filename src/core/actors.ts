@@ -4,9 +4,9 @@
  */
 import type { World } from './world';
 import type { Enemy } from './entities';
-import { actorGen, actorIdx, enemyRef, isEnemy, type ActorRef, type LegacyEnemyDef } from './types';
-import { enemyHp, POSTURE_MAX } from '../data/balance';
-import { combatOf, BOSS_PROFILE, variantsOf, type CombatProfile } from '../data/testfoes';
+import { actorGen, actorIdx, enemyRef, isEnemy, type ActorRef, type FoeDef } from './types';
+import { ELITE, enemyHp } from '../data/balance';
+import { profileOf, variantsOf, type CombatProfile } from '../data/enemies';
 
 /** Living enemy behind a ref, or null (stale gen, dead, not an enemy) */
 export function enemyAt(w: World, r: ActorRef): Enemy | null {
@@ -23,21 +23,36 @@ export function bumpGen(e: Enemy): void {
 }
 
 /**
- * Pools, posture, gear and parts of a fresh enemy from its combat profile and the class HP budget
- * (enemyHp(ttk, gs, threat) x difficulty). Elites use the elite class and wear at least rare gear.
+ * Pools, posture, gear, attacks and parts of a fresh enemy from its def and the class HP budget
+ * (enemyHp(ttk, gs, threat) x difficulty). Elites use the elite class, wear at least rare gear, get scale, glow and
+ * a generated name. The variant is picked by the zone wear weight of its weapon (what is shown is what drops).
  */
-export function setupEnemy(w: World, e: Enemy, def: LegacyEnemyDef, elite: boolean, boss: boolean): void {
-  const base = boss ? BOSS_PROFILE : combatOf(def.id);
-  const prof: CombatProfile = elite && base.ttk !== 'elite' && base.ttk !== 'boss' ? { ...base, ttk: 'elite', posture: base.posture === 'none' ? 'none' : 'elite' } : base;
+export function setupEnemy(w: World, e: Enemy, def: FoeDef, elite: boolean, boss: boolean): void {
+  const prof: CombatProfile = boss ? BOSS_PROFILE : profileOf(def, elite);
   e.prof = prof;
   const hp = enemyHp(prof.ttk, w.gs, w.threat) * w.diff.enemyHp;
   e.shieldMax = e.shield = Math.round(hp * prof.layers.shield);
   e.armorMax = e.armor = Math.round(hp * prof.layers.armor);
   e.structureMax = e.structure = Math.max(1, Math.round(hp * prof.layers.structure));
-  e.postureBase = e.postureMax = prof.posture === 'none' ? 0 : POSTURE_MAX[prof.posture];
+  e.postureBase = e.postureMax = prof.posture;
   e.posture = 0;
   const vs = variantsOf(def.id, elite);
-  const v = vs[vs.length > 1 ? w.rng.int(0, vs.length - 1) : 0];
+  let v = vs[0];
+  if (vs.length > 1) {
+    let sum = 0;
+    for (let i = 0; i < vs.length; i++) sum += vs[i].weight;
+    let u = w.rng.next() * sum;
+    for (let i = 0; i < vs.length; i++) { u -= vs[i].weight; if (u <= 0) { v = vs[i]; break; } }
+  }
   e.variant = v.id;
   e.gear = v.gear;
+  e.attacks = boss ? def.attacks : v.attacks;
+  e.guard = !!def.shield;
+  if (elite && !boss) {
+    e.scale = ELITE.scale; e.glow = true;
+    e.nameA = w.rng.int(0, ELITE.nameA - 1); e.nameB = w.rng.int(0, ELITE.nameB - 1);
+  }
 }
+
+/** Boss profile until the boss stage (weak points) replaces it */
+export const BOSS_PROFILE: CombatProfile = { ttk: 'boss', layers: { shield: 0.15, armor: 0.3, structure: 0.75 }, posture: 0, finisher: 'none', wears: [] };

@@ -22,7 +22,7 @@ export function parryable(w: World, e: Enemy): boolean {
   if (e.state !== 'windup' || e.boss) return false;
   const a = atkOf(e);
   if (!a || a.kind !== 'melee' || a.unblockable) return false;
-  return a.windup - e.st <= w.player.stats.counterWindow;
+  return e.wind - e.st <= w.player.stats.counterWindow;
 }
 
 /** The parry itself (call after the hit that carried HF.PARRY landed) */

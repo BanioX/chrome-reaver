@@ -9,7 +9,7 @@ import { TEST_RUN } from '../data/arenas';
 import { renderSettingsFrom } from '../render/renderer';
 
 /** Test elite (three-part bar) in the second wave of the test arena */
-const ELITE_WAVE = { groups: [['elite_gunner', 1], ['slasher', 2]] as [string, number][] };
+const ELITE_WAVE = { groups: [['gunner', 1, true], ['slasher', 2]] as [string, number, boolean?][] };
 
 export interface ArenaRunOpts {
   seed?: number;
