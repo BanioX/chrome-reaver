@@ -83,6 +83,8 @@ export const FINISHER_T = 0.62;
 export const FINISHER_TEAR_AT = 0.32;
 export const FINISHER_SLOWMO = { scale: 0.3, t: 0.55 } as const;
 export const FINISHER_RANGE = 40;
+/** half-angle (rad) of the finisher lookup when aim assist is off: the finisher never depends on the assist slider */
+export const FINISHER_CONE = 0.6;
 /** elite tear: share of max structure dealt as damage (flag tear) */
 export const TEAR_DMG = 0.2;
 export const ELITE_PARTS_MAX = 3;

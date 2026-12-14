@@ -195,9 +195,26 @@ function runAttack(w: World, e: Enemy, dt: number): boolean {
   if (e.tel >= 0) { const t = w.areas[e.tel]; if (t.alive && t.kind === 'telegraph' && t.owner === e.idx) { t.x = a.kind === 'bomb' ? t.x : e.x; t.y = a.kind === 'bomb' ? t.y : e.y; if (t.shape) t.a = e.face; } }
   const left = a.windup - e.st;
   // Warnung für das Perfekt-Ausweichen
-  if (left < 0.2 && (a.kind === 'melee' ? canHitPlayerArc(w, e, a.range + 8, 1.3) : a.kind === 'explode' || a.kind === 'slam' ? dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 30) + 6) ** 2 : true)) w.warn(e, left);
+  // Nur angekündigte Angriffe (Design 2.2): Nahkampf, Ansturm, Stampfer, Explosion, Bombe. Gewöhnliche Schüsse
+  // (shot, burst, laser) geben kein Perfekt-Ausweichen.
+  if (left < 0.2 && warnsFor(w, e, a)) w.warn(e, left);
   if (e.st >= a.windup) fire(w, e, a);
   return true;
+}
+
+/** trifft dieser angekündigte Angriff die Spielerfigur? (false für Feuerwaffen) */
+function warnsFor(w: World, e: Enemy, a: EnemyAttack): boolean {
+  const p = w.player;
+  switch (a.kind) {
+    case 'melee': return canHitPlayerArc(w, e, a.range + 8, 1.3);
+    case 'explode': case 'slam': case 'ring': return dist2(e.x, e.y, p.x, p.y) < ((a.r ?? 30) + 6) ** 2;
+    case 'bomb': {
+      const t = e.tel >= 0 ? w.areas[e.tel] : null;
+      return t !== null && t.alive ? dist2(t.x, t.y, p.x, p.y) < ((a.r ?? 30) + p.r + 6) ** 2 : true;
+    }
+    case 'charge': case 'dashcut': return dist2(e.x, e.y, p.x, p.y) < (a.range + 40) ** 2;
+    default: return false;
+  }
 }
 
 function fire(w: World, e: Enemy, a: EnemyAttack): void {
@@ -225,7 +242,7 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
     case 'laser': {
       const x2 = e.x + Math.cos(e.face) * a.range, y2 = e.y + Math.sin(e.face) * a.range;
       w.fx.emit('beam', e.x, e.y, e.face, a.range, 'laser', 0xff3355, e.z, x2, y2);
-      if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < 8 * 8 && w.level.los(e.x, e.y, p.x, p.y)) w.hitPlayer(dmg, e.x, e.y, e.ref, 'laser', HF.TELE);
+      if (segDist2(p.x, p.y, e.x, e.y, x2, y2) < 8 * 8 && w.level.los(e.x, e.y, p.x, p.y)) w.hitPlayer(dmg, e.x, e.y, e.ref, 'laser');
       break;
     }
     case 'charge': case 'dashcut': {
