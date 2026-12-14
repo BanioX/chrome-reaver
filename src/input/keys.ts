@@ -1,14 +1,14 @@
 /** Tastenbelegung (reine Daten, auch für den Spielstand): Aktion → Codes (KeyboardEvent.code, Mouse0..2) */
-export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'launcher' | 'slam' | 'dash' | 'interact' | 'rotL' | 'rotR' | 'pause' | 'debug';
-export const ACTIONS: Action[] = ['up', 'down', 'left', 'right', 'attack', 'launcher', 'slam', 'dash', 'interact', 'rotL', 'rotR', 'pause', 'debug'];
+export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'fire' | 'launcher' | 'slam' | 'dash' | 'interact' | 'rotL' | 'rotR' | 'pause' | 'debug';
+export const ACTIONS: Action[] = ['up', 'down', 'left', 'right', 'attack', 'fire', 'launcher', 'slam', 'dash', 'interact', 'rotL', 'rotR', 'pause', 'debug'];
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  attack: ['Mouse0', 'KeyJ'], launcher: ['KeyC', 'Mouse1'], slam: ['KeyX'], dash: ['Space', 'Mouse2'],
+  attack: ['Mouse0', 'KeyJ'], fire: ['Mouse2', 'KeyK'], launcher: ['KeyC', 'Mouse1'], slam: ['KeyX'], dash: ['Space', 'ShiftLeft'],
   interact: ['KeyF', 'KeyV'], rotL: ['Comma'], rotR: ['Period'], pause: ['Escape', 'KeyP'], debug: ['F3'],
 };
 /** Gamepad (Standard-Belegung): Knopf-Index je Aktion */
 export const PAD: Partial<Record<Action, number[]>> = {
-  attack: [2], dash: [0], launcher: [3], slam: [1], interact: [5, 13], rotL: [14], rotR: [15], pause: [9, 8],
+  attack: [2], fire: [7], dash: [0], launcher: [3], slam: [1], interact: [5, 13], rotL: [14], rotR: [15], pause: [9, 8],
 };
 
 /** Kurzname einer Taste für Anzeige (Maustasten liefert die Oberfläche übersetzt) */

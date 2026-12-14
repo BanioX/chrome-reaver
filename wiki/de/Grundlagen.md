@@ -22,9 +22,10 @@ Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen,
 | Links | A, ← | – |
 | Rechts | D, → | – |
 | Angriff (halten: schwer) | Linke Maustaste, J | 2 |
+| Feuern (halten) | Rechte Maustaste, K | 7 |
 | Aufwärtsschlag | C, Mittlere Maustaste | 3 |
 | Stampfer | X | 1 |
-| Dash | ␣, Rechte Maustaste | 0 |
+| Dash | ␣, ⇧ | 0 |
 | Finisher | F, V | 5, 13 |
 | Kamera links | , | 14 |
 | Kamera rechts | . | 15 |

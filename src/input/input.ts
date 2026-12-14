@@ -108,6 +108,8 @@ export class Input {
     i.attack = this.held('attack');
     i.attackP = this.hit('attack');
     i.attackR = this.rel('attack');
+    i.fire = this.held('fire');
+    i.fireP = this.hit('fire');
     i.launcher = this.hit('launcher') || touch.swipe === 'up';
     i.slam = this.hit('slam') || touch.swipe === 'down';
     i.dash = this.hit('dash');

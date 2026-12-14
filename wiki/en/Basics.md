@@ -22,9 +22,10 @@ Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear
 | Left | A, ← | – |
 | Right | D, → | – |
 | Attack (hold: heavy) | Left mouse, J | 2 |
+| Fire (hold) | Right mouse, K | 7 |
 | Launcher | C, Middle mouse | 3 |
 | Slam | X | 1 |
-| Dash | ␣, Right mouse | 0 |
+| Dash | ␣, ⇧ | 0 |
 | Finisher | F, V | 5, 13 |
 | Camera left | , | 14 |
 | Camera right | . | 15 |
