@@ -22,6 +22,9 @@ import { MAX_TICKS_PER_FRAME } from '../data/balance';
 import type { Track } from '../audio/api';
 import { Bot } from '../core/bot';
 import { fillStressEnemies, fillStressProjs } from '../core/stress';
+import { FieldLoot } from '../core/fieldloot';
+import { lootCtx, runStreams } from '../core/loot';
+import { DEFAULT_ZONE } from '../data/zones';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
 
@@ -55,6 +58,8 @@ export interface RunConfig {
   prompts?: 'auto' | Device;
   /** Steuerungshinweise (erste Runden) */
   hints?: boolean;
+  /** Pity-Zähler der Beute aus dem Spielstand (die Beute-Schicht arbeitet auf einer Kopie, das Ergebnis bringt sie zurück) */
+  pity?: Record<string, number>;
   /** Ende melden (gewonnen/verloren) */
   onEnd?: (r: ArenaResult) => void;
 }
@@ -95,7 +100,10 @@ export class RunScene extends Phaser.Scene {
     const diff = DIFFICULTIES.find((d) => d.id === cfg.difficulty) ?? DIFFICULTIES[1];
     const opts: WorldOpts = { seed: cfg.seed, diff, kit: cfg.kit, hitstopScale: cfg.hitstop, assist: cfg.aimAssist, autoCharged: cfg.autoCharged, immune: !!cfg.stress };
     this.world = new World(level, opts);
-    this.rules = new ArenaRun(this.world, cfg.arena);
+    // loot layer: items into the field (not in the stress test); loot stream of the run seed
+    const loot = cfg.stress ? null : new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), { ...(cfg.pity ?? {}) }, runStreams(cfg.seed).loot);
+    this.rules = new ArenaRun(this.world, cfg.arena, loot);
+    this.world.roomStart();
     this.rend = new Renderer(this, this.world, cfg.render ?? defaultRenderSettings());
     this.rend.onSfx = (s, o) => audio.sfx(s, o);
     this.rend.onText = (k, v) => this.onText(k, v);

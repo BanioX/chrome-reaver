@@ -9,8 +9,8 @@ import { Rng } from './rng';
 import { FxBuffer } from './fx';
 import { Grid } from './spatial';
 import { Level } from './level';
-import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
-import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type LegacyEnemyDef as EnemyDef, type LegacyStatusId, type Rarity } from './types';
+import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
+import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type LegacyEnemyDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
 import { TAU, dist2 } from './math';
 import { enemyById, AFFIXES } from '../data/enemies';
@@ -23,14 +23,14 @@ import { bumpGen, setupEnemy } from './actors';
 import { applyDamage } from './damage';
 import { killEnemy as killEnemyImpl } from './combat/kill';
 import { tickEnemyPools } from './combat/posture';
-import { updatePlayer, setKit } from './combat/player';
+import { updatePlayer, setKit as applyKit } from './combat/player';
 import { updateSlow } from './combat/slowmo';
 import { Cast, Summon } from './abilities/entities';
 import { updateAbilities, useAbility } from './abilities';
 import { beginEffectTick, tickBuffs } from './effects';
 import { tickPlayerStates } from './status';
 import { trig, T } from './combat/triggers';
-import { ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS } from '../data/balance';
+import { FIELD_ITEM, ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS } from '../data/balance';
 
 export { GRAVITY };
 export const MAX_ENEMIES = POOL.enemies;
@@ -102,6 +102,11 @@ export class World {
   readonly areaPool = new Pool<Area>(POOL.areas, (i) => { const a = new Area(); a.idx = i; return a; });
   readonly pickupPool = new Pool<Pickup>(POOL.pickups, () => new Pickup());
   readonly wreckPool = new Pool<Wreck>(POOL.wrecks, () => new Wreck());
+  /** Gegenstände im Feld (Beute-Schicht legt sie mit dropItem ab) */
+  readonly itemPool = new Pool<FieldItem>(POOL.items, () => new FieldItem());
+  readonly fieldItems = this.itemPool.items;
+  /** Aufgehobene Gegenstände dieses Raums (die Spiel-Schicht holt sie mit takeFound ab und legt sie in den Spielstand) */
+  readonly found: ItemSeed[] = [];
   /** Laufende Fähigkeiten (alle Arten, auch Felder und Fallen) und Beschwörungen */
   readonly castPool = new Pool<Cast>(ABILITY_EXEC.casts, (i) => { const c = new Cast(); c.idx = i; return c; });
   readonly summonPool = new Pool<Summon>(ABILITY_EXEC.summons, (i) => { const s = new Summon(); s.idx = i; return s; });
@@ -168,7 +173,7 @@ export class World {
     for (let i = 0; i < POOL.dropQ; i++) this.dropQ.push(new DropReq());
     this.grid = new Grid(level.w, level.h, 32, POOL.enemies);
     const p = this.player;
-    setKit(this, opts.kit, true);
+    applyKit(this, opts.kit, true);
     p.x = level.sx; p.y = level.sy;
   }
 
@@ -185,7 +190,7 @@ export class World {
     const sdt = dt * this.slow;
     this.time += sdt;
     this.frame++;
-    this.enemyPool.compact(); this.projPool.compact(); this.areaPool.compact(); this.pickupPool.compact();
+    this.enemyPool.compact(); this.projPool.compact(); this.areaPool.compact(); this.pickupPool.compact(); this.itemPool.compact();
     this.castPool.compact(); this.summonPool.compact();
     beginEffectTick(this);
     const p = this.player;
@@ -220,6 +225,7 @@ export class World {
     updateAreas(this, sdt);
     updateGhosts(this, sdt);
     this.updatePickups(sdt);
+    this.updateItems(sdt);
   }
 
   // ------------------------------------------------------------------ Pools
@@ -391,6 +397,49 @@ export class World {
       else if (!q.pull && q.t > PICKUP_LIFE) q.alive = false;
     }
   }
+
+  /**
+   * Field swap (design 1.6, 4.3): equip a new kit mid-fight. Keeps the structure ratio, the charge and the cooldowns
+   * of abilities that stay in their slot; a slot whose ability changed is ready at once.
+   */
+  setKit(kit: Kit): void {
+    const p = this.player, old = p.kit.abilities;
+    applyKit(this, kit, false);
+    for (let k = 0; k < 4; k++) if ((old[k]?.id ?? '') !== (kit.abilities[k]?.id ?? '')) p.abCd[k] = 0;
+    this.fx.emit('equip', p.x, p.y, 0, 0);
+  }
+
+  /** Gegenstand im Feld ablegen (springt kurz hoch); null, wenn der Pool voll ist */
+  dropItem(seed: ItemSeed, x: number, y: number): FieldItem | null {
+    const q = this.itemPool.alloc();
+    if (!q) return null;
+    q.alive = true; q.seed = seed; q.x = x; q.y = y; q.z = 2; q.vz = 120; q.t = 0;
+    this.fx.emit('itemDrop', x, y, 0, 0, seed.rarity);
+    return q;
+  }
+  private updateItems(dt: number): void {
+    const p = this.player, pool = this.itemPool, r2 = FIELD_ITEM.reach * FIELD_ITEM.reach;
+    for (let k = 0; k < pool.n; k++) {
+      const q = pool.items[pool.act[k]];
+      if (!q.alive) continue;
+      q.t += dt;
+      if (q.z > 0 || q.vz > 0) { q.vz -= GRAVITY * 0.8 * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0) q.vz = 0; }
+      if (q.t > FIELD_ITEM.delay && p.state !== 'dead' && dist2(q.x, q.y, p.x, p.y) < r2) this.takeItem(q);
+    }
+  }
+  /** Gegenstand aufheben: in `found`, Effekte mit Auslöser pickup */
+  takeItem(q: FieldItem): void {
+    if (!q.alive || !q.seed) return;
+    q.alive = false;
+    this.found.push(q.seed);
+    this.fx.emit('pickup', q.x, q.y, 0, 1, 'item');
+    q.seed = null;
+    trig(this, T.pickup, ACTOR_NONE, null, q.x, q.y);
+  }
+  /** Raum vorbei: alles Liegende wandert in `found` (design 4.2: "everything left on the floor goes into the bag") */
+  sweepItems(): void { for (const q of this.fieldItems) if (q.alive) this.takeItem(q); }
+  /** Aufgehobene Gegenstände abholen (leert die Liste) */
+  takeFound(): ItemSeed[] { return this.found.splice(0, this.found.length); }
 
   /** Beute gutschreiben (Credits und Schrott mit Bonus aus den Werten) */
   collect(q: Pickup): void {

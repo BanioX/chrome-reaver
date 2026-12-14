@@ -28,6 +28,7 @@ export function arenaRunConfig(save: SaveData | null, settings: Settings, o: Are
     level: { seed: seed % 9973, arena: TEST_RUN.arena },
     difficulty: save?.difficulty ?? 'normal',
     kit: kitOf(save ?? fresh()),
+    pity: save?.pity,
     arena: { waves: [...TEST_RUN.waves.slice(0, 1), ELITE_WAVE, ...TEST_RUN.waves.slice(1)], boss: o.loop ? undefined : TEST_RUN.boss, par: TEST_RUN.par, loop: o.loop },
     music: 'action',
     render: renderSettingsFrom(settings),

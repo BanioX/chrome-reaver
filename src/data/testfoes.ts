@@ -6,6 +6,8 @@
  */
 import type { EnemyVariant, GearRef, PartDef, SlotId, LegacyEnemyDef } from '../core/types';
 import type { TtkClass } from './balance';
+import { findBase } from './bases';
+import { isMaker } from './makers';
 
 export interface CombatProfile {
   ttk: TtkClass;
@@ -25,18 +27,20 @@ const P = (ttk: TtkClass, shield: number, armor: number, structure: number, post
 
 const MELEE_POOL: CombatProfile['wears'][number] = { slot: 'melee', pool: ['blade', 'hammer'] };
 const RANGED_POOL: CombatProfile['wears'][number] = { slot: 'ranged', pool: ['pulse', 'scatter'] };
+/** Body parts are maker bases (`<maker>_<slot>`, src/data/parts.ts); the variant takes the part of its maker */
+const part = (slot: 'head' | 'torso' | 'arms' | 'legs' | 'back'): CombatProfile['wears'][number] => ({ slot, pool: [`ferrox_${slot}`, `nivex_${slot}`] });
 
 export const COMBAT_PROFILES: Readonly<Record<string, CombatProfile>> = {
   drone: P('normal', 0, 0, 0.5, 'normal', 'kill'),
-  slasher: P('normal', 0, 0.3, 0.7, 'normal', 'tear', [MELEE_POOL]),
-  gunner: P('normal', 0.3, 0, 0.7, 'normal', 'tear', [RANGED_POOL]),
+  slasher: P('normal', 0, 0.3, 0.7, 'normal', 'tear', [MELEE_POOL, part('arms')]),
+  gunner: P('normal', 0.3, 0, 0.7, 'normal', 'tear', [RANGED_POOL, part('head')]),
   sniper: P('normal', 0.4, 0, 0.6, 'normal', 'kill'),
   bomber: P('normal', 0, 0, 0.6, 'normal', 'kill'),
-  shieldguard: P('tough', 0, 0.5, 0.6, 'tough', 'tear', [{ slot: 'melee', pool: ['blade'] }]),
-  mech: P('tough', 0.3, 0.5, 0.6, 'tough', 'kill'),
+  shieldguard: P('tough', 0, 0.5, 0.6, 'tough', 'tear', [{ slot: 'melee', pool: ['blade'] }, part('torso')]),
+  mech: P('tough', 0.3, 0.5, 0.6, 'tough', 'kill', [{ slot: 'ranged', pool: ['scatter'] }, part('back')]),
   pylon: P('normal', 0, 0.5, 0.5, 'none', 'none'),
   dummy: P('boss', 0, 0, 100, 'none', 'none'),
-  elite_gunner: P('elite', 0.25, 0.35, 0.6, 'elite', 'tear', [RANGED_POOL, MELEE_POOL, { slot: 'torso', pool: ['torso_plate'] }], ['arm_gun', 'arm_melee', 'plate']),
+  elite_gunner: P('elite', 0.25, 0.35, 0.6, 'elite', 'tear', [RANGED_POOL, MELEE_POOL, part('torso')], ['arm_gun', 'arm_melee', 'plate']),
 };
 /** Bosses (all LegacyBossDef ids) use this profile; weak points come with the boss stage */
 export const BOSS_PROFILE: CombatProfile = P('boss', 0.15, 0.3, 0.75, 'none', 'none');
@@ -67,7 +71,13 @@ function bake(kind: string, prof: CombatProfile, rarity: GearRef['rarity']): Ene
   if (!prof.wears.length) return [{ id: 0, kind, gear: [] }];
   const first = prof.wears[0];
   for (let b = 0; b < first.pool.length; b++) for (let m = 0; m < MAKERS.length; m++) {
-    const gear: GearRef[] = prof.wears.map((w, i) => ({ base: i === 0 ? first.pool[b] : w.pool[0], maker: MAKERS[(m + i) % MAKERS.length], rarity }));
+    const gear: GearRef[] = prof.wears.map((w, i) => {
+      const maker = MAKERS[(m + i) % MAKERS.length];
+      // weapons: the base of this variant; body parts: the part base of the maker (parts carry their maker)
+      const base = i === 0 ? first.pool[b] : w.pool.find((id) => id.startsWith(maker + '_')) ?? w.pool[0];
+      const fam = findBase(base)?.family;
+      return { base, maker: fam && isMaker(fam) ? fam : maker, rarity };
+    });
     out.push({ id: out.length, kind, gear });
   }
   return out;

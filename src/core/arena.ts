@@ -6,6 +6,9 @@ import type { World } from './world';
 import { WaveDirector, type WaveSpec } from './waves';
 import { spawnBoss } from './boss';
 import type { SaveData } from './save';
+import type { ItemSeed } from './types';
+import type { FieldLoot } from './fieldloot';
+import { pickup } from './meta';
 
 export interface ArenaSpec {
   waves: WaveSpec[];
@@ -23,6 +26,10 @@ export interface ArenaResult {
   rank: string; score: number; wave: number;
   /** eingesammelte Beute; bei Sieg samt allem, was noch lag */
   loot: { credits: number; scrap: number };
+  /** aufgehobene Gegenstände (bei Sieg samt allem, was noch lag), Legenden-Splitter und Pity der Beute-Schicht */
+  items?: ItemSeed[];
+  shards?: number;
+  pity?: Record<string, number>;
 }
 
 export class ArenaRun {
@@ -32,11 +39,13 @@ export class ArenaRun {
   lose = false;
   bossSpawned = false;
   bossDown = false;
-  constructor(readonly w: World, readonly spec: ArenaSpec) {
+  /** Beute-Schicht: würfelt die Beute-Wünsche der Welt und legt Gegenstände ins Feld (null = keine Gegenstände) */
+  constructor(readonly w: World, readonly spec: ArenaSpec, readonly loot: FieldLoot | null = null) {
     this.director = new WaveDirector(spec.waves, !!spec.loop);
   }
   update(dt: number): void {
     const w = this.w;
+    this.loot?.pump(w);
     if (this.win || this.lose) return;
     this.timer += dt;
     if (w.player.state === 'dead') { this.lose = true; return; }
@@ -65,11 +74,14 @@ export class ArenaRun {
   }
   result(win: boolean): ArenaResult {
     const w = this.w, p = w.player;
+    this.loot?.pump(w);
+    if (win) w.sweepItems();
     const rate = rateArena({ time: this.timer, par: this.spec.par, dmgTaken: p.dmgTaken, maxHp: p.maxHp, style: p.styleTotal, maxCombo: p.maxCombo });
     return {
       win, time: this.timer, kills: w.kills, maxCombo: p.maxCombo, style: p.styleTotal, perfects: p.perfects, finishers: p.finishers, counters: p.counters,
       dmgTaken: p.dmgTaken, dashes: p.dashes, launches: p.launches, airHits: p.airHitsTotal, boss: this.bossDown && this.bossSpawned,
       rank: win ? rate.rank : 'D', score: win ? rate.score : 0, wave: this.director.count, loot: w.loot(win),
+      items: w.takeFound(), shards: this.loot?.shards ?? 0, pity: this.loot ? { ...this.loot.pity } : undefined,
     };
   }
 }
@@ -87,7 +99,7 @@ export function rateArena(r: RateInput): { score: number; rank: string } {
 }
 
 /** Ergebnis eines Kampfs in den Spielstand buchen: Lebenszahlen, Beute (auch bei Niederlage) und letzte Zeile für den Hangar. */
-export function applyRun(s: SaveData, r: ArenaResult, realSeconds: number): void {
+export function applyRun(s: SaveData, r: ArenaResult, realSeconds: number): SaveData {
   const st = s.stats;
   st.runs++; if (r.win) st.wins++; else st.deaths++;
   if (r.boss) st.bosses++;
@@ -95,4 +107,10 @@ export function applyRun(s: SaveData, r: ArenaResult, realSeconds: number): void
   st.launches += r.launches; st.airHits += r.airHits; st.maxCombo = Math.max(st.maxCombo, r.maxCombo); st.playTime += realSeconds;
   s.credits += r.loot.credits; s.scrap += r.loot.scrap;
   s.last = { win: r.win, time: r.time, kills: r.kills, rank: r.rank, credits: r.loot.credits, scrap: r.loot.scrap };
+  // finds stay, win or lose (A section 7): items into the stash, shards and pity of the loot layer
+  s.shards += r.shards ?? 0;
+  if (r.pity) s.pity = { ...r.pity };
+  let out = s;
+  for (const it of r.items ?? []) out = pickup(out, it);
+  return out;
 }

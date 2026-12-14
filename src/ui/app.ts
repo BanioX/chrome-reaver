@@ -97,7 +97,7 @@ export class App {
     this.closePause();
     this.game.scene.stop('run');
     document.body.classList.remove('inrun');
-    applyRun(this.save!, r, real);
+    this.save = applyRun(this.save!, r, real);
     this.persist();
     this.hangar();
   }

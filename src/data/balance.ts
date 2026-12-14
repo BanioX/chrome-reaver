@@ -211,7 +211,9 @@ export const RANK_BASE = 0.02;
 export const RANK_BONUS: Partial<Record<SlotId, readonly number[]>> = {};
 
 /** World pools (fixed sizes) */
-export const POOL = { enemies: 320, projs: 700, areas: 200, ghosts: 24, pickups: 240, wrecks: 48, dropQ: 64 } as const;
+export const POOL = { enemies: 320, projs: 700, areas: 200, ghosts: 24, pickups: 240, wrecks: 48, dropQ: 64, items: 48 } as const;
+/** Items lying in the field (design 4.3): pick-up radius (walk over) and pick-up delay after the drop, seconds */
+export const FIELD_ITEM = { reach: 14, delay: 0.6 } as const;
 export const GRAVITY = 720;
 /** Difficulty multipliers (setting) */
 export const DIFFICULTY = {

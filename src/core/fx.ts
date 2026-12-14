@@ -5,7 +5,7 @@
 export type FxType =
   | 'slash' | 'hit' | 'crit' | 'kill' | 'cut' | 'shatter' | 'dash' | 'perfect' | 'afterimage' | 'ghostBoom'
   | 'launch' | 'slam' | 'land' | 'hurt' | 'block' | 'spark' | 'arc' | 'chain' | 'explode' | 'shot' | 'telegraph'
-  | 'spawn' | 'status' | 'heal' | 'pickup' | 'skill'
+  | 'spawn' | 'status' | 'heal' | 'pickup' | 'itemDrop' | 'equip' | 'skill'
   | 'finisher' | 'boss' | 'phase' | 'text' | 'combo'
   | 'shield' | 'emp' | 'beam' | 'quake' | 'deathPlayer' | 'step'
   // phase 2 combat core: layers, posture, counter, finisher, mixed combo

@@ -3,7 +3,7 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import type { ItemSeed, LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
 import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
 import type { CombatProfile } from '../data/testfoes';
 
@@ -304,6 +304,15 @@ export class Pickup {
   t = 0;
   /** vom Magnet erfasst: fliegt der Spielerfigur bis zum Einsammeln nach */
   pull = false;
+}
+
+/** Gegenstand im Feld (design 4.3): trägt einen ItemSeed (ohne uid), bleibt liegen bis zum Aufheben */
+export class FieldItem {
+  alive = false;
+  seed: ItemSeed | null = null;
+  x = 0; y = 0; z = 0; vz = 0;
+  /** Sekunden seit dem Fallen */
+  t = 0;
 }
 
 /** Wrack eines zerstörten Gegners (bleibt liegen, reviveWreck kann es später wiederbeleben) */

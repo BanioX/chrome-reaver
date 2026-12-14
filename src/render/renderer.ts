@@ -14,7 +14,7 @@ import type { Enemy } from '../core/entities';
 import type { FxEvent } from '../core/fx';
 import { TILE } from '../core/level';
 import { TAU, clamp, damp } from '../core/math';
-import { P } from '../art/palette';
+import { P, RARITY } from '../art/palette';
 import { AFFIXES } from '../data/enemies';
 import { lookOf } from './theme';
 import { addChroma, type Chroma } from './chroma';
@@ -87,6 +87,8 @@ export class Renderer {
   private gImg: Phaser.GameObjects.Image[] = [];
   private prImg: Phaser.GameObjects.Image[] = [];
   private puImg: Phaser.GameObjects.Image[] = [];
+  private itImg: Phaser.GameObjects.Image[] = [];
+  private itBeam: Phaser.GameObjects.Image[] = [];
   private gGround!: Phaser.GameObjects.Graphics;
   private gBlade!: Phaser.GameObjects.Graphics;
   private gFx!: Phaser.GameObjects.Graphics;
@@ -135,6 +137,10 @@ export class Renderer {
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     for (let i = 0; i < world.projs.length; i++) this.prImg.push(scene.add.image(0, 0, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
+    for (let i = 0; i < world.fieldItems.length; i++) {
+      this.itImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
+      this.itBeam.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.5, 1));
+    }
     for (let i = 0; i < world.pickups.length; i++) this.puImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.gBlade = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.gFx = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW + 2);
@@ -559,6 +565,14 @@ export class Renderer {
       const col = q.kind === 'credits' ? P.chromeL : q.kind === 'scrap' ? P.steel : P.green;
       im.setVisible(true).setFrame(q.kind === 'hp' ? 'fx/glowS' : 'fx/hex').setPosition(sx, sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5).setTint(col).setDepth(sy).setRotation(q.kind === 'scrap' ? this.t * 3 : 0).setScale(q.pull ? 0.9 : 1.15)
         .setAlpha(!q.pull && q.t > PICKUP_LIFE - 5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.25) : 1);
+    }
+    // ---- Gegenstände im Feld: Sechseck und Lichtsäule in der Farbe der Seltenheit
+    for (let i = 0; i < w.fieldItems.length; i++) {
+      const q = w.fieldItems[i], im = this.itImg[i], be = this.itBeam[i];
+      if (!q.alive || !q.seed) { if (im.visible) { im.setVisible(false); be.setVisible(false); } continue; }
+      const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y), col = RARITY[q.seed.rarity]?.color ?? P.chromeL;
+      im.setVisible(true).setPosition(sx, sy - q.z - 5 - Math.sin(this.t * 4 + i) * 1.5).setTint(col).setDepth(sy).setRotation(this.t * 1.5).setScale(1.5);
+      be.setVisible(true).setPosition(sx, sy).setTint(col).setDepth(sy - 1).setScale(3, 40 + Math.sin(this.t * 3 + i) * 4).setAlpha(0.35);
     }
     // ---- Flächen (Fähigkeiten, Warnungen)
     this.drawAreas(g, gf, dt);
