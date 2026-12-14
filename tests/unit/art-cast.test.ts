@@ -76,3 +76,13 @@ describe('item pictures', () => {
     for (const r of it.rarities) expect(packed.frames[`i/frame/${r}`] && packed.frames[`m/${r}`]).toBeTruthy();
   });
 });
+
+describe('zone props of the scrap yard hall', () => {
+  it('has floors, belts with arrows, walls, presses, piles, grinder, cache, doors with an icon point and reward icons', () => {
+    const p = manifest.props;
+    for (const f of p.floors) for (let v = 0; v < p.floorVariants; v++) expect(packed.frames[`p/floor/${f}/${v}`].w).toBe(p.tile);
+    for (const n of ['p/belt/0', 'p/arrow/on', 'p/arrow/off', 'p/press/down/0', 'p/presszone/0/0', 'p/grinder/3/0', 'p/cache/closed/0', 'p/cache/open/0', 'fx/elite_glow', 'fx/elite_ring', 'fx/weak']) expect(packed.frames[n]).toBeDefined();
+    for (const st of ['closed', 'open', 'locked']) expect(manifest.data[`p/door/${st}/0`].pt!.icon).toHaveLength(2);
+    for (const k of ['fight', 'elite', 'cache', 'boss']) expect(packed.frames[`r/${k}`]).toBeDefined();
+  });
+});
