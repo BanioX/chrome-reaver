@@ -28,8 +28,13 @@ Läufe je Profil: 8, Bot-Geschick 0.8, Schwierigkeit normal. Gleiche Parameter e
 | Abschüsse je Minute | 11,6 |
 | Boss erreicht und besiegt | 8 von 8 |
 | Abrisse je Lauf | 2,1 |
-| Gegenstände je Lauf (aufgehoben) | 9,3 |
-| Seltenheiten gesamt | normal 38, reinforced 12, rare 20, legendary 4, signature 0 |
+| Gegenstände je Lauf (aufgehoben) | 8,9 |
+| Schaden nach Quelle | melee 24 %, ranged 42 %, ability 31 %, status 0 %, reflect 0 %, finisher 2 % |
+| Ladung nach Quelle | Nahkampf 20 %, Perfekt-Ausweichen 74 %, Konter 1 %, Finisher 1 %, Fähigkeit 4 % |
+| Zeit bis zum ersten Abriss | 33 s (8 von 8) |
+| Zeit bis zur ersten Legende | 48 s (3 von 8) |
+| Sekunden zwischen Belohnungen | 20 s (8 von 8) |
+| Seltenheiten gesamt | normal 34, reinforced 8, rare 26, legendary 3, signature 0 |
 
 ## Toetungszeiten je Gegnerart (Starter-Build, Ziel steht still)
 
@@ -47,4 +52,4 @@ Ziele: normal 1 bis 3 s, zaeh 3 bis 5 s, Elite 15 bis 25 s. Eine reine Klingenke
 ## Später
 
 - Bau-Profile (Nahkampf, Fernkampf, Rahmen, Teile) als weitere Einträge in `PROFILES`.
-- Kennzahlen aus Abschnitt 9 des Designs (Anteile Nahkampf/Schuss/Ladeschuss/Fähigkeit, Ladungsquellen, Zeit zwischen Belohnungen, Zeit bis zum ersten Abriss und zur ersten Legende).
+- Weitere Kennzahlen aus Abschnitt 9 des Designs: Ladeschüsse getrennt von normalen Schüssen, Zeit bis zur ersten Signatur, Kampfzeit des Bosses.
