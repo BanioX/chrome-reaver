@@ -24,6 +24,8 @@ export const MAKERS: Record<string, MakerPal> = {
     stencil: P.chromeL, dark: 0x1c1f24, joint: 0x30343b, light: P.cyan, eye: P.cyan,
   },
 };
+/** colour of a light that is out (wrecks) */
+export const OFF = 0x2e2420;
 export const MAKER_IDS = ['ferrox', 'nivex'] as const;
 
 /** Trim of a rarity: colour, glowing or not, and a second colour (signature crown, ancient core). */
@@ -36,7 +38,9 @@ export function trimOf(r: Rarity): { rgb: number; glow: boolean; accent: number 
 /** Palette and voxel colour helpers for one style. */
 export function paint(s: PartStyle) {
   const base = MAKERS[s.maker] ?? MAKERS.ferrox;
-  const pal: MakerPal = s.hostile ? { ...base, light: s.maker === 'nivex' ? P.hostile : base.light, eye: P.hostile } : base;
+  let pal: MakerPal = s.hostile ? { ...base, light: s.maker === 'ferrox' ? base.light : P.hostile, eye: P.hostile } : base;
+  // wreck: every light is out (dark ember instead of the team colour)
+  if (s.off) pal = { ...pal, light: s.maker === 'ferrox' ? pal.light : OFF, eye: OFF };
   const t = trimOf(s.rarity);
   return {
     pal,
@@ -47,8 +51,10 @@ export function paint(s: PartStyle) {
     /** second rarity colour (crown, core) or the fallback */
     accent2: (fallback: number) => (t && t.accent ? glow(t.accent) : t ? (t.glow ? glow(t.rgb) : col(t.rgb)) : col(fallback)),
     /** energy colour of blades, coils and muzzles: team colour, never the rarity (red energy would read hostile) */
-    energy: () => glow(s.hostile ? P.hostile : P.cyan),
-    energyCore: () => glow(s.hostile ? P.hostileL : P.cyanL),
+    energy: () => (s.off ? col(OFF) : glow(s.hostile ? P.hostile : P.cyan)),
+    energyCore: () => (s.off ? col(OFF) : glow(s.hostile ? P.hostileL : P.cyanL)),
+    /** coolant / core colour of the team (dark when off) */
+    team: (dark = false) => (s.off ? col(OFF) : glow(s.hostile ? (dark ? P.hostileD : P.hostile) : dark ? P.cyanD : P.cyan)),
     /** weathered surface: base colour with rust / wear speckles by hash */
     worn: (rgb: number, seed: number, rust = 0.16) => (x: number, y: number, z: number) => {
       const h = hash3(x, y, z, seed);

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { bakeCast, packCast, manifestNames, ENEMY_PAGES, CAST_PAGE } from '../../src/art/cast';
+import { USE } from '../../src/art/anims';
+
+const { entries, manifest } = bakeCast();
+const packed = packCast(entries);
+
+describe('cast atlas (KILN units, boss, items, props)', () => {
+  it('bakes every frame the manifest lists, and nothing twice', () => {
+    const names = manifestNames(manifest);
+    expect(names.length).toBeGreaterThan(1000);
+    const missing = names.filter((n) => !packed.frames[n]);
+    expect(missing.slice(0, 5)).toEqual([]);
+    expect(new Set(entries.map((e) => e.name)).size).toBe(entries.length);
+  });
+
+  it('keeps enemy frames on at most two pages, each group on its own pages', () => {
+    expect(packed.groupPages.enemy.length).toBeLessThanOrEqual(ENEMY_PAGES);
+    for (const e of entries) expect(packed.groupPages[e.group]).toContain(packed.frames[e.name].p);
+    for (const pg of packed.pages) expect(pg.w).toBeLessThanOrEqual(CAST_PAGE);
+  });
+
+  it('has the six enemy kinds of the slice with both makers on the humanoids', () => {
+    expect(Object.keys(manifest.enemies).sort()).toEqual(['gunner', 'kamikaze', 'ram_drone', 'repair_drone', 'shield_guard', 'slasher']);
+    for (const k of Object.values(manifest.enemies)) if (k.body === 'humanoid') {
+      expect(new Set(k.variants.map((v) => v.maker))).toEqual(new Set(['ferrox', 'nivex']));
+      // weapon arm first in the tear order (design 2.5), at most three parts
+      if (k.tear.length > 1) expect(k.tear[0].id).toBe('weapon');
+      expect(k.tear.length).toBeLessThanOrEqual(3);
+      expect(Object.keys(k.masks).length).toBe(k.tear.length + 1);
+    }
+  });
+
+  it('draws the worn weapon from the hostile weapon images at the exported grip', () => {
+    let checked = 0;
+    for (const [kind, k] of Object.entries(manifest.enemies)) for (const v of k.variants) {
+      if (!v.weapon) continue;
+      const anims = k.masks[0];
+      for (const a of Object.keys(anims)) {
+        if (a === 'wreck') continue;
+        const d = manifest.data[`e/${kind}/${v.id}/0/${a}/0/3`];
+        expect(d?.grip?.length).toBe(25);
+        const mi = d!.use! & USE.melee ? 0 : 1;
+        expect(packed.frames[`w/${v.weapon}/${v.maker}/${d!.grip![mi * 5 + 2]}/${d!.grip![mi * 5 + 3]}`]).toBeDefined();
+        checked++;
+      }
+      // the torn weapon arm takes the weapon with it
+      expect(manifest.data[`e/${kind}/${v.id}/1/death/0/0`]?.use).toBe(0);
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+});

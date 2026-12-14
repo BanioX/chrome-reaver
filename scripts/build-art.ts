@@ -15,6 +15,7 @@ import { P } from '../src/art/palette';
 import { bakeSet, setsFor } from '../src/art/bake';
 import { lookKey } from '../src/art/look';
 import { STARTER_LOOK } from '../src/art/looks';
+import { bakeCast, packCast, usedHeight, ENEMY_PAGES } from '../src/art/cast';
 
 const OUT = 'public/assets/gen';
 const PAGE = 2048;
@@ -132,6 +133,31 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
   });
   writeFileSync(join(OUT, 'look.json'), JSON.stringify({ sig, key: lookKey(STARTER_LOOK), look: STARTER_LOOK, sets: metas }));
   console.log(`Start-Aussehen: ${sets.length} Saetze, ${n} Seiten in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
+}
+
+// ---------------------------------------------------------------- Besetzung (KILN-Einheiten, Boss, Gegenstaende, Halle)
+// Eigener Multi-Atlas "cast" (cast<N>.png + cast.json, Phaser JSONHash) und das Manifest castmeta.json
+// (Namen, Varianten, Masken, Bilddaten). Gegnerbilder liegen auf hoechstens ENEMY_PAGES Seiten.
+{
+  const t1 = Date.now();
+  const { entries: ce, manifest } = bakeCast();
+  const packed = packCast(ce);
+  if (packed.groupPages.enemy.length > ENEMY_PAGES) throw new Error(`Gegnerbilder auf ${packed.groupPages.enemy.length} Seiten (hoechstens ${ENEMY_PAGES})`);
+  for (const f of readdirSync(OUT)) if (/^cast\d+\.png$/.test(f)) unlinkSync(join(OUT, f));
+  const tex = packed.pages.map((pg, pi) => {
+    const hh = usedHeight(packed, pi);
+    writeFileSync(join(OUT, `cast${pi}.png`), encodePng(pg.w, hh, new Uint8Array(pg.px.buffer, 0, pg.w * hh * 4)));
+    const frames = Object.entries(packed.frames).filter(([, f]) => f.p === pi).map(([name, f]) => ({
+      filename: name, frame: { x: f.x, y: f.y, w: f.w, h: f.h }, rotated: false, trimmed: false,
+      spriteSourceSize: { x: 0, y: 0, w: f.w, h: f.h }, sourceSize: { w: f.w, h: f.h }, pivot: { x: f.ax / f.w, y: f.ay / f.h },
+    }));
+    return { image: `cast${pi}.png`, format: 'RGBA8888', size: { w: pg.w, h: hh }, scale: 1, frames };
+  });
+  writeFileSync(join(OUT, 'cast.json'), JSON.stringify({ textures: tex, meta: { app: 'chrome-reaver build-art cast' } }));
+  const anchors: Record<string, [number, number]> = {};
+  for (const [n, f] of Object.entries(packed.frames)) anchors[n] = [f.ax, f.ay];
+  writeFileSync(join(OUT, 'castmeta.json'), JSON.stringify({ sig, ...manifest, pages: tex.map((t) => t.size), groupPages: packed.groupPages, anchors }));
+  console.log(`Besetzung: ${ce.length} Bilder auf ${packed.pages.length} Seiten (Gegner ${packed.groupPages.enemy.length}: ${packed.groupPages.enemy.map((p) => `${tex[p].size.w}x${tex[p].size.h}`).join(', ')}) in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
 }
 
 // ---------------------------------------------------------------- Packen (Regal-Verfahren)
