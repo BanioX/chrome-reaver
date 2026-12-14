@@ -15,6 +15,25 @@ const G: Record<string, string[]> = {
   cross: ['o.......o', '.o.....o.', '..o...o..', '...o.o...', '....o....', '...o.o...', '..o...o..', '.o.....o.', 'o.......o'],
   star: ['....w....', '....w....', '...wsw...', 'wwwsssddd', '.dssssd..', '..sssss..', '..sd.sd..', '.sd...sd.', 'd.......d'],
   waves: ['c.......c', '.c.....c.', '..c...c..', '...ccc...', '..cwwwc..', '...ccc...', '..c...c..', '.c.....c.', 'c.......c'],
+  // abilities, one per kind (ABILITY_KINDS): chrome outline, coolant core
+  'ab-thrust': ['.........', '....w....', '....ww...', 'wwwwwww..', 'wwwwcwww.', 'wwwwwww..', '....ww...', '....w....', '.........'],
+  'ab-whirl': ['..wwwww..', '.w.....w.', 'w.......w', 'w...c...w', 'w..ccc..w', 'w...c...w', 'ww.....w.', 'www..ww..', 'w........'],
+  'ab-leap': ['...www...', '..w...w..', '.w.....w.', '.w.....w.', 'w.......w', 'w.......w', '.........', 'c.c.c.c.c', '.ccccccc.'],
+  'ab-shots': ['.........', 'ww.......', '..ww.ww..', '.........', 'ww..wwwc.', '.........', '..ww.ww..', 'ww.......', '.........'],
+  'ab-blast': ['w...w...w', '.w..w..w.', '..w.w.w..', '...ccc...', 'wwwcwcwww', '...ccc...', '..w.w.w..', '.w..w..w.', 'w...w...w'],
+  'ab-field': ['.........', '...ccc...', '.cc...cc.', 'c..w.w..c', 'c.w.w.w.c', 'c..w.w..c', 'c.......c', 'wwwwwwwww', '.........'],
+  'ab-beam': ['.........', '.........', 'ww.......', 'wwwcccccc', 'wwwwwwwww', 'wwwcccccc', 'ww.......', '.........', '.........'],
+  'ab-summon': ['.........', 'w.......w', '.w.....w.', '..wwwww..', '..wcccw..', '..wwwww..', '...w.w...', '..w...w..', '.........'],
+  'ab-trap': ['....c....', '....c....', '..wwwww..', '.w.....w.', 'ww..c..ww', '.w.....w.', '..wwwww..', 'c...c...c', '.........'],
+  'ab-move': ['....w....', '...www...', '..wwwww..', '....w....', '....w....', '...ccc...', '..c...c..', '.c.....c.', '.........'],
+  /** melee button: blade */
+  melee: ['........w', '.......ws', '......ws.', '.....ws..', '....ws...', '.c.ws....', '..cs.....', '.c.c.....', 'c........'],
+  /** fire control: crosshair */
+  fire: ['....c....', '....c....', '..w...w..', '.w.....w.', 'cc..w..cc', '.w.....w.', '..w...w..', '....c....', '....c....'],
+  /** dash: double chevron */
+  dash: ['.........', 'w...w....', '.w...w...', '..w...w..', '...c...c.', '..w...w..', '.w...w...', 'w...w....', '.........'],
+  /** interact: hand grip / pick up */
+  interact: ['....w....', '....w....', '..w.w.w..', '...www...', '....w....', '.........', 'w.......w', 'w.ccccc.w', 'wwwwwwwww'],
   boss: ['o.o.o.o.o', 'ooooooooo', 'o.......o', 'o.ww.ww.o', 'o.......o', 'o..OOO..o', 'oo.....oo', '.ooooooo.', '.........'],
 };
 const cache: Record<string, string> = {};
@@ -38,4 +57,16 @@ export function glyph(name: string, size = 18): HTMLImageElement {
   img.alt = '';
   img.draggable = false;
   return img;
+}
+
+/**
+ * Button glyph of the device in use (house style: steel plate, chrome letter; pad face buttons round,
+ * shoulders and triggers as pills). `label` is the key or button text.
+ */
+export function keyCap(label: string, pad = false): HTMLElement {
+  const e = document.createElement('span');
+  const round = pad && (label === 'A' || label === 'B' || label === 'X' || label === 'Y');
+  e.className = 'kc' + (pad ? ' pad' : '') + (round ? ' round' : '') + (label.length > 2 ? ' wide' : '');
+  e.textContent = label;
+  return e;
 }

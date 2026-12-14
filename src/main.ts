@@ -3,6 +3,7 @@
  */
 import './ui/style.css';
 import './ui/menus.css';
+import './ui/hud.css';
 import { applySettings } from './ui/settings-apply';
 import { App } from './ui/app';
 import { loadAtlasFrames } from './ui/dom';

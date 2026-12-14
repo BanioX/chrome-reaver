@@ -154,33 +154,88 @@ test('Stresstest: viele Gegner, Bildrate wird protokolliert', async ({ page }) =
   expect(errs).toEqual([]);
 });
 
-test('Handy quer (844 x 390): Touch-Steuerung erscheint im Kampf', async ({ browser }) => {
+type Box = { x: number; y: number; width: number; height: number };
+const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test('HUD (844 x 390, Tastatur): drei Abwehr-Leisten, vier Faehigkeiten, nichts ueberlappt', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'de-DE' });
+  const page = await ctx.newPage();
+  const errs = watch(page);
+  await page.goto('/?play&seed=4');
+  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; p.combo = 25; p.mixedT = 3; });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.h-ly')).toHaveCount(3);
+  await expect(page.locator('.h-abs .abs')).toHaveCount(4);
+  await expect(page.locator('.h-abs .abs .key .kc').first()).toHaveText('Q');
+  const sel = ['.h-life', '.h-obj', '.h-combo', '.h-abs'];
+  const boxes = await Promise.all(sel.map((q) => page.locator(q).boundingBox()));
+  for (let a = 0; a < sel.length; a++) for (let b = a + 1; b < sel.length; b++) expect(overlap(boxes[a]!, boxes[b]!), `${sel[a]} / ${sel[b]}`).toBe(false);
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
+
+test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
   const page = await ctx.newPage();
   const errs = watch(page);
   await page.goto('/?play&seed=4');
   await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
-  await expect(page.locator('.touch')).toBeVisible();
   await expect(page.locator('.touch .tpad')).toBeVisible();
-  // Taste für den Abriss-Finisher
-  await expect(page.locator('.touch .tbtn.int')).toBeVisible();
-  // Die Tasten liegen im sichtbaren Bereich
-  const box = await page.locator('.touch .tbtn.int').boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.x + box!.width).toBeLessThanOrEqual(844);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(390);
+  await expect(page.locator('.rotate')).toHaveCount(0);
+  const btns = ['atk', 'fire', 'dash', 'ab1', 'ab2', 'ab3', 'ab4'];
+  const boxes: Box[] = [];
+  for (const b of btns) {
+    const box = (await page.locator('.touch .tbtn.' + b).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(844); expect(box.y + box.height).toBeLessThanOrEqual(390);
+    boxes.push(box);
+  }
+  // round buttons: centres at least the sum of the radii apart
+  const circ = (p: Box, q: Box): boolean => Math.hypot(p.x + p.width / 2 - q.x - q.width / 2, p.y + p.height / 2 - q.y - q.height / 2) < (p.width + q.width) / 2;
+  for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) expect(circ(boxes[a], boxes[b]), `${btns[a]} / ${btns[b]}`).toBe(false);
+  // nothing to interact with at the start: the button hides, the ult stays hidden
+  await expect(page.locator('.touch .tbtn.int')).toBeHidden();
+  await expect(page.locator('.touch .tbtn.ult')).toBeHidden();
+  // combo counter and pause button do not overlap
+  await page.evaluate(() => { (window as unknown as RV).reaver.world.player.combo = 30; });
+  await page.waitForTimeout(250);
+  expect(overlap((await page.locator('.h-combo').boundingBox())!, (await page.locator('.touch .pau').boundingBox())!)).toBe(false);
+  const cdp = await ctx.newCDPSession(page);
+  const centre = async (q: string) => { const b = (await page.locator(q).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  // hold the fire control: shots at the assist target
+  const f = await centre('.touch .tbtn.fire');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...f, id: 1 }] });
+  await page.waitForTimeout(700);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // drag an ability: preview while dragging, cast on release
+  const a = await centre('.touch .tbtn.ab1');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...a, id: 2 }] });
+  for (let k = 1; k <= 4; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - 14 * k, y: a.y - 8 * k, id: 2 }] }); await page.waitForTimeout(30); }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; return { shots: p.shots, casts: p.abilityCasts }; });
+  expect(st.shots).toBeGreaterThan(0);
+  expect(st.casts).toBeGreaterThan(0);
   expect(errs).toEqual([]);
   await ctx.close();
 });
 
-test('Handy hochkant (390 x 844): Touch-Steuerung erscheint im Kampf', async ({ browser }) => {
+test('Handy hochkant (390 x 844): Hinweis zum Drehen, der Kampf wartet', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
   const page = await ctx.newPage();
   const errs = watch(page);
   await page.goto('/?play&seed=4');
   await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
-  await expect(page.locator('.touch')).toBeVisible();
-  await expect(page.locator('.touch .tpad')).toBeVisible();
+  await expect(page.locator('.rotate')).toBeVisible();
+  const t0 = await page.evaluate(() => (window as unknown as RV).reaver.world.time);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.world.time)).toBe(t0);
+  // turned to landscape: the overlay goes and the fight runs
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.rotate')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.world.time)).toBeGreaterThan(t0);
   expect(errs).toEqual([]);
   await ctx.close();
 });

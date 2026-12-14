@@ -46,7 +46,7 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 | Aufwärtsschlag | V, Mittlere Maustaste | 12 |
 | Stampfer | B | 13 |
 | Dash | ␣, ⇧ | 0 |
-| Finisher | C | 6 |
+| Interagieren (halten: ganze Karte) | C | 6 |
 | Fähigkeit 1 (Nahkampf) | Q | 3 |
 | Fähigkeit 2 (Nahkampf) | E | 1 |
 | Fähigkeit 3 (Fernkampf) | R | 4 |

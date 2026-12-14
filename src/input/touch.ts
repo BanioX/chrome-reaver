@@ -1,29 +1,48 @@
 /**
- * Touch-Steuerung als DOM-Schicht: linker Stick (schwebend), rechts Hieb (Tippen, Halten = schwer,
- * Wischen hoch = Aufwärtshieb, runter = Abwärtshieb), Dash und Finisher.
- * Grösse, Lage, Deckkraft und Linkshänder-Modus einstellbar.
+ * Touch-Steuerung (Design 6, quer): links ein schwebender Stick; rechts der grosse Hieb-Knopf (Tippen = Hieb,
+ * Halten = schwer, Wischen hoch = Aufwärtshieb, runter = Abwärtshieb), die Feuer-Fläche (Halten = Feuer auf das
+ * Hilfsziel, Ziehen = von Hand zielen, Wischen = nächstes Ziel), Ausweichen, vier Fähigkeiten im Bogen (Tippen = auf
+ * das Hilfsziel, Ziehen = von Hand mit Reichweiten-Vorschau, Loslassen wirkt), Interagieren nur bei Bedarf.
+ * Alle Richtungen hier sind Bildschirm-Richtungen; die Eingabe rechnet sie in Weltrichtungen um.
  */
-import type { Action } from './input';
+import type { Action } from './keys';
 
 export interface TouchLayout { size: number; opacity: number; left: boolean; offX: number; offY: number; }
 
+/** Wege in px (bei Grösse 1): ab hier zählt ein Finger als gezogen, gewischt */
+const DRAG = 16, SWIPE = 34, SWIPE_T = 260;
+
 class TouchState {
   active = false;
+  /** Stick (Bildschirm, Länge 0..1) */
   mx = 0; my = 0;
+  /** letzte Stick-Richtung (Einheitsvektor) */
   ax = 0; ay = 0;
+  /** Hieb-Wisch: einmalig je Bild */
   swipe: '' | 'up' | 'down' = '';
+  /** Feuer-Fläche: von Hand gezogen (Einheitsvektor, 0 = Hilfsziel) */
+  fireAx = 0; fireAy = 0;
+  /** Feuer-Fläche gewischt: Richtung (einmalig je Bild, 0 = nichts) */
+  nextX = 0; nextY = 0;
+  /** Fähigkeit, die gerade gezogen wird (-1 = keine), Richtung und Stärke 0..1 */
+  aimSlot = -1; aimX = 0; aimY = 0; aimM = 0;
+  /** Fähigkeit beim Loslassen: Platz (-1 = keine), Richtung und Stärke (0 = getippt: Hilfsziel) */
+  castSlot = -1; castX = 0; castY = 0; castM = 0;
   private heldSet = new Set<Action>();
   private hitSet = new Set<Action>();
   private relSet = new Set<Action>();
   private root: HTMLElement | null = null;
   private stick: { id: number; x: number; y: number; el: HTMLElement; knob: HTMLElement } | null = null;
+  /** Knöpfe nach Aktion (für Anzeige: Abklingzeit, Ladung, Ziel) */
+  readonly btns: Partial<Record<Action, HTMLElement>> = {};
   layout: TouchLayout = { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 };
   held(a: Action): boolean { return this.heldSet.has(a); }
   hit(a: Action): boolean { return this.hitSet.has(a); }
   rel(a: Action): boolean { return this.relSet.has(a); }
-  endFrame(): void { this.hitSet.clear(); this.relSet.clear(); this.swipe = ''; }
+  endFrame(): void { this.hitSet.clear(); this.relSet.clear(); this.swipe = ''; this.nextX = this.nextY = 0; this.castSlot = -1; }
   press(a: Action): void { this.heldSet.add(a); this.hitSet.add(a); }
-  release(a: Action): void { this.heldSet.delete(a); this.relSet.add(a); }
+  release(a: Action): void { if (!this.heldSet.has(a)) return; this.heldSet.delete(a); this.relSet.add(a); }
+  get mounted(): boolean { return !!this.root; }
 
   /** Steuerung einblenden (nur auf Touch-Geräten oder auf Wunsch) */
   mount(parent: HTMLElement): void {
@@ -32,7 +51,57 @@ class TouchState {
     root.className = 'touch';
     this.root = root;
     parent.appendChild(root);
-    // Stick-Zone (linke Hälfte)
+    this.mountStick(root);
+    const pad = document.createElement('div'); pad.className = 'tpad'; root.appendChild(pad);
+    // Hieb: Tippen, Halten, Wischen
+    this.button(pad, 'attack', 'big atk', {
+      down: () => this.press('attack'),
+      move: (dx, dy, dt) => {
+        if (this.swipe || dt > SWIPE_T || Math.abs(dy) < SWIPE * this.layout.size || Math.abs(dy) < Math.abs(dx)) return false;
+        this.swipe = dy < 0 ? 'up' : 'down';
+        this.release('attack');
+        return true;
+      },
+      up: () => this.release('attack'),
+    });
+    // Feuer: Halten = Hilfsziel, Ziehen = von Hand, Wischen = nächstes Ziel
+    this.button(pad, 'fire', 'fire', {
+      down: () => { this.fireAx = this.fireAy = 0; this.press('fire'); },
+      move: (dx, dy, dt) => {
+        const l = Math.hypot(dx, dy);
+        if (l > DRAG * this.layout.size && dt > SWIPE_T * 0.6) { this.fireAx = dx / l; this.fireAy = dy / l; }
+        return false;
+      },
+      up: (dx, dy, dt) => {
+        const l = Math.hypot(dx, dy);
+        if (dt <= SWIPE_T && l > SWIPE * this.layout.size) { this.nextX = dx / l; this.nextY = dy / l; }
+        this.fireAx = this.fireAy = 0;
+        this.release('fire');
+      },
+    });
+    this.button(pad, 'dash', 'dash', { down: () => this.press('dash'), up: () => this.release('dash') });
+    // Fähigkeiten: Loslassen wirkt
+    (['ab1', 'ab2', 'ab3', 'ab4'] as const).forEach((a, slot) => this.button(pad, a, 'ab ' + a, {
+      down: () => { this.aimSlot = slot; this.aimM = 0; this.heldSet.add(a); },
+      move: (dx, dy) => {
+        const l = Math.hypot(dx, dy), R = 70 * this.layout.size;
+        if (l > DRAG * this.layout.size) { this.aimX = dx / l; this.aimY = dy / l; this.aimM = Math.min(1, l / R); } else this.aimM = 0;
+        return false;
+      },
+      up: (_dx, _dy, _dt, cancel) => {
+        if (!cancel) { this.castSlot = slot; this.castX = this.aimX; this.castY = this.aimY; this.castM = this.aimM; this.hitSet.add(a); }
+        this.aimSlot = -1; this.aimM = 0;
+        this.release(a);
+      },
+    }));
+    this.button(pad, 'interact', 'int', { down: () => this.press('interact'), up: () => this.release('interact') });
+    this.button(root, 'ult', 'ult', { down: () => this.press('ult'), up: () => this.release('ult') });
+    this.button(root, 'pause', 'pau', { down: () => this.press('pause'), up: () => this.release('pause') });
+    this.showInteract(false); this.showUlt(false);
+    this.apply();
+  }
+
+  private mountStick(root: HTMLElement): void {
     const zone = document.createElement('div');
     zone.className = 'tzone';
     root.appendChild(zone);
@@ -62,34 +131,46 @@ class TouchState {
     });
     const end = (e: PointerEvent) => { if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.mx = this.my = 0; base.style.display = 'none'; } };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-    // Knöpfe
-    const pad = document.createElement('div'); pad.className = 'tpad'; root.appendChild(pad);
-    const btn = (a: Action, label: string, cls: string): HTMLElement => {
-      const b = document.createElement('div');
-      b.className = 'tbtn ' + cls; b.dataset.a = a; b.textContent = label;
-      let sy = 0, id = -1;
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); this.active = true; id = e.pointerId; sy = e.clientY; b.setPointerCapture(e.pointerId); b.classList.add('on');
-        this.press(a);
-      });
-      const up = (e: PointerEvent) => {
-        if (e.pointerId !== id) return;
-        id = -1; b.classList.remove('on');
-        if (a === 'attack') { const d = e.clientY - sy; if (d < -36) this.swipe = 'up'; else if (d > 36) this.swipe = 'down'; }
-        this.release(a);
-      };
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-      pad.appendChild(b);
-      return b;
-    };
-    btn('attack', '⚡', 'big atk');
-    btn('fire', '◉', 'fire');
-    btn('dash', '»', 'dash');
-    btn('interact', '◎', 'int');
-    btn('ab1', '1', 'ab ab1'); btn('ab2', '2', 'ab ab2'); btn('ab3', '3', 'ab ab3'); btn('ab4', '4', 'ab ab4');
-    btn('pause', 'II', 'pau');
-    this.apply();
   }
+
+  /**
+   * One button with pointer capture. `move` gets the drag since the press (dx, dy in px, dt in ms) and may
+   * return true to end the gesture early; `up` gets the same plus cancel (pointercancel).
+   */
+  private button(parent: HTMLElement, a: Action, cls: string, h: {
+    down: () => void;
+    move?: (dx: number, dy: number, dt: number) => boolean;
+    up: (dx: number, dy: number, dt: number, cancel: boolean) => void;
+  }): HTMLElement {
+    const b = document.createElement('div');
+    b.className = 'tbtn ' + cls; b.dataset.a = a;
+    let sx = 0, sy = 0, t0 = 0, id = -1, done = false;
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); if (id !== -1) return;
+      this.active = true; id = e.pointerId; sx = e.clientX; sy = e.clientY; t0 = performance.now(); done = false;
+      try { b.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+      b.classList.add('on');
+      h.down();
+    });
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id || done || !h.move) return;
+      if (h.move(e.clientX - sx, e.clientY - sy, performance.now() - t0)) { done = true; b.classList.remove('on'); }
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1; b.classList.remove('on');
+      if (!done) h.up(e.clientX - sx, e.clientY - sy, performance.now() - t0, e.type === 'pointercancel');
+      done = false;
+    };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    parent.appendChild(b);
+    this.btns[a] = b;
+    return b;
+  }
+  /** Interagieren nur zeigen, wenn es etwas zu tun gibt (Beute, Tür, Abriss in Reichweite) */
+  showInteract(on: boolean): void { const b = this.btns.interact; if (b) b.classList.toggle('hide', !on); }
+  /** Ult erst zeigen, wenn sie bereit ist */
+  showUlt(on: boolean): void { const b = this.btns.ult; if (b) b.classList.toggle('hide', !on); }
   apply(): void {
     if (!this.root) return;
     const l = this.layout;
@@ -100,7 +181,11 @@ class TouchState {
     this.root.classList.toggle('lefty', l.left);
   }
   show(on: boolean): void { if (this.root) this.root.style.display = on ? '' : 'none'; }
-  unmount(): void { this.root?.remove(); this.root = null; this.stick = null; this.heldSet.clear(); this.mx = this.my = 0; }
+  unmount(): void {
+    this.root?.remove(); this.root = null; this.stick = null; this.heldSet.clear(); this.mx = this.my = 0;
+    for (const k of Object.keys(this.btns)) delete this.btns[k as Action];
+    this.aimSlot = -1; this.castSlot = -1; this.fireAx = this.fireAy = 0;
+  }
 }
 export const touch = new TouchState();
 export const isTouchDevice = (): boolean => typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0) && matchMedia('(pointer: coarse)').matches;

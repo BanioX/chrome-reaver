@@ -71,6 +71,8 @@ export class Renderer {
   /** Wird für Töne aufgerufen */
   onSfx: (s: Sfx, o?: SfxOpts) => void = () => {};
   onRumble: (strength: number, ms: number) => void = () => {};
+  /** the player was hit; dir = world angle of the hit (attacker -> player) */
+  onHurt: (dir: number) => void = () => {};
   /** Texte/Ansagen (Welle, Boss …) an das HUD */
   onText: (key: string, v: number) => void = () => {};
   private sc: Phaser.Scene;
@@ -311,6 +313,7 @@ export class Renderer {
         this.dmgText(e.x, e.y, 26, e.v, '#ff3355', false);
         this.onSfx('hurt');
         this.onRumble(0.9, 160);
+        this.onHurt(e.a);
         break;
       case 'shield': this.ring(e.x, e.y, 0.6, 0x3fa8ff, 0.2); this.onSfx('block'); break;
       case 'deathPlayer':

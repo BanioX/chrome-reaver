@@ -11,6 +11,16 @@ export const PAD: Partial<Record<Action, number[]>> = {
   attack: [2], fire: [7], dash: [0], launcher: [12], slam: [13], interact: [6], ab1: [3], ab2: [1], ab3: [4], ab4: [5],
   rotL: [14], rotR: [15], pause: [9, 8],
 };
+/** Ult on the gamepad: L3 + R3 together (design 6) */
+export const PAD_ULT: readonly number[] = [10, 11];
+/** Short labels of the standard gamepad buttons (index = button) */
+export const PAD_LABEL: readonly string[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Sel', 'Start', 'L3', 'R3', '\u2191', '\u2193', '\u2190', '\u2192'];
+/** Pad label of an action ('' when it has none) */
+export function padLabel(a: Action): string {
+  if (a === 'ult') return 'L3+R3';
+  const b = PAD[a];
+  return b ? PAD_LABEL[b[0]] ?? '' : '';
+}
 
 /** Kurzname einer Taste für Anzeige (Maustasten liefert die Oberfläche übersetzt) */
 export function keyLabel(code: string): string {
