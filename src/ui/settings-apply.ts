@@ -26,6 +26,8 @@ export function applySettings(s: Settings, run?: RunScene | null): void {
     run.rend.settings = renderSettingsFrom(s);
     run.world.hitstopK = s.hitstop;
     run.world.assistK = s.aimAssist;
+    run.world.autoCharged = s.autoCharged;
+    run.cfg.autoFire = s.autoFire; run.cfg.rumble = s.rumble;
     Object.assign(run.input2.keys, s.keys);
   }
 }

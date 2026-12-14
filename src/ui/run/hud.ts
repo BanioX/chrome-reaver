@@ -1,30 +1,43 @@
 /**
- * Kampf-HUD als DOM-Schicht über dem Spiel: Leben, Dash-Ladungen, Nahkampfwaffe, Kombo-Zähler mit Stil-Rang,
- * Wellenanzeige, Boss-Leiste.
+ * Kampf-HUD als DOM-Schicht über dem Spiel (Design 7): drei Abwehr-Schichten (Schild, Panzer, Struktur),
+ * Dash-Ladungen, Ladung als Leiste und als Ring am Fadenkreuz oder an der Feuer-Fläche, Fähigkeiten mit Symbol,
+ * Abklingzeit, Kosten und Tasten-Symbol, Kombo mit Stil-Rang und "gemischt", Wellen-Punkte, Treffer-Richtung,
+ * Warnung bei wenig Struktur, Abriss-Hinweis mit dem Symbol des benutzten Geräts.
  * Schreibt ins DOM nur, wenn sich ein Wert ändert.
  */
 import type { World } from '../../core/world';
 import { RANKS } from '../../core/damage';
-import { hex } from '../../art/palette';
-import { DEFAULT_KEYS, keyLabel } from '../../input/keys';
+import { DEFAULT_KEYS, keyLabel, padLabel, type Action } from '../../input/keys';
 import { t } from '../../i18n';
 import type { Device } from '../../input/input';
-import { glyph } from '../glyphs';
+import { touch } from '../../input/touch';
+import { glyph, keyCap } from '../glyphs';
+import { AbilitySlot, ChargeRing } from './hudslots';
 
 const el = (cls: string, parent: HTMLElement, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
+const AB: Action[] = ['ab1', 'ab2', 'ab3', 'ab4'];
+/** hit direction marks shown at once, and how long one stays (s) */
+const DIRS = 4, DIR_T = 0.9;
+/** structure share below which the warning shows */
+const LOW = 0.3;
 
 export class Hud {
   readonly root: HTMLElement;
-  private hpFill: HTMLElement; private hpLag: HTMLElement; private hpText: HTMLElement; private shield: HTMLElement;
+  private bars: { fill: HTMLElement; lag: HTMLElement; box: HTMLElement; lagV: number }[] = [];
+  private hpText: HTMLElement;
   private dashes: HTMLElement; private ocBar: HTMLElement;
   private chg: HTMLElement; private chgFill: HTMLElement; private chgOver: HTMLElement; private chgFull = false;
   private lootCr: HTMLElement; private lootFr: HTMLElement;
-  private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement;
-  private meleeBox: HTMLElement; private meleeName: HTMLElement;
-  private obj: HTMLElement; private boss: HTMLElement; private bossFill: HTMLElement; private bossName: HTMLElement;
+  private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement; private mixed: HTMLElement;
+  private obj: HTMLElement; private objT: HTMLElement; private waves: HTMLElement;
+  private boss: HTMLElement; private bossFill: HTMLElement; private bossName: HTMLElement;
   private banner: HTMLElement;
+  private slots: AbilitySlot[] = [];
+  private touchSlots: AbilitySlot[] = [];
+  private ret: HTMLElement; private retRing: ChargeRing; private fireRing: ChargeRing | null = null;
+  private dirs: { e: HTMLElement; t: number }[] = []; private dirNext = 0;
+  private fin: HTMLElement; private finKey: HTMLElement;
   private cache: Record<string, string | number | boolean> = {};
-  private lagHp = 1;
   private bannerT = 0;
   colorblind = false;
   private hint: HTMLElement; private hintT = 0;
@@ -33,16 +46,21 @@ export class Hud {
   device: Device = 'kb';
   constructor(parent: HTMLElement) {
     const r = this.root = el('hud', parent);
-    // Leben
+    el('h-low', r);
+    // Abwehr-Schichten: Schild, Panzer, Struktur
     const life = el('h-life', r);
-    const bar = el('h-hp', life);
-    this.hpLag = el('lag', bar); this.hpFill = el('fill', bar); this.shield = el('shield', bar); this.hpText = el('txt', bar);
-    this.dashes = el('h-dash', life);
-    // Ladung: fuellt sich, blitzt bei voll, zweiter Ring fuer Ueberladung
-    this.chg = el('h-chg', life); this.chg.title = t('hud.charge');
+    for (const k of ['sh', 'ar', 'st']) {
+      const box = el('h-ly ' + k, life);
+      const lag = el('lag', box), fill = el('fill', box);
+      this.bars.push({ box, fill, lag, lagV: 1 });
+    }
+    this.hpText = el('txt', this.bars[2].box);
+    const row = el('h-row', life);
+    this.dashes = el('h-dash', row);
+    // Ladung: füllt sich, blitzt bei voll, zweiter Ring für Überladung
+    this.chg = el('h-chg', row); this.chg.title = t('hud.charge');
     const cb = el('cb', this.chg); this.chgFill = el('f', cb); this.chgOver = el('o', cb);
     this.ocBar = el('h-oc', life);
-    // Eingesammelte Beute
     const loot = el('h-loot', life);
     const cr = el('lt', loot); cr.title = t('ui.credits'); cr.append(glyph('credits', 14)); this.lootCr = el('n', cr, 'b');
     const fr = el('lt fr', loot); fr.title = t('ui.scrap'); fr.append(glyph('scrap', 14)); this.lootFr = el('n', fr, 'b');
@@ -51,12 +69,17 @@ export class Hud {
     this.comboN = el('n', this.comboBox); el('l', this.comboBox).textContent = t('hud.hits');
     this.rankL = el('rank', this.comboBox);
     const rb = el('rbar', this.comboBox); this.rankBar = el('f', rb);
-    // Nahkampfwaffe
-    this.meleeBox = el('h-melee', r);
-    this.meleeName = el('name', this.meleeBox);
-    // Fortschritt, Boss
-    this.obj = el('h-obj', r);
+    this.mixed = el('mixed', this.comboBox); this.mixed.textContent = t('hud.mixed');
+    // Ziel und Wellen, Boss
+    this.obj = el('h-obj', r); this.objT = el('t', this.obj); this.waves = el('pips', this.obj);
     this.boss = el('h-boss', r); this.bossName = el('nm', this.boss); const bb = el('bb', this.boss); this.bossFill = el('bf', bb);
+    // Fähigkeiten (Tastatur, Gamepad)
+    const abs = el('h-abs', r);
+    for (let i = 0; i < 4; i++) this.slots.push(new AbilitySlot(el('', abs), i));
+    // Ladungsring am Fadenkreuz
+    this.ret = el('h-ret', r); this.retRing = new ChargeRing(el('', this.ret)); el('dot', this.ret);
+    for (let i = 0; i < DIRS; i++) this.dirs.push({ e: el('h-dir', r), t: 0 });
+    this.fin = el('h-fin', r); this.finKey = el('k', this.fin); el('l', this.fin).textContent = t('hud.tear');
     this.banner = el('h-banner', r);
     this.hint = el('h-hint', r);
   }
@@ -66,25 +89,61 @@ export class Hud {
     this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on');
     this.bannerT = performance.now() + ms;
   }
-  /** Steuerungshinweis unten in der Mitte (erste Runden) */
+  /** Steuerungshinweis (erste Runden) */
   showHint(text: string, ms = 6000): void {
     this.hint.textContent = text;
     this.hint.classList.add('on');
     this.hintT = performance.now() + ms;
   }
-  setObjective(text: string): void { this.set('obj', text, () => { this.obj.textContent = text; this.obj.style.display = text ? '' : 'none'; }); }
+  setObjective(text: string): void { this.set('obj', text, () => { this.objT.textContent = text; this.obj.style.display = text ? '' : 'none'; }); }
+  /** Wellen-Punkte: n = aktuelle Welle (1..), total; 0 = keine */
+  setWaves(n: number, total: number): void {
+    this.set('waves', n * 100 + total, () => {
+      let h = '';
+      for (let i = 1; i <= total; i++) h += `<i class="${i < n ? 'done' : i === n ? 'on' : ''}"></i>`;
+      this.waves.innerHTML = h;
+    });
+  }
+  /** Der Spieler wurde getroffen: Bildschirmwinkel des Treffers (Angreifer → Spieler) */
+  hurt(screenAng: number): void {
+    const d = this.dirs[this.dirNext++ % DIRS];
+    d.t = DIR_T;
+    // the mark points toward the attacker: opposite of the hit direction
+    d.e.style.transform = `rotate(${screenAng + Math.PI}rad)`;
+    d.e.classList.add('on');
+  }
+  /** Ladungsring am Fadenkreuz (Bildschirm-Pixel) oder ausblenden */
+  reticle(pos: [number, number] | null): void {
+    if (!pos) { this.set('ret', false, () => { this.ret.style.display = 'none'; }); return; }
+    this.set('ret', true, () => { this.ret.style.display = ''; });
+    this.ret.style.transform = `translate(${pos[0]}px, ${pos[1]}px)`;
+  }
+  /** Abriss-Hinweis über dem taumelnden Ziel (Bildschirm-Pixel) oder ausblenden */
+  finisher(pos: [number, number] | null): void {
+    if (!pos) { this.set('fin', false, () => { this.fin.classList.remove('on'); touch.btns.attack?.classList.remove('fin'); }); return; }
+    this.set('fin', true, () => { this.fin.classList.add('on'); touch.btns.attack?.classList.add('fin'); });
+    this.set('finK', this.device + this.keyName('attack'), () => {
+      this.finKey.replaceChildren(this.device === 'touch' ? glyph('melee', 18) : keyCap(this.keyName('attack'), this.device === 'pad'));
+    });
+    this.fin.style.transform = `translate(${pos[0]}px, ${pos[1]}px)`;
+  }
 
   update(w: World, dt: number): void {
     const p = w.player;
-    // Echtzeit statt Spielzeit: das Banner verschwindet auch bei Zeitlupe oder niedriger Bildrate pünktlich
     if (this.bannerT > 0 && performance.now() >= this.bannerT) { this.bannerT = 0; this.banner.classList.remove('on'); }
     if (this.hintT > 0 && performance.now() >= this.hintT) { this.hintT = 0; this.hint.classList.remove('on'); }
-    // Leben
-    const hp = Math.max(0, p.hp / p.maxHp);
-    this.lagHp = this.lagHp > hp ? Math.max(hp, this.lagHp - dt * 0.6) : hp;
-    this.set('hp', Math.round(hp * 1000), () => { this.hpFill.style.width = hp * 100 + '%'; this.hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`; this.root.classList.toggle('low', hp < 0.25); });
-    this.set('lag', Math.round(this.lagHp * 500), () => { this.hpLag.style.width = this.lagHp * 100 + '%'; });
-    this.set('sh', Math.round(p.shield), () => { this.shield.style.width = Math.min(100, (p.shield / Math.max(1, p.shieldMax)) * 100) + '%'; });
+    this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
+    // Abwehr-Schichten
+    const vals = [[p.shield, p.shieldMax], [p.armor, p.armorMax], [p.structure, p.structureMax]];
+    for (let k = 0; k < 3; k++) {
+      const b = this.bars[k], [v, m] = vals[k], f = m > 0 ? Math.max(0, Math.min(1, v / m)) : 0;
+      b.lagV = b.lagV > f ? Math.max(f, b.lagV - dt * 0.6) : f;
+      this.set('ly' + k, m > 0 ? Math.round(f * 400) : -1, () => { b.fill.style.width = f * 100 + '%'; b.box.style.display = m > 0 ? '' : 'none'; });
+      this.set('lg' + k, Math.round(b.lagV * 300), () => { b.lag.style.width = b.lagV * 100 + '%'; });
+    }
+    const sf = p.structure / Math.max(1, p.structureMax);
+    this.set('hp', Math.ceil(p.structure) * 10000 + p.structureMax, () => { this.hpText.textContent = `${Math.ceil(Math.max(0, p.structure))} / ${p.structureMax}`; });
+    this.set('low', sf < LOW && p.state !== 'dead', () => this.root.classList.toggle('low', sf < LOW && p.state !== 'dead'));
     // Dash-Ladungen
     const dk = `${p.dashCharges}/${p.stats.dashCharges}/${Math.round((p.dashRecharge / p.stats.dashCd) * 10)}`;
     this.set('dash', dk, () => {
@@ -92,6 +151,7 @@ export class Hud {
       for (let i = 0; i < p.stats.dashCharges; i++) h += `<i class="${i < p.dashCharges ? 'on' : i === p.dashCharges ? 'ch' : ''}" style="--p:${i === p.dashCharges ? p.dashRecharge / p.stats.dashCd : 0}"></i>`;
       this.dashes.innerHTML = h;
     });
+    // Ladung: Leiste und Ring
     const cmax = Math.max(1, p.stats?.chargeMax ?? 100), ck = Math.min(1, p.charge / cmax), co = Math.max(0, Math.min(1, (p.charge - cmax) / cmax));
     this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100, () => {
       this.chgFill.style.width = ck * 100 + '%';
@@ -101,22 +161,26 @@ export class Hud {
       if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
     });
+    this.retRing.update(p.charge, cmax);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
     this.set('lcr', w.creditsGot, () => pop(this.lootCr, w.creditsGot));
     this.set('lfr', w.scrapGot, () => { pop(this.lootFr, w.scrapGot); (this.lootFr.parentElement as HTMLElement).style.display = w.scrapGot ? '' : 'none'; });
-    this.set('oc', p.overclock > 0 ? Math.round(p.overclock * 10) : 0, () => { this.ocBar.style.display = p.overclock > 0 ? '' : 'none'; this.ocBar.textContent = 'OVERCLOCK'; });
-    // Kombo
+    this.set('oc', p.overclock > 0, () => { this.ocBar.style.display = p.overclock > 0 ? '' : 'none'; this.ocBar.textContent = t('hud.overclock'); });
+    // Kombo, Stil-Rang, gemischt
     this.set('combo', p.combo, () => { this.comboN.textContent = String(p.combo); this.comboBox.classList.toggle('on', p.combo > 1); this.comboN.classList.remove('pop'); void this.comboN.offsetWidth; this.comboN.classList.add('pop'); });
     this.set('rank', p.rank, () => { this.rankL.textContent = RANKS[p.rank]; this.rankL.className = 'rank r' + p.rank; });
     const next = [40, 100, 180, 280, 400, 560, 800][p.rank] ?? 800, prev = [0, 40, 100, 180, 280, 400, 560][p.rank] ?? 0;
     this.set('rb', Math.round(((p.style - prev) / (next - prev)) * 40), () => { this.rankBar.style.width = Math.max(0, Math.min(1, (p.style - prev) / (next - prev))) * 100 + '%'; });
-    // Nahkampfwaffe
-    const mid = p.kit.melee ? (p.kit.melee.base === 'blade' ? 'blade' : p.kit.melee.base) : 'blade';
-    this.set('melee', mid, () => {
-      this.meleeName.textContent = t('melee.' + mid + '.name');
-      this.meleeBox.style.setProperty('--kc', hex(0x5fe8ff));
-    });
-    this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
+    this.set('mixed', p.mixedT > 0, () => this.mixed.classList.toggle('on', p.mixedT > 0));
+    // Fähigkeiten: Leiste (Tastatur, Gamepad) oder die Touch-Knöpfe
+    const pad = this.device === 'pad';
+    if (this.device === 'touch' && touch.mounted) {
+      if (this.touchSlots.length === 0 || this.touchSlots[0].root !== touch.btns.ab1) this.mountTouch();
+      for (const s of this.touchSlots) s.update(w, '', false);
+      this.fireRing?.update(p.charge, cmax);
+    } else for (let i = 0; i < 4; i++) this.slots[i].update(w, this.keyName(AB[i]), pad);
+    // Treffer-Richtung
+    for (const d of this.dirs) if (d.t > 0) { d.t -= dt; if (d.t <= 0) d.e.classList.remove('on'); else d.e.style.opacity = String(Math.min(1, d.t / (DIR_T * 0.6))); }
     // Boss
     let boss = null;
     for (const e of w.enemies) if (e.alive && e.boss) { boss = e; break; }
@@ -124,6 +188,17 @@ export class Hud {
       this.boss.style.display = boss ? 'block' : 'none';
       if (boss) { this.bossFill.style.width = (boss.hp / boss.maxHp) * 100 + '%'; this.bossName.textContent = t('b.' + boss.boss!.id + '.name'); }
     });
+  }
+  /** Touch-Knöpfe bekommen Symbole, Abklingzeit und Ladungsring */
+  private mountTouch(): void {
+    this.touchSlots = [];
+    AB.forEach((a, i) => { const b = touch.btns[a]; if (b) { b.textContent = ''; this.touchSlots.push(new AbilitySlot(b, i)); } });
+    const f = touch.btns.fire;
+    if (f) { f.replaceChildren(glyph('fire', 27)); this.fireRing = new ChargeRing(el('', f)); }
+    const m = touch.btns.attack; if (m) m.replaceChildren(glyph('melee', 36));
+    const d = touch.btns.dash; if (d) d.replaceChildren(glyph('dash', 27));
+    const it = touch.btns.interact; if (it) it.replaceChildren(glyph('interact', 27));
+    const pz = touch.btns.pause; if (pz) pz.textContent = 'II';
   }
   /** Bewegung als Kurztext: WASD, Pfeile oder die belegten Tasten */
   moveName(): string {
@@ -133,7 +208,7 @@ export class Hud {
     return k.map((c) => keyLabel(c)).join('');
   }
   keyName(a: string): string {
-    if (this.device === 'pad') return ({ dash: 'A', attack: 'X', launcher: 'Y', slam: 'B', interact: 'RB' } as Record<string, string>)[a] ?? a;
+    if (this.device === 'pad') return padLabel(a as Action);
     if (this.device === 'touch') return '';
     const c = this.keys[a]?.[0] ?? '';
     return c.startsWith('Mouse') || c === 'Space' ? t('key.' + c) : keyLabel(c);

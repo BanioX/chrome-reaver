@@ -35,16 +35,32 @@ describe('Spielstand', () => {
     expect(s.keys.attack).toEqual(['KeyK']);
     expect(s.keys.dash).toEqual(freshSettings().keys.dash);
   });
-  it('Einstellungen Version 2 → 3: alte Tastenbelegung (Ausweichen auf Mouse2, F = Interagieren) wird zurückgesetzt', () => {
-    const s = migrateSettings({ version: 2, music: 0.4, keys: { dash: ['Space', 'Mouse2'], interact: ['KeyF'] } });
-    expect(s.keys).toEqual(freshSettings().keys);
+  it('Einstellungen vor Version 3: eigene Tasten bleiben, Konflikte mit der neuen Belegung fallen weg', () => {
+    const s = migrateSettings({ version: 2, music: 0.4, keys: { dash: ['Space', 'Mouse2'], interact: ['KeyF'], up: ['KeyI', 'ArrowUp'], attack: ['Mouse0', 'KeyH'] } });
     expect(s.keys.dash).not.toContain('Mouse2');
+    expect(s.keys.dash).toContain('Space');
+    expect(s.keys.fire).toContain('Mouse2');
+    expect(s.keys.interact).toEqual(freshSettings().keys.interact);
+    expect(s.keys.ab4).toContain('KeyF');
+    expect(s.keys.up).toEqual(['KeyI', 'ArrowUp']);
+    expect(s.keys.attack).toEqual(['Mouse0', 'KeyH']);
+    expect(s.keys.ab1).toEqual(freshSettings().keys.ab1);
     expect(s.music).toBe(0.4);
+    // keine Taste liegt doppelt
+    const all = Object.values(s.keys).flat().filter((c) => c);
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it('Einstellungen Version 3 → 4: neue Schalter mit Standardwert', () => {
+    const s = migrateSettings({ version: 3, keys: { fire: ['Mouse2'] } });
+    expect(s.autoCharged).toBe(true);
+    expect(s.autoFire).toBe(false);
+    expect(s.rumble).toBe(true);
+    expect(s.keys.fire).toEqual(['Mouse2']);
   });
   it('Einstellungen Version 1 → 2: alter Regen-Schalter fällt weg, der Rest bleibt', () => {
     const s = migrateSettings({ version: 1, rain: false, lights: false, music: 0.3 });
     expect(s.version).toBe(SETTINGS_VERSION);
-    expect(SETTINGS_VERSION).toBe(3);
+    expect(SETTINGS_VERSION).toBe(4);
     expect('rain' in s).toBe(false);
     expect(s.lights).toBe(false);
     expect(s.music).toBe(0.3);

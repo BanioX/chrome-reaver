@@ -18,7 +18,7 @@ import { FRAMES } from '../data/frames';
 import { validateItem } from './items';
 
 export const SAVE_VERSION = 2;
-export const SETTINGS_VERSION = 3;
+export const SETTINGS_VERSION = 4;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
 export interface Settings {
@@ -34,6 +34,12 @@ export interface Settings {
   prompts: 'auto' | 'kb' | 'pad' | 'touch';
   /** Zielhilfe-Stärke 0..1 */
   aimAssist: number;
+  /** Ladeschuss automatisch: volle Ladung macht Schüsse zu Ladeschüssen (Design 2.2) */
+  autoCharged: boolean;
+  /** Touch: Auto-Feuer auf das Hilfsziel, solange kein Hieb läuft (Design 2.3) */
+  autoFire: boolean;
+  /** Gamepad-Rütteln bei Treffern (Design 6) */
+  rumble: boolean;
 }
 /** Lebenslange Statistik des Spielstands */
 export interface LifeStats {
@@ -51,6 +57,7 @@ export function freshSettings(): Settings {
     bloom: true, scanlines: true, chroma: true, calm: false, colorblind: false, dmgNumbers: true, textSize: 1, lang: 'auto',
     keys: structuredClone(DEFAULT_KEYS), touch: { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 },
     vibration: true, showFps: false, lights: true, prompts: 'auto', aimAssist: 1,
+    autoCharged: true, autoFire: false, rumble: true,
   };
 }
 export function freshStats(): LifeStats {
@@ -220,14 +227,37 @@ export function migrate(raw: unknown, slot = 0): SaveData {
   for (const k of ['credits', 'scrap', 'blanks', 'shards', 'dust'] as const) s[k] = Math.max(0, num(s[k], 0));
   return s;
 }
+/**
+ * Key bindings across versions. Before version 3 the phase-1 layout was saved (right mouse button dashed, F
+ * interacted, no fire or ability actions): own bindings stay, but every code that a new default gives to ANOTHER
+ * action is dropped (right click now fires, F is ability 4), and actions left empty get their defaults.
+ * From version 3 on missing actions are completed with the defaults.
+ */
+export function migrateKeys(raw: unknown, version: number, def: Record<Action, string[]>): Record<Action, string[]> {
+  const out = structuredClone(def);
+  if (!raw || typeof raw !== 'object') return out;
+  const old = raw as Partial<Record<string, unknown>>;
+  const owner = new Map<string, Action>();
+  for (const a of Object.keys(def) as Action[]) for (const c of def[a]) owner.set(c, a);
+  for (const a of Object.keys(def) as Action[]) {
+    const v = old[a];
+    if (!Array.isArray(v)) continue;
+    let codes = v.filter((c): c is string => typeof c === 'string');
+    if (version < 3) {
+      codes = codes.filter((c) => !c || (owner.get(c) ?? a) === a);
+      if (!codes.some((c) => c)) continue;
+      for (const c of def[a]) if (!codes.includes(c) && codes.length < 2) codes.push(c);
+    }
+    out[a] = codes;
+  }
+  return out;
+}
 export function migrateSettings(raw: unknown): Settings {
   const base = freshSettings();
   if (!raw || typeof raw !== 'object') return base;
   const s = raw as Partial<Settings>;
   const out = { ...base, ...s, version: SETTINGS_VERSION } as Settings;
-  // Version 3: phase 2 moved the actions (fire on the right mouse button, abilities on Q E R F, interact C,
-  // launcher V, slam B); old bindings collide with the new ones (right click dashed, F interacted), so they reset
-  out.keys = (s.version ?? 0) < 3 ? base.keys : { ...base.keys, ...(s.keys ?? {}) };
+  out.keys = migrateKeys(s.keys, s.version ?? 0, base.keys);
   out.touch = { ...base.touch, ...(s.touch ?? {}) };
   // Version 2: der Schalter für Regen und Nebel der Stadt-Kulisse ist weg (die Fabrik hat keinen Regen)
   delete (out as unknown as Record<string, unknown>).rain;
