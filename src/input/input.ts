@@ -114,6 +114,8 @@ export class Input {
     i.slam = this.hit('slam') || touch.swipe === 'down';
     i.dash = this.hit('dash');
     i.interact = this.hit('interact');
+    i.ab1 = this.hit('ab1'); i.ab2 = this.hit('ab2'); i.ab3 = this.hit('ab3'); i.ab4 = this.hit('ab4'); i.ult = this.hit('ult');
+    i.abHeld = (this.held('ab1') ? 1 : 0) | (this.held('ab2') ? 2 : 0) | (this.held('ab3') ? 4 : 0) | (this.held('ab4') ? 8 : 0);
     return i;
   }
   /** Sonder-Tasten (Kamera, Pause, Debug); einmal pro Bild abfragen, vor endFrame */

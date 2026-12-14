@@ -32,7 +32,7 @@ describe('Wirkungs-Bausteine', () => {
       fire(c);
       run(c.w, 60 * 4);
       expect(c.hp(), name + ' trifft').toBeLessThan(before);
-      expect(c.w.areas.filter((a) => a.alive).length, name + ' räumt ab').toBe(0);
+      expect(c.w.areas.filter((a) => a.alive && a.kind !== 'telegraph').length, name + ' räumt ab').toBe(0);
     });
   }
 });

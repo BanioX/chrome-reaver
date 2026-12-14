@@ -10,7 +10,10 @@ export type FxType =
   | 'shield' | 'emp' | 'beam' | 'quake' | 'deathPlayer' | 'step'
   // phase 2 combat core: layers, posture, counter, finisher, mixed combo
   | 'hitShield' | 'hitArmor' | 'hitStructure' | 'shieldBreak' | 'armorBreak' | 'stagger' | 'tearoff' | 'reflect'
-  | 'parry' | 'mixed';
+  | 'parry' | 'mixed'
+  // phase 2 abilities, states, effects: cast start (k = ability id), placed field/trap (v = radius, x2 = life),
+  // trap blast, summon in/out, state applied (k = StatusId), mark, buff (k = BuffDef id), free ability ready
+  | 'cast' | 'abField' | 'abTrap' | 'abBoom' | 'summon' | 'summonEnd' | 'state' | 'mark' | 'buff' | 'free' | 'noCharge';
 
 export interface FxEvent {
   type: FxType;

@@ -16,9 +16,10 @@ import { mixMelee, mixShot, mixedStyle } from './combat/charge';
 import { perfectDodge } from './combat/dodge';
 import { trig, T } from './combat/triggers';
 import { angDiff } from './math';
+import { hitState, applyPlayerState } from './status';
 
 const F_MELEE = 0, F_RANGED = 1, F_ABILITY = 2, F_SUMMON = 3, F_REFLECT = 5, F_FINISHER = 6;
-const CONC = STATUS_IDX.concussion;
+const CONC = STATUS_IDX.concussion, CORR = STATUS_IDX.corrosion;
 
 function clearResult(r: DamageResult): void {
   r.dealt = 0; r.shield = 0; r.armor = 0; r.structure = 0; r.posture = 0;
@@ -94,6 +95,7 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
       if (e.boss) v *= 1 + s.bossDmg;
       for (let k = 0; k < 7; k++) if (e.stN[k] > 0 && p.vsState[k] !== 0) v *= 1 + p.vsState[k];
     }
+    if (e.stN[CORR] > 0) v *= 1 + STATUS.corrosion.dmgTaken;
     if (h.flags & HF.COUNTER) v *= mine ? s.counterDmg : COUNTER_MUL;
     // crit: the only roll
     if (!(h.flags & (HF.NO_CRIT | HF.DOT))) {
@@ -123,6 +125,9 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
     posture = h.posture * (mine ? s.postureDmg : 1) * (e.stN[CONC] > 0 ? 1 + STATUS.concussion.postureTaken : 1);
     staggered = addPosture(w, e, posture, h);
   }
+  const hdir = h.dir, hflags = h.flags;
+  // state of the hit (own or the default of its damage type)
+  if (e.alive && e.structure > 0) hitState(w, e, h, mine);
   // movement: knockback, flinch, launch, smash
   if (!blocked) {
     if (e.def.mass < 50 && h.knock > 0) { const k = h.knock / Math.max(0.5, e.def.mass); e.vx += Math.cos(h.dir) * k; e.vy += Math.sin(h.dir) * k; }
@@ -146,12 +151,13 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
   // combo and style
   if (mine && !(h.flags & (HF.NO_COMBO | HF.DOT))) countHit(w, p, h, dealt);
   const killed = e.structure <= 0 && !e.boss ? 1 : 0;
-  if (mine && h.proc === 0) {
+  if (mine && h.proc === 0 && !(hflags & HF.DOT)) {
     if (h.from === F_MELEE) trig(w, T.meleeHit, e.ref, h, e.x, e.y);
     else if (h.from === F_RANGED) trig(w, T.rangedHit, e.ref, h, e.x, e.y);
     if (crit) trig(w, T.crit, e.ref, h, e.x, e.y);
+    trig(w, T.nthHit, e.ref, h, e.x, e.y);
   }
-  if (killed && e.alive) killEnemy(w, e, h.dir, (h.flags & HF.EXECUTE) ? 2 : crit ? 1 : 0, h);
+  if (killed && e.alive && e.structure <= 0) killEnemy(w, e, hdir, (hflags & HF.EXECUTE) ? 2 : crit ? 1 : 0, h);
   // nested calls (kill effects, triggers) may have used w.res: write the final result last
   clearResult(r);
   r.dealt = dealt; r.shield = rS; r.armor = rA; r.structure = rT; r.posture = posture; r.crit = crit; r.killed = killed; r.staggered = staggered; r.blocked = blocked;
@@ -184,6 +190,14 @@ function hurtPlayer(w: World, h: Hit, r: DamageResult): DamageResult {
   const before = p.structure / Math.max(1, p.structureMax);
   const v = h.amount * w.diff.enemyDmg * s.dmgTaken * (1 - p.resType[h.type]);
   layerDamage(p, v, h.type, r);
+  if (h.flags & HF.DOT) {
+    // state damage over time: no hurt reaction, no i-frames, no shake
+    p.dmgT = 0; p.dmgTaken += r.dealt;
+    w.lastHitBy = h.attacker; w.lastHitMove = h.move;
+    if (p.structure <= 0) { p.structure = 0; p.state = 'dead'; p.st = 0; w.fx.emit('deathPlayer', p.x, p.y); }
+    return r;
+  }
+  if (h.status >= 0 && h.statusChance > 0 && (h.statusChance >= 1 || w.rng.chance(h.statusChance))) applyPlayerState(w, h.status, h.statusT, h.amount);
   const dealt = r.dealt, struct = r.structure, shieldBroke = r.shieldBroke, armorBroke = r.armorBroke;
   p.dmgT = 0;
   p.dmgTaken += dealt; p.hitsTaken++;

@@ -4,28 +4,18 @@
  * Numbers come from src/data/balance.ts; ability params are plausible placeholders until src/data/abilities.ts
  * has the AbilityDef table.
  */
-import {
-  ABILITY_FLAGS, ABILITY_KINDS, DMG_IDX, STATUS_IDX, TRIGGERS, tagMask, zeroParams,
-  type AbilityFlag, type AbilityKind, type AbilityParams, type CompiledAbility, type CompiledEffect, type DmgType,
-  type GunDef, type Kit, type Stats, type Tag,
-} from '../core/types';
-import { abilityIdx } from '../data/abilities';
+import { DMG_IDX, TRIGGERS, type CompiledAbility, type CompiledEffect, type GunDef, type Kit, type Stats } from '../core/types';
+import { findAbility } from '../data/abilities';
+import { compileAbility } from '../core/kit';
 import { baseStats } from '../data/stats';
-import { CHARGE_GAIN, PLAYER_DASH, POSTURE_DMG, REACTOR_MK1, SHADE_PERFECT_CHARGE_MUL, ANDROID_REPAIR, WEAPON_BASE, CHARGED_MUL } from '../data/balance';
+import { PLAYER_DASH, POSTURE_DMG, REACTOR_MK1, SHADE_PERFECT_CHARGE_MUL, ANDROID_REPAIR, WEAPON_BASE, CHARGED_MUL, RANGED_ABILITY_REF } from '../data/balance';
 
-const flagBits = (fl: AbilityFlag[]): number => fl.reduce((m, f) => m | (1 << ABILITY_FLAGS.indexOf(f)), 0);
-
-function ability(
-  id: string, slot: number, src: 0 | 1 | 2, kind: AbilityKind, tags: Tag[], type: DmgType,
-  o: { cd: number; cost: number; lock: number; gain?: number; p: Partial<AbilityParams>; status?: keyof typeof STATUS_IDX; flags?: AbilityFlag[] },
-): CompiledAbility {
-  return {
-    ...zeroParams(), ...o.p,
-    id, idx: abilityIdx(id), slot, src, kind: ABILITY_KINDS.indexOf(kind), tags: tagMask(tags), dmgType: DMG_IDX[type],
-    status: o.status ? STATUS_IDX[o.status] : -1, flags: flagBits(o.flags ?? []),
-    cd: o.cd, cost: o.cost, gain: o.gain ?? 0, gainCap: o.gain ? CHARGE_GAIN.abilityCastMax : 0,
-    lock: o.lock, anim: id, then: null, item: src === 0 ? 1 : src === 1 ? 2 : 0,
-  };
+/** Reference hits of the starter weapons for their abilities (as buildKit uses them at gs 1) */
+const MELEE_REF = { dmg: WEAPON_BASE.blade.dmg, posture: POSTURE_DMG.chain * WEAPON_BASE.blade.postureMul };
+const RANGED_REF = { dmg: RANGED_ABILITY_REF, posture: POSTURE_DMG.chain };
+/** Compiled starter ability from the real AbilityDef row */
+function starter(id: string, slot: number, ref: { dmg: number; posture: number }): CompiledAbility {
+  return compileAbility(findAbility(id)!, slot, slot < 2 ? 1 : 2, ref, []);
 }
 
 export const PULSE_GUN: GunDef = {
@@ -56,10 +46,8 @@ export function testKit(o: KitOverrides = {}): Kit {
     },
     gun: { base: 'pulse', item: 2, def: PULSE_GUN, dmg: WEAPON_BASE.pulse.dmg, posture: POSTURE_DMG.shot, dmgType: DMG_IDX.energy },
     abilities: [
-      ability('whirl_cut', 0, 0, 'whirl', ['whirl'], 'energy', { cd: 8, cost: 0, lock: 0.5, gain: CHARGE_GAIN.abilityPerTarget, p: { dmg: 15, posture: 12, radius: 44, dur: 0.5, tick: 0.12, knock: 60 } }),
-      ability('storm_thrust', 1, 0, 'thrust', ['thrust'], 'energy', { cd: 7, cost: 0, lock: 0.35, gain: CHARGE_GAIN.abilityPerTarget, p: { dmg: 25, posture: 20, range: 90, pierce: 99, speed: 520, knock: 90 } }),
-      ability('burst_volley', 2, 1, 'shots', ['projectile'], 'energy', { cd: 4, cost: 30, lock: 0.2, p: { dmg: 6, posture: 4, count: 7, spread: 0.5, speed: 460, range: 260 } }),
-      ability('stasis_mine', 3, 1, 'trap', ['trap'], 'energy', { cd: 6, cost: 35, lock: 0.2, status: 'frost', p: { dmg: 20, posture: 15, radius: 48, dur: 8, statusT: 3, statusChance: 1 } }),
+      starter('whirl_cut', 0, MELEE_REF), starter('storm_thrust', 1, MELEE_REF),
+      starter('burst_volley', 2, RANGED_REF), starter('stasis_mine', 3, RANGED_REF),
     ],
     ult: null,
     effects,

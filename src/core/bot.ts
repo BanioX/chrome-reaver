@@ -4,6 +4,7 @@
  * nutzt Aufwärts- und Abwärtshieb und setzt Finisher.
  * skill 0..1: wie gut der Bot reagiert (Reaktionszeit, Fehler).
  */
+import { abilityCost } from './abilities';
 import type { World } from './world';
 import type { Intent } from './intent';
 import { emptyIntent } from './intent';
@@ -71,10 +72,26 @@ export class Bot {
     return out;
   }
 
+  /** Minimal ability use (the real bot comes later): one button per tick, cooldown and charge respected */
+  private abilities(w: World, i: Intent, d: number, threats: number): void {
+    const p = w.player, ab = p.kit.abilities;
+    for (let k = 0; k < 4; k++) {
+      const a = ab[k];
+      if (!a || p.abCd[k] > 0) continue;
+      const ranged = a.src === 1;
+      const want = ranged ? d > 50 && d < Math.max(140, a.range + 60) && (p.charge >= abilityCost(w, a) || p.freeRanged) && this.rnd() < 0.06
+        : d < 60 && (threats > 0 || this.rnd() < 0.03);
+      if (!want) continue;
+      if (k === 0) i.ab1 = true; else if (k === 1) i.ab2 = true; else if (k === 2) i.ab3 = true; else i.ab4 = true;
+      return;
+    }
+  }
+
   think(w: World, dt: number): Intent {
     const i = this.i, p = w.player;
     i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = i.fireP = false;
     i.fire = false;
+    i.ab1 = i.ab2 = i.ab3 = i.ab4 = false; i.abHeld = 0;
     i.point = false; i.ax = i.ay = 0;
     this.dodgeCd -= dt;
     // Ziel: nächster bedrohlicher Gegner
@@ -120,8 +137,10 @@ export class Bot {
       if (this.hitCount % 17 === 0) i.launcher = true;
       if (p.state === 'air' && this.hitCount % 5 === 0) i.slam = true;
     }
+    // abilities: melee ones in the crowd, ranged ones spend the charge from mid range
+    if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, d, threats);
     // Finisher, wenn möglich
-    if (finishable(best) && d < 40 + best.r) { i.attackP = true; i.attack = false; }
+    if (finishable(best) && d < 40 + best.r) { i.attackP = true; i.attack = false; i.ab1 = i.ab2 = i.ab3 = i.ab4 = false; }
     return i;
   }
 }

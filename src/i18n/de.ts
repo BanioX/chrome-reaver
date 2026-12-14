@@ -1,5 +1,9 @@
 /** Deutsche Texte der Oberfläche (Standard). Schlüssel: Bereich.id.feld */
 export const de: Record<string, string> = {
+  'ac.ab1': "Fähigkeit 1 (Nahkampf)",
+  'ac.ab2': "Fähigkeit 2 (Nahkampf)",
+  'ac.ab3': "Fähigkeit 3 (Fernkampf)",
+  'ac.ab4': "Fähigkeit 4 (Fernkampf)",
   'ac.attack': "Angriff (halten: schwer)",
   'ac.dash': "Dash",
   'ac.debug': "Debug",
@@ -13,6 +17,7 @@ export const de: Record<string, string> = {
   'ac.rotL': "Kamera links",
   'ac.rotR': "Kamera rechts",
   'ac.slam': "Stampfer",
+  'ac.ult': "Exo-Rahmen",
   'ac.up': "Hoch",
   'diff.easy': "Leicht",
   'diff.easy.desc': "Gegner halten weniger aus und treffen schwächer.",
@@ -83,7 +88,7 @@ export const de: Record<string, string> = {
   'set.lights.hint': "Lampen und Treffer werfen Licht.",
   'set.music': "Musik",
   'set.music.hint': "",
-  'set.padInfo': "Gamepad: A Dash · X Angriff · RT Feuern · Y Aufwärts · B Stampfer · RB Finisher · Steuerkreuz Kamera.",
+  'set.padInfo': "Gamepad: A Dash · X Angriff · RT Feuern · Y B Fähigkeiten (Nahkampf) · LB RB Fähigkeiten (Fernkampf) · LT Finisher · Steuerkreuz hoch Aufwärts, runter Stampfer, links rechts Kamera.",
   'set.pressKey': "Taste drücken …",
   'set.prompts': "Tastenhinweise",
   'set.prompts.auto': "Automatisch",

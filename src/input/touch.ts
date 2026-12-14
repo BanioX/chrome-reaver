@@ -86,6 +86,7 @@ class TouchState {
     btn('fire', '◉', 'fire');
     btn('dash', '»', 'dash');
     btn('interact', '◎', 'int');
+    btn('ab1', '1', 'ab ab1'); btn('ab2', '2', 'ab ab2'); btn('ab3', '3', 'ab ab3'); btn('ab4', '4', 'ab ab4');
     btn('pause', 'II', 'pau');
     this.apply();
   }

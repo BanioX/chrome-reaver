@@ -24,6 +24,10 @@ import { startDash, updateDash } from './dodge';
 import { finisherTarget, startFinisher, updateFinisher } from './finisher';
 import { updateGun } from './gun';
 import { trig, T } from './triggers';
+import { refreshStats } from '../effects';
+import { playerSlow } from '../status';
+
+const FROST_I = STATUS_IDS.indexOf('frost');
 
 /**
  * Equip a kit (field swap, design 1.6): keeps the structure ratio, charge and cooldowns; recomputes the hot-path
@@ -40,7 +44,10 @@ export function setKit(w: World, kit: Kit, fresh = false): void {
   if (fresh) { p.shield = p.shieldMax; p.armor = p.armorMax; p.dashCharges = s.dashCharges; }
   else { p.shield = Math.min(p.shield, p.shieldMax); p.armor = Math.min(p.armor, p.armorMax); p.dashCharges = Math.min(p.dashCharges, s.dashCharges); }
   for (let k = 0; k < DMG_TYPES.length; k++) { p.dmgTypeAdd[k] = s[`dmg_${DMG_TYPES[k]}`] ?? 0; p.resType[k] = s[`res_${DMG_TYPES[k]}`] ?? 0; }
-  for (let k = 0; k < TAGS.length; k++) p.tagAdd[k] = s[`tag_${TAGS[k]}_dmg`] ?? 0;
+  for (let k = 0; k < TAGS.length; k++) { p.tagAdd[k] = s[`tag_${TAGS[k]}_dmg`] ?? 0; p.tagCdr[k] = s[`tag_${TAGS[k]}_cdr`] ?? 0; }
+  // effect runtime: counters and internal cooldowns of the new kit start fresh, active buffs stay
+  for (const list of kit.effects) for (const e of list) { e.count = 0; e.icdUntil = 0; }
+  refreshStats(w);
   for (let k = 0; k < STATUS_IDS.length; k++) p.vsState[k] = s[`dmgVs_${STATUS_IDS[k]}`] ?? 0;
   p.stepK = (kit.melee ? kit.melee.speed : 1) / Math.max(0.5, s.attackSpeed);
 }
@@ -82,7 +89,7 @@ export function updatePlayer(w: World, dt: number): void {
   const canCancel = st === 'move' || st === 'air' || (inAttack && p.st > 0.04) || (st === 'hurt' && p.st > 0.12);
   if (canCancel && b.has('dash', now) && p.dashCharges > 0 && !(st === 'slam' && p.z > 0)) { b.take('dash', now); startDash(w); return; }
   const kit = p.kit.melee;
-  if (!kit) { if (st === 'move') move(w, dt, 1); else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else setState(w, 'move'); return; }
+  if (!kit) { if (st === 'move') move(w, dt, 1); else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else if (st === 'skill') skill(w, dt); else setState(w, 'move'); return; }
   const m = movesOf(kit.base), mv = kit.moves;
   switch (st) {
     case 'move': {
@@ -163,10 +170,18 @@ export function updatePlayer(w: World, dt: number): void {
       break;
     }
     case 'dash': updateDash(w, dt, moveBy); break;
+    case 'skill': skill(w, dt); break;
     case 'hurt': hurt(w, dt); break;
     case 'finisher': updateFinisher(w); break;
     default: if (p.st > 2) setState(w, 'move'); break;
   }
+}
+
+/** Cast lock of an ability: movement casts move the player themselves; at the end back to move (or air) */
+function skill(w: World, dt: number): void {
+  const p = w.player;
+  p.vx *= Math.pow(0.01, dt); p.vy *= Math.pow(0.01, dt);
+  if (p.st >= p.lockT) { p.skillAnim = ''; setState(w, 'move'); }
 }
 
 function hurt(w: World, dt: number): void {
@@ -210,7 +225,7 @@ function meleePress(w: World, next: number): void {
 /** Walk with soft acceleration */
 function move(w: World, dt: number, f: number): void {
   const p = w.player, i = w.intent;
-  const sp = p.stats.speed * f;
+  const sp = p.stats.speed * f * (p.stN[FROST_I] > 0 ? playerSlow(w) : 1);
   const tx = i.mx * sp, ty = i.my * sp;
   const acc = 1 - Math.exp(-dt * (Math.hypot(i.mx, i.my) > 0.1 ? 18 : 14));
   p.vx += (tx - p.vx) * acc; p.vy += (ty - p.vy) * acc;

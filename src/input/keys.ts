@@ -1,14 +1,15 @@
 /** Tastenbelegung (reine Daten, auch für den Spielstand): Aktion → Codes (KeyboardEvent.code, Mouse0..2) */
-export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'fire' | 'launcher' | 'slam' | 'dash' | 'interact' | 'rotL' | 'rotR' | 'pause' | 'debug';
-export const ACTIONS: Action[] = ['up', 'down', 'left', 'right', 'attack', 'fire', 'launcher', 'slam', 'dash', 'interact', 'rotL', 'rotR', 'pause', 'debug'];
+export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'fire' | 'launcher' | 'slam' | 'dash' | 'interact' | 'ab1' | 'ab2' | 'ab3' | 'ab4' | 'ult' | 'rotL' | 'rotR' | 'pause' | 'debug';
+export const ACTIONS: Action[] = ['up', 'down', 'left', 'right', 'attack', 'fire', 'launcher', 'slam', 'dash', 'interact', 'ab1', 'ab2', 'ab3', 'ab4', 'ult', 'rotL', 'rotR', 'pause', 'debug'];
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  attack: ['Mouse0', 'KeyJ'], fire: ['Mouse2', 'KeyK'], launcher: ['KeyC', 'Mouse1'], slam: ['KeyX'], dash: ['Space', 'ShiftLeft'],
-  interact: ['KeyF', 'KeyV'], rotL: ['Comma'], rotR: ['Period'], pause: ['Escape', 'KeyP'], debug: ['F3'],
+  attack: ['Mouse0', 'KeyJ'], fire: ['Mouse2', 'KeyK'], launcher: ['KeyV', 'Mouse1'], slam: ['KeyB'], dash: ['Space', 'ShiftLeft'],
+  interact: ['KeyC'], ab1: ['KeyQ'], ab2: ['KeyE'], ab3: ['KeyR'], ab4: ['KeyF'], ult: ['KeyX'], rotL: ['Comma'], rotR: ['Period'], pause: ['Escape', 'KeyP'], debug: ['F3'],
 };
 /** Gamepad (Standard-Belegung): Knopf-Index je Aktion */
 export const PAD: Partial<Record<Action, number[]>> = {
-  attack: [2], fire: [7], dash: [0], launcher: [3], slam: [1], interact: [5, 13], rotL: [14], rotR: [15], pause: [9, 8],
+  attack: [2], fire: [7], dash: [0], launcher: [12], slam: [13], interact: [6], ab1: [3], ab2: [1], ab3: [4], ab4: [5],
+  rotL: [14], rotR: [15], pause: [9, 8],
 };
 
 /** Kurzname einer Taste für Anzeige (Maustasten liefert die Oberfläche übersetzt) */
