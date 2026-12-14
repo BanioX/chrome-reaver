@@ -4,7 +4,6 @@
  * coolant running in the open spine. Same pivots and socket layout as the maker parts, so any part fits on it.
  */
 import { Vox } from '../voxel';
-import { P } from '../palette';
 import { cutBelow, mirrored, mirrorSockets, paint } from './style';
 import { LAYER, type Piece, type PartStyle, type Side } from './types';
 
@@ -35,7 +34,7 @@ export function shadePiece(piece: string, s: PartStyle, side: Side): Piece {
     case 'torso': {
       const v = new Vox(5, 9, 12);
       v.box(1, 3, 0, 2, 5, 3, C(pal.joint)); // open waist
-      v.box(0, 4, 1, 0, 4, 9, G(P.cyanD)); // coolant spine (back)
+      v.box(0, 4, 1, 0, 4, 9, k.team(true)); // coolant spine (back)
       v.box(1, 1, 4, 4, 7, 10, (x, y, z) => plate(pal.base, pal.accent)(x, y, z, 4.5));
       v.box(4, 2, 5, 4, 3, 6, G(pal.light)); // chest core
       v.box(1, 0, 9, 3, 8, 10, C(pal.baseD)); // collar bar
@@ -66,7 +65,7 @@ export function shadePiece(piece: string, s: PartStyle, side: Side): Piece {
     case 'back': {
       const v = new Vox(2, 5, 6);
       v.box(0, 1, 0, 1, 3, 5, C(pal.joint)); // coolant pump
-      v.box(0, 2, 1, 0, 2, 4, G(P.cyan));
+      v.box(0, 2, 1, 0, 2, 4, k.team());
       return { vox: v, pivot: [2, 2.5, 3], sockets: {}, layer: LAYER.back };
     }
   }

@@ -42,9 +42,9 @@ const part = (name: string, p: Piece, parent?: string, socket?: string): FigPart
 
 interface Body { pel: Piece; legL: Piece; legR: Piece; torso: Piece; head: Piece; armL: Piece; armR: Piece; back: Piece; }
 
-export function bodyOf(look: BodyLook, hostile = false): Body {
+export function bodyOf(look: BodyLook, hostile = false, off = false): Body {
   const p = look.parts, f = forearmHidden(look);
-  const b = (ref: BodyLook['parts'][keyof BodyLook['parts']], name: BodyPiece, side: Side = 'R') => bodyPiece(look.frame, ref, name, side, hostile);
+  const b = (ref: BodyLook['parts'][keyof BodyLook['parts']], name: BodyPiece, side: Side = 'R') => bodyPiece(look.frame, ref, name, side, hostile, off);
   return {
     pel: b(p.legs, 'pelvis'), legL: b(p.legs, 'leg', 'L'), legR: b(p.legs, 'leg', 'R'),
     torso: b(p.torso, 'torso'), head: b(p.head, 'head'), back: b(p.back, 'back'),
@@ -97,11 +97,17 @@ export function upperRig(look: BodyLook): FigRig {
   return { parts: [hips, ...upperParts(look, b, 'hips', 'waist')], ...grid(reach, SHADE.rootZ + SHADE.waist + top, SHADE.rootZ) };
 }
 
-export function fullRig(look: BodyLook): FigRig {
-  const b = bodyOf(look);
+/** Options of the full rig for KILN units (cast): team colour, lights out, hidden parts, extra pieces. */
+export interface FullRigOpts { hostile?: boolean; off?: boolean; hide?: readonly string[]; extra?: readonly FigPart[]; }
+
+export function fullRig(look: BodyLook, o: FullRigOpts = {}): FigRig {
+  const b = bodyOf(look, o.hostile, o.off);
   const rootZ = rootZOf(b);
   const { reach, top } = upperReach(b);
   // lying (death) needs the whole body length as radius
   const len = rootZ + b.torso.vox.h + b.head.vox.h + 4;
-  return { parts: [...lowerParts(b), ...upperParts(look, b, 'pelvis', 'waist')], ...grid(Math.max(reach, len), rootZ + SHADE.waist + top + 4, rootZ) };
+  let parts = [...lowerParts(b), ...upperParts(look, b, 'pelvis', 'waist'), ...(o.extra ?? [])];
+  // hidden parts stay in the kinematics (their children and mounts still resolve) but are not drawn
+  if (o.hide?.length) parts = parts.map((q) => (o.hide!.includes(q.name) ? { ...q, draw: false } : q));
+  return { parts, ...grid(Math.max(reach, len), rootZ + SHADE.waist + top + 4, rootZ) };
 }

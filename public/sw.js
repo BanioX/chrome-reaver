@@ -1,6 +1,6 @@
 // Offline-Cache: beim ersten Laden alles Nötige ablegen, danach zuerst aus dem Cache liefern und im Hintergrund auffrischen.
 // Bei jeder Veröffentlichung CACHE hochzählen.
-const CACHE = 'reaver-v2';
+const CACHE = 'reaver-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './favicon.png', './logo.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './assets/gen/meta.json', './assets/gen/atlas.json'];
 
 self.addEventListener('install', (e) => {

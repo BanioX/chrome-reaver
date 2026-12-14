@@ -12,11 +12,12 @@ import { composeFull, composeSplit, type FigureSets } from '../src/art/compose';
 import { meleeClass, rangedClass, type BodyLook } from '../src/art/look';
 import { SAMPLE_LOOKS, makerLook, weapon } from '../src/art/looks';
 import { USE } from '../src/art/anims';
+import { castSheets } from './art-cast';
 
 const args = process.argv.slice(2);
 const OUT = args.find((a) => !a.startsWith('--')) ?? 'media/art';
 /** the sheets kept in media/art (all sheets with --all or another output folder) */
-const MEDIA = ['a_looks_idle', 'a_game_size', 'b_blade_chain', 'b_hammer_chain', 'd_full', 'e_weapons'];
+const MEDIA = ['a_looks_idle', 'a_game_size', 'b_blade_chain', 'b_hammer_chain', 'd_full', 'e_weapons', 'h_enemies', 'h_anims', 'h_tear', 'i_boss', 'j_items', 'k_room'];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : OUT === 'media/art' && !args.includes('--all') ? MEDIA : null;
 mkdirSync(OUT, { recursive: true });
 
@@ -109,6 +110,8 @@ sheet('e_weapons', ['blade', 'hammer', 'pulse', 'scatter', 'shredder_fist'].flat
 // 7. seam: lower runs in 4 directions, upper aims in 16
 sheet('f_seam', [0, 4, 8, 12].flatMap((ld) => [1, 5].map((lf) => Array.from({ length: 16 }, (_, ud) => split(L.mixed, 'ranged', 'run', lf, ld, 'aim', 0, ud)))), 1);
 void USE;
+// 7b. the cast: KILN units, tear sequence, boss, item pictures, mock room (scripts/art-cast.ts)
+castSheets(OUT, only);
 // 8. hangar doll: 32 angles of the mixed look (melee) and the starter (ranged)
 import('../src/art/doll').then(({ dollImage }) => {
   const dcell = (lk: BodyLook, st: 'melee' | 'ranged', step: number): Cell => (dst, x, y) => {

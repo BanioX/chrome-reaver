@@ -18,6 +18,8 @@ export interface PartStyle {
   paint?: string;
   /** worn by a KILN unit: eyes and light lines turn furnace orange (cyan belongs to Null) */
   hostile?: boolean;
+  /** wreck: lights out */
+  off?: boolean;
 }
 
 export interface Piece {

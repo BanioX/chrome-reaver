@@ -173,7 +173,7 @@ const pt = (rig: FigRig, posed: Posed, name: string, angle: number): [number, nu
 
 // ------------------------------------------------------------------------------------------- weapon frames
 /** Pose a weapon piece at pitch `elev` (degrees, up positive) in a grid centred on its grip. */
-function weaponRig(model: Piece): FigRig {
+export function weaponRig(model: Piece): FigRig {
   const v = model.vox, g = model.sockets.grip ?? model.pivot;
   let r = 0;
   for (const [x, y, z] of [[0, 0, 0], [v.w, 0, 0], [0, v.d, 0], [0, 0, v.h], [v.w, v.d, v.h], [v.w, v.d, 0], [v.w, 0, v.h], [0, v.d, v.h]]) r = Math.max(r, Math.hypot(x - g[0], y - g[1], z - g[2]));
@@ -181,6 +181,19 @@ function weaponRig(model: Piece): FigRig {
   return { parts: [{ name: 'w', vox: v, pivot: g, sockets: model.sockets, layer: model.layer }], size: [S, S, S], root: [S / 2, S / 2, S / 2] };
 }
 type Piece = ReturnType<typeof weaponPieceOf>;
+
+/** Pose a weapon at pitch bucket `pi` (the posed grid is valid until the next poseInto of the same size). */
+export function poseWeapon(rig: FigRig, pi: number): Posed {
+  return poseInto(rig, { j: { w: [0, -WEAPON_PITCHES[pi], 0] } });
+}
+/** One weapon image at yaw step `yi` of a posed weapon: anchor = grip, tip relative to the grip. */
+export function weaponShot(rig: FigRig, posed: Posed, yi: number, tipName = posed.points['w.muzzle'] ? 'w.muzzle' : 'w.tip'): { img: Img; ax: number; ay: number; tip: [number, number] } {
+  const ang = angleOf(yi, WEAPON_YAWS);
+  const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.15, cols: posed.cols });
+  const [gx, gy] = projectRel(rig.size, ang, rig.root);
+  const [tx, ty] = projectRel(rig.size, ang, posed.points[tipName] ?? rig.root);
+  return { img: r.img, ax: r.ax + gx, ay: r.ay + gy, tip: [round1(tx - gx), round1(ty - gy)] };
+}
 
 // ------------------------------------------------------------------------------------------- bake
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -206,13 +219,10 @@ export function* bakeSteps(look: BodyLook, set: SetId, dirs = DIRS): Generator<v
       const tipName = wp.sockets.muzzle ? 'w.muzzle' : 'w.tip';
       anims.pitch = WEAPON_PITCHES.length;
       for (let pi = 0; pi < WEAPON_PITCHES.length; pi++) {
-        const posed = poseInto(rig, { j: { w: [0, -WEAPON_PITCHES[pi], 0] } });
+        const posed = poseWeapon(rig, pi);
         for (let yi = 0; yi < WEAPON_YAWS; yi++) {
-          const ang = angleOf(yi, WEAPON_YAWS);
-          const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.15, cols: posed.cols });
-          const [gx, gy] = projectRel(rig.size, ang, rig.root);
-          const [tx, ty] = projectRel(rig.size, ang, posed.points[tipName] ?? rig.root);
-          frames[`${yi}/${pi}`] = { ...put(r.img, r.ax + gx, r.ay + gy), tip: [round1(tx - gx), round1(ty - gy)] };
+          const w = weaponShot(rig, posed, yi, tipName);
+          frames[`${yi}/${pi}`] = { ...put(w.img, w.ax, w.ay), tip: w.tip };
           yield;
         }
       }

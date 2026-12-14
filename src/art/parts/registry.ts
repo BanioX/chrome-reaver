@@ -45,7 +45,7 @@ function cached(key: string, make: () => Piece): Piece {
 
 /** One piece of a part model. */
 export function piece(model: string, name: string, s: PartStyle, side: Side = 'R'): Piece {
-  return cached(`${model}/${name}/${s.maker}/${s.rarity}/${s.hostile ? 1 : 0}/${side}`, () => {
+  return cached(`${model}/${name}/${s.maker}/${s.rarity}/${s.hostile ? 1 : 0}${s.off ? 'x' : ''}/${side}`, () => {
     const m = PART_MODELS[model];
     if (!m) throw new Error(`unknown part model ${model}`);
     return m.build(name, s, side);
@@ -55,10 +55,10 @@ export function piece(model: string, name: string, s: PartStyle, side: Side = 'R
 const SLOT_OF: Record<BodyPiece, 'legs' | 'torso' | 'head' | 'arms' | 'back'> = { pelvis: 'legs', leg: 'legs', torso: 'torso', head: 'head', arm: 'arms', armUpper: 'arms', back: 'back' };
 
 /** Body piece for a look slot: the part if equipped (unknown models fall back to the frame's model), else the skin. */
-export function bodyPiece(_frame: string, ref: LookPart | null, name: BodyPiece, side: Side = 'R', hostile = false): Piece {
-  if (!ref) return piece(`shade_${SLOT_OF[name]}`, name, { maker: 'frame', rarity: 'normal', hostile }, side);
+export function bodyPiece(_frame: string, ref: LookPart | null, name: BodyPiece, side: Side = 'R', hostile = false, off = false): Piece {
+  if (!ref) return piece(`shade_${SLOT_OF[name]}`, name, { maker: 'frame', rarity: 'normal', hostile, off }, side);
   const model = PART_MODELS[ref.model]?.slot === SLOT_OF[name] ? ref.model : `shade_${SLOT_OF[name]}`;
-  return piece(model, name, { maker: ref.maker, rarity: ref.rarity, hostile }, side);
+  return piece(model, name, { maker: ref.maker, rarity: ref.rarity, hostile, off }, side);
 }
 
 /** Weapon piece (unknown weapon models fall back to the closest model of their pose class). */
@@ -67,6 +67,6 @@ export function weaponModelOf(ref: { model: string; poseClass?: string }): strin
   const pc = ref.poseClass;
   return pc === '2h' || pc === 'polearm' ? 'hammer' : pc === 'fist' ? 'shredder_fist' : pc === 'armgun' || pc === 'shoulder' ? 'scatter' : pc?.startsWith('gun') ? 'pulse' : 'blade';
 }
-export function weaponPieceOf(ref: LookPart & { poseClass?: string }, hostile = false): Piece {
-  return piece(weaponModelOf(ref), 'weapon', { maker: ref.maker, rarity: ref.rarity, hostile });
+export function weaponPieceOf(ref: LookPart & { poseClass?: string }, hostile = false, off = false): Piece {
+  return piece(weaponModelOf(ref), 'weapon', { maker: ref.maker, rarity: ref.rarity, hostile, off });
 }
