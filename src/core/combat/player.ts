@@ -9,6 +9,7 @@
  * The gun (gun.ts) runs beside this state machine and never resets the chain.
  */
 import type { World } from '../world';
+import { hitCoverArc } from '../hazards';
 import type { AttackStep, Kit } from '../types';
 import { ACTOR_NONE, ACTOR_PLAYER, DMG_TYPES, FROM_IDX, HF, STATUS_IDS, TAGS, resetHit } from '../types';
 import type { PState } from '../entities';
@@ -331,6 +332,7 @@ function doHit(w: World, st: AttackStep): void {
     any = true; targets++;
     stop = Math.max(stop, st.stop * (heavy ? 1 + p.heavyK * 0.6 : 1) * (counter ? 2 : 1));
   }
+  if (w.room) hitCoverArc(w, p.x, p.y, range, p.face, st.arc >= 360 ? Math.PI : half, kit.dmg * mult, p.swing);
   const refl = reflectArc(w, range, half, st.arc >= 360);
   if (targets > 0) swingCharge(w, state, targets);
   if (any) {

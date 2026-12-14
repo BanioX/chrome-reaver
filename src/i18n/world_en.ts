@@ -23,4 +23,12 @@ export const worldEn: Record<string, string> = {
   'elite.a.6': 'Heavy', 'elite.a.7': 'Nimble', 'elite.a.8': 'Greedy', 'elite.a.9': 'Bent', 'elite.a.10': 'Loud', 'elite.a.11': 'Last',
   'elite.b.0': 'Scrap Eater', 'elite.b.1': 'Spark Striker', 'elite.b.2': 'Furnace Warden', 'elite.b.3': 'Rivet Breaker', 'elite.b.4': 'Slag King', 'elite.b.5': 'Bolt Puller',
   'elite.b.6': 'Coil Ripper', 'elite.b.7': 'Press Heart', 'elite.b.8': 'Wire Puller', 'elite.b.9': 'Boiler Breaker', 'elite.b.10': 'Gear Grinder', 'elite.b.11': 'Cast Reeve',
+  // hints of the first mission (design 4.1)
+  'hint.hold': 'Hold = heavy strike', 'hint.tear': 'Staggered enemy + melee = tear a part off', 'hint.charge': 'Firing spends the charge that melee builds',
+  // rooms and doors
+  'room.fight': 'Fight', 'room.elite': 'Elite', 'room.cache': 'Cache', 'room.boss': 'Boss', 'room.guardian': 'Guardian',
+  'room.fieldshop': 'Field workshop', 'room.merchant': 'Merchant', 'room.event': 'Event', 'room.bounty': 'Bounty',
+  'reward.items': 'Item', 'reward.elite': 'Elite loot', 'reward.legend': 'Legendary', 'reward.credits': 'Credits', 'reward.scrap': 'Scrap', 'reward.boss': 'Boss loot',
+  'room.clear': 'Room cleared', 'room.locked': 'Door locked', 'cache.open': 'Open container',
+  'stage.legendary': 'LEGEND', 'stage.signature': 'SIGNATURE SECURED',
 };

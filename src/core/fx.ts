@@ -17,7 +17,13 @@ export type FxType =
   // phase 2 enemies: windup start (a = face, v = windup s, k = attack id, c = 1 unblockable, x2 = attack index),
   // kamikaze beep (v = beeps per s, x2 = 1 on the fuse), ram drone stunned on a wall (v = stun s),
   // exploding elite death blast telegraph (v = radius, y2 = delay s)
-  | 'windup' | 'beep' | 'ramStun' | 'eliteBlast';
+  | 'windup' | 'beep' | 'ramStun' | 'eliteBlast'
+  // phase 2 rooms (C1b): cover hit or destroyed (id = RoomProp id, k = kind, v = hp ratio, c = 1 destroyed),
+  // press (id = prop id, v = state 1 telegraph / 2 crush, x2 = telegraph s), drop pod announced (v = s until landing,
+  // x2 = radius, k = enemy id) and landed, conveyor gate opens (a = inward direction, k = enemy id), door opened or
+  // closed (id = Door id, c = 1 open), room cleared (k = room kind), cache container opened, staging step started
+  // (k = StageKind, v = duration s, c = rarity rank, id = step id)
+  | 'cover' | 'press' | 'pod' | 'podLand' | 'gate' | 'door' | 'roomClear' | 'container' | 'stage';
 
 export interface FxEvent {
   type: FxType;
