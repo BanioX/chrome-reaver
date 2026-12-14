@@ -1,0 +1,285 @@
+/**
+ * Runtime baker (design 3.5): pure functions from a BodyLook to baked frame sets. No DOM, no Phaser: runs in Node
+ * (tests, build), in the module Worker and on the main thread (sliced fallback).
+ *
+ * A look is baked as independent SETS, each with its own pages (at most 1024 x 1024) and frame table:
+ *  - `lower`            pelvis + legs: idle, run. Frame data: `waist`.
+ *  - `melee:<class>`    upper body stance set per melee pose class (1h, 2h, fist).
+ *  - `ranged:<class>`   upper body stance set per ranged pose class (gun1h, armgun).
+ *  - `full`             whole body: dash, hurt, death, launch, air1, air2, slam, finisher, cast.
+ *  - `wpn:melee`, `wpn:ranged`, `wpn:trophy`  rigid weapon images (yaw x pitch), anchored at the grip.
+ * Upper and full frames export the grip transforms of the five mounts (MOUNTS order: right hand, left hand, melee
+ * holster, ranged holster, trophy hand), each as [x, y, yaw index, pitch index, behind], plus default `use` bits.
+ * Upper frames also export `waist` and may have a `back` layer (pixels below the waist behind the body axis).
+ * Draw order of one figure: weapons with behind = 1, upper back, lower, upper front (or the full image), weapons
+ * with behind = 0. Upper anchor = lower anchor + lower.waist - upper.waist.
+ */
+import { Img, type Pose, type V3 } from './voxel';
+import { renderStackTrimmed, outlineTrim } from './raster';
+import { poseInto, projectRel, type FigRig, type Posed } from './figure';
+import { fullRig, lowerRig, upperRig, MOUNTS, SHADE } from './rig';
+import { FULL, LOWER, MELEE_SETS, RANGED_SETS, USE, expand, type AnimDef } from './anims';
+import { fullKey, lowerKey, meleeClass, rangedClass, upperKey, weaponKey, type BodyLook, type LookPart } from './look';
+import { weaponPieceOf, piece } from './parts/registry';
+import { ShelfPacker } from './pack';
+
+export const INK = 0x05060c;
+export const DIRS = 16;
+const AO = 0.3;
+/** weapon images: yaw steps and pitch buckets (elevation in degrees, positive = up) */
+export const WEAPON_YAWS = 32;
+export const WEAPON_PITCHES = [-75, -45, -20, 0, 20, 45, 75] as const;
+/** voxels further behind the body axis than this (px) and below the waist go to the upper back layer */
+const BACK_DEPTH = 1.5;
+
+export type SetId = 'lower' | 'melee:1h' | 'melee:2h' | 'melee:fist' | 'ranged:gun1h' | 'ranged:armgun' | 'full' | 'wpn:melee' | 'wpn:ranged' | 'wpn:trophy';
+export type SetKind = 'lower' | 'upper' | 'full' | 'weapon';
+
+/** Image rectangle on a page and the anchor inside it (ground point for bodies, grip point for weapons). */
+export interface FrameRec { p: number; x: number; y: number; w: number; h: number; ax: number; ay: number; }
+export interface BodyFrame extends FrameRec {
+  /** upper: layer drawn below the lower half */
+  back?: FrameRec;
+  /** lower and upper: waist point relative to the anchor */
+  waist?: [number, number];
+  /** upper and full: 5 mounts x [x, y, yaw index, pitch index, behind 0/1], points relative to the anchor */
+  grip?: number[];
+  /** upper and full: USE bits (weapons in hand by default, trophy) */
+  use?: number;
+  /** weapons: tip or muzzle relative to the grip anchor */
+  tip?: [number, number];
+}
+export interface SetMeta {
+  key: string;
+  set: SetId;
+  kind: SetKind;
+  /** directions (bodies) or yaw steps (weapons) */
+  dirs: number;
+  /** frames per animation (weapons: pitch buckets under 'pitch') */
+  anims: Record<string, number>;
+  /** `<anim>/<frame>/<dir>`; weapons `<yaw>/<pitch>` */
+  frames: Record<string, BodyFrame>;
+  pages: { w: number; h: number }[];
+}
+export interface BakedSet extends SetMeta {
+  /** RGBA bytes per page (w * h * 4), transferable */
+  pixels: Uint8ClampedArray[];
+}
+
+export const frameName = (anim: string, frame: number, dir: number): string => `${anim}/${frame}/${dir}`;
+export const angleOf = (dir: number, dirs = DIRS): number => (dir / dirs) * Math.PI * 2;
+
+/** Default sets of a look in progressive order: lower, weapons, active stance, other stance, trophy, full. */
+export function setsFor(look: BodyLook, active: 'melee' | 'ranged' = 'melee'): SetId[] {
+  const m = `melee:${meleeClass(look.melee)}` as SetId, r = `ranged:${rangedClass(look.ranged)}` as SetId;
+  const out: SetId[] = ['lower'];
+  if (look.melee) out.push('wpn:melee');
+  if (look.ranged) out.push('wpn:ranged');
+  out.push(...(active === 'melee' ? [m, r] : [r, m]), 'wpn:trophy', 'full');
+  return out;
+}
+
+const TROPHY: LookPart = { model: 'trophy', maker: 'ferrox', rarity: 'normal' };
+function weaponRef(look: BodyLook, set: SetId): LookPart | null {
+  return set === 'wpn:melee' ? look.melee : set === 'wpn:ranged' ? look.ranged : set === 'wpn:trophy' ? TROPHY : null;
+}
+
+/** Cache key of a set (body sets ignore weapons; weapon sets ignore the body). */
+export function setKey(look: BodyLook, set: SetId): string {
+  if (set === 'lower') return lowerKey(look);
+  if (set === 'full') return fullKey(look);
+  if (set.startsWith('wpn:')) { const w = weaponRef(look, set); return w ? weaponKey(w) : `W-|${set}`; }
+  return `${upperKey(look)}#${set}`;
+}
+
+export function kindOf(set: SetId): SetKind {
+  return set === 'lower' ? 'lower' : set === 'full' ? 'full' : set.startsWith('wpn:') ? 'weapon' : 'upper';
+}
+
+function animsOf(set: SetId): Record<string, AnimDef> {
+  if (set === 'lower') return LOWER;
+  if (set === 'full') return FULL;
+  if (set.startsWith('melee:')) return MELEE_SETS[set.slice(6) as keyof typeof MELEE_SETS];
+  if (set.startsWith('ranged:')) return RANGED_SETS[set.slice(7) as keyof typeof RANGED_SETS];
+  return {};
+}
+
+// ------------------------------------------------------------------------------------------- body frames
+interface Layer { img: Img; ax: number; ay: number; }
+
+function finish(img: Img, ax: number, ay: number): Layer {
+  const t = outlineTrim(img, INK);
+  return { img: t.img, ax: ax - t.ox, ay: ay - t.oy };
+}
+
+function nearestPitch(elevDeg: number): number {
+  let best = 0;
+  for (let i = 1; i < WEAPON_PITCHES.length; i++) if (Math.abs(WEAPON_PITCHES[i] - elevDeg) < Math.abs(WEAPON_PITCHES[best] - elevDeg)) best = i;
+  return best;
+}
+
+/** Grip transforms of all mounts: [x, y, yaw index, pitch index, behind] x 5. */
+export function gripsOf(rig: FigRig, posed: Posed, angle: number): number[] {
+  const out: number[] = [];
+  const W = rig.size[0], D = rig.size[1];
+  const s = Math.sin(angle), c = Math.cos(angle);
+  const depth = (p: V3) => (p[0] - W / 2) * s + (p[1] - D / 2) * c;
+  const torso = posed.frames.torso?.T ?? rig.root;
+  for (const m of MOUNTS) {
+    const f = posed.frames[m];
+    const [x, y] = projectRel(rig.size, angle, f.T);
+    const R = f.R;
+    const yaw = angle + Math.atan2(R[3], R[0]);
+    const elev = (Math.asin(Math.max(-1, Math.min(1, R[6]))) * 180) / Math.PI;
+    const yi = ((Math.round((yaw / (Math.PI * 2)) * WEAPON_YAWS) % WEAPON_YAWS) + WEAPON_YAWS) % WEAPON_YAWS;
+    const mid = posed.points[m + '.mid'];
+    const behind = depth(mid) - depth(torso) < -BACK_DEPTH ? 1 : 0;
+    out.push(round1(x), round1(y), yi, nearestPitch(elev), behind);
+  }
+  return out;
+}
+const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+function renderSimple(posed: Posed, angle: number): Layer {
+  const r = renderStackTrimmed(posed.vox, angle, { outline: INK, ao: AO, cols: posed.cols });
+  return { img: r.img, ax: r.ax, ay: r.ay };
+}
+
+/** Upper half: FRONT and optional BACK layer (behind the body axis and below the waist). */
+function renderUpper(rig: FigRig, posed: Posed, angle: number): { front: Layer; back?: Layer } {
+  const r = renderStackTrimmed(posed.vox, angle, { ao: AO, cols: posed.cols, wantDepth: true }, 2);
+  const W = rig.size[0], D = rig.size[1];
+  const s = Math.sin(angle), c = Math.cos(angle);
+  const waistZ = SHADE.rootZ + SHADE.waist;
+  const depth = r.depth!, column = r.column!;
+  let back: Img | null = null;
+  for (let i = 0; i < depth.length; i++) {
+    const z = depth[i];
+    if (z < 0 || z >= waistZ) continue;
+    const mc = column[i];
+    const mx = mc % W, my = (mc - mx) / W;
+    if ((mx + 0.5 - W / 2) * s + (my + 0.5 - D / 2) * c >= -BACK_DEPTH) continue;
+    if (!back) back = new Img(r.img.w, r.img.h);
+    back.px[i] = r.img.px[i];
+    r.img.px[i] = 0;
+  }
+  return { front: finish(r.img, r.ax, r.ay), back: back ? finish(back, r.ax, r.ay) : undefined };
+}
+
+const pt = (rig: FigRig, posed: Posed, name: string, angle: number): [number, number] => {
+  const p = projectRel(rig.size, angle, posed.points[name]);
+  return [round1(p[0]), round1(p[1])];
+};
+
+// ------------------------------------------------------------------------------------------- weapon frames
+/** Pose a weapon piece at pitch `elev` (degrees, up positive) in a grid centred on its grip. */
+function weaponRig(model: Piece): FigRig {
+  const v = model.vox, g = model.sockets.grip ?? model.pivot;
+  let r = 0;
+  for (const [x, y, z] of [[0, 0, 0], [v.w, 0, 0], [0, v.d, 0], [0, 0, v.h], [v.w, v.d, v.h], [v.w, v.d, 0], [v.w, 0, v.h], [0, v.d, v.h]]) r = Math.max(r, Math.hypot(x - g[0], y - g[1], z - g[2]));
+  const S = 2 * Math.ceil(r) + 4;
+  return { parts: [{ name: 'w', vox: v, pivot: g, sockets: model.sockets, layer: model.layer }], size: [S, S, S], root: [S / 2, S / 2, S / 2] };
+}
+type Piece = ReturnType<typeof weaponPieceOf>;
+
+// ------------------------------------------------------------------------------------------- bake
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/**
+ * Bake one set progressively: yields after every rendered image (slice it on the main thread), returns the set.
+ * Pure: the same look and set always give the same bytes.
+ */
+export function* bakeSteps(look: BodyLook, set: SetId, dirs = DIRS): Generator<void, BakedSet> {
+  const kind = kindOf(set);
+  const packer = new ShelfPacker();
+  const frames: Record<string, BodyFrame> = {};
+  const anims: Record<string, number> = {};
+  const put = (img: Img, ax: number, ay: number): FrameRec => {
+    const s = packer.add(img);
+    return { p: s.page, x: s.x, y: s.y, w: img.w, h: img.h, ax: round1(ax), ay: round1(ay) };
+  };
+  if (kind === 'weapon') {
+    const ref = weaponRef(look, set);
+    if (ref) {
+      const wp = set === 'wpn:trophy' ? piece('trophy', 'weapon', { maker: 'ferrox', rarity: 'normal' }) : weaponPieceOf(ref as LookPart & { poseClass?: string });
+      const rig = weaponRig(wp);
+      const tipName = wp.sockets.muzzle ? 'w.muzzle' : 'w.tip';
+      anims.pitch = WEAPON_PITCHES.length;
+      for (let pi = 0; pi < WEAPON_PITCHES.length; pi++) {
+        const posed = poseInto(rig, { j: { w: [0, -WEAPON_PITCHES[pi], 0] } });
+        for (let yi = 0; yi < WEAPON_YAWS; yi++) {
+          const ang = angleOf(yi, WEAPON_YAWS);
+          const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.15, cols: posed.cols });
+          const [gx, gy] = projectRel(rig.size, ang, rig.root);
+          const [tx, ty] = projectRel(rig.size, ang, posed.points[tipName] ?? rig.root);
+          frames[`${yi}/${pi}`] = { ...put(r.img, r.ax + gx, r.ay + gy), tip: [round1(tx - gx), round1(ty - gy)] };
+          yield;
+        }
+      }
+    }
+    return { key: setKey(look, set), set, kind, dirs: WEAPON_YAWS, anims, frames, ...pagesOf(packer) };
+  }
+  const defs = animsOf(set);
+  const rig = kind === 'lower' ? lowerRig(look) : kind === 'upper' ? upperRig(look) : fullRig(look);
+  const baseUse = useBits(look, set);
+  for (const [anim, def] of Object.entries(defs)) {
+    const poses: Pose[] = expand(def);
+    anims[anim] = poses.length;
+    for (let fi = 0; fi < poses.length; fi++) {
+      const posed = poseInto(rig, poses[fi]);
+      const use = baseUse | (def.trophyFrom !== undefined && fi >= keyFrame(def, def.trophyFrom) ? USE.trophy : 0);
+      for (let d = 0; d < dirs; d++) {
+        const ang = angleOf(d, dirs);
+        const name = frameName(anim, fi, d);
+        if (kind === 'lower') {
+          const l = renderSimple(posed, ang);
+          frames[name] = { ...put(l.img, l.ax, l.ay), waist: pt(rig, posed, 'pelvis.waist', ang) };
+        } else if (kind === 'upper') {
+          const u = renderUpper(rig, posed, ang);
+          const f: BodyFrame = { ...put(u.front.img, u.front.ax, u.front.ay), waist: pt(rig, posed, 'hips.waist', ang), grip: gripsOf(rig, posed, ang), use };
+          if (u.back) f.back = put(u.back.img, u.back.ax, u.back.ay);
+          frames[name] = f;
+        } else {
+          const l = renderSimple(posed, ang);
+          frames[name] = { ...put(l.img, l.ax, l.ay), grip: gripsOf(rig, posed, ang), use };
+        }
+        yield;
+      }
+    }
+  }
+  return { key: setKey(look, set), set, kind, dirs, anims, frames, ...pagesOf(packer) };
+}
+const subOf = (def: AnimDef, i: number): number => (!def.sub ? 1 : typeof def.sub === 'number' ? def.sub : def.sub[i] ?? 1);
+/** frame index of key k after expand() */
+function keyFrame(def: AnimDef, k: number): number {
+  let n = 0;
+  for (let i = 0; i < k; i++) n += subOf(def, i);
+  return n;
+}
+
+function pagesOf(packer: ShelfPacker): { pages: { w: number; h: number }[]; pixels: Uint8ClampedArray[] } {
+  const pg = packer.finish();
+  return { pages: pg.map((p) => ({ w: p.w, h: p.h })), pixels: pg.map((p) => p.data) };
+}
+
+/** Default use bits of a body set: the stance weapon in hand, forearm mounts always on the arm. */
+function useBits(look: BodyLook, set: SetId): number {
+  const fM = look.melee?.mount === 'forearm', fR = look.ranged?.mount === 'forearm';
+  if (set.startsWith('ranged:')) return USE.ranged | (fM ? USE.melee : 0);
+  if (set === 'melee:2h') return USE.melee | (fR ? USE.ranged : 0);
+  return USE.melee | (fR ? USE.ranged : 0);
+}
+
+/** Bake a whole set at once (Node, Worker). */
+export function bakeSet(look: BodyLook, set: SetId, dirs = DIRS): BakedSet {
+  const g = bakeSteps(look, set, dirs);
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+
+/** Bake every default set of a look; returns the sets and the time per set (ms). */
+export function bakeLook(look: BodyLook, sets: SetId[] = setsFor(look)): { sets: BakedSet[]; ms: Record<string, number> } {
+  const out: BakedSet[] = [], ms: Record<string, number> = {};
+  for (const s of sets) { const t = now(); out.push(bakeSet(look, s)); ms[s] = now() - t; }
+  return { sets: out, ms };
+}
+

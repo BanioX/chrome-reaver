@@ -52,9 +52,9 @@ Folge für die Oberfläche: Stil-Rang, Erfolge, Währungen und Zustände nutzen 
 - **Cyborgs:** synthetische Haut (`P.skin`) mit Narben und Nähten (`P.stitch`) neben verschraubtem Metall. Stilisiert, keine Wunden, kein Blut.
 - **Einheiten von KILN:** dunkler Stahl, Warnstreifen, orangefarbene Augen und Visiere, glühende Kerne.
 
-## Null (Platzhalter bis Phase 2)
+## Null
 
-Entlaufener Prototyp: schlank, blanker Chromschädel mit einer Kühlmittel-Visierlinie, offene Gelenke, Platten, die nicht zusammenpassen (eine Seite Chrom, die andere Grundierung), Kühlmittel im offenen Rückgrat. Nur Visier und Brustkern leuchten. Gebaut mit `humanRig(NULL_STYLE)` in `src/art/humanoid.ts`; der Rig (Becken, Beine, Torso, Kopf, Arme, Griff mit `hand` und `tip`) bleibt, bis Phase 2 den Körper aus Teilen baut. Die Energieklinge zeichnet der Renderer zur Laufzeit in Kühlmittel-Cyan.
+Entlaufener Prototyp auf dem Rahmen `shade` (schlank, schnell). Ohne Teile zeigt sich das Skelett: Chromschädel mit einer Kühlmittel-Visierlinie, offene Gelenke, Platten, die nicht zusammenpassen (eine Seite Chrom, die andere Grundierung), Kühlmittel im offenen Rückgrat. Mit Teilen trägt Null, was er Gegnern abgerissen hat; das Start-Aussehen mischt Teile von `ferrox` und `nivex`. Die alte Figur aus `humanRig(NULL_STYLE)` (`src/art/humanoid.ts`) bleibt nur, bis der Renderer auf den Laufzeit-Atlas umgestellt ist.
 
 ## Gegner und Halle
 
@@ -64,9 +64,29 @@ Entlaufener Prototyp: schlank, blanker Chromschädel mit einer Kühlmittel-Visie
 - Boden (`M` in `src/core/level.ts`): Stahlplatten, Gitterrost, Beton, Warnstreifen, Schlacke.
 - Licht (`src/render/theme.ts`): eine Stimmung `factory`, kühles Grundlicht, warme Ofen-Akzente, rauchiger Nebel. Kein Regen.
 
-## Hersteller (Platzhalter)
+## Hersteller
 
-Sechs erfundene Hersteller bekommen in einer späteren Phase je eine eigene Formsprache (Silhouette, Plattenform, Leuchtlinien, Muster). Hier folgt je Hersteller: Name, Formsprache, Leitfarbe innerhalb der Farbrollen, Beispielteil.
+Jeder Hersteller hat eine eigene Formsprache, im Spiel erkennbar an der Silhouette, nicht nur an der Farbe. Seltenheit ändert nie die Form, nur Zier und Leuchten (Farben aus `RARITY`). Augen und Lichtlinien tragen die Teamfarbe: an Null Kühlmittel-Cyan, an Einheiten von KILN Ofen-Orange (`hostile` im Stil).
+
+| Hersteller | Formsprache | Leitfarben | Beispielteil |
+|---|---|---|---|
+| `ferrox` | schweres, genietetes Industrie-Eisen: kantig, breit, eckige Schulterplatten, Rost, gebrochen weisse Schablonen-Streifen, Sehschlitz | Eisengrau, Rost, Schablonen-Weiss | Rücken mit zwei Auspuffrohren |
+| `nivex` | glatte weiss-blaue Keramikschalen, dunkle Gelenke dazwischen, dünne Lichtlinien, umlaufendes Visierband: schlank und rund | Keramikweiss, Blaugrau, Cyan | Rücken mit zwei steigenden Flossen |
+| Rahmen `shade` (ohne Teil) | Skelett des Prototyps: Chrom und Grundierung, offene Gelenke, Kühlmittel im Rückgrat | Chrom, Grundierung, Cyan | Kühlmittelpumpe am Rücken |
+
+Code: `src/art/parts/` (`ferrox.ts`, `nivex.ts`, `shade.ts`, `weapons.ts`, Register `registry.ts`, Stil `style.ts`). Andockpunkte: Torso `neck, shoulderL, shoulderR, back, waist`; Becken `waist, hipL, hipR`; Arm `hand, elbow`; Waffen `grip, tip` oder `muzzle` (Hammer zusätzlich `grip2`). Überdeckung über feste Ebenen (`LAYER`): Beine, Becken, Torso, Rücken, Kopf, Arme, Waffen.
+
+## Spielerfigur: Körper aus Teilen (Laufzeit-Atlas)
+
+Der Körper wird aus dem `BodyLook` des Kits (`src/core/types/kit.ts`, neu exportiert in `src/art/look.ts`) gebacken, im Worker (`src/art/bake.worker.ts`), sonst in Scheiben auf dem Hauptfaden. Das Start-Aussehen ist beim Build schon gebacken (`public/assets/gen/look.json`, `look<N>.png`).
+
+- **Bildsätze** (je eigene Seiten bis 1024 x 1024, 16 Richtungen): `lower` (Becken und Beine: idle, run; Rückwärtslaufen = run rückwärts), `melee:1h|2h|fist` und `ranged:gun1h|armgun` (Oberkörper je Haltungsklasse: idle, run, atk1 bis atk5, heavyCharge, heavy bzw. idle, run, aim, shoot), `full` (ganzer Körper: dash, hurt, death, launch, air1, air2, slam, finisher, cast).
+- **Waffen** sind eigene starre Bildsätze je (Modell, Hersteller, Seltenheit): `wpn:melee`, `wpn:ranged`, `wpn:trophy`, 32 Gier-Stufen x 7 Neigungen (-75 bis 75 Grad), Anker am Griff. Ein Waffenwechsel backt keinen Körper neu (ausser eine Unterarm-Waffe kommt oder geht: sie ersetzt den Unterarm).
+- **Bildnamen**: Körper `<anim>/<frame>/<richtung>`, Waffen `<gier>/<neigung>`. Texturschlüssel einer Seite: `textureKey(setKey, seite)` (`look:<hash>:<n>`).
+- **Daten je Bild**: Anker (Bodenpunkt), `waist` (unten und oben), `grip` (5 Halterungen: rechte Hand, linke Hand, Holster Nahkampf, Holster Fernkampf, Trophäenhand; je x, y, Gier, Neigung, dahinter), `use` (welche Waffe in der Hand ist), oben optional `back` (Ebene unter der unteren Hälfte).
+- **Zeichenreihenfolge**: Waffen mit „dahinter“, obere Rückebene, untere Hälfte, obere Vorderebene (oder das Ganzkörperbild), übrige Waffen. Anker oben = Anker unten + `waist` unten - `waist` oben. Vorlage: `src/art/compose.ts`.
+- **Schnittstelle für den Renderer**: `LookAtlas` in `src/art/atlas.ts` (`request(look)`, `current`, `frame(look, rolle, name)`, `adopt(startSätze)`, Ereignisse `onPage`, `onReady`, `onEvict`), Worker über `createBakeWorker`. Hangar-Drehteller: `dollImage(look, schritt)` in `src/art/doll.ts` (32 Schritte).
+- Prüfen: `npm run art:sheets` (Kontaktbögen in `media/art/`), `npm run bench:art` (Zeiten).
 
 ## Marke
 

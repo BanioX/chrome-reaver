@@ -8,7 +8,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { encodePng } from './png';
-import { Canvas2, Img, mix, pose, renderStack, unrgba } from '../src/art/voxel';
+import { Canvas2, Img, mix, pose, unrgba } from '../src/art/voxel';
+import { renderStack } from '../src/art/raster';
 import { HUMAN_ANIMS, humanRig, NULL_STYLE } from '../src/art/humanoid';
 import { P } from '../src/art/palette';
 
