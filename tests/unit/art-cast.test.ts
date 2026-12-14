@@ -50,3 +50,16 @@ describe('cast atlas (KILN units, boss, items, props)', () => {
     expect(checked).toBeGreaterThan(50);
   });
 });
+
+describe('boss Mahlwerk', () => {
+  it('has every state with body and the three part images per direction, and marks the weak points', () => {
+    const b = manifest.boss;
+    for (const st of ['idle', 'move', 'sweepWindup', 'sweep', 'lob', 'suction', 'charge', 'exposed', 'staggered']) expect(b.states[st]).toBeGreaterThan(0);
+    for (const [st, n] of Object.entries(b.states)) for (let f = 0; f < n; f++) for (let d = 0; d < b.dirs; d++) {
+      const d0 = manifest.data[`b/mahlwerk/${st}/${f}/${d}`];
+      expect(Object.keys(d0.parts!).sort()).toEqual(['claw', 'fist', 'hopper']);
+      expect(d0.pt!.weak_claw && d0.pt!.weak_hopper && d0.pt!.weak_fist).toBeTruthy();
+      for (const p of b.parts) expect(packed.frames[`b/mahlwerk/${p}/${st}/${f}/${d}`]).toBeDefined();
+    }
+  });
+});

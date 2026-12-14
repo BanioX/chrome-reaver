@@ -66,6 +66,15 @@ export function sheet(out: string, name: string, rows: Cell[][], scale = 2, cw =
 
 const D8 = [0, 1, 2, 3, 4, 5, 6, 7];
 
+/** Boss frame with its parts (torn parts left out), like the renderer. */
+export function boss(dst: Img, state: string, f: number, d: number, x: number, y: number, torn: string[] = []): void {
+  const { m } = cast();
+  const name = `b/mahlwerk/${state}/${f}/${d}`;
+  const parts = m.data[name].parts!;
+  const pass = (behind: number) => { for (const [p, v] of Object.entries(parts)) if (v[2] === behind && !torn.includes(p)) blit(dst, `b/mahlwerk/${p}/${state}/${f}/${d}`, x + v[0], y + v[1]); };
+  pass(1); blit(dst, name, x, y); pass(0);
+}
+
 export function castSheets(out: string, only: string[] | null): void {
   const want = (n: string) => !only || only.includes(n);
   const { m } = cast();
@@ -78,6 +87,15 @@ export function castSheets(out: string, only: string[] | null): void {
       else rows.push([...[0, 2, 4, 6, 8, 10, 12, 14].map((d) => e(kind, 0, 0, 'idle', 0, d)), e(kind, 0, 0, 'windup', 1, 2), e(kind, 0, 0, 'attack', 0, 2), e(kind, 0, 0, 'stagger', 0, 2)]);
     }
     sheet(out, 'h_enemies', rows, 2, 48, 58, 48);
+  }
+  if (want('i_boss')) {
+    const b = (st: string, f: number, d: number, torn: string[] = []): Cell => (dst, x, y) => boss(dst, st, f, d, x, y, torn);
+    const rows: Cell[][] = [[0, 2, 4, 6, 8, 10, 12, 14].map((d) => b('idle', 0, d))];
+    rows.push(Object.entries(m.boss.states).flatMap(([st, n]) => Array.from({ length: Math.min(n, 2) }, (_, f) => b(st, n > 2 ? f + 1 : f, 3))).slice(0, 8));
+    rows.push(Object.entries(m.boss.states).flatMap(([st, n]) => Array.from({ length: Math.min(n, 2) }, (_, f) => b(st, n > 2 ? f + 1 : f, 3))).slice(8, 16));
+    rows.push([b('idle', 0, 3, ['claw']), b('idle', 0, 3, ['hopper']), b('idle', 0, 11, ['hopper']), b('idle', 0, 3, ['fist']), b('idle', 0, 3, ['claw', 'hopper', 'fist']),
+      (dst, x, y) => blit(dst, 'b/mahlwerk/wreck/0/3', x, y), ...['claw', 'hopper', 'fist'].map((p): Cell => (dst, x, y) => blit(dst, `b/mahlwerk/torn/${p}/1`, x, y - 20))]);
+    sheet(out, 'i_boss', rows, 1, 150, 130, 105);
   }
   if (want('h_anims')) {
     const rows: Cell[][] = [];
