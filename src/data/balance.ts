@@ -519,3 +519,8 @@ export const CARD_HOLD_T = 0.5;
 export const STAGING = { finisher: 0.45, tear: 0.35, drop: 0.6, legendary: 1.2, legendFreeze: 0.4, signature: 1.6 } as const;
 /** Debounced save after a pickup or equip (s) */
 export const SAVE_DEBOUNCE_T = 1;
+/** Waves: at least this many seconds between two wave starts; conveyor gate: seconds between two enemies */
+export const WAVE_MIN_GAP = 3;
+export const GATE_SPACING = 0.4;
+/** Boss room: seconds before the boss drops in */
+export const BOSS_DELAY = 1.5;

@@ -237,7 +237,7 @@ export class World {
   }
 
   // ------------------------------------------------------------------ Pools
-  spawnEnemy(id: string | EnemyDef, x: number, y: number, o: { affixes?: AffixId[]; spawnT?: number; elite?: boolean } = {}): Enemy | null {
+  spawnEnemy(id: string | EnemyDef, x: number, y: number, o: { affixes?: AffixId[]; spawnT?: number; elite?: boolean; variant?: number } = {}): Enemy | null {
     const def = typeof id === 'string' ? foeById(id) : id;
     const e = this.enemyPool.alloc();
     if (!e) return null;
@@ -253,7 +253,7 @@ export class World {
     e.affixes = eliteOk ? o.affixes ?? [] : [];
     e.elite = eliteOk && (e.affixes.length > 0 || !!o.elite);
     e.speed = 1;
-    setupEnemy(this, e, def, e.elite, !!def.boss);
+    setupEnemy(this, e, def, e.elite, !!def.boss, o.variant);
     affixSpawn(this, e);
     e.spawnT = o.spawnT ?? 0.45;
     e.z = def.hover ?? 0;
