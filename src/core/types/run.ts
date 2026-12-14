@@ -40,6 +40,8 @@ export interface DropResult {
   items: ItemSeed[];
   /** updated pity counters (new object, input untouched) */
   pity: Record<string, number>;
+  /** currencies of this drop event (added in chain B stage 2) */
+  credits: number; scrap: number; shards: number;
 }
 
 // --- mission ---
