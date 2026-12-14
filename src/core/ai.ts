@@ -385,22 +385,25 @@ function brawler(w: World, e: Enemy, tx: number, ty: number, dt: number, turn: n
   if (turn) e.face = turnTo(face0, Math.atan2(ty - e.y, tx - e.x), dt * turn);
 }
 
-/** Has the enemy still a usable ranged attack (a torn gun arm takes them away: it rushes instead) */
-function hasRanged(e: Enemy): boolean {
+/** Range of the first usable ranged attack, 0 when none is left (a torn gun arm: it rushes instead) */
+function rangedReach(e: Enemy): number {
   const at = e.attacks;
-  for (let i = 0; i < at.length; i++) if (!(e.disabled & (1 << i)) && at[i].kind !== 'melee') return true;
-  return false;
+  for (let i = 0; i < at.length; i++) if (!(e.disabled & (1 << i)) && at[i].kind !== 'melee') return at[i].range;
+  return 0;
 }
 /** Gunner: keeps a distance band, strafes, telegraphed bursts */
 function shooter(w: World, e: Enemy, tx: number, ty: number, dt: number): void {
-  if (!hasRanged(e)) { brawler(w, e, tx, ty, dt, 0); return; }
+  const reach = rangedReach(e);
+  if (reach <= 0) { brawler(w, e, tx, ty, dt, 0); return; }
   if (runAttack(w, e, dt, 0)) return;
   const d = Math.sqrt(dist2(e.x, e.y, tx, ty));
   e.state = 'chase';
-  const i = d >= RANGED_KEEP.min * 0.7 ? chooseAttack(w, e, d) : -1;
+  // distance band from the worn gun (scatter fights closer than pulse)
+  const lo = Math.min(RANGED_KEEP.min, reach * 0.55), hi = Math.min(RANGED_KEEP.max, reach * 0.9);
+  const i = d >= lo * 0.7 ? chooseAttack(w, e, d) : -1;
   if (i >= 0) { startAttack(w, e, i, tx, ty); return; }
-  if (d < RANGED_KEEP.min) flee(w, e, tx, ty, 0.85, dt);
-  else if (d > RANGED_KEEP.max || !w.level.los(e.x, e.y, tx, ty)) walk(w, e, tx, ty, 1, dt);
+  if (d < lo) flee(w, e, tx, ty, 0.85, dt);
+  else if (d > hi || !w.level.los(e.x, e.y, tx, ty)) walk(w, e, tx, ty, 1, dt);
   else strafe(e, tx, ty, dt);
 }
 function strafe(e: Enemy, tx: number, ty: number, dt: number): void {

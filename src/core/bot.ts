@@ -102,7 +102,7 @@ export class Bot {
       // hinter einer Wand: zählt als weit weg (sonst läuft der Bot gegen die Wand statt zum Ziel)
       if (d < 320 && !w.level.los(p.x, p.y, e.x, e.y)) d += 160;
       if ((e.state === 'windup' || e.state === 'active') && d < 70 + (atkOf(e)?.range ?? 20)) threats++;
-      const score = d - (e.def.ai === 'relay' ? 40 : 0) - (e.staggerT > 0 ? 40 : 0);
+      const score = d - (e.def.priority ? 60 : 0) - (e.staggerT > 0 ? 40 : 0);
       if (score < bd) { bd = score; best = e; }
     }
     // Projektile in der Nähe
