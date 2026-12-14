@@ -169,3 +169,20 @@ describe('Fähigkeiten: Ausführer', () => {
     expect(pools(p)).toBeLessThan(before);
   });
 });
+
+describe('Bot', () => {
+  it('nutzt Fähigkeiten und Ladeschüsse', async () => {
+    const { Bot } = await import('../../src/core/bot');
+    const w = mkWorld();
+    const bot = new Bot(0.8, 5);
+    const p = w.player;
+    p.structure = p.structureMax = 1e6;
+    for (let k = 0; k < 8; k++) { const e = w.spawnEnemy('slasher', p.x + 60 + k * 12, p.y + (k % 3) * 14 - 14, { spawnT: 0 }); if (e) e.structure = e.structureMax = 400; }
+    for (let k = 0; k < 60 * 30; k++) {
+      w.step(1 / 60, bot.think(w, 1 / 60));
+      if (w.alive < 3) for (let j = 0; j < 4; j++) w.spawnEnemy('slasher', p.x + 90 + j * 10, p.y + j * 12 - 18, { spawnT: 0 });
+    }
+    expect(p.abilityCasts).toBeGreaterThan(2);
+    expect(p.chargedShots).toBeGreaterThan(0);
+  });
+});

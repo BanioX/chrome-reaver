@@ -1,5 +1,9 @@
 /** English interface texts. Keys: area.id.field */
 export const en: Record<string, string> = {
+  'ac.ab1': "Ability 1 (melee)",
+  'ac.ab2': "Ability 2 (melee)",
+  'ac.ab3': "Ability 3 (ranged)",
+  'ac.ab4': "Ability 4 (ranged)",
   'ac.attack': "Attack (hold: heavy)",
   'ac.dash': "Dash",
   'ac.debug': "Debug",
@@ -13,6 +17,7 @@ export const en: Record<string, string> = {
   'ac.rotL': "Camera left",
   'ac.rotR': "Camera right",
   'ac.slam': "Slam",
+  'ac.ult': "Exo-Frame",
   'ac.up': "Up",
   'diff.easy': "Easy",
   'diff.easy.desc': "Enemies have less health and hit softer.",
@@ -83,7 +88,7 @@ export const en: Record<string, string> = {
   'set.lights.hint': "Lamps and hits cast light.",
   'set.music': "Music",
   'set.music.hint': "",
-  'set.padInfo': "Gamepad: A dash · X attack · RT fire · Y launcher · B slam · RB finisher · D-pad camera.",
+  'set.padInfo': "Gamepad: A dash · X attack · RT fire · Y B abilities (melee) · LB RB abilities (ranged) · LT finisher · D-pad up launcher, down slam, left right camera.",
   'set.pressKey': "Press a key …",
   'set.prompts': "Button prompts",
   'set.prompts.auto': "Automatic",

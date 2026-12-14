@@ -4,6 +4,7 @@
  * Farbrollen: Kühlmittel-Cyan für Null und Freundliches, Ofen-Orange für KILN und Feindliches (foe()).
  * Liest nur die Welt; Ereignisse (FxBuffer) lösen Effekte, Töne und Vibration aus.
  */
+import { AK } from '../core/abilities';
 import { finishable } from '../core/combat/posture';
 import { t } from '../i18n';
 import Phaser from 'phaser';
@@ -925,7 +926,38 @@ export class Renderer {
         default: break;
       }
     }
+    this.drawCasts(g, gf);
     void dt;
+  }
+
+  /** Running abilities: fields, traps, whirls, channelled beams and summons (minimal look, phase 2) */
+  private drawCasts(g: Phaser.GameObjects.Graphics, gf: Phaser.GameObjects.Graphics): void {
+    const w = this.w, v = this.view;
+    for (const c of w.casts) {
+      if (!c.alive || !c.started) continue;
+      const sx = v.vx(c.x, c.y), sy = v.vy(c.x, c.y), col = c.team === 1 ? P.cyan : P.red;
+      if (c.kind === AK.field) {
+        const t01 = c.dur > 0 ? clamp(c.t / c.dur, 0, 1) : 0;
+        g.fillStyle(col, 0.1 + 0.05 * Math.sin(this.t * 8)); g.fillCircle(sx, sy, c.radius);
+        g.lineStyle(1.5, col, 0.7 * (1 - t01 * 0.5)); g.strokeCircle(sx, sy, c.radius);
+      } else if (c.kind === AK.trap) {
+        const on = Math.floor(this.t * (c.armed ? 6 : 2)) % 2 === 0;
+        g.fillStyle(on ? col : P.graph3, 1); g.fillCircle(sx, sy, 3);
+        g.lineStyle(1, col, 0.35); g.strokeCircle(sx, sy, c.radius * 0.6);
+      } else if (c.kind === AK.whirl) {
+        this.arcLine(gf, sx, sy - 6, c.radius, this.t * 14, 2.2, col, 2, 0.8);
+        this.arcLine(gf, sx, sy - 6, c.radius * 0.7, this.t * 14 + Math.PI, 2.2, 0xffffff, 1, 0.6);
+      } else if (c.kind === AK.beam && c.dur > 0) {
+        const ang = c.ang + this.rot, x2 = sx + Math.cos(ang) * c.range, y2 = sy + Math.sin(ang) * c.range;
+        gf.lineStyle(Math.max(3, c.radius), col, 0.5); gf.lineBetween(sx, sy - 10, x2, y2 - 10);
+        gf.lineStyle(1.5, 0xffffff, 0.9); gf.lineBetween(sx, sy - 10, x2, y2 - 10);
+      }
+    }
+    for (const m of w.summons) {
+      if (!m.alive) continue;
+      const sx = v.vx(m.x, m.y), sy = v.vy(m.x, m.y) - 16, col = m.team === 1 ? P.cyan : P.red;
+      g.fillStyle(col, 1); g.beginPath(); g.moveTo(sx, sy - 4); g.lineTo(sx + 4, sy); g.lineTo(sx, sy + 4); g.lineTo(sx - 4, sy); g.closePath(); g.fillPath();
+    }
   }
 
   private drawLights(dt: number, hw: number, hh: number): void {
