@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodePng } from './png';
-import { Canvas2, Img, lerpPose, pose, projectPoint, renderStack, type Pose, type V3 } from '../src/art/voxel';
+import { Canvas2, Img, lerpPose, pose, projectPoint, type Pose, type V3 } from '../src/art/voxel';
+import { renderStack } from '../src/art/raster';
 import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
 import { FIGURES, STACKS } from '../src/art/models';
 import { P } from '../src/art/palette';
@@ -16,7 +17,7 @@ const OUT = 'public/assets/gen';
 const PAGE = 2048;
 
 // ---------------------------------------------------------------- Cache
-const srcFiles = ['scripts/build-art.ts', ...readdirSync('src/art').map((f) => join('src/art', f))];
+const srcFiles = ['scripts/build-art.ts', ...(readdirSync('src/art', { recursive: true }) as string[]).map((f) => join('src/art', f)).filter((f) => /\.ts$/.test(f)).sort()];
 const hash = createHash('sha1');
 for (const f of srcFiles) hash.update(readFileSync(f));
 const sig = hash.digest('hex');

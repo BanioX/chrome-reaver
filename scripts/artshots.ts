@@ -3,7 +3,8 @@
  * dieselbe Sprite-Stacking-Projektion (renderStack) wie scripts/build-art.ts. Vergrössert mit nächstem Nachbarn.
  * Alles deterministisch (keine Zeit, kein Zufall).
  */
-import { Canvas2, Img, pose, renderStack, type Vox } from '../src/art/voxel';
+import { Canvas2, Img, pose, type Vox } from '../src/art/voxel';
+import { renderStack } from '../src/art/raster';
 import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
 import { FIGURES, STACKS } from '../src/art/models';
 import { P } from '../src/art/palette';

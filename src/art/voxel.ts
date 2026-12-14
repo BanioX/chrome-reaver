@@ -89,12 +89,6 @@ export class Img {
 export const rgba = (rgb: number, a = 255): number => ((a & 255) << 24 | ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff)) >>> 0;
 export const unrgba = (c: number): [number, number, number, number] => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255, c >>> 24];
 
-function shade(rgb: number, f: number): number {
-  const r = Math.min(255, Math.round(((rgb >> 16) & 255) * f));
-  const g = Math.min(255, Math.round(((rgb >> 8) & 255) * f));
-  const b = Math.min(255, Math.round((rgb & 255) * f));
-  return (r << 16) | (g << 8) | b;
-}
 /** Farbe mischen (t = 0 → a, 1 → b) */
 export function mix(a: number, b: number, t: number): number {
   const r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
@@ -119,63 +113,6 @@ export interface StackResult {
   /** Lage des Modell-Mittelpunkts am Boden (z = 0) im Bild */
   ax: number;
   ay: number;
-}
-
-/**
- * Sprite-Stacking: Schicht für Schicht von unten nach oben, jede um `angle` gedreht und um 1 Pixel nach oben versetzt.
- * Abtastung rückwärts (Bildpixel → Modellpunkt), daher ohne Löcher bei jedem Winkel.
- * angle in Bogenmass, im Uhrzeigersinn auf dem Bildschirm (y nach unten). Modell-Vorderseite = +x.
- */
-export function renderStack(m: Vox, angle: number, o: StackOpts = {}): StackResult {
-  const step = o.layerStep ?? 1;
-  const diag = Math.ceil(Math.hypot(m.w, m.d)) + 4;
-  const H = diag + Math.ceil(m.h * step) + 4;
-  const img = new Img(diag, H);
-  const depth = new Int16Array(diag * H).fill(-1);
-  const cx = diag / 2, cy = diag / 2 + Math.ceil(m.h * step) + 2;
-  const mcx = m.w / 2, mcy = m.d / 2;
-  const c = Math.cos(-angle), s = Math.sin(-angle);
-  const ao = o.ao ?? 0.45;
-  const lightA = o.light ?? -2.3; // Richtung, aus der das Licht kommt (Bildschirm)
-  const lx = Math.cos(lightA), ly = Math.sin(lightA);
-  for (let z = 0; z < m.h; z++) {
-    const off = Math.round(z * step);
-    const zf = 1 - ao + ao * (m.h > 1 ? z / (m.h - 1) : 1);
-    for (let py = 0; py < diag; py++) for (let px = 0; px < diag; px++) {
-      const dx = px + 0.5 - diag / 2, dy = py + 0.5 - diag / 2;
-      const mx = Math.floor(dx * c - dy * s + mcx), my = Math.floor(dx * s + dy * c + mcy);
-      if (mx < 0 || my < 0 || mx >= m.w || my >= m.d) continue;
-      const v = m.data[mx + my * m.w + z * m.w * m.d];
-      if (!v) continue;
-      const sy = Math.round(cy - diag / 2 + py - off);
-      const sx = px;
-      const i = sy * diag + sx;
-      if (sy < 0 || sy >= H) continue;
-      if (depth[i] > z) continue;
-      depth[i] = z;
-      const rgb = v & 0xffffff;
-      if (v & GLOW) { img.px[i] = rgba(rgb); continue; }
-      // Oberseite (darüber leer) hell, Wände je nach Ausrichtung zum Licht
-      const top = z === m.h - 1 || !m.data[mx + my * m.w + (z + 1) * m.w * m.d];
-      let f = zf;
-      if (top) f *= 1.08;
-      else {
-        // Wand: Nachbarn in Bildschirm-Richtungen prüfen → grobe Normale
-        let nx = 0, ny = 0;
-        const probe = (sxo: number, syo: number) => {
-          const ddx = dx + sxo, ddy = dy + syo;
-          const qx = Math.floor(ddx * c - ddy * s + mcx), qy = Math.floor(ddx * s + ddy * c + mcy);
-          return qx < 0 || qy < 0 || qx >= m.w || qy >= m.d || !m.data[qx + qy * m.w + z * m.w * m.d];
-        };
-        if (probe(1, 0)) nx += 1; if (probe(-1, 0)) nx -= 1; if (probe(0, 1)) ny += 1; if (probe(0, -1)) ny -= 1;
-        const dot = nx * lx + ny * ly;
-        f *= 0.74 + 0.16 * dot;
-      }
-      img.px[i] = rgba(shade(rgb, f));
-    }
-  }
-  if (o.outline) outline(img, o.outline);
-  return { img, ax: cx, ay: cy };
 }
 
 /** 1-Pixel-Umriss um alle belegten Pixel (Lesbarkeit auf dunklem Boden) */
