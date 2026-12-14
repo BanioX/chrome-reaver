@@ -17,6 +17,7 @@ export class Hud {
   readonly root: HTMLElement;
   private hpFill: HTMLElement; private hpLag: HTMLElement; private hpText: HTMLElement; private shield: HTMLElement;
   private dashes: HTMLElement; private ocBar: HTMLElement;
+  private chg: HTMLElement; private chgFill: HTMLElement; private chgOver: HTMLElement; private chgFull = false;
   private lootCr: HTMLElement; private lootFr: HTMLElement;
   private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement;
   private meleeBox: HTMLElement; private meleeName: HTMLElement;
@@ -37,6 +38,9 @@ export class Hud {
     const bar = el('h-hp', life);
     this.hpLag = el('lag', bar); this.hpFill = el('fill', bar); this.shield = el('shield', bar); this.hpText = el('txt', bar);
     this.dashes = el('h-dash', life);
+    // Ladung: fuellt sich, blitzt bei voll, zweiter Ring fuer Ueberladung
+    this.chg = el('h-chg', life); this.chg.title = t('hud.charge');
+    const cb = el('cb', this.chg); this.chgFill = el('f', cb); this.chgOver = el('o', cb);
     this.ocBar = el('h-oc', life);
     // Eingesammelte Beute
     const loot = el('h-loot', life);
@@ -87,6 +91,15 @@ export class Hud {
       let h = '';
       for (let i = 0; i < p.stats.dashCharges; i++) h += `<i class="${i < p.dashCharges ? 'on' : i === p.dashCharges ? 'ch' : ''}" style="--p:${i === p.dashCharges ? p.dashRecharge / p.stats.dashCd : 0}"></i>`;
       this.dashes.innerHTML = h;
+    });
+    const cmax = Math.max(1, p.stats?.chargeMax ?? 100), ck = Math.min(1, p.charge / cmax), co = Math.max(0, Math.min(1, (p.charge - cmax) / cmax));
+    this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100, () => {
+      this.chgFill.style.width = ck * 100 + '%';
+      this.chgOver.style.width = co * 100 + '%';
+      this.chg.classList.toggle('over', co > 0.005);
+      const full = ck >= 0.999;
+      if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
+      this.chgFull = full; this.chg.classList.toggle('full', full);
     });
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
     this.set('lcr', w.creditsGot, () => pop(this.lootCr, w.creditsGot));

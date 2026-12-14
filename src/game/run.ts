@@ -89,6 +89,10 @@ export class RunScene extends Phaser.Scene {
   private fpsAcc = 0; private fpsN = 0; private fps = 60;
   /** Logik-Schritt in ms (gleitend), Schritte im letzten Bild (Stresstest, Debug) */
   stepMs = 0; ticksLast = 0;
+  /** frame time (ms, smoothed) and a ring of the last 600 frames: frame ms, step ms per frame (stress report) */
+  frameMs = 16.7;
+  readonly perf = { frame: new Float32Array(600), step: new Float32Array(600), n: 0 };
+  private lastNow = 0;
   onPause: (() => void) | null = null;
   constructor() { super('run'); }
 
@@ -122,7 +126,7 @@ export class RunScene extends Phaser.Scene {
     if (cfg.keys) this.hud.keys = cfg.keys;
     if (cfg.touch) touch.layout = { ...cfg.touch };
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
-    if (cfg.showFps && !this.debugEl) this.toggleDebug();
+    if ((cfg.showFps || cfg.stress) && !this.debugEl) this.toggleDebug();
     this.bot = cfg.bot ? new Bot(0.85, cfg.seed + 1) : null;
     this.director = this.rules.director;
     this.world.onKill = () => undefined;
@@ -213,12 +217,14 @@ export class RunScene extends Phaser.Scene {
     if (r && this.rotCd <= 0) { this.rend.turn(r); this.rotCd = 0.25; }
     inp.poll(this.rend.view, this.world.player.x, this.world.player.y, this.intent);
     this.acc += dt * this.speed;
-    let first = true, ticks = 0;
+    let first = true, ticks = 0, stepSum = 0;
     const cap = MAX_TICKS_PER_FRAME * Math.max(1, this.speed);
     while (this.acc >= STEP && ticks < cap) {
       const t0 = performance.now();
       this.tick(this.intent);
-      this.stepMs = this.stepMs * 0.9 + (performance.now() - t0) * 0.1;
+      const sm = performance.now() - t0;
+      stepSum += sm;
+      this.stepMs = this.stepMs * 0.9 + sm * 0.1;
       ticks++;
       if (first) { first = false; clearEdges(this.intent); }
       this.acc -= STEP;
@@ -226,6 +232,13 @@ export class RunScene extends Phaser.Scene {
     // at most MAX_TICKS_PER_FRAME per frame: the leftover is dropped (the game slows instead of spiralling)
     if (ticks >= cap) this.acc = 0;
     this.ticksLast = ticks;
+    const now = performance.now();
+    if (this.lastNow > 0) {
+      const fm = now - this.lastNow, k = this.perf.n % 600;
+      this.frameMs = this.frameMs * 0.9 + fm * 0.1;
+      this.perf.frame[k] = fm; this.perf.step[k] = stepSum; this.perf.n++;
+    }
+    this.lastNow = now;
     inp.endFrame();
     this.rend.update(dt);
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
@@ -239,7 +252,7 @@ export class RunScene extends Phaser.Scene {
     audio.setIntensity(Math.min(1, w.alive / 40 + (w.player.combo > 10 ? 0.2 : 0)));
     audio.setRank(w.player.rank);
     audio.setOverclock(w.player.overclock > 0);
-    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Zeit ${w.time.toFixed(1)}  Welle ${(this.director?.wave ?? 0) + 1}`;
+    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Bild ${this.frameMs.toFixed(1)} ms  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Welle ${(this.director?.wave ?? 0) + 1}`;
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();

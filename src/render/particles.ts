@@ -39,8 +39,12 @@ export class Particles {
   private drag: Float32Array; private grav: Float32Array; private orient: Uint8Array; private spin: Float32Array; private rot: Float32Array; private stretch: Float32Array;
   private ground: Uint8Array;
   private next = 0;
+  /** dense list of live particle slots (design 8): update touches only these */
+  private act: Int32Array;
+  private pos: Int32Array;
   alive = 0;
   constructor(scene: Phaser.Scene, n = 1400) {
+    this.act = new Int32Array(n); this.pos = new Int32Array(n).fill(-1);
     this.n = n;
     const f = () => new Float32Array(n);
     this.x = f(); this.y = f(); this.z = f(); this.vx = f(); this.vy = f(); this.vz = f(); this.life = f(); this.max = f(); this.s0 = f(); this.s1 = f(); this.a0 = f();
@@ -53,6 +57,7 @@ export class Particles {
     let i = this.next;
     for (let k = 0; k < 16; k++) { const j = (this.next + k) % this.n; if (this.life[j] <= 0) { i = j; break; } }
     this.next = (i + 1) % this.n;
+    if (this.pos[i] < 0) { this.pos[i] = this.alive; this.act[this.alive++] = i; }
     this.x[i] = o.x; this.y[i] = o.y; this.z[i] = o.z ?? 0;
     this.vx[i] = o.vx ?? 0; this.vy[i] = o.vy ?? 0; this.vz[i] = o.vz ?? 0;
     this.life[i] = this.max[i] = o.life;
@@ -62,14 +67,16 @@ export class Particles {
     const im = this.imgs[i];
     im.setFrame(o.frame).setRotation(0).setTint(o.color ?? 0xffffff).setBlendMode(o.add === false ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setVisible(true);
   }
+  private kill(k: number): void {
+    const i = this.act[k], last = this.act[--this.alive];
+    this.act[k] = last; this.pos[last] = k; this.pos[i] = -1;
+  }
   update(dt: number, v: View): void {
-    let alive = 0;
-    for (let i = 0; i < this.n; i++) {
-      if (this.life[i] <= 0) continue;
+    for (let k = this.alive - 1; k >= 0; k--) {
+      const i = this.act[k];
       const im = this.imgs[i];
       this.life[i] -= dt;
-      if (this.life[i] <= 0) { im.setVisible(false); continue; }
-      alive++;
+      if (this.life[i] <= 0) { im.setVisible(false); this.kill(k); continue; }
       const d = Math.pow(this.drag[i], dt);
       this.vx[i] *= d; this.vy[i] *= d;
       this.vz[i] -= this.grav[i] * dt;
@@ -91,9 +98,8 @@ export class Particles {
       }
       im.setDepth(this.ground[i] ? -5e5 : DEPTH_GLOW + 1);
     }
-    this.alive = alive;
   }
-  clear(): void { for (let i = 0; i < this.n; i++) { this.life[i] = 0; this.imgs[i].setVisible(false); } }
+  clear(): void { for (let i = 0; i < this.n; i++) { this.life[i] = 0; this.pos[i] = -1; this.imgs[i].setVisible(false); } this.alive = 0; }
 }
 
 /** Trümmer: ausgeschnittene Teile eines Sprites, die wegfliegen (zerschnittene Gegner, abblätternde Schichten) */
