@@ -26,8 +26,11 @@ export const THREAT_GS = 5;
 export const power = (gs: number): number => Math.pow(POWER_GROWTH, gs - 1);
 export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.max(0, threat - 1);
 
-/** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 hits in 1.6 s with step multipliers) */
-export const REF_DPS = 24;
+/**
+ * Reference DPS: melee chain DPS of a blade at equal gs. Calibrated in stage C1a to the measured starter blade chain
+ * (about 49 at gs 1: hit 10 x step multipliers, a chain of 6 hits in about 1.25 s); the design start value was 24.
+ */
+export const REF_DPS = 48;
 /** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
 export const SHOT_DPS_SHARE = 0.6;
 export const CHARGED_MUL = 2;
@@ -55,17 +58,18 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  pulse: { dmg: 1.8, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
-  scatter: { dmg: 1.9, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
+  pulse: { dmg: 3.6, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
+  scatter: { dmg: 3.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
 
 /** Posture (1.9): meter size per class, growth per previous stagger, damage per move */
-export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 60, tough: 90, elite: 110, boss: 220 };
+/** normal, tough and elite doubled in stage C1a with REF_DPS (the chain lands twice the hits the design assumed) */
+export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 220, boss: 220 };
 export const POSTURE_GROWTH = 0.25;
-export const POSTURE_DMG = { chain: 10, heavy: 30, launcher: 18, slam: 35, air: 8, reflect: 25, shot: 1, scatterShot: 6 } as const;
-export const PARRY_POSTURE_MUL = 3;
+export const POSTURE_DMG = { chain: 10, heavy: 50, launcher: 18, slam: 35, air: 8, reflect: 25, shot: 1, scatterShot: 6 } as const;
+export const PARRY_POSTURE_MUL = 12;
 export const HAMMER_POSTURE_MUL = 2;
 /** After POSTURE_REGEN_DELAY s without posture damage the meter drops by POSTURE_REGEN of max per second */
 export const POSTURE_REGEN_DELAY = 2.5;

@@ -13,7 +13,7 @@ import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, ty
 import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type FoeDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
 import { TAU, dist2 } from './math';
-import { enemyById } from '../data/enemies';
+import { canBeElite, enemyById } from '../data/enemies';
 import { affixSpawn } from './affixes';
 import { updateEnemy } from './ai';
 import { updateAreas, updateProjs, updateGhosts } from './primitives';
@@ -242,8 +242,9 @@ export class World {
     e.homeX = x; e.homeY = y;
     e.face = this.rng.range(-Math.PI, Math.PI);
     e.homeFace = e.face;
-    e.affixes = o.affixes ?? [];
-    e.elite = e.affixes.length > 0 || !!o.elite;
+    const eliteOk = canBeElite(def);
+    e.affixes = eliteOk ? o.affixes ?? [] : [];
+    e.elite = eliteOk && (e.affixes.length > 0 || !!o.elite);
     e.speed = 1;
     setupEnemy(this, e, def, e.elite, !!def.boss);
     affixSpawn(this, e);

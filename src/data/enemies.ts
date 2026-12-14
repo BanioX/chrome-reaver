@@ -28,7 +28,7 @@ export const ENEMIES: readonly FoeDef[] = [
   E({ id: 'slasher', body: 'humanoid', ttk: 'normal', layers: { shield: 0, armor: 0.3, structure: 0.7 }, posture: POSTURE_MAX.normal,
     ai: 'melee', wears: [{ slot: 'melee', pool: ['blade', 'hammer'] }, body('torso'), body('head')], parts: ['weapon_r', 'torso', 'head'],
     finisher: 'tear', mass: 1, speed: 60, r: 6, art: 'slasher', humanoid: true, xp: 4, credits: 2, role: 'grunt' }),
-  E({ id: 'gunner', body: 'humanoid', ttk: 'normal', layers: { shield: 0.3, armor: 0, structure: 0.7 }, posture: POSTURE_MAX.normal,
+  E({ id: 'gunner', body: 'humanoid', ttk: 'normal', layers: { shield: 0.25, armor: 0.1, structure: 0.7 }, posture: POSTURE_MAX.normal,
     ai: 'ranged', wears: [{ slot: 'ranged', pool: ['pulse', 'scatter'] }, body('back'), body('head')], parts: ['weapon_l', 'back', 'head'],
     finisher: 'tear', mass: 1, speed: 48, r: 6, art: 'gunner', humanoid: true, xp: 5, credits: 3, role: 'ranged' }),
   E({ id: 'ram_drone', body: 'drone', ttk: 'normal', layers: { shield: 0, armor: 0.4, structure: 0.6 }, posture: POSTURE_MAX.normal,
@@ -135,3 +135,6 @@ export const variantsOf = (id: string, elite: boolean): readonly VariantRow[] =>
 
 /** Inherited renderer interface: tint per Elite-Eigenschaft (`AFFIXES[id].color`) */
 export const AFFIXES: Readonly<Record<string, { color: number }>> = Object.fromEntries(Object.entries(AFFIX_COLOR).map(([k, c]) => [k, { color: c }]));
+
+/** Only kinds with a parts bar of at least two parts become elites (drones and the kamikaze stay normal) */
+export const canBeElite = (def: FoeDef): boolean => (def.parts?.length ?? 0) >= 2;
