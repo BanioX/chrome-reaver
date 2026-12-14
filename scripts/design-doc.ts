@@ -9,6 +9,24 @@ import { ROOT, enemyTable, bossTable, meleeTable, stepTable, difficultyTable, st
 import { MELEE } from '../src/data/melee';
 import { TEST_RUN } from '../src/data/arenas';
 import { SAVE_VERSION } from '../src/core/save';
+import { starterKit } from '../src/core/starter';
+import { COMBAT_PROFILES } from '../src/data/testfoes';
+
+/** Starter build of a new save as the world reads it (buildKit) */
+function starterTable(): string[] {
+  const k = starterKit();
+  const r = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
+  return [
+    `Rahmen ${k.frame}, Nahkampfwaffe ${k.melee?.base ?? '-'} (Treffer ${r(k.melee?.dmg ?? 0)}), Fernkampfwaffe ${k.gun?.base ?? '-'} (Treffer ${r(k.gun?.dmg ?? 0)}), Struktur ${r(k.stats.structure)}, Schild ${r(k.stats.shield)}, Panzer ${r(k.stats.armor)}, Ladung ${r(k.stats.chargeMax)}.`, '',
+    '| Platz | Fähigkeit | Schaden | Haltung | Abklingzeit (s) | Ladung |', '|---|---|---|---|---|---|',
+    ...k.abilities.map((a, i) => (a ? `| ${i + 1} | ${a.id} | ${r(a.dmg)} | ${r(a.posture)} | ${r(a.cd)} | ${r(a.cost)} |` : `| ${i + 1} | - | | | | |`)),
+  ];
+}
+/** What each enemy kind wears (drop source of the worn-gear rule) */
+function wearTable(): string[] {
+  return ['| Gegner | trägt |', '|---|---|',
+    ...Object.entries(COMBAT_PROFILES).filter(([, p]) => p.wears.length).map(([id, p]) => `| ${id} | ${p.wears.map((w) => `${w.slot}: ${w.pool.join(', ')}`).join('; ')} |`)];
+}
 
 const args = process.argv.slice(2);
 const oi = args.indexOf('--out');
@@ -16,14 +34,16 @@ const OUT = oi >= 0 ? args[oi + 1] : join(ROOT, 'docs', 'DESIGN.md');
 
 const L: string[] = [
   '<!-- Automatisch erzeugt aus den Spieldaten (npm run docs). Nicht von Hand bearbeiten. -->',
-  '# Chrome Reaver: Werte (Stand Phase 1)', '',
+  '# Chrome Reaver: Werte (Stand Phase 2)', '',
   'Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fernkampf kommen in späteren Phasen dazu.', '',
   '## Spielerfigur', '', ...statsTable('de'), '',
   '## Stil-Ränge', '', ...rankTable('de'), '',
   '## Steuerung', '', ...controlsTable('de'), '',
   '## Nahkampfwaffen', '', ...meleeTable('de'), '',
   ...MELEE.flatMap((m) => [`### Hiebe: ${m.id}`, '', ...stepTable('de', m), '']),
+  '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
   '## Gegner', '', ...enemyTable('de'), '',
+  '### Getragene Ausrüstung', '', ...wearTable(), '',
   '## Bosse', '', ...bossTable('de'), '',
   '## Schwierigkeit', '', ...difficultyTable('de'), '',
   '## Testarena', '', ...arenaTable('de'), '', ...waveTable('de'), '',

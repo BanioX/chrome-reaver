@@ -1,5 +1,5 @@
 <!-- Automatisch erzeugt aus den Spieldaten (npm run docs). Nicht von Hand bearbeiten. -->
-# Chrome Reaver: Werte (Stand Phase 1)
+# Chrome Reaver: Werte (Stand Phase 2)
 
 Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fernkampf kommen in späteren Phasen dazu.
 
@@ -76,6 +76,17 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 | Luftschlag | 0,27 | ×1 | 15 | 32 | 170° | 0,5 |
 | Stampfer | 0,42 | ×1,9 | 28,5 | 42 | 360° | 0,8 |
 
+## Starter-Build (aus buildKit)
+
+Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,8), Struktur 100, Schild 45, Panzer 30, Ladung 100.
+
+| Platz | Fähigkeit | Schaden | Haltung | Abklingzeit (s) | Ladung |
+|---|---|---|---|---|---|
+| 1 | whirl_cut | 7 | 5 | 8 | 0 |
+| 2 | storm_thrust | 24 | 16 | 7 | 0 |
+| 3 | burst_volley | 6 | 4 | 4 | 30 |
+| 4 | stasis_mine | 20 | 15 | 6 | 35 |
+
 ## Gegner
 
 | Gegner | KI | Leben | Tempo | Panzer | Angriffe | Credits | Beschreibung |
@@ -89,6 +100,16 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 | Läufer | mech | 260 | 30 | 35 % | burst, slam | 18 | Schwerer Zweibeiner mit Panzerung und Stampfangriff. |
 | Relais | relay | 60 | 0 | 0 % | – | 6 | Feste Säule, die Schilde speist. |
 | Übungsziel | dummy | 999999 | 0 | 0 % | – | 0 | Steht still und hält viel aus. |
+
+### Getragene Ausrüstung
+
+| Gegner | trägt |
+|---|---|
+| slasher | melee: blade, hammer; arms: ferrox_arms, nivex_arms |
+| gunner | ranged: pulse, scatter; head: ferrox_head, nivex_head |
+| shieldguard | melee: blade; torso: ferrox_torso, nivex_torso |
+| mech | ranged: scatter; back: ferrox_back, nivex_back |
+| elite_gunner | ranged: pulse, scatter; melee: blade, hammer; torso: ferrox_torso, nivex_torso |
 
 ## Bosse
 

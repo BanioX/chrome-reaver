@@ -56,3 +56,38 @@ Begründung: A§7 wörtlich.
 
 Die Arbeit läuft in kleinen Schritten, die jeweils geprüft, übernommen und hochgeladen werden. Der Plan für Phase 2 steht in `docs/plan/phase2-design.md`, der Stand in `docs/ROADMAP.md`.
 Begründung: Die erste Runde lief in ein Nutzungslimit und verlor laufende Arbeit. Was hochgeladen ist, kann nicht verloren gehen.
+
+## E-012 Halten: schwerer Schlag oder Hochschleudern (14.12.2026)
+
+Halten aus dem Stand oder während Kettenschritt 1 oder 2 gibt den schweren Schlag, Halten während der Schritte 3 bis 5 das Hochschleudern.
+Begründung: Eine Regel „Tippen schnell, Halten gross“ (Design 2.1), ohne dass der Spieler mitten in der Kette eine zweite Taste braucht.
+
+## E-013 Feuern auf der rechten Maustaste, neue Grundbelegung (14.12.2026)
+
+Feuern liegt auf der rechten Maustaste (K, Gamepad RT, eigene Touch-Taste), Ausweichen auf Leertaste und linker Umschalttaste, Fähigkeiten auf Q E R F, Interagieren C, Hochschleudern V, Aufschlag B. Alte Einstellungen (Version 2) setzen die Tastenbelegung beim Laden zurück.
+Begründung: Nah- und Fernkampf brauchen je eine Hand-Taste, damit das Wechseln Spass macht. Alte Belegungen kollidierten (Rechtsklick wich aus und feuerte, F interagierte und wirkte Fähigkeit 4).
+
+## E-014 Hack ist eine Betäubung mit Fremdschlag, kein Seitenwechsel (14.12.2026)
+
+Ein gehackter normaler Gegner steht still und schlägt in festen Abständen den nächsten anderen Gegner. Elite und Boss sind nur kurz ausgeschaltet. Zustände auf der Spielerfigur sind vereinfacht (Schaden über Zeit, Frost bremst, Korrosion frisst Panzer).
+Begründung: Ein echter Seitenwechsel braucht eine KI für zwei Seiten. So bleibt die Wirkung sichtbar und der Schritt klein.
+
+## E-015 Fähigkeiten tragen nur die Werte des Gegenstands (14.12.2026)
+
+`buildKit` rechnet Grundwerte, Merkmal-Modifikatoren, Gegenstandsstufe, Güte und Rang in jede Fähigkeit. Angreiferwerte (Fähigkeitsschaden, Merkmal-Schaden, Abklingzeit-Verkürzung, Ladungskosten) wendet erst die Welt beim Wirken oder `applyDamage` an.
+Begründung: Puffer und Zustände ändern diese Werte im Kampf. Stünden sie schon im Kit, würden sie doppelt oder veraltet gerechnet.
+
+## E-016 Beute wird in der Beute-Schicht gewürfelt, nie in der Welt (14.12.2026)
+
+Die Welt legt nur Beute-Wünsche in einen Ring (`dropQ`). Die Beute-Schicht (`src/core/fieldloot.ts`) würfelt sie mit dem Beute-Strom des Laufs und den Pity-Zählern des Spielstands und legt Gegenstände ins Feld. Darüberlaufen hebt sie auf, beim Sieg wandert alles Liegende ins Lager, bei Niederlage bleibt das Aufgehobene.
+Begründung: Die Welt bleibt ohne Spielstand testbar, Funde sind je Raum wiederholbar, und Gegenstand und Hersteller entsprechen immer dem, was der Gegner sichtbar trug.
+
+## E-017 Feldtausch behält Lage und Abklingzeiten (14.12.2026)
+
+`world.setKit(kit)` behält das Verhältnis der Struktur, die Ladung und die Abklingzeit jeder Fähigkeit, die auf ihrem Platz bleibt. Ein Platz mit neuer Fähigkeit ist sofort bereit.
+Begründung: Ein Tausch mitten im Kampf darf weder heilen noch strafen (Design 1.6).
+
+## E-018 Gegner tragen echte Basen (14.12.2026)
+
+Bis die sechs Gegner des Ausschnitts gebaut sind, tragen die bisherigen Gegnerarten eine einfache Liste echter Basen (Waffe zuerst, dazu ein Körperteil `<hersteller>_<platz>`). Ein Körperteil trägt immer den Hersteller seiner Basis.
+Begründung: „Was ein Gegner trägt, kannst du haben“ gilt ab sofort für jeden Abriss, auch bevor die endgültigen Gegner kommen.

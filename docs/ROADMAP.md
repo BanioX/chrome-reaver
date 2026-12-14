@@ -19,10 +19,11 @@ Phase 1 ist fertig. Phase 2 läuft: Der Entwurf steht in `docs/plan/phase2-desig
   - [x] Entwurf mit drei Gegenprüfungen (Kampfgefühl, Technik, Ausbaufähigkeit): `docs/plan/phase2-design.md`
   - [x] Machbarkeit Laufzeit-Atlas gemessen (`spike/bake/`)
   - [x] Verträge: Typen für das ganze Spiel, Zahlenrahmen, Werte, Test-Kit
-  - [ ] A1 Kampfgefühl: Ketten, schwerer Schlag, Hochschleudern, Aufschlag, Ausweichen, Konter, Haltung, Taumel, Abriss-Finisher
-  - [ ] A2 Fähigkeiten, Effekte, Zustände und Kombos, Ladung und Ladeschüsse
-  - [ ] B1 Gegenstände, Daten des Ausschnitts, Bau wird zu Kampfwerten
-  - [ ] B2 Beute, Spielstand Version 2, Hangar-Logik
+  - [x] A1 Kampfgefühl: Ketten, schwerer Schlag, Hochschleudern, Aufschlag, Ausweichen, Konter, Haltung, Taumel, Abriss-Finisher
+  - [x] A2 Fähigkeiten, Effekte, Zustände und Kombos, Ladung und Ladeschüsse
+  - [x] B1 Gegenstände, Daten des Ausschnitts, Bau wird zu Kampfwerten
+  - [x] B2 Beute, Spielstand Version 2, Hangar-Logik
+  - [x] Verdrahtung: Spieler-Kit aus dem Spielstand (buildKit), Beute-Schicht legt Gegenstände ins Feld, Feldtausch in der Welt, `?play` mit dem Starter-Build
   - [ ] C Gegner, Elite, Räume mit Türen, erster Einsatz, Boss Mahlwerk, Bot, Simulation
   - [ ] D Körper aus Teilen mit Laufzeit-Atlas, Waffen als eigene Bilder, Gegner mit Abriss-Masken
   - [ ] E Darstellung, Eingabe (Tastatur, Gamepad, Touch), HUD, Ablauf Hangar, Einsatz, Feldtausch
