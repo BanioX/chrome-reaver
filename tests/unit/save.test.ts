@@ -30,15 +30,21 @@ describe('Spielstand', () => {
     expect(m.stats.runs).toBe(0);
   });
   it('Einstellungen: fehlende Tasten werden ergänzt', () => {
-    const s = migrateSettings({ music: 0.2, keys: { attack: ['KeyK'] } });
+    const s = migrateSettings({ version: SETTINGS_VERSION, music: 0.2, keys: { attack: ['KeyK'] } });
     expect(s.music).toBe(0.2);
     expect(s.keys.attack).toEqual(['KeyK']);
     expect(s.keys.dash).toEqual(freshSettings().keys.dash);
   });
+  it('Einstellungen Version 2 → 3: alte Tastenbelegung (Ausweichen auf Mouse2, F = Interagieren) wird zurückgesetzt', () => {
+    const s = migrateSettings({ version: 2, music: 0.4, keys: { dash: ['Space', 'Mouse2'], interact: ['KeyF'] } });
+    expect(s.keys).toEqual(freshSettings().keys);
+    expect(s.keys.dash).not.toContain('Mouse2');
+    expect(s.music).toBe(0.4);
+  });
   it('Einstellungen Version 1 → 2: alter Regen-Schalter fällt weg, der Rest bleibt', () => {
     const s = migrateSettings({ version: 1, rain: false, lights: false, music: 0.3 });
     expect(s.version).toBe(SETTINGS_VERSION);
-    expect(SETTINGS_VERSION).toBe(2);
+    expect(SETTINGS_VERSION).toBe(3);
     expect('rain' in s).toBe(false);
     expect(s.lights).toBe(false);
     expect(s.music).toBe(0.3);

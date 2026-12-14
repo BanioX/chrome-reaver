@@ -6,7 +6,9 @@ import './ui/menus.css';
 import { applySettings } from './ui/settings-apply';
 import { App } from './ui/app';
 import { loadAtlasFrames } from './ui/dom';
-import { loadSettings } from './platform/storage';
+import { loadSettings, loadSlot, writeSlot } from './platform/storage';
+import { applyRun } from './core/arena';
+import type { SaveData } from './core/save';
 import { audio } from './audio/audio';
 import { createGame } from './game/boot';
 import { arenaRunConfig } from './game/arena';
@@ -27,17 +29,24 @@ async function boot(): Promise<void> {
   setTimeout(() => document.getElementById('splash')?.remove(), 700);
   const params = new URLSearchParams(location.search);
   // URL-Schalter: ?play (direkt in den Kampf), ?bot (Bot spielt), ?stress (viele Gegner), ?seed=, ?endless
-  const start = (): void => {
+  const start = async (): Promise<void> => {
     const seed = Number(params.get('seed') ?? 0) || (Date.now() % 100000);
-    const stress = params.has('stress');
-    const cfg = arenaRunConfig(null, settings, {
-      seed, bot: params.has('bot'), loop: params.has('endless') || stress, stress: stress ? 120 : 0,
-      onEnd: () => game.scene.start('run', cfg),
+    const stress = params.has('stress'), bot = params.has('bot');
+    // ?play plays the active build of save slot ?slot= (default 1st); without a save the starter build. Finds of a
+    // played (not bot) room go into that save.
+    let save: SaveData | null = stress || bot ? null : await loadSlot(Math.max(0, Number(params.get('slot') ?? 1) - 1));
+    const t0 = performance.now();
+    const cfg = arenaRunConfig(save, settings, {
+      seed, bot, loop: params.has('endless') || stress, stress: stress ? 120 : 0,
+      onEnd: (r) => {
+        if (save) { save = applyRun(save, r, (performance.now() - t0) / 1000); writeSlot(save); }
+        game.scene.start('run', cfg);
+      },
     });
     document.getElementById('title')?.remove();
     game.scene.start('run', cfg);
   };
-  if (params.has('play') || params.has('bot') || params.has('stress')) { start(); return; }
+  if (params.has('play') || params.has('bot') || params.has('stress')) { await start(); return; }
   await loadAtlasFrames();
   const app = new App(game, settings);
   Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, app });

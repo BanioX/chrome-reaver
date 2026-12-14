@@ -87,6 +87,19 @@ test('?play&bot: der Bot spielt die Arena ohne Fehler', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('?play&bot: Starter-Build aus buildKit, Beute faellt als Gegenstaende ins Feld', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto('/?play&bot&seed=3');
+  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  const kit = await page.evaluate(() => (window as unknown as RV).reaver.world.player.kit.abilities.map((a: { id: string } | null) => a?.id));
+  expect(kit).toEqual(['whirl_cut', 'storm_thrust', 'burst_volley', 'stasis_mine']);
+  await page.evaluate(() => (window as unknown as RV).reaver.scene.fast(150));
+  const st = await page.evaluate(() => { const r = (window as unknown as RV).reaver; return { items: r.scene.rules.loot.items, tears: r.world.player.tears }; });
+  console.log(`Bot: ${st.items} Gegenstaende, ${st.tears} Abrisse in 150 s`);
+  expect(st.items).toBeGreaterThan(0);
+  expect(errs).toEqual([]);
+});
+
 test('?play: rechte Maustaste feuert, linke schlaegt', async ({ page }) => {
   const errs = watch(page);
   await page.goto('/?play&seed=5');
