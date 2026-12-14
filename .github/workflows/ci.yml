@@ -1,0 +1,82 @@
+# Prüft jeden Push und Pull Request: Typen, Unit-Tests, Build, Wiki passt zu den Spieldaten, Browser-Tests.
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Wiki muss zu den Spieldaten passen: npm run wiki ausführen und mitcommitten
+      - run: npm run wiki:check
+        if: hashFiles('scripts/wiki.ts') != ''
+      # Browser-Tests gegen den Build (Chromium mit Software-WebGL)
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: |
+            dist
+            !dist/**/*.map
+
+  # Desktop-Versionen für Linux und Windows (unsigniert), als Download am CI-Lauf
+  desktop:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            release/*.AppImage
+            release/*.tar.gz
+            release/*.exe
+            release/*.zip
+
+  # Wiki-Reiter auf GitHub aus wiki/ füllen (nur auf main). Voraussetzung einmalig von Hand:
+  # Settings → Features → Wikis einschalten und im Reiter Wiki die erste Seite anlegen (Inhalt egal, wird überschrieben).
+  wiki:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/gh-wiki.mjs .ghwiki
+      - name: Wiki hochladen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if ! git clone -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo; then
+            echo "::warning::Wiki-Reiter noch nicht eingerichtet: Settings → Features → Wikis einschalten und die erste Seite anlegen."
+            exit 0
+          fi
+          find wiki-repo -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r .ghwiki/. wiki-repo/
+          cd wiki-repo
+          git add -A
+          if git diff --cached --quiet; then echo "Wiki unverändert"; exit 0; fi
+          git -c user.name="Byte-Ninja-CI" -c user.email="noreply@github.com" commit -q -m "Wiki aus ${GITHUB_SHA::7}"
+          git push -q

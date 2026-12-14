@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { applyStatus, OVERLOAD_MAX } from '../../src/core/status';
+import { mkWorld, run } from './helpers';
+
+describe('Status', () => {
+  it('Betäubung setzt die Betäubungszeit', () => {
+    const w = mkWorld();
+    const e = w.spawnEnemy('slasher', w.player.x + 200, w.player.y, { spawnT: 0 })!;
+    applyStatus(w, e, 'stun', 1);
+    expect(e.stun).toBeGreaterThan(0);
+  });
+  it('Überladung explodiert bei voller Ladung', () => {
+    const w = mkWorld();
+    const e = w.spawnEnemy('slasher', w.player.x + 200, w.player.y, { spawnT: 0 })!;
+    for (let k = 0; k < OVERLOAD_MAX - 1; k++) applyStatus(w, e, 'overload', 0, 1);
+    expect(e.overload).toBe(OVERLOAD_MAX - 1);
+    applyStatus(w, e, 'overload', 0, 1);
+    expect(e.overload).toBe(0);
+  });
+  it('Schock schadet über die Zeit', () => {
+    const w = mkWorld();
+    const e = w.spawnEnemy('dummy', w.player.x + 200, w.player.y, { spawnT: 0 })!;
+    const hp = e.hp;
+    applyStatus(w, e, 'shock', 3);
+    run(w, 120);
+    expect(e.hp).toBeLessThan(hp);
+  });
+});
