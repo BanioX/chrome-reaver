@@ -4,14 +4,16 @@
 import Phaser from 'phaser';
 import { RunScene } from './run';
 import { setMeta, ATLAS, type ArtMeta } from '../render/meta';
+import { preloadStarter, initLookAtlas } from '../render/body';
 
 class BootScene extends Phaser.Scene {
   constructor(private done: () => void, private progress: (p: number) => void) { super('boot'); }
   preload(): void {
     this.load.on('progress', (p: number) => this.progress(p));
     this.load.multiatlas(ATLAS, 'assets/gen/atlas.json', 'assets/gen/');
+    preloadStarter(this.load);
   }
-  create(): void { this.done(); }
+  create(): void { initLookAtlas(this.game); this.done(); }
 }
 
 /** Spielfläche: Höhe 720 (2× 360), Breite nach Seitenverhältnis */

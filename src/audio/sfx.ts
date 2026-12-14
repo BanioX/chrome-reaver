@@ -8,11 +8,12 @@
  */
 import type { Sfx, SfxOpts } from './api';
 import { whenPast, type Synth } from './synth';
+import { SFX_P2 } from './sfx2';
 
 /** Spielt den Effekt ab Zeit t, liefert die Dauer in s */
-type Play = (s: Synth, o: AudioNode, t: number, p: number, v: number) => number;
+export type Play = (s: Synth, o: AudioNode, t: number, p: number, v: number) => number;
 
-interface Def {
+export interface Def {
   /** Mindestpause in ms */
   gap: number;
   /** gleichzeitige Instanzen */
@@ -35,7 +36,7 @@ const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 // ---------------------------------------------------------------- Bausteine
 
 /** Elektrisches Knistern: winzige Rausch- und Rechteck-Funken zu Zufallszeiten */
-function crackle(s: Synth, o: AudioNode, t: number, n: number, span: number, v: number, p = 1): void {
+export function crackle(s: Synth, o: AudioNode, t: number, n: number, span: number, v: number, p = 1): void {
   for (let i = 0; i < n; i++) {
     const ti = t + Math.random() * span;
     if (i % 2 === 0) s.noise(o, ti, { dur: 0.012, vol: 0.06 * v, fl: 'highpass', fq: 4500 * p });
@@ -44,7 +45,7 @@ function crackle(s: Synth, o: AudioNode, t: number, n: number, span: number, v: 
 }
 
 /** Bitcrush-artige Splitter: harte Rechteck-Stufen auf wenigen quantisierten Tonhöhen */
-function shards(s: Synth, o: AudioNode, t: number, n: number, step: number, lo: number, hi: number, v: number, fall = 0): void {
+export function shards(s: Synth, o: AudioNode, t: number, n: number, step: number, lo: number, hi: number, v: number, fall = 0): void {
   const r = hi / lo;
   for (let i = 0; i < n; i++) {
     const q = Math.floor(Math.random() * 6) / 5;
@@ -54,12 +55,12 @@ function shards(s: Synth, o: AudioNode, t: number, n: number, step: number, lo: 
 }
 
 /** Kurzer Elektro-Zap: Rechteck fällt durch einen Bandpass */
-function zap(s: Synth, o: AudioNode, t: number, f: number, v: number, dur = 0.05): void {
+export function zap(s: Synth, o: AudioNode, t: number, f: number, v: number, dur = 0.05): void {
   s.tone(o, t, { type: 'square', f, f2: f * 0.3, dur, vol: 0.05 * v, a: 0.001, fl: 'bandpass', fq: f * 1.1, Q: 1.8 });
 }
 
 /** Tiefer Schlag (Sub) */
-function thump(s: Synth, o: AudioNode, t: number, f: number, v: number, dur: number): void {
+export function thump(s: Synth, o: AudioNode, t: number, f: number, v: number, dur: number): void {
   s.tone(o, t, { type: 'sine', f, f2: f * 0.33, glide: dur * 0.7, dur, vol: v, a: 0.002 });
 }
 
@@ -74,6 +75,7 @@ export function radioBurst(s: Synth, o: AudioNode, t: number, v: number): number
 // ---------------------------------------------------------------- Effekte
 
 const DEFS: Record<Sfx, Def> = {
+  ...SFX_P2,
   // ---------- Kampf: Spielerfigur ----------
   slash1: {
     gap: 40, max: 3, vr: VR,

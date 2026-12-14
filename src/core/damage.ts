@@ -141,7 +141,7 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
     if (e.z > 4 && !e.def.fly) e.juggle = 0.5;
   }
   // fx: number (at most what was left), layer colours, breaks
-  w.fx.emit(crit ? 'crit' : 'hit', e.x, e.y, h.dir, Math.max(dealt > 0 ? 1 : 0, Math.round(dealt)), h.move, 0, e.z + 8, h.flags, 0, e.idx);
+  w.fx.emit(crit ? 'crit' : 'hit', e.x, e.y, h.dir, Math.max(dealt > 0 ? 1 : 0, Math.round(dealt)), h.move, 0, e.z + 8, h.flags, h.type, e.idx);
   if (rS > 0) w.fx.emit('hitShield', e.x, e.y, h.dir, rS, '', 0, e.z + 8, 0, 0, e.idx);
   if (rA > 0) w.fx.emit('hitArmor', e.x, e.y, h.dir, rA, '', 0, e.z + 8, 0, 0, e.idx);
   if (rT > 0) w.fx.emit('hitStructure', e.x, e.y, h.dir, rT, '', 0, e.z + 8, 0, 0, e.idx);

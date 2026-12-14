@@ -4,8 +4,8 @@
  * Farbrollen: Kühlmittel-Cyan für Null und Freundliches, Ofen-Orange für KILN und Feindliches (foe()).
  * Liest nur die Welt; Ereignisse (FxBuffer) lösen Effekte, Töne und Vibration aus.
  */
-import { AK } from '../core/abilities';
 import { finishable } from '../core/combat/posture';
+import { finisherTarget } from '../core/combat/finisher';
 import { t } from '../i18n';
 import Phaser from 'phaser';
 import type { World } from '../core/world';
@@ -22,6 +22,12 @@ import { View } from './view';
 import { ATLAS, figFrame, stackFrame, animLen, hasFig, ptsOf, getMeta } from './meta';
 import { Particles, Debris, DEPTH_GLOW } from './particles';
 import { groundPixels } from './ground';
+import { combatFx } from './combatfx';
+import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
+import { drawStates, stateTint } from './statusfx';
+import { PlayerView } from './playerview';
+import { BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
+import { isTouchDevice } from '../input/touch';
 import type { Sfx, SfxOpts } from '../audio/api';
 
 export interface RenderSettings {
@@ -50,7 +56,7 @@ interface DynLight { x: number; y: number; r: number; color: number; t: number; 
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
-interface DmgText { tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; }
+export interface DmgText { tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number; }
 
 export class Renderer {
   readonly view = new View();
@@ -104,13 +110,15 @@ export class Renderer {
   bloom: { parallelFilters: Phaser.Filters.ParallelFilters } | null = null;
   private grade: Phaser.Filters.ColorMatrix | null = null;
   vignette: Phaser.Filters.Vignette | null = null;
-  private t = 0;
+  t = 0;
   private flashA = 0; private flashC = 0xffffff;
   private flashImg!: Phaser.GameObjects.Rectangle;
   private lastRank = 0;
   private seed = 1;
   /** Kamerafahrt: eigenes Ziel statt der Spielerfigur */
   cine: { x: number; y: number; zoom: number } | null = null;
+  /** aim comes from a stick or touch (bigger look-ahead) */
+  leadStick = false;
 
   constructor(scene: Phaser.Scene, world: World, settings: RenderSettings) {
     this.sc = scene; this.w = world; this.settings = settings;
@@ -134,6 +142,7 @@ export class Renderer {
     this.pShadow = scene.add.image(0, 0, ATLAS, 'fx/shadow').setDepth(DEPTH_DECAL + 1);
     this.pRing = scene.add.image(0, 0, ATLAS, 'fx/ringS').setDepth(DEPTH_DECAL + 2).setTint(P.cyan).setBlendMode(Phaser.BlendModes.ADD);
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
+    this.pv = new PlayerView(this, scene);
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     for (let i = 0; i < world.projs.length; i++) this.prImg.push(scene.add.image(0, 0, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
@@ -145,14 +154,14 @@ export class Renderer {
     this.gBlade = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.gFx = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW + 2);
     this.gTop = scene.add.graphics().setDepth(DEPTH_TEXT - 1);
-    this.parts = new Particles(scene, 1400);
+    this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
     this.debris = new Debris(scene, 180);
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
     for (let i = 0; i < 64; i++) this.bolts.push({ on: false, x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0, t: 0, life: 0, color: 0, w: 1, seed: 0 });
     for (let i = 0; i < 40; i++) this.dyn.push({ x: 0, y: 0, r: 0, color: 0, t: 0, life: 0 });
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < BUDGET.dmgTexts; i++) {
       const tx = scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
-      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false });
+      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75 });
     }
     // Lichtkarte
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -241,6 +250,7 @@ export class Renderer {
   handle(e: FxEvent): void {
     const w = this.w, p = w.player, calm = this.settings.calm;
     const kcol = P.cyan; void p;
+    if (abilityEvent(this, e) || combatFx(this, e)) return;
     switch (e.type) {
       case 'slash': {
         if (e.id === -1 || e.k === 'enemy') { this.onSfx('whoosh', { pitch: 1.3, vol: 0.5 }); break; }
@@ -251,27 +261,6 @@ export class Renderer {
         const side = e.k === 'atk2' || e.k === 'air' ? -1 : 1;
         const kind = e.k === 'atk5' || e.k === 'slam' || e.x2 >= 359 ? 2 : e.k === 'atk4' ? 3 : e.k === 'launch' ? 4 : e.k === 'atk3' ? 5 : e.k === 'heavy' ? 1 : 0;
         this.addSlash(e.x, e.y, e.z + 9, e.a, e.v * 1.08, (e.x2 * Math.PI) / 180, side, kind, kcol, 0xffffff, kind === 1 ? 0.24 : 0.17);
-        break;
-      }
-      case 'hit': case 'crit': {
-        const crit = e.type === 'crit';
-        const col = e.c || kcol;
-        if (crit) this.aberrate(0.35);
-        const n = crit ? 14 : 8;
-        for (let i = 0; i < n; i++) {
-          const a = e.a + (Math.random() - 0.5) * 1.6, sp = 90 + Math.random() * 220;
-          this.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (Math.random() - 0.3) * 120, life: 0.18 + Math.random() * 0.18, frame: 'fx/spark', color: i % 3 === 0 ? 0xffffff : col, s0: 1, s1: 0.4, orient: 1, stretch: 1.5, drag: 0.02 });
-        }
-        for (let i = 0; i < (crit ? 6 : 3); i++) {
-          const a = e.a + (Math.random() - 0.5) * 2.2, sp = 40 + Math.random() * 90;
-          this.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 80 + Math.random() * 90, life: 0.5 + Math.random() * 0.4, frame: 'fx/shard', color: Math.random() < 0.5 ? P.hostile : P.graph4, s0: 1, s1: 0.8, orient: 2, spin: 12, grav: 400, add: false, drag: 0.3 });
-        }
-        this.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.1, frame: 'fx/glow', color: col, s0: crit ? 0.9 : 0.55, s1: 0.2, a0: calm ? 0.4 : 0.9 });
-        if (crit) this.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.18, frame: 'fx/ring', color: 0xffffff, s0: 0.1, s1: 0.7, a0: 0.8 });
-        this.addLight(e.x, e.y, crit ? 70 : 45, col, 0.12);
-        this.dmgText(e.x, e.y, e.z + 6, e.v, crit ? '#3fe0ff' : '#eef2f6', crit);
-        this.onSfx(crit ? 'crit' : e.v > 40 ? 'hitHeavy' : 'hit', { pan: this.pan(e.x, e.y) });
-        this.onRumble(crit ? 0.5 : 0.25, crit ? 60 : 30);
         break;
       }
       case 'block':
@@ -364,20 +353,22 @@ export class Renderer {
       case 'heal': this.ring(e.x, e.y, 0.4, P.green, 0.3); if (e.k !== 'enemy') this.onSfx('heal'); break;
       case 'pickup': this.onSfx('pickup', { vol: 0.5 }); break;
       case 'skill': this.ring(e.x, e.y, 1, e.c || kcol, 0.35); this.onSfx(skillSfx(e.k)); break;
-      case 'finisher':
-        this.flash(0xffffff, calm ? 0.15 : 0.5);
-        this.addSlash(e.x, e.y, 12, e.a, 34, 0.25, 1, 3, kcol, 0xffffff, 0.35);
-        this.onSfx('finisher'); this.onRumble(1, 220);
-        break;
       case 'text': this.onText(e.k, e.v); break;
       default: break;
     }
   }
 
-  private pan(x: number, y: number): number { return clamp(this.view.vx(x, y) / (this.halfW * 1.2), -1, 1); }
+  pan(x: number, y: number): number { return clamp(this.view.vx(x, y) / (this.halfW * 1.2), -1, 1); }
 
-  private flash(c: number, a: number): void { this.flashC = c; this.flashA = Math.max(this.flashA, a); }
-  private ring(x: number, y: number, s: number, c: number, life: number, add = true): void {
+  /** full-screen flash, at most FLASH_LIMIT.perSecond per second (epilepsy safety); calm halves it */
+  flash(c: number, a: number): void {
+    if (this.t - this.flashWin > 1) { this.flashWin = this.t; this.flashN = 0; }
+    if (this.flashN >= FLASH_LIMIT.perSecond) return;
+    this.flashN++;
+    this.flashC = c; this.flashA = Math.max(this.flashA, this.settings.calm ? a * 0.5 : a);
+  }
+  private flashWin = 0; private flashN = 0;
+  ring(x: number, y: number, s: number, c: number, life: number, add = true): void {
     this.parts.spawn({ x, y, z: 0, life, frame: 'fx/ring', color: c, s0: s * 0.2, s1: s, a0: 0.9, ground: true, add });
   }
   private explode(x: number, y: number, r: number, c: number, k: number): void {
@@ -395,7 +386,47 @@ export class Renderer {
     }
     this.addLight(x, y, r * 2.4, c, 0.3);
   }
+  /** add screen shake (world px), scaled by the setting in update */
+  kick(v: number): void { this.shakeV = Math.min(SHAKE.max, Math.max(this.shakeV, v)); }
+  /** short zoom punch (0..1) */
+  zoomKick(v: number): void { this.zoomK = Math.max(this.zoomK, v); }
+  /** muzzle flash at the gun (charged: bigger, white core, ring) */
+  muzzle(a: number, charged: boolean): void {
+    const p = this.w.player, b = this.pv.body;
+    const ox = this.pv.ok ? b.gripX : 0, oy = this.pv.ok ? b.gripY : -14;
+    void ox;
+    const fx = p.x + Math.cos(a) * 10, fy = p.y + Math.sin(a) * 10, z = p.z + Math.max(6, -oy);
+    this.parts.spawn({ x: fx, y: fy, z, life: charged ? 0.1 : 0.05, frame: 'fx/glow', color: charged ? 0xffffff : OWN.col, s0: charged ? 0.7 : 0.35, s1: 0.1, a0: 0.95 });
+    if (charged) {
+      this.parts.spawn({ x: fx, y: fy, z, life: 0.16, frame: 'fx/ring', color: OWN.charged, s0: 0.1, s1: 0.6, a0: 0.9 });
+      for (let i = 0; i < 6; i++) { const b2 = a + (Math.random() - 0.5) * 0.9, sp = 160 + Math.random() * 160; this.parts.spawn({ x: fx, y: fy, z, vx: Math.cos(b2) * sp, vy: Math.sin(b2) * sp, life: 0.12, frame: 'fx/spark', color: 0xffffff, orient: 1, stretch: 2 }); }
+    }
+    this.addLight(fx, fy, charged ? 70 : 34, charged ? OWN.charged : OWN.col, charged ? 0.1 : 0.05);
+  }
+  /** finisher start: camera focus on the pair */
+  finisherFocus(x: number, y: number, id: number): void { this.finX = x; this.finY = y; this.finT = 0.75; void id; }
+  /** the torn part spins away: a crop of the enemy image (upper part) with a rarity glow */
+  tornPart(x: number, y: number, z: number, a: number, col: number, id: number): void {
+    const img = this.eImg[id];
+    const sp = TEAR.speed;
+    if (img && img.visible && img.texture.key === ATLAS) {
+      const f = img.frame, fw = f.width, fh = f.height;
+      this.debris.spawn(f.name, x, y, z, [0, 0, fw, Math.max(4, Math.round(fh * 0.45))], Math.cos(a) * sp, Math.sin(a) * sp, 220, TEAR.life, TEAR.spin, 0xffffff, 0);
+    }
+    for (let i = 0; i < 6; i++) this.parts.spawn({ x, y, z: z + 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 200 - i * 15, life: 0.5 + i * 0.08, frame: 'fx/glowS', color: col, s0: 1 - i * 0.1, s1: 0.2, grav: 380, drag: 0.6 });
+  }
+  private shakeV = 0; private zoomK = 0;
+  private labT = -9; private labX = 0; private labY = 0; private labN = 0;
+  private lightD = new Float32Array(BUDGET.projLights); private lightI = new Int32Array(BUDGET.projLights);
+  /** projectile lights drawn in the last frame */
+  projLights = 0;
+  /** enemy index of the finisher target this frame (-1 none) */
+  finTarget = -1;
+  private finX = 0; private finY = 0; private finT = 0;
+  private pv!: PlayerView;
+
   private afterTrail(): void {
+    if (this.pv.ok) return;
     const p = this.w.player;
     const f = this.pImg.frame.name;
     for (let i = 0; i < 4; i++) {
@@ -418,13 +449,17 @@ export class Renderer {
     for (const q of this.dyn) if (q.t >= q.life) { d = q; break; }
     Object.assign(d, { x, y, r, color, t: 0, life });
   }
-  dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = ''): void {
-    if (!label && !this.settings.dmgNumbers) return;
+  /** pooled damage number or label (crits bigger with a pop); returns the slot so layer events can recolour it */
+  dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = '', stroke = '#05060c', scale = 1): DmgText | null {
+    if (!label && !this.settings.dmgNumbers) return null;
     let d = this.texts[0];
     let oldest = 0;
     for (const q of this.texts) { if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
-    d.on = true; d.x = x + (Math.random() - 0.5) * 8; d.y = y; d.z = z; d.vz = 70; d.t = 0;
-    d.tx.setText(label || String(Math.round(v))).setColor(color).setFontSize(big ? 12 : 9).setVisible(true);
+    // labels at the same spot stack upwards instead of overlapping
+    if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
+    d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
+    d.tx.setText(label || String(Math.round(v))).setColor(color).setStroke(stroke, 3).setFontSize(big ? 11 : 8).setVisible(true);
+    return d;
   }
 
   /** Spektakulärer Zerfall: Teile fliegen entlang des Schnitts auseinander, Stacks blättern in Schichten ab */
@@ -477,25 +512,42 @@ export class Renderer {
     w.fx.drain((e) => this.handle(e));
     // ---- Kamera
     this.rot = damp(this.rot, this.rotTarget, 10, dt);
-    const lead = 16;
+    // look-ahead toward the aim (more with a stick / touch, where the aim is a direction, not a point)
+    const lead = this.leadStick ? CAMERA.leadStick : CAMERA.lead;
     let tx = p.x + Math.cos(p.aim) * lead, ty = p.y + Math.sin(p.aim) * lead;
-    let zt = this.baseZoom * (1 + w.zoomPunch * 0.07) * 1;
+    this.zoomK = Math.max(0, this.zoomK - dt * 3);
+    this.finT = Math.max(0, this.finT - dt);
+    let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
     if (w.focusT > 0) { tx = w.focusX; ty = w.focusY; zt *= 1.35; }
+    // tear-off moment: zoom onto the pair (calm: gentler)
+    if (this.finT > 0 || p.state === 'finisher') {
+      tx = (p.x + this.finX) / 2; ty = (p.y + this.finY) / 2;
+      zt = this.baseZoom * (this.settings.calm ? 1.2 : CAMERA.finisherZoom);
+    }
     if (this.cine) { tx = this.cine.x; ty = this.cine.y; zt = this.baseZoom * this.cine.zoom; }
-    const k = w.focusT > 0 ? 14 : 7;
+    // room bounds: the view stays inside the level (plus a small edge)
+    const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
+    if (Math.cos(this.rot) > 0.9999) {
+      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge, maxY = L.rows * TILE - vh + CAMERA.edge;
+      tx = minX < maxX ? clamp(tx, minX, maxX) : L.cols * TILE / 2;
+      ty = minY < maxY ? clamp(ty, minY, maxY) : L.rows * TILE / 2;
+    }
+    const k = w.focusT > 0 || this.finT > 0 ? CAMERA.followFocus : CAMERA.follow;
     this.camX = damp(this.camX, tx, k, dt); this.camY = damp(this.camY, ty, k, dt);
-    this.zoom = damp(this.zoom, zt, 10, dt);
+    this.zoom = damp(this.zoom, zt, CAMERA.zoomFollow, dt);
     v.set(this.camX, this.camY, this.rot);
     const cam = this.sc.cameras.main;
     cam.setZoom(this.zoom);
-    const sh = Math.min(10, w.shake) * this.settings.shake;
-    cam.centerOn((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+    // shake: world shake from the logic plus render kicks, smooth noise, scaled by the setting
+    this.shakeV = Math.max(0, this.shakeV - dt * SHAKE.decay);
+    const sh = Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
+    cam.centerOn(Math.sin(this.t * 71) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4, Math.cos(this.t * 63) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4);
     const hw = this.halfW / (this.zoom / this.baseZoom) + 40, hh = this.halfH / (this.zoom / this.baseZoom) + 40;
     // ---- Farbstimmung: Overclock entsättigt und färbt kühl
     if (this.grade) {
       const oc = p.overclock > 0 ? 1 : 0;
       this.grade.colorMatrix.reset();
-      if (oc) { this.grade.colorMatrix.saturate(-0.55, true); this.grade.colorMatrix.brightness(1.05, true); }
+      if (oc) { this.grade.colorMatrix.saturate(-0.35, true); this.grade.colorMatrix.brightness(1.03, true); }
       if (p.hp < p.maxHp * 0.25 && p.state !== 'dead') this.grade.colorMatrix.saturate(-0.3, true);
     }
     // ---- Boden
@@ -519,6 +571,8 @@ export class Renderer {
     this.drawMarkers();
     const gf = this.gFx; gf.clear();
     const gt = this.gTop; gt.clear();
+    const ft = p.state === 'dead' ? null : finisherTarget(w, 80);
+    this.finTarget = ft ? ft.idx : -1;
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
       const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
@@ -545,17 +599,28 @@ export class Renderer {
       if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
       if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { im.setVisible(false); continue; }
-      const col = q.team === 0 ? foe(q.color) : q.color || P.cyan;
+      // own: cyan with white core (charged: white-cyan, bigger, streak); enemy: furnace orange, dark core, round
+      const own = q.team === 1, kind = q.kind;
+      const col = own ? (kind === 'charged' ? OWN.charged : kind === 'reflect' ? OWN.reflect : OWN.col) : foe(q.color, FOE.col);
       const ang = Math.atan2(q.vy, q.vx) + this.rot;
       im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
-      switch (q.kind) {
-        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arcLine(gf, sx, sy - q.z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
+      if (own && abilityProj(q, im, ang, this.t)) { /* ability look */ }
+      else switch (kind) {
+        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arc(gf, sx, sy - q.z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
         case 'laser': im.setFrame('fx/beam').setScale(1.5, 1).setRotation(ang).setAlpha(1); break;
         case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
         case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
-        default: im.setFrame('fx/glowS').setScale(q.team === 0 ? 0.9 : 1.1).setRotation(0).setAlpha(1);
+        case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
+        case 'charged': im.setFrame('fx/spark').setScale(2.6, 1.3).setRotation(ang).setAlpha(1);
+          gf.lineStyle(2, OWN.charged, 0.5); gf.lineBetween(sx - Math.cos(ang) * 14, sy - q.z - Math.sin(ang) * 14, sx, sy - q.z); break;
+        case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
+        default:
+          // enemy bolt: orange glow with a dark core drawn on top (never confused with own shots)
+          im.setFrame('fx/glowS').setScale(own ? 0.9 : 1.15).setRotation(0).setAlpha(1);
+          if (!own) { gf.fillStyle(FOE.core, 0.9); gf.fillCircle(sx, sy - q.z, 1.3); }
       }
-      if (q.team === 0 && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
+      if (own && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.12, frame: 'fx/dot', color: col, s0: kind === 'charged' ? 1.4 : 0.9, s1: 0.2 });
+      else if (!own && (this.seed & 7) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
     }
     // ---- Beute
     for (let i = 0; i < w.pickups.length; i++) {
@@ -585,8 +650,9 @@ export class Renderer {
     for (const d of this.texts) {
       if (!d.on) continue;
       d.t += dt; d.vz -= 140 * dt; d.z += d.vz * dt;
-      if (d.t > 0.75) { d.on = false; d.tx.setVisible(false); continue; }
-      d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > 0.5 ? (0.75 - d.t) / 0.25 : 1).setScale(d.t < 0.06 ? 1.6 - d.t * 10 : 1);
+      if (d.t > d.life) { d.on = false; d.tx.setVisible(false); continue; }
+      const fade = d.life - 0.25;
+      d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.s * (d.t < 0.07 ? 1.7 - d.t * 10 : 1));
     }
     this.drawLights(dt, hw, hh);
     this.drawFog(dt, hw, hh);
@@ -622,10 +688,15 @@ export class Renderer {
       else if (sp > 6) { this.ePhase[i] = (this.ePhase[i] + sp * dt / 7) % 4; an = 'run'; fr = Math.floor(this.ePhase[i]); }
       frame = figFrame(art, an, fr, ang);
     } else frame = stackFrame(art, ang);
-    img.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
+    // staggered: the enemy slumps (squashed, tilted, sways)
+    const slump = e.staggerT > 0;
+    img.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1)
+      .setScale(1, slump ? 0.86 : 1).setRotation(slump ? Math.sin(this.t * 3 + i) * 0.12 : 0);
+    if (slump && Math.random() < 0.12) this.parts.spawn({ x: e.x, y: e.y, z: z + 14, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, vz: 60, life: 0.35, frame: 'fx/spark', color: Math.random() < 0.5 ? P.molten : 0xffffff, orient: 1, grav: 300 });
     // Färbung: Treffer weiss, Ausholen rot pulsierend, langsam blau
     if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (e.state === 'windup') img.setTint((Math.floor(this.t * 16) % 2) ? 0xff7a30 : 0xffffff).setTintMode(Phaser.TintModes.ADD);
+    else if (stateTint(e)) img.setTint(stateTint(e)).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (e.slow > 0 || w.freezeT > 0) img.setTint(0x9fb8ff).setTintMode(Phaser.TintModes.MULTIPLY);
     else img.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
     // Schatten
@@ -654,15 +725,20 @@ export class Renderer {
     // Finisher möglich
     const p = w.player;
     if (finishable(e)) { void p;
-      const pulse = 1 + Math.sin(this.t * 12) * 0.2;
-      gt.lineStyle(1.5, P.cyanL, 1); gt.strokeTriangle(sx - 3 * pulse, top - 4, sx + 3 * pulse, top - 4, sx, top + 1);
+      // big pulsing finisher prompt: chevron over the head, ring at the feet (stronger when it is the target)
+      const tgt = this.finTarget === i, pulse = 1 + Math.sin(this.t * (tgt ? 14 : 9)) * 0.25, s2 = (tgt ? 7 : 5) * pulse;
+      gt.lineStyle(tgt ? 2.5 : 1.5, tgt ? 0xffffff : P.cyanL, 1);
+      gt.strokeTriangle(sx - s2, top - 12 - s2, sx + s2, top - 12 - s2, sx, top - 10);
+      gt.strokeTriangle(sx - s2 * 0.6, top - 18 - s2, sx + s2 * 0.6, top - 18 - s2, sx, top - 15 - s2 * 0.4);
+      g.lineStyle(tgt ? 2 : 1.2, P.cyan, 0.5 + 0.3 * Math.sin(this.t * 10)); g.strokeEllipse(sx, sy, (r + 6) * 2 * pulse, (r + 6) * pulse);
     }
+    drawStates(this, e, sx, sy, z, top, g, gt, dt);
     // Status
     if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = this.t * 6 + (k * TAU) / 3; gt.fillStyle(P.yellow, 1).fillRect(sx + Math.cos(a) * 6 - 1, top - 2 + Math.sin(a) * 2, 2, 2); }
-    if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jag(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
+    if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jagLine(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
     if (e.overload > 0) for (let k = 0; k < e.overload; k++) gt.fillStyle(P.violet, 1).fillRect(sx - 6 + k * 3, top - 6, 2, 2);
     if (e.markT > 0) { gt.lineStyle(1, P.red, 0.9); gt.strokeCircle(sx, sy - z - 6, r + 3 + Math.sin(this.t * 8)); }
-    if (d.shield && e.a <= 0 && e.stun <= 0) this.arcLine(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
+    if (d.shield && e.a <= 0 && e.stun <= 0) this.arc(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
     // Laser-Visier der Scharfschützen
     if (d.ai === 'sniper' && e.state === 'windup') {
       const tx = this.view.vx(e.tx, e.ty), ty = this.view.vy(e.tx, e.ty);
@@ -671,6 +747,28 @@ export class Renderer {
   }
 
   private drawPlayer(dt: number, sx: number, sy: number): void {
+    const w = this.w, p = w.player, z = p.z, s = p.state;
+    const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && Math.floor(this.t * 30) % 2 === 0;
+    // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
+    this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
+    this.pRing.setPosition(sx, sy).setScale(0.95, 0.52).setAlpha(s === 'dead' ? 0 : 0.32 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
+    const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
+    let hidden = false;
+    for (const q of this.props) if (q.tall && q.img.visible && q.img.alpha < 0.5) { hidden = true; break; }
+    if (ok) {
+      this.pImg.setVisible(false);
+      const u = this.pv.body.upper;
+      this.pSil.setVisible(hidden).setTexture(u.texture.key, u.frame.name).setOrigin(u.originX, u.originY).setPosition(u.x, u.y);
+      this.gBlade.clear();
+      this.addLight(p.x, p.y, 34, P.cyan, 0.02);
+      return;
+    }
+    this.pImg.setVisible(true);
+    this.drawPlayerOld(dt, sx, sy, blink, hidden);
+  }
+
+  /** Fallback until the part atlas is resident: the old hero frames with the energy blade */
+  private drawPlayerOld(dt: number, sx: number, sy: number, blink: boolean, hidden: boolean): void {
     const w = this.w, p = w.player;
     let an = 'idle', t01 = (this.t * 1.6) % 1;
     const s = p.state;
@@ -700,15 +798,10 @@ export class Renderer {
     const ang = p.face + this.rot;
     const frame = figFrame('hero', an, fi, ang);
     const z = p.z;
-    const blink = p.iframes > w.real && s !== 'dash' && Math.floor(this.t * 30) % 2 === 0;
     this.pImg.setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(blink ? 0.5 : 1);
     if (p.overclock > 0) this.pImg.setTint(0xbff8ff).setTintMode(Phaser.TintModes.ADD); else this.pImg.setTint(0x000000).setTintMode(Phaser.TintModes.ADD);
-    this.pShadow.setPosition(sx, sy).setScale(0.5 - Math.min(0.2, z / 200), 0.45).setAlpha(0.85);
-    this.pRing.setPosition(sx, sy).setScale(0.9, 0.5).setAlpha(s === 'dead' ? 0 : 0.28 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     // Röntgen-Silhouette, wenn eine hohe Requisite davor steht
-    let hidden = false;
-    for (const q of this.props) if (q.tall && q.img.visible && q.img.alpha < 0.5) { hidden = true; break; }
-    this.pSil.setVisible(hidden).setFrame(frame).setPosition(sx, sy - z);
+    this.pSil.setVisible(hidden).setTexture(ATLAS, frame).setOrigin(0.5).setPosition(sx, sy - z);
     // Overclock-Nachbilder
     if (p.overclock > 0 && Math.floor(this.t * 30) % 3 === 0) this.parts.spawn({ x: p.x, y: p.y, z, life: 0.2, frame, color: P.cyan, s0: 1, s1: 1, a0: 0.35 });
     // ---- Energieklinge
@@ -757,12 +850,12 @@ export class Renderer {
       if (Math.random() < 0.45) continue;
       const t0 = Math.random() * 0.7, t1 = t0 + 0.15 + Math.random() * 0.3;
       const o = (Math.random() - 0.5) * 7;
-      this.jag(g, x1 + dx * t0 + nx * o, y1 + dy * t0 + ny * o, x1 + dx * t1 - nx * o, y1 + dy * t1 - ny * o, k % 2 ? core : col, 1, 3);
+      this.jagLine(g, x1 + dx * t0 + nx * o, y1 + dy * t0 + ny * o, x1 + dx * t1 - nx * o, y1 + dy * t1 - ny * o, k % 2 ? core : col, 1, 3);
     }
   }
 
   /** Zackiger Blitz zwischen zwei Bildschirmpunkten */
-  private jag(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, col: number, wdt: number, segs: number): void {
+  jagLine(g: Phaser.GameObjects.Graphics, x1: number, y1: number, x2: number, y2: number, col: number, wdt: number, segs: number): void {
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
     g.lineStyle(wdt * 2.5, col, 0.25); g.beginPath(); g.moveTo(x1, y1);
     const pts: number[] = [x1, y1];
@@ -775,7 +868,7 @@ export class Renderer {
     g.strokePath();
   }
 
-  private arcLine(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, a: number, arc: number, col: number, wdt: number, alpha: number): void {
+  arc(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, a: number, arc: number, col: number, wdt: number, alpha: number): void {
     g.lineStyle(wdt, col, alpha); g.beginPath(); g.arc(x, y, r, a - arc / 2, a + arc / 2); g.strokePath();
   }
 
@@ -851,14 +944,14 @@ export class Renderer {
       g.lineStyle(b.w * 2.6, b.color, 0.22 * flick); g.lineBetween(x1, y1, x2, y2);
       g.lineStyle(b.w, b.color, 0.85 * flick); g.lineBetween(x1, y1, x2, y2);
       g.lineStyle(Math.max(1.5, b.w * 0.35), 0xffffff, flick); g.lineBetween(x1, y1, x2, y2);
-      if (Math.random() < 0.35) this.jag(g, x1, y1, x2, y2, 0xffffff, 0.8, 12);
+      if (Math.random() < 0.35) this.jagLine(g, x1, y1, x2, y2, 0xffffff, 0.8, 12);
       return;
     }
     const a = 1 - b.t / b.life;
     const segs = Math.max(3, Math.min(10, Math.round(Math.hypot(x2 - x1, y2 - y1) / 10)));
     if (Math.random() < 0.8) {
-      this.jag(g, x1, y1, x2, y2, b.color, b.w * a + 0.5, segs);
-      if (b.w > 1.5) this.jag(g, x1, y1, x2, y2, 0xffffff, 0.8, segs);
+      this.jagLine(g, x1, y1, x2, y2, b.color, b.w * a + 0.5, segs);
+      if (b.w > 1.5) this.jagLine(g, x1, y1, x2, y2, 0xffffff, 0.8, segs);
     }
   }
 
@@ -913,8 +1006,8 @@ export class Renderer {
         case 'tornado': {
           for (let k = 0; k < 3; k++) {
             const rr = a.r * (0.4 + k * 0.3), sp = this.t * (8 - k * 2);
-            this.arcLine(gf, sx, sy - 4 - k * 6, rr, sp, 2.4, col, 2, 0.6);
-            this.arcLine(gf, sx, sy - 4 - k * 6, rr, sp + Math.PI, 2.4, 0xffffff, 1, 0.5);
+            this.arc(gf, sx, sy - 4 - k * 6, rr, sp, 2.4, col, 2, 0.6);
+            this.arc(gf, sx, sy - 4 - k * 6, rr, sp + Math.PI, 2.4, 0xffffff, 1, 0.5);
           }
           if (Math.random() < 0.6) { const an = Math.random() * TAU; this.parts.spawn({ x: a.x + Math.cos(an) * a.r, y: a.y + Math.sin(an) * a.r, z: 2, vx: -Math.cos(an) * a.r * 2, vy: -Math.sin(an) * a.r * 2, vz: 60, life: 0.4, frame: 'fx/dot', color: col }); }
           break;
@@ -926,7 +1019,7 @@ export class Renderer {
         case 'storm': {
           g.lineStyle(1.5, col, 0.6); g.strokeCircle(sx, sy, a.r);
           g.fillStyle(col, 0.08); g.fillCircle(sx, sy, a.r);
-          if (Math.random() < 0.5) { const an = Math.random() * TAU, rr = Math.random() * a.r; this.jag(gf, sx + Math.cos(an) * rr, sy + Math.sin(an) * rr - 30, sx + Math.cos(an) * rr, sy + Math.sin(an) * rr, col, 1, 4); }
+          if (Math.random() < 0.5) { const an = Math.random() * TAU, rr = Math.random() * a.r; this.jagLine(gf, sx + Math.cos(an) * rr, sy + Math.sin(an) * rr - 30, sx + Math.cos(an) * rr, sy + Math.sin(an) * rr, col, 1, 4); }
           break;
         }
         case 'ring': {
@@ -940,38 +1033,8 @@ export class Renderer {
         default: break;
       }
     }
-    this.drawCasts(g, gf);
+    drawCasts(this, this.w, g, gf);
     void dt;
-  }
-
-  /** Running abilities: fields, traps, whirls, channelled beams and summons (minimal look, phase 2) */
-  private drawCasts(g: Phaser.GameObjects.Graphics, gf: Phaser.GameObjects.Graphics): void {
-    const w = this.w, v = this.view;
-    for (const c of w.casts) {
-      if (!c.alive || !c.started) continue;
-      const sx = v.vx(c.x, c.y), sy = v.vy(c.x, c.y), col = c.team === 1 ? P.cyan : P.red;
-      if (c.kind === AK.field) {
-        const t01 = c.dur > 0 ? clamp(c.t / c.dur, 0, 1) : 0;
-        g.fillStyle(col, 0.1 + 0.05 * Math.sin(this.t * 8)); g.fillCircle(sx, sy, c.radius);
-        g.lineStyle(1.5, col, 0.7 * (1 - t01 * 0.5)); g.strokeCircle(sx, sy, c.radius);
-      } else if (c.kind === AK.trap) {
-        const on = Math.floor(this.t * (c.armed ? 6 : 2)) % 2 === 0;
-        g.fillStyle(on ? col : P.graph3, 1); g.fillCircle(sx, sy, 3);
-        g.lineStyle(1, col, 0.35); g.strokeCircle(sx, sy, c.radius * 0.6);
-      } else if (c.kind === AK.whirl) {
-        this.arcLine(gf, sx, sy - 6, c.radius, this.t * 14, 2.2, col, 2, 0.8);
-        this.arcLine(gf, sx, sy - 6, c.radius * 0.7, this.t * 14 + Math.PI, 2.2, 0xffffff, 1, 0.6);
-      } else if (c.kind === AK.beam && c.dur > 0) {
-        const ang = c.ang + this.rot, x2 = sx + Math.cos(ang) * c.range, y2 = sy + Math.sin(ang) * c.range;
-        gf.lineStyle(Math.max(3, c.radius), col, 0.5); gf.lineBetween(sx, sy - 10, x2, y2 - 10);
-        gf.lineStyle(1.5, 0xffffff, 0.9); gf.lineBetween(sx, sy - 10, x2, y2 - 10);
-      }
-    }
-    for (const m of w.summons) {
-      if (!m.alive) continue;
-      const sx = v.vx(m.x, m.y), sy = v.vy(m.x, m.y) - 16, col = m.team === 1 ? P.cyan : P.red;
-      g.fillStyle(col, 1); g.beginPath(); g.moveTo(sx, sy - 4); g.lineTo(sx + 4, sy); g.lineTo(sx, sy + 4); g.lineTo(sx - 4, sy); g.closePath(); g.fillPath();
-    }
   }
 
   private drawLights(dt: number, hw: number, hh: number): void {
@@ -1006,7 +1069,20 @@ export class Renderer {
       stamp(l.x, l.y, l.r, l.color, a);
     }
     for (const d of this.dyn) if (d.t < d.life) { d.t += dt; stamp(d.x, d.y, d.r, d.color, 1 - d.t / d.life); }
-    for (const q of w.projs) if (q.alive) stamp(q.x, q.y, 26, q.team === 0 ? foe(q.color) : q.color || P.cyan, 0.7);
+    // projectile lights: at most BUDGET.projLights, the nearest to the player (design 8)
+    const L = this.lightD, LI = this.lightI, px = w.player.x, py = w.player.y;
+    let n = 0;
+    for (let i = 0; i < w.projs.length; i++) {
+      const q = w.projs[i];
+      if (!q.alive) continue;
+      const d = (q.x - px) * (q.x - px) + (q.y - py) * (q.y - py);
+      if (n < L.length) { L[n] = d; LI[n] = i; n++; continue; }
+      let m = 0;
+      for (let j = 1; j < n; j++) if (L[j] > L[m]) m = j;
+      if (d < L[m]) { L[m] = d; LI[m] = i; }
+    }
+    this.projLights = n;
+    for (let j = 0; j < n; j++) { const q = w.projs[LI[j]]; stamp(q.x, q.y, 26, q.team === 0 ? FOE.col : q.kind === 'charged' ? OWN.charged : OWN.col, 0.7); }
     // Spielerfigur immer ein wenig sichtbar
     stamp(w.player.x, w.player.y, 56, 0x9fb4e0, 0.75);
     tex.render();
@@ -1032,6 +1108,7 @@ export class Renderer {
 
   destroy(): void {
     this.parts.clear(); this.debris.clear();
+    this.pv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
     if (this.glowTex) this.sc.textures.remove('glowmap');
     for (const f of this.fog) f.destroy();
