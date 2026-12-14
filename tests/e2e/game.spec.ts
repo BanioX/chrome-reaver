@@ -107,6 +107,20 @@ test('?play: rechte Maustaste feuert, linke schlaegt', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('?play: Q wirkt die erste Faehigkeit', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto('/?play&seed=5');
+  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await page.waitForTimeout(300);
+  await page.keyboard.down('KeyQ');
+  await page.waitForTimeout(120);
+  await page.keyboard.up('KeyQ');
+  await page.waitForTimeout(300);
+  const n = await page.evaluate(() => (window as unknown as RV).reaver.world.player.abilityCasts);
+  expect(n).toBeGreaterThan(0);
+  expect(errs).toEqual([]);
+});
+
 test('Stresstest: viele Gegner, Bildrate wird protokolliert', async ({ page }) => {
   const errs = watch(page);
   await page.goto('/?stress');
