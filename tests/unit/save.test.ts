@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { validateItem } from '../../src/core/items';
 import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION, SETTINGS_VERSION } from '../../src/core/save';
 
 describe('Spielstand', () => {
-  it('Version 1, neuer Stand hat Startwerte', () => {
-    expect(SAVE_VERSION).toBe(1);
+  it('Version 2, neuer Stand hat Startwerte', () => {
+    expect(SAVE_VERSION).toBe(2);
     const s = fresh(1, 'hard');
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.slot).toBe(1);
@@ -40,5 +42,81 @@ describe('Spielstand', () => {
     expect('rain' in s).toBe(false);
     expect(s.lights).toBe(false);
     expect(s.music).toBe(0.3);
+  });
+});
+
+describe('Spielstand Version 2 (Design 1.8)', () => {
+  const v1 = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'));
+  it('fresh(): Startbau als echte Gegenstaende im Lager, in Bau 0 angelegt', () => {
+    const s = fresh();
+    expect(s.stash.map((i) => i.base)).toEqual(['blade', 'pulse', 'reactor_mk1']);
+    for (const it of s.stash) expect(validateItem(it)).toEqual([]);
+    expect(s.stash[0].abilities).toEqual(['whirl_cut', 'storm_thrust']);
+    expect(s.stash[1].abilities).toEqual(['burst_volley', 'stasis_mine']);
+    expect(s.builds.length).toBe(5);
+    expect(s.builds[0].equip).toEqual({ melee: 1, ranged: 2, core: 3 });
+    expect(s.nextUid).toBe(4);
+    expect(s.flags).toEqual({ firstMission: 0, firstLegend: 0 });
+    expect(s.run).toBeNull();
+  });
+  it('Umzug aus Version 1 (Fixture): Fortschritt bleibt, Startbau kommt dazu', () => {
+    const m = migrate(v1, 1);
+    expect(m.version).toBe(SAVE_VERSION);
+    expect(m.slot).toBe(1);
+    expect(m.name).toBe('Rost');
+    expect(m.difficulty).toBe('hard');
+    expect(m.credits).toBe(1234);
+    expect(m.scrap).toBe(56);
+    expect(m.stats.kills).toBe(321);
+    expect(m.last?.rank).toBe('A');
+    expect(m.stash.length).toBe(3);
+    expect(m.builds[0].equip.melee).toBe(1);
+    expect(m.shards).toBe(0);
+  });
+  it('Rundreise: speichern und laden ergibt denselben Stand', () => {
+    const s = fresh(2);
+    s.pity = { 'sig:mahlwerk': 2 };
+    s.kills = { gunner: 4 };
+    s.stash.push({ uid: 9, base: 'hammer', slot: 'melee', maker: 'nivex', rarity: 'legendary', gs: 7, quality: 88,
+      props: [{ id: 'p_melee_dmg', roll: 0.4 }], abilities: ['quake', 'leap_smash'], legend: { id: 'beam_ender', tier: 3 }, locked: true });
+    s.nextUid = 10;
+    const back = migrate(JSON.parse(JSON.stringify(s)), 2);
+    expect(back).toEqual(s);
+  });
+  it('Kaputter Stand: falsche Typen, unbekannte Ids und Verweise werden bereinigt', () => {
+    const s = JSON.parse(JSON.stringify(fresh()));
+    s.credits = 'viel'; s.scrap = -5; s.activeBuild = 99; s.kills = { a: 'x', b: 3 }; s.flags = { firstMission: 1 };
+    s.rank = { melee: 3, flying: 9 };
+    s.stash.push({ uid: 7, base: 'unbekannt', slot: 'melee' });
+    s.stash.push({ uid: 8, base: 'blade', slot: 'melee', maker: 'weg', rarity: 'rare', gs: 0, quality: 140,
+      props: [{ id: 'p_alt', roll: 0.5 }, { id: 'p_melee_dmg', roll: 2 }], abilities: ['whirl_cut', 'gibts_nicht', 'whirl_cut'], legend: { id: 'beam_ender', tier: 9 } });
+    s.stash.push({ uid: 8, base: 'hammer' });
+    s.stash.push('kaputt');
+    s.builds[1] = { name: 'B', frame: 'nix', equip: { melee: 7, ranged: 1, legs: 8 }, cores: [] };
+    s.builds[2] = null;
+    s.nextUid = 2;
+    s.run = { node: 3 };
+    const m = migrate(s);
+    expect(m.credits).toBe(0);
+    expect(m.scrap).toBe(0);
+    expect(m.activeBuild).toBe(4);
+    expect(m.kills).toEqual({ b: 3 });
+    expect(m.flags).toEqual({ firstMission: 1, firstLegend: 0 });
+    expect(m.rank.melee).toBe(3);
+    expect('flying' in m.rank).toBe(false);
+    expect(m.stash.map((i) => i.uid)).toEqual([1, 2, 3, 8]);
+    const it = m.stash[3];
+    expect(validateItem(it)).toEqual([]);
+    expect(it.maker).toBe('ferrox');
+    expect(it.gs).toBe(1);
+    expect(it.quality).toBe(100);
+    expect(it.props).toEqual([{ id: 'p_melee_dmg', roll: 1 }]);
+    expect(it.abilities).toEqual(['whirl_cut']);
+    expect(it.legend).toBeUndefined();
+    expect(m.builds[1].equip).toEqual({});
+    expect(m.builds[1].frame).toBe('shade');
+    expect(m.builds[2].equip).toEqual({});
+    expect(m.nextUid).toBe(9);
+    expect(m.run).toBeNull();
   });
 });

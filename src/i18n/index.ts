@@ -4,9 +4,11 @@ import { contentDe } from './content_de';
 import { contentEn } from './content_en';
 import { termsDe } from './terms_de';
 import { termsEn } from './terms_en';
+import { itemsDe } from './items_de';
+import { itemsEn } from './items_en';
 
 export type Lang = 'de' | 'en';
-const DICTS: Record<Lang, Record<string, string>> = { de: { ...termsDe, ...contentDe, ...de }, en: { ...termsEn, ...contentEn, ...en } };
+const DICTS: Record<Lang, Record<string, string>> = { de: { ...termsDe, ...itemsDe, ...contentDe, ...de }, en: { ...termsEn, ...itemsEn, ...contentEn, ...en } };
 let lang: Lang = 'de';
 
 /** Systemsprache erkennen: Deutsch ist Standard, Englisch für alle anderen Sprachen */
@@ -25,3 +27,12 @@ export function t(key: string, p?: Record<string, string | number>): string {
 }
 export const has = (key: string): boolean => key in DICTS.de;
 export const allKeys = (l: Lang): string[] => Object.keys(DICTS[l]);
+
+/** Text in a given language (describeMod, wiki); same fallback as t() */
+export function tl(l: Lang, key: string, p?: Record<string, string | number>): string {
+  let s = DICTS[l][key] ?? DICTS.de[key] ?? key;
+  if (p) for (const k in p) s = s.split('{' + k + '}').join(String(p[k]));
+  return s;
+}
+/** True when the key exists in that language */
+export const hasIn = (l: Lang, key: string): boolean => key in DICTS[l];

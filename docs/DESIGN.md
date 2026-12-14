@@ -117,4 +117,4 @@ Richtzeit für die Wertung: 300 s.
 
 ## Spielstand
 
-- Version 1, 3 Plätze
+- Version 2, 3 Plätze
