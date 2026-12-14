@@ -7,7 +7,7 @@
  */
 import type { World } from './world';
 import type { Enemy } from './entities';
-import type { BossAttack, BossDef } from './types';
+import type { BossAttack, LegacyBossDef as BossDef } from './types';
 import { TAU, dist2, segDist2, turnTo, clamp } from './math';
 import { bossById, bossEnemyDef } from '../data/bosses';
 

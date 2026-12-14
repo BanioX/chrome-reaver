@@ -1,4 +1,19 @@
 /** Schadensformel (rein, ohne Zustand; Unit-Tests in tests/unit/damage.test.ts). */
+import type { World } from './world';
+import type { ActorRef, DamageResult, Hit } from './types';
+
+/**
+ * DER eine Schadenseingang (Design 1.4): Ziel per ActorRef (veralteter gen = ignoriert), Hit aus dem
+ * vorbelegten Satz der Welt. Reihenfolge: Grundwert x Quelle x Schadensart x Bedingungen x Krit -> Widerstand ->
+ * Schichten (LAYER_MUL, Ueberlauf in die naechste Schicht). Zaehlt dmgBy[from]. Kein `hp -=` anderswo.
+ * Gibt das vorbelegte Ergebnis der Welt zurueck (beim naechsten Aufruf ueberschrieben).
+ * Stub der Vertragsstufe: die Kampf-Kette fuellt ihn.
+ */
+export function applyDamage(w: World, target: ActorRef, hit: Hit): DamageResult {
+  void w; void target; void hit;
+  throw new Error('applyDamage: not implemented');
+}
+
 export interface DamageInput {
   /** Grundschaden der Waffe */
   base: number;

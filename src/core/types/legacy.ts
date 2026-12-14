@@ -1,6 +1,11 @@
-/** Datentypen für alle Inhalte in src/data. Die Logik liest nur diese Felder. */
+/**
+ * Geerbte Datentypen (Geruest aus dem Vorgaenger). Bleiben, bis die Ketten der Phase 2 sie ersetzen.
+ * Namen, die mit den neuen Vertraegen kollidieren, tragen das Praefix Legacy (LegacyStatusId, LegacyEnemyDef,
+ * LegacyBossDef). Neue Arbeit nutzt die Vertraege aus ./ids, ./stats, ./items, ./mods, ./actors, ./kit, ./combat.
+ */
 
-export type StatusId = 'stun' | 'shock' | 'overload' | 'slow' | 'marked';
+/** Alte Status-Ids. Abgleich mit den sieben Zustaenden: siehe ./ids (StatusId, ControlId). */
+export type LegacyStatusId = 'stun' | 'shock' | 'overload' | 'slow' | 'marked';
 
 /** Ein Hieb der Kette (oder Sonderhieb) */
 export interface AttackStep {
@@ -29,7 +34,7 @@ export interface AttackStep {
   /** Ab hier (Anteil der Dauer) darf der nächste Hieb folgen */
   chainAt?: number;
   /** Statuseffekt mit Wahrscheinlichkeit */
-  status?: { id: StatusId; chance: number; t: number; v?: number };
+  status?: { id: LegacyStatusId; chance: number; t: number; v?: number };
 }
 
 /** Nahkampfwaffe: Grundwerte und alle Hiebe (5er-Kette, schwer, Hochschleudern, Luft, Stampfer) */
@@ -68,7 +73,7 @@ export interface EnemyAttack {
   r?: number;
 }
 
-export interface EnemyDef {
+export interface LegacyEnemyDef {
   id: string;
   ai: EnemyAi;
   hp: number;
@@ -112,7 +117,7 @@ export interface BossAttack {
   expose?: number;
 }
 export interface BossPhase { below: number; speed: number; attacks: BossAttack[]; pause: number; }
-export interface BossDef {
+export interface LegacyBossDef {
   id: string;
   hp: number;
   r: number;

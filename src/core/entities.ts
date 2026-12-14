@@ -1,5 +1,5 @@
 /** Laufzeit-Objekte der Welt. Alle Gegner, Geschosse und Flächen liegen in festen Pools (keine Speicheranforderung im Spiel). */
-import type { EnemyDef, MeleeDef, AffixId, StatusId, BossDef, AttackStep } from './types';
+import type { LegacyEnemyDef as EnemyDef, MeleeDef, AffixId, LegacyStatusId as StatusId, LegacyBossDef as BossDef, AttackStep } from './types';
 
 export type PState =
   | 'move' | 'attack' | 'heavyCharge' | 'heavy' | 'launcher' | 'air' | 'airAttack' | 'slam' | 'dash' | 'skill' | 'hurt'

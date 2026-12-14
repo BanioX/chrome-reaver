@@ -4,7 +4,7 @@
  * Texte: b.<id>.name, b.<id>.p<phase> (Ansage beim Phasenwechsel) in src/i18n.
  * Platzhalter: ein Fabrikwächter, der die Boss-Maschine mit allen allgemeinen Angriffen zeigt.
  */
-import type { BossDef, BossAttack, EnemyDef } from '../core/types';
+import type { LegacyBossDef as BossDef, BossAttack, LegacyEnemyDef as EnemyDef } from '../core/types';
 
 const A = (kind: BossAttack['kind'], windup: number, dmg: number, o: Partial<BossAttack> = {}): BossAttack => ({ kind, windup, dmg, ...o });
 

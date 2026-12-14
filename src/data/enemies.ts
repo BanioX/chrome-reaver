@@ -2,7 +2,7 @@
  * Gegner der Roboterfabrik: acht kämpfende Arten plus Trainingspuppe.
  * Texte: e.<id>.name / .desc in src/i18n.
  */
-import type { EnemyDef, AffixId } from '../core/types';
+import type { LegacyEnemyDef as EnemyDef, AffixId } from '../core/types';
 
 const E = (d: Omit<EnemyDef, 'poise' | 'armor' | 'mass'> & Partial<Pick<EnemyDef, 'poise' | 'armor' | 'mass'>>): EnemyDef => ({ poise: 0, armor: 0, mass: 1, ...d });
 
