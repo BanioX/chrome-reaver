@@ -187,13 +187,16 @@ export class Renderer {
     this.bloom = null; this.grade = null; this.vignette = null;
     this.grade = cam.filters.external.addColorMatrix();
     if (this.settings.bloom) {
-      const [b] = Phaser.Actions.AddEffectBloom(cam, { threshold: 0.62, blurRadius: 3, blurSteps: 4, blendAmount: 0.85 }) as unknown as { parallelFilters: Phaser.Filters.ParallelFilters }[];
+      // quality tier on touch devices (design 8): bloom with 2 blur steps, no chroma
+      const [b] = Phaser.Actions.AddEffectBloom(cam, { threshold: 0.62, blurRadius: this.lowTier ? 2 : 3, blurSteps: this.lowTier ? 2 : 4, blendAmount: 0.85 }) as unknown as { parallelFilters: Phaser.Filters.ParallelFilters }[];
       this.bloom = b;
     }
     this.vignette = cam.filters.external.addVignette(0.5, 0.5, 0.9, 0.45, 0x05060c);
-    this.chroma = this.settings.chroma ? addChroma(this.sc, cam) : null;
+    this.chroma = this.settings.chroma && !this.lowTier ? addChroma(this.sc, cam) : null;
   }
   chroma: Chroma | null = null;
+  /** touch device: lower render tier */
+  readonly lowTier = isTouchDevice();
   private chromaT = 0;
   /** Farbsaum-Stoss (0..1) */
   aberrate(v: number): void { if (!this.settings.calm) this.chromaT = Math.max(this.chromaT, v); }
