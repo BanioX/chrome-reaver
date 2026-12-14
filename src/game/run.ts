@@ -21,6 +21,9 @@ import { finishable } from '../core/combat/posture';
 import { MAX_TICKS_PER_FRAME } from '../data/balance';
 import type { Track } from '../audio/api';
 import { Bot } from '../core/bot';
+import { fillStressEnemies, fillStressProjs } from '../core/stress';
+/** ?stress: projectiles kept alive (design 8) */
+const STRESS_PROJS = 600;
 
 export const STEP = 1 / 60;
 
@@ -63,7 +66,6 @@ export class RunScene extends Phaser.Scene {
   input2!: Input;
   hud!: Hud;
   cfg!: RunConfig;
-  private tmp = [0, 0];
   director: WaveDirector | null = null;
   rules!: ArenaRun;
   bot: Bot | null = null;
@@ -158,17 +160,8 @@ export class RunScene extends Phaser.Scene {
     if (this.bot) intent = this.bot.think(this.world, STEP);
     this.world.step(STEP, intent);
     this.rules.update(STEP * this.world.slow);
-    if (this.cfg.stress) { this.fillStress(this.cfg.stress); fillStressProjs(this.world, STRESS_PROJS); }
+    if (this.cfg.stress) { fillStressEnemies(this.world, this.cfg.stress); fillStressProjs(this.world, STRESS_PROJS); }
     if (!this.ended) this.checkEnd();
-  }
-
-  /** Stresstest: fehlende Gegner an freien Stellen ringsum nachsetzen (höchstens 6 je Schritt) */
-  private fillStress(n: number): void {
-    const w = this.world, ids = ['drone', 'slasher', 'gunner', 'bomber', 'shieldguard', 'sniper'];
-    for (let k = 0; k < 6 && w.alive < n; k++) {
-      const a = w.rng.range(0, Math.PI * 2), r = w.rng.range(120, 320);
-      if (w.level.freeNear(w.player.x + Math.cos(a) * r, w.player.y + Math.sin(a) * r, 40, this.tmp, () => w.rng.next())) w.spawnEnemy(ids[w.rng.int(0, ids.length - 1)], this.tmp[0], this.tmp[1], { spawnT: 0.3 });
-    }
   }
 
   /** Pause umschalten (Menü über dem Spiel) */
@@ -274,18 +267,6 @@ export class RunScene extends Phaser.Scene {
     this.debugEl?.remove(); this.debugEl = null;
     touch.unmount();
     this.rend.destroy();
-  }
-}
-
-/** Stress test: keep this many projectiles alive (enemy bolts and own shots crossing the arena) */
-export const STRESS_PROJS = 600;
-export function fillStressProjs(w: World, n: number): void {
-  const p = w.player;
-  for (let k = 0; k < 80 && w.projPool.n < n; k++) {
-    const a = w.rng.range(0, Math.PI * 2), r = w.rng.range(60, 300), sp = w.rng.range(60, 160), team = k % 3 === 0 ? 1 : 0;
-    const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, d = a + Math.PI + w.rng.range(-0.6, 0.6);
-    if (w.level.tileAt(x, y) !== 0) continue;
-    w.proj(team ? 'shot' : 'bolt', x, y, Math.cos(d) * sp, Math.sin(d) * sp, 1, team, 4, 3, team ? 0x5fe8ff : 0xff8a2a);
   }
 }
 

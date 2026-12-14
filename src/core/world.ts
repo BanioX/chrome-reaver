@@ -221,6 +221,7 @@ export class World {
     e.spawnT = o.spawnT ?? 0.45;
     e.z = def.hover ?? 0;
     e.atkCd = this.rng.range(0.4, 1.4) / this.diff.aggression;
+    this.grid.insert(e.idx, x, y); // findable before the next rebuild
     this.fx.emit('spawn', x, y, 0, e.spawnT, def.id, 0, 0, 0, 0, e.idx);
     return e;
   }
