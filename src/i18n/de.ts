@@ -41,6 +41,7 @@ export const de: Record<string, string> = {
   'hint.move.touch': "Links ziehen: bewegen · ⚔ angreifen, halten für einen schweren Schlag",
   'hint.stick': "Linker Stick",
   'hud.hits': "TREFFER",
+  'hud.charge': "Ladung",
   'hud.overclock': "OVERCLOCK",
   'hud.perfect': "PERFEKT",
   'fx.shieldBreak': "SCHILD WEG",

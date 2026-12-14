@@ -41,6 +41,7 @@ export const en: Record<string, string> = {
   'hint.move.touch': "Drag left: move · ⚔ attack, hold for a heavy strike",
   'hint.stick': "Left stick",
   'hud.hits': "HITS",
+  'hud.charge': "Charge",
   'hud.overclock': "OVERCLOCK",
   'hud.perfect': "PERFECT",
   'fx.shieldBreak': "SHIELD DOWN",
