@@ -45,7 +45,7 @@ export function dropSourceOf(d: DropReq): DropSource | null {
 /** Loot layer of one room (or run): pity record and rng are the caller's */
 export class FieldLoot {
   credits = 0; scrap = 0; shards = 0;
-  /** items laid into the field so far */
+  /** items rolled so far (laid into the field, or straight into the bag when the field is full) */
   items = 0;
   /** called once per roll (statistics, save hooks, staging) */
   onDrop: ((src: DropSource, drop: DropResult, x: number, y: number) => void) | null = null;
@@ -60,7 +60,9 @@ export class FieldLoot {
     for (let i = 0; i < n; i++) {
       // several items fan out a little so each can be seen
       const a = (i / Math.max(1, n)) * Math.PI * 2;
-      if (w.dropItem(drop.items[i], x + (n > 1 ? Math.cos(a) * 12 : 0), y + (n > 1 ? Math.sin(a) * 12 : 0))) this.items++;
+      // a full field pool sends the item straight to the bag (world.found), so it still counts
+      w.dropItem(drop.items[i], x + (n > 1 ? Math.cos(a) * 12 : 0), y + (n > 1 ? Math.sin(a) * 12 : 0));
+      this.items++;
     }
     this.onDrop?.(src, drop, x, y);
     return drop;

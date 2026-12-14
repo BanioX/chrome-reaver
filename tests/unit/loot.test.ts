@@ -48,6 +48,21 @@ describe('loot: items', () => {
       expect(rarityRank(r.items[0].rarity)).toBeGreaterThanOrEqual(rarityRank(g.rarity));
     }
   });
+  it('no legendary without a legend: worn torso and back tears stay rare and keep the legend pity', () => {
+    const rng = new Rng(9);
+    let pity: Record<string, number> = { legendRare: LEGEND_PITY - 1 };
+    for (let i = 0; i < 3000; i++) {
+      const g: GearRef = { base: i % 2 ? 'ferrox_torso' : 'ferrox_back', maker: 'ferrox', rarity: i % 3 ? 'rare' : 'legendary' };
+      const r = rollDrop({ kind: 'tear', enemy: 'gunner', elite: true, gear: g }, ctx, pity, rng);
+      for (const it of r.items) {
+        if (it.rarity === 'legendary' || it.rarity === 'ancient') expect(it.legend, it.base).toBeDefined();
+      }
+      expect(r.pity.legendRare).toBe(LEGEND_PITY - 1);
+      pity = r.pity;
+    }
+    // an explicit legendary spec on such a base falls back to rare
+    expect(rollItem({ base: 'ferrox_torso', rarity: 'legendary' }, ctx, rng).rarity).toBe('rare');
+  });
   it('gs from zone, depth and threat', () => {
     expect(lootGs('scrapyard', 0, 1)).toBe(1);
     expect(lootGs('scrapyard', 3, 2)).toBe(1 + 3 + THREAT_GS);

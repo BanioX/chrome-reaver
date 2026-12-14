@@ -3,26 +3,31 @@
  * FINISHER_RANGE. Player state `finisher` (FINISHER_T, i-frames, slow motion, camera focus); at FINISHER_TEAR_AT the
  * tear happens:
  * - normal enemy (finisher 'tear'): dies, its worn part (weapon first) drops ALWAYS (drop request 'tear')
- * - normal enemy (finisher 'kill'): dies without a part
+ * - normal enemy (finisher 'kill'): dies without a part, with the normal kill drop request ('enemy')
  * - elite: next part of the parts bar (weapon arm first) is torn: TEAR_DMG of max structure (flag TEAR), the part's
  *   capability goes (PartDef.removes), its item drops ALWAYS (at least rare), posture restarts; the third tear kills.
  */
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_FX, FINISHER_RANGE, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG } from '../../data/balance';
+import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG } from '../../data/balance';
 import { PARTS } from '../../data/testfoes';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
 import { cancelSlow, requestSlow } from './slowmo';
 import { gainCharge, mixAbility, CS_FINISHER } from './charge';
-import { meleeTarget } from './aim';
+import { assistTarget, lookDir, meleeTarget } from './aim';
 import { finishable } from './posture';
 import { trig, T } from './triggers';
 
-/** Enemy the press would tear, or null: the aim-assist target, staggered, within FINISHER_RANGE */
+/**
+ * Enemy the press would tear, or null: the aim-assist target, staggered, within FINISHER_RANGE. With aim assist off
+ * (slider 0) the nearest staggered enemy in a fixed cone (FINISHER_CONE) around the look direction.
+ */
 export function finisherTarget(w: World, range: number): Enemy | null {
-  const e = enemyAt(w, meleeTarget(w, range));
+  const p0 = w.player;
+  const ref = w.assistK > 0 ? meleeTarget(w, range) : assistTarget(w, p0.x, p0.y, lookDir(w), FINISHER_CONE, range, true);
+  const e = enemyAt(w, ref);
   if (!e || !finishable(e)) return null;
   const p = w.player, d = Math.hypot(e.x - p.x, e.y - p.y) - e.r;
   return d <= FINISHER_RANGE ? e : null;
@@ -77,7 +82,9 @@ export function tear(w: World, e: Enemy): void {
     w.pushDrop('tear', e, 0, g.rarity);
     w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g.rarity], g.base, 0, e.z + 8, 0, 0, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
-  }
+  } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
+  // finisher 'kill' (nothing to tear): the normal kill drop, so a finisher never drops less than a kill
+  else w.pushDrop('enemy', e, -1, 'normal');
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   execute(w, e, dir);
 }

@@ -46,6 +46,9 @@ export class Cast {
   tick = 0; statusT = 0; statusChance = 0;
   /** charge per target hit and cap per cast (melee abilities); gained so far */
   gain = 0; gainCap = 0; gained = 0;
+  /** targets that already paid charge in this cast (charge counts per target, not per tick) */
+  readonly gainRefs = new Int32Array(16);
+  nGain = 0;
   /** trap armed / main effect done / channel button was held at some point / any hit landed */
   armed = false; done = false; held = false; landed = false;
   /** the stage has begun (after its delay) */

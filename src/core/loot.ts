@@ -147,6 +147,8 @@ export function rollItem(spec: ItemSpec, ctx: LootCtx, rng: Rng): ItemSeed {
   const maker = spec.maker && isMaker(spec.maker) ? spec.maker : pickMaker(base, ctx.zone, rng);
   if (base.sig) rarity = 'signature';
   else if (rarity === 'signature') rarity = 'legendary';
+  // no legendary without a legend: slots without legends top out at rare
+  if (!base.sig && rarityRank(rarity) >= rarityRank('legendary') && !legendsOf(base.slot).length) rarity = 'rare';
   const gs = Math.max(1, Math.round(spec.gs ?? ctx.gs));
   const item: ItemSeed = { base: base.id, slot: base.slot, maker, rarity, gs, quality: qualityRoll(rng.next(), rarity), props: [] };
   item.props = pickProps(base.slot, PROP_COUNT[rarity], rng);
@@ -168,6 +170,12 @@ const currencyMul = (gs: number): number => Math.pow(CURRENCY_GROWTH, Math.max(0
 function currency(v: number, gs: number, rng: Rng): number {
   return Math.max(0, Math.round(v * currencyMul(gs) * (1 + CURRENCY_JITTER * (2 * rng.next() - 1))));
 }
+/** worn base whose slot has no legends: rolls neither legendary nor touch the legend pity */
+const noLegend = (base: string): boolean => {
+  const b = findBase(base);
+  return !!b && !b.sig && legendsOf(b.slot).length === 0;
+};
+const capRare = (r: Rarity): Rarity => (r === 'legendary' || r === 'ancient' ? 'rare' : r);
 const wornSpec = (g: GearRef, min: Rarity, rarity: Rarity): ItemSpec => ({ base: g.base, maker: g.maker, rarity: atLeast(rarity, atLeast(g.rarity, min)) });
 /** Signature base of a boss (BaseDef.sig.from) */
 export const sigBaseOf = (boss: string): BaseDef | undefined => BASES.find((b) => b.sig?.from === boss);
@@ -186,7 +194,7 @@ export function rollDrop(src: DropSource, ctx: LootCtx, pity: Record<string, num
   const out: DropResult = { items: [], pity: { ...pity }, credits: 0, scrap: 0, shards: 0 };
   const p = out.pity;
   const t = DROP_TABLES[src.kind];
-  const roll = (min: Rarity): Rarity => applyLegendPity(rollRarity(t.weights, min, rng), p);
+  const roll = (min: Rarity, noLeg = false): Rarity => noLeg ? capRare(rollRarity(t.weights, min, rng)) : applyLegendPity(rollRarity(t.weights, min, rng), p);
   const cur = (cls: keyof typeof DROP.credits): void => {
     out.credits += currency(DROP.credits[cls], ctx.gs, rng);
     out.scrap += currency(DROP.scrap[cls], ctx.gs, rng);
@@ -195,20 +203,21 @@ export function rollDrop(src: DropSource, ctx: LootCtx, pity: Record<string, num
     case 'enemy': {
       cur(src.ttk);
       if (!rng.chance(ITEM_CHANCE[src.ttk])) break;
-      const r = roll(t.minRarity);
-      if (src.gear.length && rng.chance(DROP.preferWorn)) out.items.push(rollItem(wornSpec(rng.pick(src.gear), t.minRarity, r), ctx, rng));
-      else out.items.push(rollItem({ rarity: r }, ctx, rng));
+      const g = src.gear.length && rng.chance(DROP.preferWorn) ? rng.pick(src.gear) : null;
+      const r = roll(t.minRarity, g !== null && noLegend(g.base));
+      out.items.push(rollItem(g ? wornSpec(g, t.minRarity, r) : { rarity: r }, ctx, rng));
       break;
     }
     case 'tear': {
       const min = src.elite ? ELITE_TEAR_MIN : t.minRarity;
-      out.items.push(rollItem(wornSpec(src.gear, min, roll(min)), ctx, rng));
+      out.items.push(rollItem(wornSpec(src.gear, min, roll(min, noLegend(src.gear.base))), ctx, rng));
       break;
     }
     case 'eliteDeath': {
       cur('elite');
-      const r = roll(t.minRarity);
-      out.items.push(rollItem(src.gear.length ? wornSpec(rng.pick(src.gear), t.minRarity, r) : { rarity: r }, ctx, rng));
+      const g = src.gear.length ? rng.pick(src.gear) : null;
+      const r = roll(t.minRarity, g !== null && noLegend(g.base));
+      out.items.push(rollItem(g ? wornSpec(g, t.minRarity, r) : { rarity: r }, ctx, rng));
       break;
     }
     case 'cache': {
@@ -221,7 +230,7 @@ export function rollDrop(src: DropSource, ctx: LootCtx, pity: Record<string, num
     }
     case 'bossTear': {
       if (!src.sig) {
-        const r = roll(t.minRarity);
+        const r = roll(t.minRarity, !!src.gear && noLegend(src.gear.base));
         out.items.push(rollItem(src.gear ? wornSpec(src.gear, t.minRarity, r) : { rarity: r }, ctx, rng));
         break;
       }

@@ -93,7 +93,7 @@ export function castHit(w: World, c: Cast, ref: ActorRef, sx: number, sy: number
   if (ignored) return -1;
   if (c.team === 1 && isPlayer(c.caster) && c.proc === 0) {
     if (!c.landed) { c.landed = true; mixAbility(w); }
-    if (c.gain > 0 && c.gained < c.gainCap) {
+    if (c.gain > 0 && c.gained < c.gainCap && gainOnce(c, ref)) {
       const g = Math.min(c.gain, c.gainCap - c.gained);
       c.gained += g;
       gainCharge(w, g, CS_ABILITY);
@@ -102,6 +102,13 @@ export function castHit(w: World, c: Cast, ref: ActorRef, sx: number, sy: number
   return dealt;
 }
 const TP = [0, 0, 0];
+/** true the first time `ref` is hit in this cast (records it) */
+function gainOnce(c: Cast, ref: ActorRef): boolean {
+  for (let k = 0; k < c.nGain; k++) if (c.gainRefs[k] === ref) return false;
+  if (c.nGain >= c.gainRefs.length) return false;
+  c.gainRefs[c.nGain++] = ref;
+  return true;
+}
 
 /** Hit every opposing actor in a circle once (fresh query); returns the number hit */
 export function hitCircle(w: World, c: Cast, x: number, y: number, r: number, mul: number): number {

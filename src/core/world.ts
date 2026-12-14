@@ -409,10 +409,13 @@ export class World {
     this.fx.emit('equip', p.x, p.y, 0, 0);
   }
 
-  /** Gegenstand im Feld ablegen (springt kurz hoch); null, wenn der Pool voll ist */
+  /**
+   * Gegenstand im Feld ablegen (springt kurz hoch). Ist der Pool voll, geht der Fund direkt in `found` (die Tasche),
+   * damit kein Wurf verloren geht; dann null.
+   */
   dropItem(seed: ItemSeed, x: number, y: number): FieldItem | null {
     const q = this.itemPool.alloc();
-    if (!q) return null;
+    if (!q) { this.found.push(seed); this.fx.emit('pickup', x, y, 0, 1, 'item'); return null; }
     q.alive = true; q.seed = seed; q.x = x; q.y = y; q.z = 2; q.vz = 120; q.t = 0;
     this.fx.emit('itemDrop', x, y, 0, 0, seed.rarity);
     return q;
