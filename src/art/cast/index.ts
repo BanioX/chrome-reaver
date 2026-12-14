@@ -93,14 +93,17 @@ export function bakeCast(): { entries: CastEntry[]; manifest: CastManifest } {
   return { entries, manifest: { version: CAST_VERSION, atlas: 'cast', enemies, weapons, boss: BOSS_META, items: ITEM_META, props: PROP_META, data } };
 }
 
-/** Shelf-pack by group (enemy, boss, item, prop), each group starting on a fresh page. */
+/** Shelf-pack by group (enemy, boss, item + prop); enemy and boss start on fresh pages, props follow the items. */
 export function packCast(entries: CastEntry[], page = CAST_PAGE): PackedCast {
   const pages: Img[] = [];
   const frames: Record<string, CastFrame> = {};
   const groupPages = { enemy: [], boss: [], item: [], prop: [] } as Record<CastGroup, number[]>;
+  let shared: { pg: Img; cy: number } | null = null;
   for (const g of ['enemy', 'boss', 'item', 'prop'] as CastGroup[]) {
     const list = entries.filter((e) => e.group === g).sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w || (a.name < b.name ? -1 : 1));
+    // props continue on the item pages (both are small)
     let pg: Img | null = null, cx = 0, cy = 0, rowH = 0;
+    if (g === 'prop' && shared) { ({ pg, cy } = shared); cx = page; groupPages.prop.push(...groupPages.item); }
     for (const e of list) {
       const w = e.img.w + 1, h = e.img.h + 1;
       if (pg && cx + w > page) { cx = 0; cy += rowH; rowH = 0; }
@@ -109,14 +112,15 @@ export function packCast(entries: CastEntry[], page = CAST_PAGE): PackedCast {
       frames[e.name] = { p: pages.length - 1, x: cx, y: cy, w: e.img.w, h: e.img.h, ax: Math.round(e.ax * 10) / 10, ay: Math.round(e.ay * 10) / 10 };
       cx += w; rowH = Math.max(rowH, h);
     }
+    if (g === 'item' && pg) shared = { pg, cy: cy + rowH };
   }
+  groupPages.prop = [...new Set(groupPages.prop)];
   return { pages, frames, groupPages };
 }
 
-/** Used height of a page rounded up to a power of two (at least 64). */
+/** Used height of a page rounded up to 4 rows (as the runtime look pages). */
 export function usedHeight(p: PackedCast, page: number): number {
   let used = 0;
   for (const f of Object.values(p.frames)) if (f.p === page) used = Math.max(used, f.y + f.h + 1);
-  let h = 64; while (h < used) h *= 2;
-  return Math.min(h, p.pages[page].h);
+  return Math.min(Math.max(4, Math.ceil(used / 4) * 4), p.pages[page].h);
 }

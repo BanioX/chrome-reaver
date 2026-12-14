@@ -157,6 +157,6 @@ export function castSheets(out: string, only: string[] | null): void {
       const a = m.enemies[kind].masks[0];
       rows.push(Object.entries(a).filter(([n]) => n !== 'wreck').flatMap(([n, c]) => Array.from({ length: c }, (_, f) => e(kind, v, 0, n, f, 1))));
     }
-    sheet(out, 'h_anims', rows, 2, 44, 58, 48);
+    sheet(out, 'h_anims', rows, 2, 40, 58, 48);
   }
 }

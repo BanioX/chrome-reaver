@@ -154,9 +154,7 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
     return { image: `cast${pi}.png`, format: 'RGBA8888', size: { w: pg.w, h: hh }, scale: 1, frames };
   });
   writeFileSync(join(OUT, 'cast.json'), JSON.stringify({ textures: tex, meta: { app: 'chrome-reaver build-art cast' } }));
-  const anchors: Record<string, [number, number]> = {};
-  for (const [n, f] of Object.entries(packed.frames)) anchors[n] = [f.ax, f.ay];
-  writeFileSync(join(OUT, 'castmeta.json'), JSON.stringify({ sig, ...manifest, pages: tex.map((t) => t.size), groupPages: packed.groupPages, anchors }));
+  writeFileSync(join(OUT, 'castmeta.json'), JSON.stringify({ sig, ...manifest, pages: tex.map((t) => t.size), groupPages: packed.groupPages }));
   console.log(`Besetzung: ${ce.length} Bilder auf ${packed.pages.length} Seiten (Gegner ${packed.groupPages.enemy.length}: ${packed.groupPages.enemy.map((p) => `${tex[p].size.w}x${tex[p].size.h}`).join(', ')}) in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
 }
 

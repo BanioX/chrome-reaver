@@ -58,7 +58,7 @@ Entlaufener Prototyp auf dem Rahmen `shade` (schlank, schnell). Ohne Teile zeigt
 
 ## Gegner und Halle
 
-- Gegner: Schwarmdrohne, Schlitzer, Schütze, Scharfschütze, Bomber, Schildwache (Cyborg), Läufer, Relais, Torwächter. Alle mit orangem Leuchten und Warnstreifen.
+- Gegner der Phase 2: Schlitzer, Schütze, Schildwache, Kamikaze-Puppe, Brecher-Drohne, Reparatur-Drohne und der Boss Mahlwerk (Abschnitt Besetzung). Die alten Gegner im Atlas `atlas` bleiben, bis die Spieldaten umgestellt sind. Alle mit orangem Leuchten und Warnstreifen.
 - Deckung: Stahlkiste, Warnkiste, Betonsperre, Rohrstutzen, Kühlmitteltank, Förderband, Presse (glüht, wirft Licht), Schrottmulde, Steuerpult von KILN.
 - Halle: Stahlträger-Säulen, Wandplatten mit Rippen, Lüftungsgitter mit Ofenglut, Schott, niedrige Wand mit Warnkante.
 - Boden (`M` in `src/core/level.ts`): Stahlplatten, Gitterrost, Beton, Warnstreifen, Schlacke.
@@ -87,6 +87,33 @@ Der Körper wird aus dem `BodyLook` des Kits (`src/core/types/kit.ts`, neu expor
 - **Zeichenreihenfolge**: Waffen mit „dahinter“, obere Rückebene, untere Hälfte, obere Vorderebene (oder das Ganzkörperbild), übrige Waffen. Anker oben = Anker unten + `waist` unten - `waist` oben. Vorlage: `src/art/compose.ts`.
 - **Schnittstelle für den Renderer**: `LookAtlas` in `src/art/atlas.ts` (`request(look)`, `current`, `frame(look, rolle, name)`, `adopt(startSätze)`, Ereignisse `onPage`, `onReady`, `onEvict`), Worker über `createBakeWorker`. Hangar-Drehteller: `dollImage(look, schritt)` in `src/art/doll.ts` (32 Schritte).
 - Prüfen: `npm run art:sheets` (Kontaktbögen in `media/art/`), `npm run bench:art` (Zeiten).
+
+## Besetzung: Einheiten von KILN, Boss, Gegenstände, Halle (Atlas `cast`)
+
+Alles wird beim Build gebacken (`src/art/cast/`, `scripts/build-art.ts`), zur Laufzeit wird für Gegner nichts gebacken. Ausgabe in `public/assets/gen/`: `cast<N>.png` + `cast.json` (Phaser-Multi-Atlas, Schlüssel `cast`) und das Manifest `castmeta.json` (Arten, Varianten, Masken, Bildzahlen, Bilddaten je Bild unter `data`). Der Test `tests/unit/art-cast.test.ts` prüft, dass jedes Bild, das das Manifest nennt, gebacken ist, und dass die Gegnerbilder auf höchstens zwei Seiten liegen. Seiten: Gegner 2 (2048 x 2040, 2048 x 1172), Boss 1, Gegenstände und Halle 1.
+
+**Einheiten von KILN** (`e/…`). Menschenähnliche aus demselben Teile-Register und Skelett wie Null, mit Ofen-Orange statt Cyan (`hostile` im Stil), alle Teile eines Herstellers. Ein Ganzkörper-Satz in 8 Richtungen (Winkel = dir/8 x 360 Grad, wie beim Spieler).
+
+| Art | Varianten (id: Hersteller, Waffe) | Riss-Reihenfolge |
+|---|---|---|
+| `slasher` | 0 ferrox Klinge, 1 ferrox Hammer, 2 nivex Klinge, 3 nivex Hammer | Waffenarm rechts, Torso, Kopf |
+| `gunner` | 0 ferrox Pulse, 1 ferrox Scatter, 2 nivex Pulse, 3 nivex Scatter | Waffenarm links, Rücken, Kopf |
+| `shield_guard` | 0 ferrox, 1 nivex (Klinge und Frontschild) | Waffenarm rechts, Schildarm, Kopf |
+| `kamikaze` | 0 ferrox Beine, 1 nivex Beine (entkleidete Puppe mit Ladung auf dem Rücken) | Ladung |
+| `ram_drone`, `repair_drone` | 0 (Stapel, 16 Richtungen) | keine |
+
+- Bildnamen: `e/<art>/<variante>/<maske>/<anim>/<bild>/<richtung>`. Animationen: `idle`, `move`, `windup` (deutliche Ankündigung: Waffe weit hinter dem Körper oder über dem Kopf, Waffe ruhig im Anschlag, Arme gespreizt), `attack`, `hurt`, `stagger` (zusammengesackt), `death`, dazu `wreck/0` (Lichter aus). Drohnen nutzen dieselben Namen (`windup` = Rammbock glüht bzw. Strahler heiss).
+- **Masken** sind Präfixe der Riss-Reihenfolge: Maske m = die ersten m Teile fehlen. Masken unter der Teilzahl haben alle Animationen, die letzte nur `death` und `wreck`. Ein abgerissener Arm hinterlässt einen glühenden Stumpf, ein abgerissener Torso, Kopf oder Rücken zeigt das Skelett des Rahmens darunter. Das abgerissene Teil fliegt als `e/<art>/<variante>/part/<i>/<richtung>`.
+- **Bilddaten** (`data[name]`): `grip` und `use` wie beim Spieler (die Waffe in der Hand ist ein eigenes Bild `w/<modell>/<hersteller>/<gier>/<neigung>`, gebacken nur für die benutzten Stufen), Punkte `pt.top` (Kopf), `pt.hit` (Rumpf), `pt.tear` (wo das nächste Teil reisst: Funken und Finisher), `pt.blink` (Lampe der Ladung, zum Blinken überlagern). Drohnen: `pt.prow` bzw. `pt.beam`.
+- **Elite**: dieselben Bilder mit Massstab 1.25, darunter `fx/elite_ring`, dahinter `fx/elite_glow` (weiss, ofenorange einfärben).
+
+**Boss Mahlwerk** (`b/mahlwerk/…`, 16 Richtungen): Recycler auf zwei Ketten mit Mahlmaul vorne. Körper `b/mahlwerk/<zustand>/<bild>/<richtung>` ohne Teile; die Teile `claw` (linke Schulter), `hopper` (Trichter hinten), `fist` (rechter Arm: das Modell `shredder_fist` des Spielers in dreifacher Grösse mit Signatur-Zier) als eigene Bilder `b/mahlwerk/<teil>/<zustand>/<bild>/<richtung>` im selben Bildraum, also am selben Anker. `data.parts[teil] = [x, y, dahinter]`: Teile mit `dahinter` = 1 vor dem Körper zeichnen. Fehlt ein Teil, zeigt der Körper an seiner Stelle eine glühende Buchse. Zustände: `idle`, `move`, `sweepWindup`, `sweep`, `lob`, `suction`, `charge`, `exposed`, `staggered`. Schwachpunkte: `pt.weak_claw`, `pt.weak_hopper`, `pt.weak_fist` mit Radius `boss.weakR`, Marke `fx/weak`; offen glüht der Trichter flüssig. Dazu `b/mahlwerk/torn/<teil>/<0..7>` und `b/mahlwerk/wreck/0/<richtung>`.
+
+**Gegenstände**: Icon `i/<basis>/<hersteller>` (40 x 40, Mitte als Anker; Basen `blade, hammer, pulse, scatter, shredder_fist, core, head, torso, arms, legs, back`), Rahmen `i/frame/<seltenheit>` (44 x 44, darunter zeichnen; Formmerkmal Balken, Kerbe, Raute, Krone, Sechseck, Kern-Stern), Bodenform `g/<basis>/<hersteller>/<0..7>` (kleiner Stapel, Anker = Mitte des Modells), Marker `m/<seltenheit>` (weiss zum Einfärben, Krone und Kern in eigener Farbe). Lichtsäule und Einfärben macht der Renderer.
+
+**Halle** (`p/…`, `r/…`): Böden `p/floor/<plate|grate|concrete|hazard|slag|sand>/<0|1>` (32 x 32, Anker oben links), Förderband `p/belt/<0..3>` (läuft nach +x, für andere Richtungen drehen) mit `p/arrow/<off|on>`, Wände `p/wall/<plate|pillar|vent|low>/<0..3>`, Presse `p/press/<up|mid|down>/0` mit `p/presszone/0/0`, Schrott `p/scrap/<0..2>/<0..3>`, Mahlmaul der Boss-Halle `p/grinder/<0..3>/0`, Container `p/cache/<closed|open>/0`, Tür `p/door/<closed|open|locked>/0` mit `pt.icon` für das Belohnungs-Icon `r/<fight|elite|cache|boss>`.
+
+Prüfen: `npm run art:sheets` schreibt die Bögen `h_enemies`, `h_anims`, `h_tear`, `i_boss`, `j_items`, `k_room` nach `media/art/`.
 
 ## Marke
 
