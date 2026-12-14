@@ -13,11 +13,11 @@ Der Kampf lebt von Fluss: Hiebe verketten, im richtigen Moment ausweichen, taume
 
 | Hieb | Dauer (s) | Schadensfaktor | Schaden | Reichweite | Winkel | Taumeln (s) |
 |---|---|---|---|---|---|---|
-| Kette 1 | 0,3 | ×1 | 15 | 30 | 140° | 0,24 |
-| Kette 2 | 0,3 | ×1,05 | 15,8 | 30 | 140° | 0,24 |
-| Kette 3 | 0,38 | ×1,4 | 21 | 33 | 110° | 0,24 |
-| Kette 4 (Vorstoss) | 0,34 | ×1,35 | 20,3 | 40 | 50° | 0,24 |
-| Kette 5 (Wirbel) | 0,52 | ×1,25 | 18,8 | 36 | 360° | 0,4 |
+| Kette 1 | 0,3 | ×0,68 | 10,2 | 30 | 140° | 0,24 |
+| Kette 2 | 0,3 | ×0,72 | 10,8 | 30 | 140° | 0,24 |
+| Kette 3 | 0,38 | ×0,95 | 14,3 | 33 | 110° | 0,24 |
+| Kette 4 (Vorstoss) | 0,34 | ×0,9 | 13,5 | 40 | 50° | 0,24 |
+| Kette 5 (Wirbel) | 0,52 | ×0,85 | 12,8 | 36 | 360° | 0,4 |
 | Schwerer Hieb (halten) | 0,46 | ×3 | 45 | 42 | 190° | 0,7 |
 | Aufwärtsschlag | 0,42 | ×1,2 | 18 | 32 | 140° | 1,1 |
 | Luftschlag | 0,27 | ×1 | 15 | 32 | 170° | 0,5 |

@@ -91,3 +91,12 @@ Begründung: Ein Tausch mitten im Kampf darf weder heilen noch strafen (Design 1
 
 Bis die sechs Gegner des Ausschnitts gebaut sind, tragen die bisherigen Gegnerarten eine einfache Liste echter Basen (Waffe zuerst, dazu ein Körperteil `<hersteller>_<platz>`). Ein Körperteil trägt immer den Hersteller seiner Basis.
 Begründung: „Was ein Gegner trägt, kannst du haben“ gilt ab sofort für jeden Abriss, auch bevor die endgültigen Gegner kommen.
+
+## E-019 Klingen-Kette auf REF_DPS geeicht (14.12.2026)
+
+Die Kette der Klinge lief beim Hämmern 5 Hiebe in rund 0,75 s und machte etwa 50 Schaden je Sekunde, obwohl die Lebenspunkte der Gegner aus `REF_DPS` = 24 gebaut sind. Jetzt geht der nächste Hieb erst bei 80 % des Hiebs (`chainAt`), die Kette dauert rund 1,5 s (Design 2.8: etwa 1,6 s), und die Faktoren der Hiebe sind gesenkt (0,68 bis 0,95). Ein Test misst die echte Kette gegen `REF_DPS` (± 15 %).
+Begründung: Normale Gegner sterben so in 1 bis 3 s, die Elite in 15 bis 25 s, ohne die Lebenspunkte und die Schusswaffen umzubauen. Der schwere Hieb (Faktor 3) wird dadurch im Verhältnis stärker: Halten lohnt sich.
+
+## E-020 Energie setzt keinen Zustand (14.12.2026)
+
+Schadensart Energie setzt standardmässig keinen Zustand mehr (vorher Schock). Design 2.7 nennt nur Elektro → Schock; so lösen Klinge und Pulsgewehr des Starter-Baus nicht von selbst die Schock-Kombos aus.

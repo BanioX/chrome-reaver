@@ -26,7 +26,8 @@ export const THREAT_GS = 5;
 export const power = (gs: number): number => Math.pow(POWER_GROWTH, gs - 1);
 export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.max(0, threat - 1);
 
-/** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 hits in 1.6 s with step multipliers) */
+/** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 steps = 6 hits in about 1.6 s with the step
+ * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
 export const REF_DPS = 24;
 /** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
 export const SHOT_DPS_SHARE = 0.6;
@@ -141,8 +142,8 @@ export const CRIT_CHANCE = 0.05;
 export const CRIT_DMG = 1.5;
 
 /** States (2.7): default state per damage type and tuning of the seven states */
-export const TYPE_STATUS: Record<DmgType, StatusId> = {
-  energy: 'shock', electric: 'shock', kinetic: 'leak', explosive: 'concussion', impact: 'concussion',
+export const TYPE_STATUS: Record<DmgType, StatusId | null> = {
+  energy: null, electric: 'shock', kinetic: 'leak', explosive: 'concussion', impact: 'concussion',
   thermal: 'burn', corrosive: 'corrosion',
 };
 export const STATUS_CHANCE = 0.15;

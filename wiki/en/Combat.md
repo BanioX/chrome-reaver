@@ -13,11 +13,11 @@ Combat is about flow: chain strikes, dodge at the right moment, tear off stagger
 
 | Strike | Duration (s) | Damage factor | Damage | Range | Arc | Stagger (s) |
 |---|---|---|---|---|---|---|
-| Chain 1 | 0.3 | ×1 | 15 | 30 | 140° | 0.24 |
-| Chain 2 | 0.3 | ×1.05 | 15.8 | 30 | 140° | 0.24 |
-| Chain 3 | 0.38 | ×1.4 | 21 | 33 | 110° | 0.24 |
-| Chain 4 (lunge) | 0.34 | ×1.35 | 20.3 | 40 | 50° | 0.24 |
-| Chain 5 (whirl) | 0.52 | ×1.25 | 18.8 | 36 | 360° | 0.4 |
+| Chain 1 | 0.3 | ×0.68 | 10.2 | 30 | 140° | 0.24 |
+| Chain 2 | 0.3 | ×0.72 | 10.8 | 30 | 140° | 0.24 |
+| Chain 3 | 0.38 | ×0.95 | 14.3 | 33 | 110° | 0.24 |
+| Chain 4 (lunge) | 0.34 | ×0.9 | 13.5 | 40 | 50° | 0.24 |
+| Chain 5 (whirl) | 0.52 | ×0.85 | 12.8 | 36 | 360° | 0.4 |
 | Heavy strike (hold) | 0.46 | ×3 | 45 | 42 | 190° | 0.7 |
 | Launcher | 0.42 | ×1.2 | 18 | 32 | 140° | 1.1 |
 | Air strike | 0.27 | ×1 | 15 | 32 | 170° | 0.5 |

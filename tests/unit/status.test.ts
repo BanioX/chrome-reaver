@@ -26,3 +26,13 @@ describe('Status', () => {
     expect(e.hp).toBeLessThan(hp);
   });
 });
+
+describe('default states per damage type (design 2.7)', () => {
+  it('energy sets no state; electric sets shock', async () => {
+    const { TYPE_STATE } = await import('../../src/core/status');
+    const { DMG_IDX } = await import('../../src/core/types');
+    const { STATUS_IDX } = await import('../../src/core/types');
+    expect(TYPE_STATE[DMG_IDX.energy]).toBe(-1);
+    expect(TYPE_STATE[DMG_IDX.electric]).toBe(STATUS_IDX.shock);
+  });
+});
