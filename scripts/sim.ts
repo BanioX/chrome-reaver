@@ -6,7 +6,7 @@
  * Aufbau für spätere Phasen: PROFILES sind Bau-Profile (Nahkampfwaffe, später Fernkampf, Rahmen, Teile),
  * SCENARIOS sind Einsätze (heute nur die Testarena). Beute-Statistik kommt in LOOT_STATS dazu, sobald es Beute gibt.
  */
-import { testKit } from '../src/game/testkit';
+import { starterKit } from '../src/core/starter';
 import { writeFileSync } from 'node:fs';
 import { World, DIFFICULTIES } from '../src/core/world';
 import { generateLevel } from '../src/core/levelgen';
@@ -37,7 +37,7 @@ export interface SimRow extends ArenaResult { dealt: number; deaths: number }
 function play(sc: Scenario, pr: Profile, seed: number): SimRow {
   const level = generateLevel({ seed: seed % 9973, arena: sc.run.arena });
   const diff = DIFFICULTIES.find((d) => d.id === DIFF) ?? DIFFICULTIES[1];
-  const w = new World(level, { seed, diff, kit: testKit() });
+  const w = new World(level, { seed, diff, kit: starterKit() });
   void pr;
   const run = new ArenaRun(w, { waves: sc.run.waves, boss: sc.run.boss, par: sc.run.par });
   const bot = new Bot(SKILL, seed * 31 + 7);

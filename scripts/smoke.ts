@@ -6,11 +6,11 @@ import { World } from '../src/core/world';
 import { generateLevel } from '../src/core/levelgen';
 import { emptyIntent } from '../src/core/intent';
 import { measureStress } from '../src/core/stress';
-import { testKit } from '../src/game/testkit';
+import { starterKit } from '../src/core/starter';
 
 const steps = Number(process.argv[2] ?? 1200);
 const seed = Number(process.argv[3] ?? 1);
-const w = new World(generateLevel({ seed: 3, arena: 'test_hall' }), { seed, kit: testKit(), immune: true, maxEnemies: 400 });
+const w = new World(generateLevel({ seed: 3, arena: 'test_hall' }), { seed, kit: starterKit(), immune: true, maxEnemies: 400 });
 const intent = emptyIntent();
 let k = 0;
 const step = (x: World): void => {
