@@ -4,17 +4,19 @@
  * Gleiche Parameter ergeben dasselbe Ergebnis (fester Tick, Seed-Zufall), keine Zeitstempel.
  *
  * Aufbau für spätere Phasen: PROFILES sind Bau-Profile (Nahkampfwaffe, später Fernkampf, Rahmen, Teile),
- * SCENARIOS sind Einsätze (heute nur die Testarena). Beute-Statistik kommt in LOOT_STATS dazu, sobald es Beute gibt.
+ * SCENARIOS sind Einsätze (heute nur die Testarena). Die Beute-Schicht (FieldLoot) würfelt die Funde wie im Spiel.
  */
-import { testKit } from '../src/game/testkit';
+import { starterKit } from '../src/core/starter';
+import { FieldLoot } from '../src/core/fieldloot';
+import { lootCtx, runStreams } from '../src/core/loot';
+import { DEFAULT_ZONE } from '../src/data/zones';
+import type { Kit, Rarity } from '../src/core/types';
 import { writeFileSync } from 'node:fs';
 import { World, DIFFICULTIES } from '../src/core/world';
 import { generateLevel } from '../src/core/levelgen';
 import { ArenaRun, type ArenaResult } from '../src/core/arena';
 import { Bot } from '../src/core/bot';
-import { MELEE } from '../src/data/melee';
 import { TEST_RUN } from '../src/data/arenas';
-import type { MeleeDef } from '../src/core/types';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
@@ -24,25 +26,30 @@ const SKILL = Number(arg('skill', '0.8'));
 const DIFF = arg('diff', 'normal');
 const OUT = arg('out', '');
 
-/** Bau-Profil eines Laufs. Phase 1: nur die Klinge, spätere Phasen ergänzen Fernkampf, Rahmen und Teile. */
-interface Profile { id: string; name: string; melee: MeleeDef }
-const PROFILES: Profile[] = MELEE.map((m) => ({ id: m.id, name: m.id, melee: m }));
+/** Bau-Profil eines Laufs: das Kit kommt aus buildKit. Phase 2: der Starter-Build eines neuen Spielstands. */
+interface Profile { id: string; name: string; kit: () => Kit }
+const PROFILES: Profile[] = [{ id: 'starter', name: 'Starter-Build', kit: starterKit }];
 
 /** Einsatz, den der Bot spielt. Phase 1: nur die Testarena. */
 interface Scenario { id: string; name: string; run: typeof TEST_RUN }
 const SCENARIOS: Scenario[] = [{ id: 'test_hall', name: 'Testarena', run: TEST_RUN }];
 
-export interface SimRow extends ArenaResult { dealt: number; deaths: number }
+export interface SimRow extends ArenaResult { dealt: number; deaths: number; tears: number; rarities: Partial<Record<Rarity, number>> }
 
 function play(sc: Scenario, pr: Profile, seed: number): SimRow {
   const level = generateLevel({ seed: seed % 9973, arena: sc.run.arena });
   const diff = DIFFICULTIES.find((d) => d.id === DIFF) ?? DIFFICULTIES[1];
-  const w = new World(level, { seed, diff, kit: testKit() });
-  void pr;
-  const run = new ArenaRun(w, { waves: sc.run.waves, boss: sc.run.boss, par: sc.run.par });
+  const w = new World(level, { seed, diff, kit: pr.kit() });
+  const loot = new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), {}, runStreams(seed).loot);
+  const run = new ArenaRun(w, { waves: sc.run.waves, boss: sc.run.boss, par: sc.run.par }, loot);
   const bot = new Bot(SKILL, seed * 31 + 7);
   const limit = Math.max(600, sc.run.par * 4);
-  const done = (win: boolean): SimRow => { const r = run.result(win); return { ...r, dealt: w.dmgBy.reduce((s, v) => s + v, 0), deaths: win ? 0 : 1 }; };
+  const done = (win: boolean): SimRow => {
+    const r = run.result(win);
+    const rarities: SimRow['rarities'] = {};
+    for (const it of r.items ?? []) rarities[it.rarity] = (rarities[it.rarity] ?? 0) + 1;
+    return { ...r, dealt: w.dmgBy.reduce((s, v) => s + v, 0), deaths: win ? 0 : 1, tears: w.player.tears, rarities };
+  };
   for (let t = 0; ; t += STEP) {
     w.step(STEP, bot.think(w, STEP));
     run.update(STEP * w.slow);
@@ -60,7 +67,7 @@ const L: string[] = [
   '<!-- Automatisch erzeugt (npm run sim -- --out docs/BALANCE.md). Nicht von Hand bearbeiten. -->',
   '# Balance: Simulation',
   '',
-  '**Stand Phase 1: nur Testarena.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.',
+  '**Stand Phase 2 (Verdrahtung): Testarena mit dem Starter-Build aus buildKit und echter Beute-Schicht.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.',
   `Läufe je Profil: ${RUNS}, Bot-Geschick ${SKILL}, Schwierigkeit ${DIFF}. Gleiche Parameter ergeben dasselbe Ergebnis.`,
   '',
 ];
@@ -85,6 +92,9 @@ for (const sc of SCENARIOS) {
       `| Schaden erlitten je Lauf | ${n0(avg(rows, (r) => r.dmgTaken))} |`,
       `| Abschüsse je Minute | ${n1(avg(rows, (r) => r.kills) / Math.max(0.01, mins))} |`,
       `| Boss erreicht und besiegt | ${rows.filter((r) => r.boss).length} von ${RUNS} |`,
+      `| Abrisse je Lauf | ${n1(avg(rows, (r) => r.tears))} |`,
+      `| Gegenstände je Lauf (aufgehoben) | ${n1(avg(rows, (r) => r.items?.length ?? 0))} |`,
+      `| Seltenheiten gesamt | ${(['normal', 'reinforced', 'rare', 'legendary', 'signature'] as Rarity[]).map((k) => `${k} ${rows.reduce((s, r) => s + (r.rarities[k] ?? 0), 0)}`).join(', ')} |`,
       '',
     );
   }
@@ -93,7 +103,7 @@ L.push(
   '## Später',
   '',
   '- Bau-Profile (Nahkampf, Fernkampf, Rahmen, Teile) als weitere Einträge in `PROFILES`.',
-  '- Beute-Statistik (Funde je Raum, Seltenheiten, Pity) in einem eigenen Abschnitt, sobald es Beute gibt.',
+  '- Kennzahlen aus Abschnitt 9 des Designs (Anteile Nahkampf/Schuss/Ladeschuss/Fähigkeit, Ladungsquellen, Zeit zwischen Belohnungen, Zeit bis zum ersten Abriss und zur ersten Legende).',
   '',
 );
 const text = L.join('\n');

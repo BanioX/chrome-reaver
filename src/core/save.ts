@@ -18,7 +18,7 @@ import { FRAMES } from '../data/frames';
 import { validateItem } from './items';
 
 export const SAVE_VERSION = 2;
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
 export interface Settings {
@@ -225,7 +225,9 @@ export function migrateSettings(raw: unknown): Settings {
   if (!raw || typeof raw !== 'object') return base;
   const s = raw as Partial<Settings>;
   const out = { ...base, ...s, version: SETTINGS_VERSION } as Settings;
-  out.keys = { ...base.keys, ...(s.keys ?? {}) };
+  // Version 3: phase 2 moved the actions (fire on the right mouse button, abilities on Q E R F, interact C,
+  // launcher V, slam B); old bindings collide with the new ones (right click dashed, F interacted), so they reset
+  out.keys = (s.version ?? 0) < 3 ? base.keys : { ...base.keys, ...(s.keys ?? {}) };
   out.touch = { ...base.touch, ...(s.touch ?? {}) };
   // Version 2: der Schalter für Regen und Nebel der Stadt-Kulisse ist weg (die Fabrik hat keinen Regen)
   delete (out as unknown as Record<string, unknown>).rain;

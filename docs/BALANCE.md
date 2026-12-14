@@ -1,34 +1,37 @@
 <!-- Automatisch erzeugt (npm run sim -- --out docs/BALANCE.md). Nicht von Hand bearbeiten. -->
 # Balance: Simulation
 
-**Stand Phase 1: nur Testarena.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.
+**Stand Phase 2 (Verdrahtung): Testarena mit dem Starter-Build aus buildKit und echter Beute-Schicht.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.
 Läufe je Profil: 8, Bot-Geschick 0.8, Schwierigkeit normal. Gleiche Parameter ergeben dasselbe Ergebnis.
 
-## Testarena, Profil blade
+## Testarena, Profil Starter-Build
 
 | Lauf | Ergebnis | Zeit (s) | Welle | Abschüsse | Schaden verteilt | Schaden erlitten | Tode | Wertung |
 |---|---|---|---|---|---|---|---|---|
-| 1 | verloren | 204 | 4 | 52 | 9337 | 116 | 1 | D |
-| 2 | verloren | 142 | 4 | 52 | 16011 | 118 | 1 | D |
-| 3 | verloren | 171 | 4 | 47 | 13761 | 108 | 1 | D |
-| 4 | verloren | 161 | 4 | 50 | 22107 | 134 | 1 | D |
-| 5 | verloren | 222 | 4 | 61 | 14127 | 168 | 1 | D |
-| 6 | verloren | 319 | 4 | 72 | 16924 | 143 | 1 | D |
-| 7 | verloren | 199 | 4 | 59 | 11367 | 122 | 1 | D |
-| 8 | verloren | 175 | 4 | 53 | 13874 | 112 | 1 | D |
+| 1 | Sieg | 229 | 4 | 67 | 6933 | 150 | 0 | B |
+| 2 | Sieg | 246 | 4 | 71 | 8075 | 143 | 0 | B |
+| 3 | Sieg | 294 | 4 | 63 | 6841 | 288 | 0 | B |
+| 4 | Sieg | 180 | 4 | 65 | 6503 | 76 | 0 | B |
+| 5 | Sieg | 192 | 4 | 60 | 6521 | 104 | 0 | B |
+| 6 | Sieg | 287 | 4 | 70 | 6900 | 246 | 0 | B |
+| 7 | Sieg | 251 | 4 | 65 | 7407 | 273 | 0 | A |
+| 8 | Sieg | 312 | 4 | 66 | 7135 | 306 | 0 | B |
 
 | Kennzahl | Wert |
 |---|---|
-| Siege | 0 von 8 |
-| Mittlere Dauer bis zum Ende | 199 s |
-| Mittlere Zeit der Siege | – |
-| Tode je Lauf | 1 |
-| Schaden verteilt je Lauf | 14689 |
-| Schaden erlitten je Lauf | 128 |
-| Abschüsse je Minute | 16,8 |
-| Boss erreicht und besiegt | 0 von 8 |
+| Siege | 8 von 8 |
+| Mittlere Dauer bis zum Ende | 249 s |
+| Mittlere Zeit der Siege | 249 s |
+| Tode je Lauf | 0 |
+| Schaden verteilt je Lauf | 7039 |
+| Schaden erlitten je Lauf | 198 |
+| Abschüsse je Minute | 15,9 |
+| Boss erreicht und besiegt | 8 von 8 |
+| Abrisse je Lauf | 2,3 |
+| Gegenstände je Lauf (aufgehoben) | 9,4 |
+| Seltenheiten gesamt | normal 40, reinforced 20, rare 13, legendary 2, signature 0 |
 
 ## Später
 
 - Bau-Profile (Nahkampf, Fernkampf, Rahmen, Teile) als weitere Einträge in `PROFILES`.
-- Beute-Statistik (Funde je Raum, Seltenheiten, Pity) in einem eigenen Abschnitt, sobald es Beute gibt.
+- Kennzahlen aus Abschnitt 9 des Designs (Anteile Nahkampf/Schuss/Ladeschuss/Fähigkeit, Ladungsquellen, Zeit zwischen Belohnungen, Zeit bis zum ersten Abriss und zur ersten Legende).

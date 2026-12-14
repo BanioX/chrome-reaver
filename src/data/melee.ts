@@ -44,21 +44,23 @@ export const meleeById = (id: string): MeleeDef => {
 
 /** Hiebe einer Basis nach Hieb-Id (MeleeMoves.chain/heavy/launcher/air/slam) */
 export type MoveSet = Readonly<Record<string, AttackStep>>;
-function toSet(m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'>): MoveSet {
+function toSet(family: string, m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'>): MoveSet {
   const o: Record<string, AttackStep> = {};
-  for (const s of m.chain) o[s.anim] = s;
-  o[m.heavy.anim] = m.heavy; o[m.launcher.anim] = m.launcher; o[m.air.anim] = m.air; o[m.slam.anim] = m.slam;
+  const put = (s: AttackStep, alias?: string): void => { o[s.anim] = s; o[`${family}.${s.anim}`] = s; if (alias) o[`${family}.${alias}`] = s; };
+  for (const s of m.chain) put(s);
+  // the heavy also answers to the base's own heavy id (shredder_fist: '.grind', src/data/weapons.ts)
+  put(m.heavy, 'grind'); put(m.launcher); put(m.air); put(m.slam);
   return o;
 }
 /**
- * Hiebe je Waffenbasis. Das Tempo der Kette kommt zur Laufzeit aus Kit.melee.speed (Hammer langsamer),
+ * Hiebe je Waffenbasis, je unter der kurzen Id (`atk1`) und der Id der Basis (`blade.atk1`, MeleeMoves aus buildKit). Das Tempo der Kette kommt zur Laufzeit aus Kit.melee.speed (Hammer langsamer),
  * hier nur Form, Reichweite und Wucht: Klinge schnell und eng, Hammer weite Bögen und schwerer Hitstop,
  * Schredderfaust kurze, wuchtige Faustschläge.
  */
 export const MOVE_SETS: Readonly<Record<string, MoveSet>> = {
-  blade: toSet(meleeSteps(1, 1, 20)),
-  hammer: toSet(meleeSteps(1, 1.2, 50, 1.6)),
-  shredder_fist: toSet(meleeSteps(1, 0.9, 30, 1.4)),
+  blade: toSet('blade', meleeSteps(1, 1, 20)),
+  hammer: toSet('hammer', meleeSteps(1, 1.2, 50, 1.6)),
+  shredder_fist: toSet('shredder_fist', meleeSteps(1, 0.9, 30, 1.4)),
 };
 /** Hiebe einer Basis (unbekannte Basis: Klinge) */
 export const movesOf = (base: string): MoveSet => MOVE_SETS[base] ?? MOVE_SETS.blade;
