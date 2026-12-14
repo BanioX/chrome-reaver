@@ -97,6 +97,14 @@ export function castSheets(out: string, only: string[] | null): void {
       (dst, x, y) => blit(dst, 'b/mahlwerk/wreck/0/3', x, y), ...['claw', 'hopper', 'fist'].map((p): Cell => (dst, x, y) => blit(dst, `b/mahlwerk/torn/${p}/1`, x, y - 20))]);
     sheet(out, 'i_boss', rows, 1, 150, 130, 105);
   }
+  if (want('j_items')) {
+    const rows: Cell[][] = [];
+    const R = m.items.rarities;
+    for (const mk of m.items.makers) rows.push(m.items.bases.map((b, i): Cell => (dst, x, y) => { blit(dst, `i/frame/${R[i % R.length]}`, x, y - 26); blit(dst, `i/${b}/${mk}`, x, y - 26); }));
+    for (const mk of m.items.makers) rows.push(m.items.bases.map((b): Cell => (dst, x, y) => { blit(dst, `g/${b}/${mk}/1`, x - 8, y - 30); blit(dst, `g/${b}/${mk}/5`, x + 8, y - 14); }));
+    rows.push(R.map((r): Cell => (dst, x, y) => { blit(dst, `i/frame/${r}`, x, y - 26); blit(dst, 'i/blade/nivex', x, y - 26); blit(dst, `m/${r}`, x, y + 6); }));
+    sheet(out, 'j_items', rows, 2, 50, 60, 52);
+  }
   if (want('h_anims')) {
     const rows: Cell[][] = [];
     for (const [kind, v] of [['slasher', 1], ['gunner', 3], ['shield_guard', 0], ['kamikaze', 1]] as const) {

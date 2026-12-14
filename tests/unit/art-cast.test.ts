@@ -63,3 +63,16 @@ describe('boss Mahlwerk', () => {
     }
   });
 });
+
+describe('item pictures', () => {
+  it('has an icon and 8 ground steps per base and maker, a frame and a marker per rarity', () => {
+    const it = manifest.items;
+    expect(it.bases).toEqual(['blade', 'hammer', 'pulse', 'scatter', 'shredder_fist', 'core', 'head', 'torso', 'arms', 'legs', 'back']);
+    for (const b of it.bases) for (const mk of it.makers) {
+      const f = packed.frames[`i/${b}/${mk}`];
+      expect([f.w, f.h]).toEqual([it.icon, it.icon]);
+      for (let s = 0; s < it.groundSteps; s++) expect(packed.frames[`g/${b}/${mk}/${s}`]).toBeDefined();
+    }
+    for (const r of it.rarities) expect(packed.frames[`i/frame/${r}`] && packed.frames[`m/${r}`]).toBeTruthy();
+  });
+});
