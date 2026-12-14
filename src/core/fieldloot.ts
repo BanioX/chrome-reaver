@@ -8,19 +8,19 @@ import type { World } from './world';
 import type { DropReq } from './entities';
 import type { DropResult, DropSource, GearRef, LootCtx, Rarity } from './types';
 import { rarityRank } from './items';
-import { rollDrop } from './loot';
-import type { Rng } from './rng';
-import { PARTS, combatOf } from '../data/testfoes';
+import { dropRng, rollDrop } from './loot';
+import { Rng } from './rng';
+import { PARTS, findEnemy } from '../data/enemies';
 
 const atLeast = (g: GearRef, min: Rarity): GearRef => (rarityRank(g.rarity) >= rarityRank(min) ? g : { ...g, rarity: min });
 
 /** Worn gear an elite still carries: the gear of parts not torn yet (parts carry the worn item of their slot) */
 function remainingGear(d: DropReq): GearRef[] {
-  const prof = combatOf(d.enemy);
+  const def = findEnemy(d.enemy);
   const out: GearRef[] = [];
   for (let gi = 0; gi < d.gear.length; gi++) {
-    const slot = prof.wears[gi]?.slot;
-    const torn = (prof.parts ?? []).some((id) => { const p = PARTS[id]; return !!p && p.wears === slot && (d.partMask & p.bit) !== 0; });
+    const slot = def?.wears[gi]?.slot;
+    const torn = (def?.parts ?? []).some((id) => { const p = PARTS[id]; return !!p && p.wears === slot && (d.partMask & p.bit) !== 0; });
     if (!torn) out.push(d.gear[gi]);
   }
   return out;
@@ -42,25 +42,43 @@ export function dropSourceOf(d: DropReq): DropSource | null {
   }
 }
 
+/** Drop stream of one room: run seed, room index (mission node) and the drop counter to start from */
+export interface DropStream { runSeed: number; room: number; drops: number }
+
 /** Loot layer of one room (or run): pity record and rng are the caller's */
 export class FieldLoot {
   credits = 0; scrap = 0; shards = 0;
-  /** items laid into the field so far */
+  /** items rolled so far (laid into the field, or straight into the bag when the field is full) */
   items = 0;
   /** called once per roll (statistics, save hooks, staging) */
   onDrop: ((src: DropSource, drop: DropResult, x: number, y: number) => void) | null = null;
-  constructor(public ctx: LootCtx, public pity: Record<string, number>, private readonly rng: Rng) {}
+  /** per-room drop counter (design 1.7): with a DropStream every roll uses dropRng(runSeed, room, drops) */
+  drops = 0;
+  private readonly rng: Rng | null;
+  private readonly stream: DropStream | null;
+  /**
+   * `rng`: one sequential stream (tests), or a DropStream { runSeed, room, drops }: each roll gets its own
+   * dropRng(runSeed, room, counter), so a reload with the saved counter reproduces the same finds.
+   */
+  constructor(public ctx: LootCtx, public pity: Record<string, number>, rng: Rng | DropStream) {
+    if (rng instanceof Rng) { this.rng = rng; this.stream = null; }
+    else { this.rng = null; this.stream = rng; this.drops = rng.drops; }
+  }
 
   /** Roll one source and lay its items at (x, y) */
   roll(w: World, src: DropSource, x: number, y: number): DropResult {
-    const drop = rollDrop(src, this.ctx, this.pity, this.rng);
+    const rng = this.rng ?? dropRng(this.stream!.runSeed, this.stream!.room, this.drops);
+    this.drops++;
+    const drop = rollDrop(src, this.ctx, this.pity, rng);
     this.pity = drop.pity;
     this.credits += drop.credits; this.scrap += drop.scrap; this.shards += drop.shards;
     const n = drop.items.length;
     for (let i = 0; i < n; i++) {
       // several items fan out a little so each can be seen
       const a = (i / Math.max(1, n)) * Math.PI * 2;
-      if (w.dropItem(drop.items[i], x + (n > 1 ? Math.cos(a) * 12 : 0), y + (n > 1 ? Math.sin(a) * 12 : 0))) this.items++;
+      // a full field pool sends the item straight to the bag (world.found), so it still counts
+      w.dropItem(drop.items[i], x + (n > 1 ? Math.cos(a) * 12 : 0), y + (n > 1 ? Math.sin(a) * 12 : 0));
+      this.items++;
     }
     this.onDrop?.(src, drop, x, y);
     return drop;

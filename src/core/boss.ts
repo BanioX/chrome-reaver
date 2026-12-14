@@ -82,7 +82,7 @@ export function updateBoss(w: World, e: Enemy, dt: number): void {
   const ph = phases[e.bossPhase];
   // ---- Schild über Relais
   if (s.relays.length) {
-    s.relays = s.relays.filter((i) => w.enemies[i].alive && w.enemies[i].def.ai === 'relay');
+    s.relays = s.relays.filter((i) => w.enemies[i].alive && w.enemies[i].def.ai === 'repair');
     if (!s.relays.length) { s.expose = Math.max(s.expose, s.shieldOpen || 3); e.state = 'exposed'; e.st = 0; clearTelegraphs(w, e); w.fx.emit('text', e.x, e.y, 0, 0, 'bossShieldDown'); w.fx.emit('emp', e.x, e.y, 0, 60); }
   }
   // ---- Lücke (verwundbar)
@@ -304,7 +304,7 @@ function fire(w: World, e: Enemy, a: BossAttack, s: BossState): void {
         const d = e.r + 30;
         const x = e.x + Math.cos(ang) * d, y = e.y + Math.sin(ang) * d;
         if (w.level.collide(x, y, 6, tmp)) continue;
-        w.spawnEnemy(a.summon ?? 'drone', x, y, { spawnT: 0.8 });
+        w.spawnEnemy(a.summon ?? 'ram_drone', x, y, { spawnT: 0.8 });
       }
       break;
     }
@@ -315,7 +315,7 @@ function fire(w: World, e: Enemy, a: BossAttack, s: BossState): void {
         const ang = (k / n) * TAU + w.rng.range(-0.4, 0.4);
         let x = e.x + Math.cos(ang) * 130, y = e.y + Math.sin(ang) * 130;
         w.level.collide(x, y, 10, tmp); x = tmp[0]; y = tmp[1];
-        const m = w.spawnEnemy(a.summon ?? 'pylon', x, y, { spawnT: 0.6 });
+        const m = w.spawnEnemy(a.summon ?? 'repair_drone', x, y, { spawnT: 0.6 });
         if (m) s.relays.push(m.idx);
       }
       w.fx.emit('shield', e.x, e.y, 0, 50);

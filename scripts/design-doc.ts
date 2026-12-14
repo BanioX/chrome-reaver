@@ -10,7 +10,7 @@ import { MELEE } from '../src/data/melee';
 import { TEST_RUN } from '../src/data/arenas';
 import { SAVE_VERSION } from '../src/core/save';
 import { starterKit } from '../src/core/starter';
-import { COMBAT_PROFILES } from '../src/data/testfoes';
+import { COMBAT_ENEMIES } from '../src/data/enemies';
 
 /** Starter build of a new save as the world reads it (buildKit) */
 function starterTable(): string[] {
@@ -25,7 +25,7 @@ function starterTable(): string[] {
 /** What each enemy kind wears (drop source of the worn-gear rule) */
 function wearTable(): string[] {
   return ['| Gegner | trägt |', '|---|---|',
-    ...Object.entries(COMBAT_PROFILES).filter(([, p]) => p.wears.length).map(([id, p]) => `| ${id} | ${p.wears.map((w) => `${w.slot}: ${w.pool.join(', ')}`).join('; ')} |`)];
+    ...COMBAT_ENEMIES.filter((p) => p.wears.length).map((p) => `| ${p.id} | ${p.wears.map((w) => `${w.slot}: ${w.pool.join(', ')}`).join('; ')} |`)];
 }
 
 const args = process.argv.slice(2);

@@ -3,6 +3,7 @@
  * dazu die Schleifen für Geschosse, Flächen und Trugbilder. Die eigentlichen Fähigkeiten (Teile, Merkmale)
  * entstehen in späteren Ausbaustufen aus diesen Bausteinen.
  */
+import { blast, BLAST_ALL } from './affixes';
 import type { World } from './world';
 import type { Enemy, Area, Proj } from './entities';
 import { ACTOR_NONE, ACTOR_PLAYER, HF, resetHit, type ActorRef } from './types';
@@ -201,6 +202,7 @@ export function updateAreas(w: World, dt: number): void {
           w.fx.emit('explode', a.x, a.y, 0, a.r, 'blast', a.color || 0xff8a2a);
           w.addShake(3);
           if (a.team === 1) w.near(a.x, a.y, a.r, (e) => { if (w.targetable(e)) w.hitEnemy(e, { kind: 'skill', mult: a.dmg, dir: Math.atan2(e.y - a.y, e.x - a.x), x: a.x, y: a.y, knock: 140, stagger: 0.5, unblockable: true, move: 'blast', style: 6, status: a.flags & 4 ? 'stun' : undefined, statusT: 1 }); });
+          else if (a.flags & BLAST_ALL) blast(w, a.x, a.y, a.r, a.dmg, a.dmg * 2, ACTOR_NONE, null, true, 0);
           else if (dist2(a.x, a.y, p.x, p.y) < (a.r + p.r) ** 2) w.hitPlayer(a.dmg, a.x, a.y, ACTOR_NONE, 'blast', HF.TELE, 3);
           a.life = a.t + 0.1;
         }

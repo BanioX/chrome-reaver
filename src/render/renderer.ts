@@ -741,7 +741,7 @@ export class Renderer {
     if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jagLine(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
     if (e.overload > 0) for (let k = 0; k < e.overload; k++) gt.fillStyle(P.violet, 1).fillRect(sx - 6 + k * 3, top - 6, 2, 2);
     if (e.markT > 0) { gt.lineStyle(1, P.red, 0.9); gt.strokeCircle(sx, sy - z - 6, r + 3 + Math.sin(this.t * 8)); }
-    if (d.shield && e.a <= 0 && e.stun <= 0) this.arc(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
+    if (e.guard && e.stun <= 0) this.arc(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
     // Laser-Visier der Scharfschützen
     if (d.ai === 'sniper' && e.state === 'windup') {
       const tx = this.view.vx(e.tx, e.ty), ty = this.view.vy(e.tx, e.ty);

@@ -7,7 +7,7 @@ import { equip, pickupItem } from '../../src/core/meta';
 import { TRIGGERS, type ItemSeed } from '../../src/core/types';
 import { ABILITY_FLAGS, enemyRef } from '../../src/core/types';
 import { perfectDodge } from '../../src/core/combat/dodge';
-import { COMBAT_PROFILES, variantsOf } from '../../src/data/testfoes';
+import { ENEMY_IDS, variantsOf } from '../../src/data/enemies';
 import { lootCtx, rollItem } from '../../src/core/loot';
 import { rarityRank, validateItem } from '../../src/core/items';
 import { Rng } from '../../src/core/rng';
@@ -82,7 +82,7 @@ describe('wire: player kit from the save (buildKit)', () => {
 
 describe('wire: worn gear, drops into the field, field swap', () => {
   it('every enemy variant wears real bases with a legal maker', () => {
-    for (const id of Object.keys(COMBAT_PROFILES)) for (const elite of [false, true]) for (const v of variantsOf(id, elite)) {
+    for (const id of ENEMY_IDS) for (const elite of [false, true]) for (const v of variantsOf(id, elite)) {
       for (const g of v.gear) {
         const it = { ...rollItem({ base: g.base, maker: g.maker, minRarity: g.rarity }, lootCtx('scrapyard', 1, 1), new Rng(5)), uid: 1 };
         expect(validateItem(it), `${id} ${g.base} ${g.maker}`).toEqual([]);
@@ -96,7 +96,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     const w = mkWorld();
     const p = w.player;
     const loot = new FieldLoot(lootCtx('scrapyard', 1, 1), {}, new Rng(9));
-    const e = w.spawnEnemy('elite_gunner', p.x + 20, p.y, { spawnT: 0, elite: true })!;
+    const e = w.spawnEnemy('gunner', p.x + 20, p.y, { spawnT: 0, elite: true })!;
     const worn = e.gear[0];
     addPosture(w, e, e.postureMax, null);
     startFinisher(w, e);
@@ -124,7 +124,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     const loot = new FieldLoot(lootCtx('scrapyard', 1, 1), save.pity, new Rng(3));
     // a gunner wearing scatter is torn: its gun drops
     const e = w.spawnEnemy('gunner', p.x + 20, p.y, { spawnT: 0 })!;
-    w.spawnEnemy('slasher', p.x - 60, p.y, { spawnT: 0 }); // the fight goes on
+    const other = w.spawnEnemy('slasher', p.x - 60, p.y, { spawnT: 0 })!; // the fight goes on
     addPosture(w, e, e.postureMax, null);
     startFinisher(w, e);
     tear(w, e);
@@ -150,6 +150,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     expect(p.abCd[2]).toBe(found[0].abilities?.[0] === 'burst_volley' ? 2 : 0);
     // the new gun fires
     const shots = w.dmgBy[1];
+    other.x = p.x - 60; other.y = p.y; other.atkCd = 9; // in the line of fire
     run(w, 60, { fire: true, fireP: true, point: true, px: p.x - 60, py: p.y });
     expect(w.dmgBy[1]).toBeGreaterThan(shots);
   });
@@ -169,5 +170,20 @@ describe('wire: room result brings the finds into the save', () => {
     const out = applyRun(save, r, 10);
     expect(out.stash.length).toBe(save.stash.length + r.items!.length);
     expect(out.flags.firstLegend).toBe(1);
+  });
+});
+
+describe('wire: per-room drop counter (design 1.7)', () => {
+  it('a reload with the saved counter reproduces the same finds', () => {
+    const roll = (from: number, n: number): string[] => {
+      const w = mkWorld();
+      const fl = new FieldLoot(lootCtx('scrapyard', 1, 1), {}, { runSeed: 77, room: 2, drops: from });
+      const out: string[] = [];
+      for (let i = 0; i < n; i++) out.push(JSON.stringify(fl.roll(w, { kind: 'cache', legend: false }, w.player.x + 200, w.player.y).items));
+      expect(fl.drops).toBe(from + n);
+      return out;
+    };
+    const all = roll(0, 4);
+    expect(roll(2, 2)).toEqual(all.slice(2));
   });
 });

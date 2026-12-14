@@ -14,7 +14,7 @@ import { ACTOR_NONE, ACTOR_PLAYER, DMG_TYPES, FROM_IDX, HF, STATUS_IDS, TAGS, re
 import type { PState } from '../entities';
 import { angDiff, clamp, dist2, wrap } from '../math';
 import { movesOf } from '../../data/melee';
-import { COMBO_KEEP, GRAVITY, HOLD_T, MELEE_FEEL, OUT_OF_DANGER_T, POSTURE_DMG, STYLE } from '../../data/balance';
+import { COMBO_KEEP, GRAVITY, HOLD_T, MELEE_FEEL, OUT_OF_DANGER_T, PARRY_POSTURE_MUL, POSTURE_DMG, STYLE } from '../../data/balance';
 import { applyDamage, rankOf } from '../damage';
 import { enemyAt } from '../actors';
 import { meleeTarget } from './aim';
@@ -109,8 +109,8 @@ export function updatePlayer(w: World, dt: number): void {
       // HOLD: the press that started this step is still held
       if (st === 'attack' && p.pressHeld && p.heavyHold >= HOLD_T) {
         p.pressHeld = false;
-        if (p.chainIdx <= 1) { setState(w, 'heavyCharge'); return; }
-        if (p.chainIdx <= 4) { startStep(w, 'launcher', m[mv.launcher]); return; }
+        if (p.chainIdx <= 0) { setState(w, 'heavyCharge'); return; }
+        if (p.chainIdx <= 3) { startStep(w, 'launcher', m[mv.launcher]); return; }
       }
       const ready = p.st >= step.dur * k * (step.chainAt ?? 0.5) && p.hitIdx >= step.hits.length;
       if (ready) {
@@ -321,7 +321,7 @@ function doHit(w: World, st: AttackStep): void {
     const h = resetHit(w.hit);
     h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.melee; h.type = kit.dmgType;
     h.amount = kit.dmg * mult;
-    h.posture = (st.posture ?? POSTURE_DMG.chain) * kit.postureMul * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (isParry ? 3 : 1);
+    h.posture = (st.posture ?? POSTURE_DMG.chain) * kit.postureMul * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (isParry ? PARRY_POSTURE_MUL : 1);
     h.flags = flags | (isParry ? HF.PARRY : 0);
     h.x = p.x; h.y = p.y; h.dir = a; h.knock = st.knock * (1 + p.heavyK * (heavy ? 1 : 0)); h.flinch = st.stagger; h.launch = st.launch ?? 0; h.move = st.anim;
     const r = applyDamage(w, e.ref, h);

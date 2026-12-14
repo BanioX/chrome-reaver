@@ -35,14 +35,18 @@ async function boot(): Promise<void> {
     // ?play plays the active build of save slot ?slot= (default 1st); without a save the starter build. Finds of a
     // played (not bot) room go into that save.
     let save: SaveData | null = stress || bot ? null : await loadSlot(Math.max(0, Number(params.get('slot') ?? 1) - 1));
-    const t0 = performance.now();
-    const cfg = arenaRunConfig(save, settings, {
-      seed, bot, loop: params.has('endless') || stress, stress: stress ? 120 : 0,
-      onEnd: (r) => {
-        if (save) { save = applyRun(save, r, (performance.now() - t0) / 1000); writeSlot(save); }
-        game.scene.start('run', cfg);
-      },
-    });
+    // each room builds its config anew: next seed (fresh loot stream), the kit and the pity of the updated save
+    const configFor = (roomSeed: number): ReturnType<typeof arenaRunConfig> => {
+      const t0 = performance.now();
+      return arenaRunConfig(save, settings, {
+        seed: roomSeed, bot, loop: params.has('endless') || stress, stress: stress ? 120 : 0,
+        onEnd: (r) => {
+          if (save) { save = applyRun(save, r, (performance.now() - t0) / 1000); writeSlot(save); }
+          game.scene.start('run', configFor(roomSeed + 1));
+        },
+      });
+    };
+    const cfg = configFor(seed);
     document.getElementById('title')?.remove();
     game.scene.start('run', cfg);
   };

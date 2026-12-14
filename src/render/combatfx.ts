@@ -9,7 +9,7 @@ import { RARITIES } from '../core/types/ids';
 import { P, RARITY } from '../art/palette';
 import { t } from '../i18n';
 import type { Renderer } from './renderer';
-import { LAYER_COL, LAYER_CSS, TYPE_CSS, SHAKE, TEAR, OWN } from './feel';
+import { LAYER_COL, LAYER_CSS, TYPE_CSS, SHAKE, TEAR, OWN, FOE } from './feel';
 
 const TAU = Math.PI * 2;
 const R = Math.random;
@@ -140,6 +140,18 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
       r.onSfx('itemDrop', { pitch: 1 + ri * 0.12, vol: 0.6 + ri * 0.08 });
       return true;
     }
+    // Kamikaze-Piepen: x2 = 1 im Anflug (schneller), 0 beim Start
+    case 'beep': r.ring(e.x, e.y, 0.35, FOE.hot, 0.14); r.addLight(e.x, e.y, 26, FOE.hot, 0.5); r.onSfx('stateOn', { pitch: 2.2, vol: 0.25 }); return true;
+    // Explodierende Elite: Warnring ueber die Zuendzeit (v = Radius, x2 = Zeit)
+    case 'eliteBlast': r.ring(e.x, e.y, e.v / 28, e.c || FOE.col, Math.max(0.2, e.x2), false); r.onSfx('charge', { pitch: 0.6, vol: 0.5 }); return true;
+    // Rammer prallt gegen die Wand und ist betaeubt
+    case 'ramStun': {
+      r.ring(e.x, e.y, 0.8, 0xf0d0a0, 0.3); r.kick(SHAKE.light);
+      for (let i = 0; i < 8; i++) { const a = R() * Math.PI * 2; r.parts.spawn({ x: e.x, y: e.y, z: e.z + 8, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, vz: 60 + R() * 60, life: 0.4, frame: 'fx/spark', color: 0xffe0a0, orient: 1, stretch: 1, drag: 0.5 }); }
+      r.onSfx('block', { pitch: 0.7 }); return true;
+    }
+    case 'summon': r.ring(e.x, e.y, 0.9, OWN.col, 0.35); r.addLight(e.x, e.y, 50, OWN.col, 0.5); r.onSfx('abSummon'); return true;
+    case 'summonEnd': r.ring(e.x, e.y, 0.5, 0x9aa3ae, 0.25); return true;
     default: return false;
   }
 }

@@ -23,7 +23,7 @@ import type { Track } from '../audio/api';
 import { Bot } from '../core/bot';
 import { fillStressEnemies, fillStressProjs } from '../core/stress';
 import { FieldLoot } from '../core/fieldloot';
-import { lootCtx, runStreams } from '../core/loot';
+import { lootCtx } from '../core/loot';
 import { DEFAULT_ZONE } from '../data/zones';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
@@ -105,7 +105,7 @@ export class RunScene extends Phaser.Scene {
     const opts: WorldOpts = { seed: cfg.seed, diff, kit: cfg.kit, hitstopScale: cfg.hitstop, assist: cfg.aimAssist, autoCharged: cfg.autoCharged, immune: !!cfg.stress };
     this.world = new World(level, opts);
     // loot layer: items into the field (not in the stress test); loot stream of the run seed
-    const loot = cfg.stress ? null : new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), { ...(cfg.pity ?? {}) }, runStreams(cfg.seed).loot);
+    const loot = cfg.stress ? null : new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), { ...(cfg.pity ?? {}) }, { runSeed: cfg.seed, room: 0, drops: 0 });
     this.rules = new ArenaRun(this.world, cfg.arena, loot);
     this.world.roomStart();
     this.rend = new Renderer(this, this.world, cfg.render ?? defaultRenderSettings());

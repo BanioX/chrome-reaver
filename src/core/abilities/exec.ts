@@ -49,7 +49,7 @@ export function spawnCast(w: World, caster: ActorRef, team: 0 | 1, proc: 0 | 1, 
   c.kind = 0; c.stage = 0; c.t = 0; c.delay = 0; c.dur = 0; c.tickT = 0;
   c.x = c.sx = CP[0]; c.y = c.sy = CP[1]; c.tx = ax; c.ty = ay;
   c.ang = dist2(ax, ay, CP[0], CP[1]) > 1 ? Math.atan2(ay - CP[1], ax - CP[0]) : CP[2];
-  c.gain = 0; c.gainCap = 0; c.gained = 0;
+  c.gain = 0; c.gainCap = 0; c.gained = 0; c.nGain = 0;
   c.armed = false; c.done = false; c.held = false; c.landed = false; c.started = false; c.nHit = 0;
   return c;
 }
@@ -150,7 +150,7 @@ function startField(w: World, c: Cast): void {
   f.x = f.sx = c.x; f.y = f.sy = c.y; f.tx = c.x; f.ty = c.y; f.ang = c.ang;
   f.dmg = c.dmg; f.posture = c.posture; f.radius = c.radius; f.range = 0; f.count = 0; f.dur = c.dur; f.speed = 0; f.pull = 0;
   f.knock = 0; f.spread = 0; f.pierce = 0; f.tick = c.tick; f.statusT = c.statusT; f.statusChance = c.statusChance;
-  f.gain = 0; f.gainCap = 0; f.gained = 0; f.armed = false; f.done = false; f.held = false; f.landed = false; f.started = false; f.nHit = 0;
+  f.gain = 0; f.gainCap = 0; f.gained = 0; f.nGain = 0; f.armed = false; f.done = false; f.held = false; f.landed = false; f.started = false; f.nHit = 0;
 }
 
 const beamW = (c: Cast): number => (c.radius > 0 ? c.radius : ABILITY_EXEC.beamR);

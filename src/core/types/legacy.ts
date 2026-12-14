@@ -62,7 +62,7 @@ export type EnemyAi =
   | 'swarm' | 'melee' | 'charger' | 'ranged' | 'sniper' | 'bomber' | 'shield' | 'mech' | 'splitter' | 'turret'
   | 'relay' | 'healer' | 'golem' | 'dropper' | 'sonic' | 'dummy';
 
-export type EnemyAttackKind = 'melee' | 'shot' | 'burst' | 'laser' | 'charge' | 'explode' | 'slam' | 'ring' | 'bomb' | 'dashcut';
+export type EnemyAttackKind = 'melee' | 'shot' | 'burst' | 'laser' | 'charge' | 'explode' | 'slam' | 'ring' | 'bomb' | 'dashcut' | 'cone';
 export interface EnemyAttack {
   kind: EnemyAttackKind;
   windup: number;
@@ -75,6 +75,16 @@ export interface EnemyAttack {
   r?: number;
   /** Nicht parierbar (andere Warnfarbe), Phase 2 */
   unblockable?: boolean;
+  /** Attack id (PartDef.removes; ENEMY_ATTACKS key or kind intrinsic id) */
+  id?: string;
+  /** half opening angle of melee arcs and cones (rad) */
+  arc?: number;
+  /** time between the hits of a multi-hit attack (double slash, burst) in s */
+  gap?: number;
+  /** damage type index (DMG_TYPES) of the hit against the player's layers */
+  type?: number;
+  /** blast also hurts other enemies (kamikaze) */
+  friendly?: boolean;
 }
 
 export interface LegacyEnemyDef {
@@ -110,7 +120,8 @@ export interface LegacyEnemyDef {
   boss?: boolean;
 }
 
-export type AffixId = 'fast' | 'armored' | 'exploding' | 'shielded' | 'vampiric';
+/** Elite-Eigenschaften (phase 2 pool, src/data/elites.ts) */
+export type AffixId = 'shielded' | 'exploding' | 'accelerated';
 
 export type BossAttackKind =
   | 'sweep' | 'ring' | 'spiral' | 'aimed' | 'charge' | 'slam' | 'summon' | 'beam' | 'mines' | 'teleport' | 'rain'

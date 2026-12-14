@@ -13,7 +13,11 @@ export type FxType =
   | 'parry' | 'mixed'
   // phase 2 abilities, states, effects: cast start (k = ability id), placed field/trap (v = radius, x2 = life),
   // trap blast, summon in/out, state applied (k = StatusId), mark, buff (k = BuffDef id), free ability ready
-  | 'cast' | 'abField' | 'abTrap' | 'abBoom' | 'summon' | 'summonEnd' | 'state' | 'mark' | 'buff' | 'free' | 'noCharge';
+  | 'cast' | 'abField' | 'abTrap' | 'abBoom' | 'summon' | 'summonEnd' | 'state' | 'mark' | 'buff' | 'free' | 'noCharge'
+  // phase 2 enemies: windup start (a = face, v = windup s, k = attack id, c = 1 unblockable, x2 = attack index),
+  // kamikaze beep (v = beeps per s, x2 = 1 on the fuse), ram drone stunned on a wall (v = stun s),
+  // exploding elite death blast telegraph (v = radius, y2 = delay s)
+  | 'windup' | 'beep' | 'ramStun' | 'eliteBlast';
 
 export interface FxEvent {
   type: FxType;

@@ -21,7 +21,7 @@ const BURN = S.burn, SHOCK = S.shock, FROST = S.frost, CORR = S.corrosion, CONC 
 /** default duration per state index */
 const STATE_T = Float32Array.from(STATUS_IDS.map((id) => STATUS[id].t));
 /** default state per damage type index */
-export const TYPE_STATE = Int8Array.from(DMG_TYPES.map((t) => S[TYPE_STATUS[t]]));
+export const TYPE_STATE = Int8Array.from(DMG_TYPES.map((t) => { const id = TYPE_STATUS[t]; return id ? S[id] : -1; }));
 /** DoT tick (s) of burn, leak and shock */
 const DOT_TICK = STATUS.shock.tick;
 const COMBO_A = Int8Array.from(COMBOS.map((c) => S[c.a]));
@@ -140,6 +140,7 @@ export function hitState(w: World, e: Enemy, h: Hit, mine: boolean): void {
   if (h.flags & HF.DOT || h.from === 4 || !e.alive) return;
   let sid = h.status, chance = h.statusChance, t = h.statusT;
   if (sid < 0) { sid = TYPE_STATE[h.type]; chance = STATUS_CHANCE; t = 0; }
+  if (sid < 0) return;
   if (mine) chance += w.player.stats.statusChance;
   if (chance <= 0 || (chance < 1 && !w.rng.chance(chance))) return;
   applyState(w, e, sid, t, h.amount, mine ? (h.attacker >= 0 ? h.attacker : ACTOR_PLAYER) : h.attacker);
