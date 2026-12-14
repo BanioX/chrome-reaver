@@ -275,6 +275,7 @@ export class RunScene extends Phaser.Scene {
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
     this.hud.update(this.world, dt);
     this.hud.reticle(this.reticlePos(inp));
+    { const cur = this.hud.device === 'kb' ? 'none' : ''; if (this.game.canvas.style.cursor !== cur) this.game.canvas.style.cursor = cur; }
     this.hud.finisher(this.finisherPos());
     if (touch.mounted) { touch.showInteract(interactNear(this.world)); touch.showUlt(false); }
     if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev, this.world.time);
@@ -342,6 +343,7 @@ export class RunScene extends Phaser.Scene {
     this.scale.off('resize', this.layout, this);
     window.removeEventListener('resize', this.checkOrient);
     this.input2.destroy();
+    this.game.canvas.style.cursor = '';
     this.hud.destroy();
     this.debugEl?.remove(); this.debugEl = null;
     touch.unmount();
