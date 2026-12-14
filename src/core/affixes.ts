@@ -6,6 +6,7 @@ import type { World } from './world';
 import type { Enemy } from './entities';
 import { ACTOR_PLAYER, FROM_IDX, HF, resetHit, type ActorRef } from './types';
 import { applyDamage } from './damage';
+import { hitCoverIn } from './hazards';
 import { dist2 } from './math';
 import { AFFIX, ENEMY_SHIELD } from '../data/balance';
 import { AFFIX_DEFS } from '../data/elites';
@@ -54,6 +55,7 @@ export const BLAST_ALL = 64;
 export function blast(w: World, x: number, y: number, r: number, pdmg: number, edmg: number, src: ActorRef, self: Enemy | null, player: boolean, team: 0 | 1): void {
   const p = w.player;
   if (player && dist2(x, y, p.x, p.y) < (r + p.r) ** 2) w.hitPlayer(pdmg, x, y, src, 'blast', HF.TELE, EXPLOSIVE);
+  if (w.room) hitCoverIn(w, x, y, r, Math.max(pdmg, edmg));
   if (edmg <= 0) return;
   const ens = w.enemies;
   for (let i = 0; i < ens.length; i++) {

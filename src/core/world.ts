@@ -9,6 +9,8 @@ import { Rng } from './rng';
 import { FxBuffer } from './fx';
 import { Grid } from './spatial';
 import { Level } from './level';
+import type { RoomLayout } from './roomgen';
+import { updateHazards } from './hazards';
 import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type FoeDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
@@ -162,6 +164,10 @@ export class World {
   readonly res: DamageResult = newDamageResult();
   /** Beim Kill (für Arena, Erfolge) */
   onKill: ((e: Enemy) => void) | null = null;
+  /** Room of a mission (cover, hazards, doors); null in the old test arena */
+  room: RoomLayout | null = null;
+  /** walk-over pickup of field items (old arena); missions turn it off: items are offers (design 4.3) */
+  autoPickup = true;
   private readonly tmp = [0, 0];
   constructor(readonly level: Level, opts: WorldOpts) {
     this.rng = new Rng(opts.seed);
@@ -227,6 +233,7 @@ export class World {
     updateGhosts(this, sdt);
     this.updatePickups(sdt);
     this.updateItems(sdt);
+    if (this.room) updateHazards(this, edt);
   }
 
   // ------------------------------------------------------------------ Pools
@@ -429,7 +436,7 @@ export class World {
       if (!q.alive) continue;
       q.t += dt;
       if (q.z > 0 || q.vz > 0) { q.vz -= GRAVITY * 0.8 * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0) q.vz = 0; }
-      if (q.t > FIELD_ITEM.delay && p.state !== 'dead' && dist2(q.x, q.y, p.x, p.y) < r2) this.takeItem(q);
+      if (this.autoPickup && q.t > FIELD_ITEM.delay && p.state !== 'dead' && dist2(q.x, q.y, p.x, p.y) < r2) this.takeItem(q);
     }
   }
   /** Gegenstand aufheben: in `found`, Effekte mit Auslöser pickup */
