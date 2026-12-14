@@ -12,13 +12,19 @@ import { angDiff, dist2, segDist2, turnTo, TAU } from './math';
 import { updateBoss } from './boss';
 import { healEnemy } from './damage';
 import { HF } from './types';
-import { WEAK_PUNCH } from '../data/balance';
+import { ENEMY_BURST, ENEMY_FIRE_RATE_MUL, ENEMY_LASER_T, WEAK_PUNCH, WEAPON_BASE } from '../data/balance';
 
 /** Fallback when every attack of an enemy was torn off: weak punches (attack index WEAK_ATK) */
 const WEAK: EnemyAttack = { kind: 'melee', windup: WEAK_PUNCH.windup, range: WEAK_PUNCH.range, cd: WEAK_PUNCH.cd, dmg: WEAK_PUNCH.dmg };
 export const WEAK_ATK = 31;
 /** The attack an enemy is running (or about to) */
 export const atkOf = (e: Enemy): EnemyAttack => (e.atk === WEAK_ATK ? WEAK : e.def.attacks[e.atk]);
+/** Enemy guns (design 2.3): 'shot' and 'burst' fire bursts after a laser-sight telegraph */
+const isGun = (a: EnemyAttack): boolean => a.kind === 'shot' || a.kind === 'burst';
+/** windup of an attack; guns always aim ENEMY_LASER_T with the laser sight */
+export const windupOf = (a: EnemyAttack): number => (isGun(a) ? ENEMY_LASER_T : a.windup);
+/** time between two shots of an enemy burst: the player's pulse rate x ENEMY_FIRE_RATE_MUL */
+const GUN_INTERVAL = 1 / (WEAPON_BASE.pulse.rate * ENEMY_FIRE_RATE_MUL);
 
 // ---------------------------------------------------------------- Flussfeld zum Ziel (Breitensuche auf Kacheln)
 interface Flow { d: Int16Array; q: Int32Array; tile: number; t: number; }
@@ -164,14 +170,14 @@ function startAttack(w: World, e: Enemy, i: number, tx: number, ty: number): voi
   e.state = 'windup'; e.st = 0; e.atk = i;
   e.face = Math.atan2(ty - e.y, tx - e.x);
   e.tx = tx; e.ty = ty;
-  const tel = w.area('telegraph', e.x, e.y, a.r ?? a.range, a.windup, 0, 0);
+  const tel = w.area('telegraph', e.x, e.y, a.r ?? a.range, windupOf(a), 0, 0);
   e.tel = tel ? tel.idx : -1;
   if (tel) {
     tel.owner = e.idx;
     if (a.kind === 'laser' || a.kind === 'charge' || a.kind === 'dashcut') { tel.shape = 1; tel.a = e.face; tel.b = a.range; }
     else if (a.kind === 'melee') { tel.shape = 2; tel.a = e.face; tel.r = a.range + 6; }
     else if (a.kind === 'bomb') { tel.x = tx; tel.y = ty; tel.r = a.r ?? 26; }
-    else if (a.kind === 'shot' || a.kind === 'burst') { tel.shape = 3; tel.a = e.face; tel.r = 12; }
+    else if (isGun(a)) { tel.shape = 1; tel.a = e.face; tel.b = a.range; } // laser sight along the aim
     else tel.r = a.r ?? 30;
   }
 }
@@ -191,14 +197,15 @@ function runAttack(w: World, e: Enemy, dt: number): boolean {
   const a = atkOf(e);
   const p = w.player;
   // Ziel bis kurz vor dem Schlag nachführen
-  if (e.st < a.windup * 0.7 && a.kind !== 'bomb') e.face = turnTo(e.face, Math.atan2(p.y - e.y, p.x - e.x), dt * (a.kind === 'laser' ? 1.5 : 4));
+  const wu = windupOf(a);
+  if (e.st < wu * 0.7 && a.kind !== 'bomb') e.face = turnTo(e.face, Math.atan2(p.y - e.y, p.x - e.x), dt * (a.kind === 'laser' ? 1.5 : 4));
   if (e.tel >= 0) { const t = w.areas[e.tel]; if (t.alive && t.kind === 'telegraph' && t.owner === e.idx) { t.x = a.kind === 'bomb' ? t.x : e.x; t.y = a.kind === 'bomb' ? t.y : e.y; if (t.shape) t.a = e.face; } }
-  const left = a.windup - e.st;
+  const left = wu - e.st;
   // Warnung für das Perfekt-Ausweichen
   // Nur angekündigte Angriffe (Design 2.2): Nahkampf, Ansturm, Stampfer, Explosion, Bombe. Gewöhnliche Schüsse
   // (shot, burst, laser) geben kein Perfekt-Ausweichen.
   if (left < 0.2 && warnsFor(w, e, a)) w.warn(e, left);
-  if (e.st >= a.windup) fire(w, e, a);
+  if (e.st >= wu) fire(w, e, a);
   return true;
 }
 
@@ -230,13 +237,10 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
       break;
     }
     case 'shot': case 'burst': {
-      const n = a.n ?? 1;
-      for (let k = 0; k < n; k++) {
-        const ang = e.face + (n > 1 ? (k - (n - 1) / 2) * 0.12 : 0);
-        const q = w.proj('bolt', e.x + Math.cos(ang) * e.r, e.y + Math.sin(ang) * e.r, Math.cos(ang) * (a.speed ?? 160), Math.sin(ang) * (a.speed ?? 160), dmg, 0, (a.range / (a.speed ?? 160)) * 1.3, 3, 0xff2f6e);
-        if (q) { q.owner = e.ref; q.z = e.z + 6; }
-      }
-      w.fx.emit('shot', e.x, e.y, e.face, n, e.def.id);
+      // a burst of ENEMY_BURST shots (or `n`), one every GUN_INTERVAL along the sighted line; the first one now
+      e.state = 'active'; e.st = 0;
+      e.c = a.n ?? (ENEMY_BURST[0] + w.rng.int(ENEMY_BURST[1] - ENEMY_BURST[0] + 1));
+      gunShot(w, e, a);
       break;
     }
     case 'laser': {
@@ -287,8 +291,23 @@ function fire(w: World, e: Enemy, a: EnemyAttack): void {
 }
 
 /** Laufende Angriffe (Rammen, Schnitt-Dash) */
+/** one shot of an enemy burst (no bloom, no damage variance) */
+function gunShot(w: World, e: Enemy, a: EnemyAttack): void {
+  const sp = a.speed ?? 160, ang = e.face;
+  const q = w.proj('bolt', e.x + Math.cos(ang) * e.r, e.y + Math.sin(ang) * e.r, Math.cos(ang) * sp, Math.sin(ang) * sp, a.dmg, 0, (a.range / sp) * 1.3, 3, 0xff2f6e);
+  if (q) { q.owner = e.ref; q.z = e.z + 6; }
+  w.fx.emit('shot', e.x, e.y, ang, 1, e.def.id);
+  e.c--;
+}
+
 function activeAttack(w: World, e: Enemy, dt: number): void {
   const a = atkOf(e);
+  if (isGun(a)) {
+    // burst: keeps the sighted direction, fires every GUN_INTERVAL until empty
+    if (e.c <= 0) { e.state = 'recover'; e.st = 0; return; }
+    if (e.st >= GUN_INTERVAL) { e.st -= GUN_INTERVAL; gunShot(w, e, a); }
+    return;
+  }
   const sp = a.kind === 'charge' ? e.def.speed * 2.2 : 420;
   const step = sp * dt;
   e.x += Math.cos(e.face) * step; e.y += Math.sin(e.face) * step;
