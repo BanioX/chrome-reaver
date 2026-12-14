@@ -100,3 +100,18 @@ Begründung: Normale Gegner sterben so in 1 bis 3 s, die Elite in 15 bis 25 s, o
 ## E-020 Energie setzt keinen Zustand (14.12.2026)
 
 Schadensart Energie setzt standardmässig keinen Zustand mehr (vorher Schock). Design 2.7 nennt nur Elektro → Schock; so lösen Klinge und Pulsgewehr des Starter-Baus nicht von selbst die Schock-Kombos aus.
+
+## E-021 Sechs Gegnerarten, Angriffe aus der getragenen Waffe (14.12.2026)
+
+Die sechs Einheiten von KILN (Schlitzer, Schütze, Brecher-Drohne, Schildwache, Kamikaze-Puppe, Reparatur-Drohne) ersetzen die geerbten Arten und die Test-Elite. Varianten, Hersteller und Riss-Reihenfolge folgen dem Besetzungs-Manifest; die Angriffe eines Gegners kommen aus seiner Waffe (`ENEMY_ATTACKS`), damit das, was man bekämpft, auch fällt. Das Übungsziel bleibt für Tests (Rolle `special`, nie in Wellen).
+Begründung: „Was ein Gegner trägt, kannst du haben“ gilt auch für das Verhalten.
+
+## E-022 Lesbare Kämpfe: Mindest-Ausholzeit, Angriffs-Marken, Schonzeit (14.12.2026)
+
+Jeder Gegnerangriff holt mindestens `TELEGRAPH_MIN` aus (auch mit Elite-Eigenschaft „beschleunigt“), höchstens `ATTACK_TOKENS` Gegner greifen zugleich an (die anderen kreisen oder halten Abstand), frische Gegner greifen `SPAWN_GRACE` lang nicht an.
+Begründung: Treffer sollen fair und lesbar sein, Parade und Perfekt-Ausweichen brauchen sichtbare Ankündigungen.
+
+## E-023 Haltung verdoppelt, Parade x12, schwerer Hieb 50 (14.12.2026)
+
+Haltung normal 120, zäh 180, Elite 220 (Design: 60/90/110). Die Klingen-Kette landet 6 Treffer je 1,6 s; mit den alten Werten liess eine reine Kette normale Gegner vor dem Tod taumeln. Parade x12 (statt x3) lässt einen normalen Gegner sofort taumeln, ein schwerer Hieb macht 50. Nur Arten mit mindestens zwei Teilen werden Elite (Drohnen und Kamikaze nicht).
+Begründung: Ziele aus Design 1.9: reine Kette tötet vor dem Taumel, Taumel kommt aus bewusstem Spiel; Elite 15 bis 25 s.

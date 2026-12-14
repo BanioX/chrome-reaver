@@ -89,27 +89,23 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,
 
 ## Gegner
 
-| Gegner | KI | Leben | Tempo | Panzer | Angriffe | Credits | Beschreibung |
+| Gegner | KI | Klasse | Schild / Panzer / Struktur | Tempo | Angriffe | Teile | Beschreibung |
 |---|---|---|---|---|---|---|---|
-| Schwarmdrohne | swarm | 12 | 88 | 0 % | melee | 1 | Kleine Flugdrohne, kommt in Gruppen. |
-| Schlitzer | melee | 34 | 50 | 0 % | melee | 2 | Nahkampf-Droide mit Klingenarmen. |
-| Schütze | ranged | 30 | 42 | 0 % | shot | 3 | Hält Abstand und feuert Salven. |
-| Scharfschütze | sniper | 26 | 34 | 0 % | laser | 4 | Zielt lange, trifft hart. Der Laser verrät ihn. |
-| Bomber | bomber | 18 | 96 | 0 % | explode | 2 | Rast heran und sprengt sich selbst. Rechtzeitig ausweichen. |
-| Schildwache | shield | 70 | 38 | 0 % | melee | 5 | Blockt von vorn. Von hinten oder mit schweren Schlägen angreifen. |
-| Läufer | mech | 260 | 30 | 35 % | burst, slam | 18 | Schwerer Zweibeiner mit Panzerung und Stampfangriff. |
-| Relais | relay | 60 | 0 | 0 % | – | 6 | Feste Säule, die Schilde speist. |
-| Übungsziel | dummy | 999999 | 0 | 0 % | – | 0 | Steht still und hält viel aus. |
+| Schlitzer | melee | normal | 0 % / 30 % / 70 % | 60 | blade, hammer | weapon_r, torso, head | Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren. |
+| Schütze | ranged | normal | 25 % / 10 % / 70 % | 48 | pulse, scatter | weapon_l, back, head | Hält Abstand und weicht seitlich aus. Ein Laserstrahl kündigt die Pulssalve an, der Schrotarm feuert einen breiten Kegel. |
+| Brecher-Drohne | ram | normal | 0 % / 40 % / 60 % | 72 | ram | – | Rammt in gerader Linie, angekündigt durch eine Warnlinie. Prallt sie gegen eine Wand, ist sie kurz betäubt. |
+| Schildwache | guard | tough | 0 % / 40 % / 50 % | 40 | blade | weapon_r, shield_arm, head | Blockt von vorn und dreht sich langsam. Von hinten angreifen, mit Haltungsschaden zum Taumeln bringen oder Schüsse in den Schild zurückwerfen. |
+| Kamikaze-Puppe | kamikaze | normal | 0 % / 0 % / 45 % | 100 | blast | charge | Rennt heran, piept immer schneller und explodiert. Früh zerstört, trifft ihre Ladung nur die eigenen Leute. |
+| Reparatur-Drohne | repair | normal | 40 % / 0 % / 50 % | 62 | – | – | Repariert Verbündete mit einem sichtbaren Strahl und hält Abstand. Zuerst ausschalten. |
 
 ### Getragene Ausrüstung
 
 | Gegner | trägt |
 |---|---|
-| slasher | melee: blade, hammer; arms: ferrox_arms, nivex_arms |
-| gunner | ranged: pulse, scatter; head: ferrox_head, nivex_head |
-| shieldguard | melee: blade; torso: ferrox_torso, nivex_torso |
-| mech | ranged: scatter; back: ferrox_back, nivex_back |
-| elite_gunner | ranged: pulse, scatter; melee: blade, hammer; torso: ferrox_torso, nivex_torso |
+| slasher | melee: blade, hammer; torso: ferrox_torso, nivex_torso; head: ferrox_head, nivex_head |
+| gunner | ranged: pulse, scatter; back: ferrox_back, nivex_back; head: ferrox_head, nivex_head |
+| shield_guard | melee: blade; arms: ferrox_arms, nivex_arms; head: ferrox_head, nivex_head |
+| kamikaze | legs: ferrox_legs, nivex_legs |
 
 ## Bosse
 
@@ -133,10 +129,10 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,
 
 | Welle | Gegner | Elite-Chance |
 |---|---|---|
-| 1 | 4 × Schlitzer, 6 × Schwarmdrohne | 0 % |
-| 2 | 4 × Schlitzer, 3 × Schütze, 2 × Bomber | 0 % |
-| 3 | 10 × Schwarmdrohne, 2 × Schildwache, 2 × Scharfschütze | 10 % |
-| 4 | 1 × Läufer, 1 × Relais, 5 × Schlitzer, 3 × Schütze | 15 % |
+| 1 | 3 × Schlitzer, 2 × Schütze | 0 % |
+| 2 | 3 × Schlitzer, 2 × Brecher-Drohne, 2 × Kamikaze-Puppe | 0 % |
+| 3 | 3 × Schütze, 1 × Schildwache, 1 × Reparatur-Drohne | 10 % |
+| 4 | 1 × Schildwache, 4 × Schlitzer, 2 × Schütze, 2 × Kamikaze-Puppe, 1 × Reparatur-Drohne | 15 % |
 | Boss | 1 × Torwächter | – |
 
 Richtzeit für die Wertung: 300 s.

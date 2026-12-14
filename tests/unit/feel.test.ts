@@ -146,9 +146,9 @@ describe('Konter', () => {
     const e = ahead(w, 'slasher', 16);
     e.structure = e.structureMax = 1e6;
     e.postureMax = e.postureBase = 1e6;
-    const windup = e.def.attacks[0].windup;
+    const windup = e.attacks[0].windup;
     let i = 0;
-    const set = () => { e.state = 'windup'; e.st = windup - 0.1; e.bossAtk = 0; e.atk = 0; e.atkCd = 9; };
+    const set = () => { e.state = 'windup'; e.wind = windup; e.st = windup - 0.1; e.bossAtk = 0; e.atk = 0; e.atkCd = 9; };
     set();
     expect(parryable(w, e)).toBe(true);
     const i0 = emptyIntent(); i0.attack = true; i0.attackP = true; i0.point = true; i0.px = p.x + 40; i0.py = p.y;
@@ -164,8 +164,8 @@ describe('Konter', () => {
   it('unblockbare Angriffe lassen sich nicht parieren', () => {
     const w = mkWorld();
     const e = ahead(w, 'slasher', 16);
-    const at = e.def.attacks[0] as { unblockable?: boolean };
-    e.state = 'windup'; e.st = e.def.attacks[0].windup - 0.1;
+    const at = e.attacks[0] as { unblockable?: boolean };
+    e.state = 'windup'; e.wind = e.attacks[0].windup; e.st = e.wind - 0.1;
     expect(parryable(w, e)).toBe(true);
     at.unblockable = true;
     try { expect(parryable(w, e)).toBe(false); } finally { delete at.unblockable; }
@@ -226,7 +226,7 @@ describe('Abriss-Finisher', () => {
   it('Finisher auf einen Gegner ohne Abriss (kill) gibt die normale Abschuss-Beute', () => {
     const w = mkWorld(), p = w.player;
     run(w, 30);
-    const e = ahead(w, 'drone', 20);
+    const e = ahead(w, 'ram_drone', 20);
     addPosture(w, e, e.postureMax, null);
     press(w, 1, false);
     expect(p.state).toBe('finisher');
@@ -264,7 +264,7 @@ describe('Abriss-Finisher', () => {
   });
   it('Elite: drei Teile, je TEAR_DMG der Struktur, mindestens selten, der dritte Abriss toetet', () => {
     const w = mkWorld();
-    const e = ahead(w, 'elite_gunner', 20, { elite: true });
+    const e = ahead(w, 'gunner', 20, { elite: true });
     expect(e.elite).toBe(true);
     expect(e.prof.parts?.length).toBe(3);
     // structure only, so the tear damage is visible on it

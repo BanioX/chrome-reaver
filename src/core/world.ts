@@ -10,11 +10,11 @@ import { FxBuffer } from './fx';
 import { Grid } from './spatial';
 import { Level } from './level';
 import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
-import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type LegacyEnemyDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
+import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type FoeDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
 import { TAU, dist2 } from './math';
-import { enemyById, AFFIXES } from '../data/enemies';
-import { TEST_FOES } from '../data/testfoes';
+import { canBeElite, enemyById } from '../data/enemies';
+import { affixSpawn } from './affixes';
 import { updateEnemy } from './ai';
 import { updateAreas, updateProjs, updateGhosts } from './primitives';
 import { applyStatus, tickStatus } from './status';
@@ -30,7 +30,7 @@ import { updateAbilities, useAbility } from './abilities';
 import { beginEffectTick, tickBuffs } from './effects';
 import { tickPlayerStates } from './status';
 import { trig, T } from './combat/triggers';
-import { FIELD_ITEM, ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS } from '../data/balance';
+import { FIELD_ITEM, ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS, SPAWN_GRACE, SPAWN_GRACE_JITTER } from '../data/balance';
 
 export { GRAVITY };
 export const MAX_ENEMIES = POOL.enemies;
@@ -142,7 +142,8 @@ export class World {
   maxEnemies: number;
   alive = 0;
   /** Anzahl lebender Relais (Bufft Nachbarn; 0 = Prüfung überspringen) */
-  relays = 0;
+  /** attack tokens in use this tick (ATTACK_TOKENS caps how many enemies attack the player at once) */
+  tokens = 0;
   diff: Difficulty;
   gs: number; threat: number;
   readonly rules: string[];
@@ -209,9 +210,9 @@ export class World {
     if (this.freezeT > 0) this.freezeT -= dt;
     const pool = this.enemyPool, act = pool.act, it = pool.items;
     this.grid.clear();
-    let n = 0, relays = 0;
-    for (let k = 0; k < pool.n; k++) { const e = it[act[k]]; if (!e.alive) continue; this.grid.insert(e.idx, e.x, e.y); n++; if (e.def.ai === 'relay') relays++; }
-    this.alive = n; this.relays = relays;
+    let n = 0, tokens = 0;
+    for (let k = 0; k < pool.n; k++) { const e = it[act[k]]; if (!e.alive) continue; this.grid.insert(e.idx, e.x, e.y); n++; tokens += e.token; }
+    this.alive = n; this.tokens = tokens;
     for (let k = 0; k < pool.n; k++) {
       const e = it[act[k]];
       if (!e.alive) continue;
@@ -241,15 +242,16 @@ export class World {
     e.homeX = x; e.homeY = y;
     e.face = this.rng.range(-Math.PI, Math.PI);
     e.homeFace = e.face;
-    let speed = 1;
-    e.affixes = o.affixes ?? [];
-    for (const a of e.affixes) speed *= AFFIXES[a].speed;
-    e.elite = e.affixes.length > 0 || !!o.elite || id === 'elite_gunner';
-    e.speed = speed;
+    const eliteOk = canBeElite(def);
+    e.affixes = eliteOk ? o.affixes ?? [] : [];
+    e.elite = eliteOk && (e.affixes.length > 0 || !!o.elite);
+    e.speed = 1;
     setupEnemy(this, e, def, e.elite, !!def.boss);
+    affixSpawn(this, e);
     e.spawnT = o.spawnT ?? 0.45;
     e.z = def.hover ?? 0;
-    e.atkCd = this.rng.range(0.4, 1.4) / this.diff.aggression;
+    // spawn grace: no attack right after appearing
+    e.atkCd = (SPAWN_GRACE + this.rng.range(0, SPAWN_GRACE_JITTER)) / this.diff.aggression;
     this.grid.insert(e.idx, x, y); // findable before the next rebuild
     this.fx.emit('spawn', x, y, 0, e.spawnT, def.id, 0, 0, 0, 0, e.idx);
     return e;
@@ -518,11 +520,8 @@ export class World {
   addShake(v: number): void { this.shake = Math.min(12, Math.max(this.shake, v)); }
 }
 
-/** Gegnerart nach Id (Test-Elite zuerst, dann die geerbten Arten) */
-export function foeById(id: string): EnemyDef {
-  for (const f of TEST_FOES) if (f.id === id) return f;
-  return enemyById(id);
-}
+/** Gegnerart nach Id */
+export const foeById = (id: string): EnemyDef => enemyById(id);
 
 /** Prüfsumme des Weltzustands (Determinismus-Test): gleiche Saat und Eingaben = gleicher Wert */
 export function worldHash(w: World): number {

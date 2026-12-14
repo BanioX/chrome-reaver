@@ -6,9 +6,11 @@ import { termsDe } from './terms_de';
 import { termsEn } from './terms_en';
 import { itemsDe } from './items_de';
 import { itemsEn } from './items_en';
+import { worldDe } from './world_de';
+import { worldEn } from './world_en';
 
 export type Lang = 'de' | 'en';
-const DICTS: Record<Lang, Record<string, string>> = { de: { ...termsDe, ...itemsDe, ...contentDe, ...de }, en: { ...termsEn, ...itemsEn, ...contentEn, ...en } };
+const DICTS: Record<Lang, Record<string, string>> = { de: { ...termsDe, ...itemsDe, ...contentDe, ...worldDe, ...de }, en: { ...termsEn, ...itemsEn, ...contentEn, ...worldEn, ...en } };
 let lang: Lang = 'de';
 
 /** Systemsprache erkennen: Deutsch ist Standard, Englisch für alle anderen Sprachen */
