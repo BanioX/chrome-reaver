@@ -43,10 +43,15 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fern
 | Rechts | D, → | – |
 | Angriff (halten: schwer) | Linke Maustaste, J | 2 |
 | Feuern (halten) | Rechte Maustaste, K | 7 |
-| Aufwärtsschlag | C, Mittlere Maustaste | 3 |
-| Stampfer | X | 1 |
+| Aufwärtsschlag | V, Mittlere Maustaste | 12 |
+| Stampfer | B | 13 |
 | Dash | ␣, ⇧ | 0 |
-| Finisher | F, V | 5, 13 |
+| Finisher | C | 6 |
+| Fähigkeit 1 (Nahkampf) | Q | 3 |
+| Fähigkeit 2 (Nahkampf) | E | 1 |
+| Fähigkeit 3 (Fernkampf) | R | 4 |
+| Fähigkeit 4 (Fernkampf) | F | 5 |
+| Exo-Rahmen | X | – |
 | Kamera links | , | 14 |
 | Kamera rechts | . | 15 |
 | Pause | Esc, P | 9, 8 |
