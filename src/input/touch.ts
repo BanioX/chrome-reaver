@@ -83,6 +83,7 @@ class TouchState {
       return b;
     };
     btn('attack', '⚡', 'big atk');
+    btn('fire', '◉', 'fire');
     btn('dash', '»', 'dash');
     btn('interact', '◎', 'int');
     btn('pause', 'II', 'pau');

@@ -1,12 +1,12 @@
 import { World, type WorldOpts } from '../../src/core/world';
 import { generateLevel } from '../../src/core/levelgen';
 import { emptyIntent, type Intent } from '../../src/core/intent';
-import { MELEE } from '../../src/data/melee';
+import { testKit } from './fixtures/kit';
 
 export const STEP = 1 / 60;
 export function mkWorld(o: Partial<WorldOpts> = {}): World {
   const level = generateLevel({ seed: 3, arena: 'test_hall' });
-  return new World(level, { seed: 1, melee: MELEE[0], ...o });
+  return new World(level, { seed: 1, kit: testKit(), ...o });
 }
 /** n Schritte mit derselben Absicht; Flanken nur im ersten Schritt */
 export function run(w: World, n: number, mod: Partial<Intent> = {}): void {

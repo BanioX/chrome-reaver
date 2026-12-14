@@ -1,34 +1,40 @@
-/** Laufzeit-Objekte der Welt. Alle Gegner, Geschosse und Flächen liegen in festen Pools (keine Speicheranforderung im Spiel). */
-import type { LegacyEnemyDef as EnemyDef, MeleeDef, AffixId, LegacyStatusId as StatusId, LegacyBossDef as BossDef, AttackStep } from './types';
+/**
+ * Laufzeit-Objekte der Welt. Alle Gegner, Geschosse, Flächen, Wracks und Beute liegen in festen Pools
+ * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
+ * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
+ */
+import type { LegacyEnemyDef as EnemyDef, AffixId, LegacyBossDef as BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity } from './types';
+import { PROJ_HIT_MEMORY } from '../data/balance';
+import type { CombatProfile } from '../data/testfoes';
 
 export type PState =
   | 'move' | 'attack' | 'heavyCharge' | 'heavy' | 'launcher' | 'air' | 'airAttack' | 'slam' | 'dash' | 'skill' | 'hurt'
   | 'dead' | 'finisher' | 'victory';
 
-export interface PlayerStats {
-  maxHp: number; dmg: number; crit: number; critMul: number; speed: number;
-  dashMax: number; dashCd: number; dashDist: number;
-  armor: number; lifesteal: number; perfectWindow: number; overclockDur: number;
-  afterimage: number; // 0 nichts, 1 explodiert, 2 betäubt, 3 kämpft
-  finisherAt: number; comboKeep: number;
-  statusPower: number; elementDmg: number; airDmg: number; heavyDmg: number; launcherDmg: number;
-  credits: number; xpMul: number; shield: number; regen: number;
-}
-export const BASE_STATS: PlayerStats = {
-  maxHp: 100, dmg: 1, crit: 0.05, critMul: 1.8, speed: 112, dashMax: 2, dashCd: 1.05, dashDist: 78,
-  armor: 0, lifesteal: 0, perfectWindow: 0.16, overclockDur: 2.2, afterimage: 0,
-  finisherAt: 0.22, comboKeep: 2.6, statusPower: 1, elementDmg: 1, airDmg: 1, heavyDmg: 1, launcherDmg: 1, credits: 1, xpMul: 1, shield: 0, regen: 0,
-};
-
+/** Anzahl der sieben Zustände (STATUS_IDS) */
+export const N_STATES = 7;
 
 export class Player {
   x = 0; y = 0; z = 0; vz = 0; vx = 0; vy = 0;
   r = 5;
+  /** Beine (Bewegung) */
   face = 0;
-  /** Zielrichtung (Maus/Stick) */
+  /** Oberkörper (Zielen) */
   aim = 0;
-  hp = 100; maxHp = 100;
-  shieldHp = 0;
+  /** Haltung des Oberkörpers: 0 Nahkampf, 1 Fernkampf (was zuletzt benutzt wurde) */
+  stance: 0 | 1 = 0;
+  /** Ausrüstung (einzige Quelle der Werte) */
+  kit!: Kit;
+  /** Wirksame Werte = Kit-Werte + Verstärkungen (neu berechnet, wenn sich etwas ändert) */
+  stats!: Stats;
+  /** Drei Schichten */
+  shield = 0; shieldMax = 0;
+  armor = 0; armorMax = 0;
+  structure = 100; structureMax = 100;
+  /** Zeit seit dem letzten Schaden (Schild-Verzögerung, Reparatur ausser Gefahr) */
+  dmgT = 99;
+  get hp(): number { return this.structure; }
+  get maxHp(): number { return this.structureMax; }
   state: PState = 'move';
   st = 0;
   /** Aktueller Hieb (Daten) und Index in der Kette */
@@ -38,49 +44,116 @@ export class Player {
   hitIdx = 0;
   swing = 0;
   airHits = 0;
-  /** Unverwundbar bis (Weltzeit) */
+  /** In diesem Hieb hochgeschleudert (der Hieb springt hinterher) */
+  launched = false;
+  /** Unverwundbar bis (Echtzeit) */
   iframes = 0;
   dashCharges = 2;
   dashRecharge = 0;
   dashT = 0;
   dashDx = 0; dashDy = 0;
   dashSx = 0; dashSy = 0;
+  /** angekündigter Angriff in Reichweite (Perfekt-Ausweichen beim Dash-Start) */
   threat = 0;
-  threatId = -1;
+  threatRef: ActorRef = -1;
+  /** Zeitlupe nur für Gegner nach Perfekt-Ausweichen (Restzeit) */
   overclock = 0;
+  /** Sperre gegen doppeltes Perfekt-Ausweichen (Echtzeit) und interne Abklingzeit der vollen Ladung (Weltzeit) */
+  perfectLock = 0;
+  perfectIcdUntil = -99;
+  /** Konter bereit (Restzeit) und gegen wen */
   counter = 0;
-  counterId = -1;
-  /** Getragene Nahkampfwaffe */
-  melee!: MeleeDef;
+  counterRef: ActorRef = -1;
+  /** Ladung 0..chargeMax (über max nur nach Perfekt-Ausweichen, baut dann ab) */
+  charge = 0;
+  /** in diesem Hieb gewonnene Ladung (Deckel je Hieb) und reflektierte Ladung */
+  swingGain = 0; swingReflect = 0;
+  /** Schusswaffe: Abklingzeit, Streuung durch Dauerfeuer, Rückstoss (Darstellung), Schuss-Zähler */
+  fireCd = 0; bloom = 0; recoil = 0; shotId = 0;
+  /** Fähigkeiten: Abklingzeit je Knopf */
+  readonly abCd = new Float32Array(4);
   combo = 0;
   comboT = 0;
   style = 0;
   rank = 0;
-  lastMoves: string[] = [];
+  /** letzte vier Hiebe (Wiederholung mindert Stil) */
+  readonly lastMoves: string[] = ['', '', '', ''];
+  lastMoveI = 0;
   heavyHold = 0;
+  /** Aufladung des schweren Hiebs 0..1 */
+  heavyK = 0;
+  /** Der Druck, der den laufenden Hieb gestartet hat, wird noch gehalten (Halten = grosser Hieb) */
+  pressHeld = false;
+  /** Tempo-Faktor der Hiebe (Kit.melee.speed / attackSpeed) */
+  stepK = 1;
+  /** Schuss-Nummer, deren Treffer schon für Kombo und Haltung zählte (je Schuss, nicht je Schrotkugel) */
+  shotHit = -1;
+  /** nächste Fernkampf-Fähigkeit kostenlos (Rahmen-Passiv shade nach Perfekt-Ausweichen) */
+  freeRanged = false;
+  /** Ladung, die Ladeschüsse verbraucht haben (Simulation) */
+  chargeSpent = 0;
+  /** Vorberechnete Kit-Werte für den heissen Pfad (setKit): Bonus je Schadensart, je Merkmal, Widerstand, gegen Zustand */
+  readonly dmgTypeAdd = new Float32Array(7);
+  readonly tagAdd = new Float32Array(10);
+  readonly resType = new Float32Array(7);
+  readonly vsState = new Float32Array(7);
   /** Laufende Fähigkeit (Darstellung) */
   skillAnim = '';
-  /** Ziel der Fähigkeit/des Finishers */
-  targetId = -1;
+  /** Ziel (Hieb, Finisher) */
+  targetRef: ActorRef = -1;
+  /** Finisher: Ziel, belegter Zeitlupen-Platz, Abriss erfolgt */
+  finSlot = -1; finDone = false;
   hurtT = 0;
-  /** Laufende Aufladung des schweren Hiebs 0..1 */
-  charge = 0;
-  stats: PlayerStats = { ...BASE_STATS };
-  /** Statistik für Wertung und Erfolge */
-  dmgTaken = 0; hitsTaken = 0; perfects = 0; finishers = 0; maxCombo = 0; kills = 0; launches = 0; airHitsTotal = 0;
-  styleTotal = 0;
+  /** Mischkampf: Zeitstempel der letzten Nahkampf-, Schuss- und Fähigkeits-Treffer, Restzeit des Zustands */
+  readonly mixMelee = new Float32Array(4).fill(-99);
+  readonly mixShot = new Float32Array(4).fill(-99);
+  readonly mixAbility = new Float32Array(2).fill(-99);
+  mixI = 0; mixJ = 0; mixK = 0;
+  mixedT = 0;
+  /** Statistik für Wertung, Simulation und Erfolge */
+  dmgTaken = 0; hitsTaken = 0; perfects = 0; finishers = 0; tears = 0; staggers = 0; maxCombo = 0; kills = 0; launches = 0; airHitsTotal = 0;
+  styleTotal = 0; parries = 0; reflects = 0; shots = 0; chargedShots = 0;
   dashes = 0; counters = 0;
+  /** Ladung nach Quelle (Simulation): 0 Nahkampf, 1 Perfekt-Ausweichen, 2 Parade/Reflexion, 3 Finisher, 4 Fähigkeit */
+  readonly chargeBy = new Float64Array(5);
 }
 
 export class Enemy {
   alive = false;
   idx = 0;
+  /** Erzeugungszähler des Platzes (ActorRef) */
+  gen = 0;
+  ref: ActorRef = -1;
   def!: EnemyDef;
+  prof!: CombatProfile;
   x = 0; y = 0; z = 0; vz = 0; vx = 0; vy = 0;
   r = 6;
   face = 0;
-  hp = 1; maxHp = 1;
-  armor = 0;
+  /** Drei Schichten */
+  shield = 0; shieldMax = 0;
+  armor = 0; armorMax = 0;
+  structure = 1; structureMax = 1;
+  /** Struktur fällt nicht unter diesen Wert (Boss-Phasen) */
+  floor = 0;
+  /** Schadensminderung 0..1 (Boss: Phasenwechsel, Panzerung) */
+  dmgRed = 0;
+  /** Zeit seit dem letzten Schaden (Schild lädt nach) */
+  dmgT = 99;
+  get hp(): number { return this.structure; }
+  get maxHp(): number { return this.structureMax; }
+  /** Anteil aller drei Schichten 0..1 (Leisten, Boss-Phasen) */
+  get poolFrac(): number { const m = this.shieldMax + this.armorMax + this.structureMax; return m > 0 ? (this.shield + this.armor + this.structure) / m : 0; }
+  /** Haltung: Wert, Maximum, Grundmaximum, Zeit seit dem letzten Haltungsschaden */
+  posture = 0; postureMax = 0; postureBase = 0; postureT = 99;
+  /** Taumel (Haltung gebrochen): Restzeit, Anzahl bisher */
+  staggerT = 0; staggers = 0;
+  /** kurzes Zucken nach einem Treffer (kein Taumel) */
+  flinch = 0;
+  /** abgerissene Teile (PartDef.bit), Zahl der Abrisse, getragene Ausrüstung, Variante, gesperrte Angriffe (Bit je Index) */
+  partMask = 0; tears = 0;
+  gear: readonly GearRef[] = [];
+  variant = 0;
+  disabled = 0;
   speed = 1;
   affixes: AffixId[] = [];
   elite = false;
@@ -89,12 +162,15 @@ export class Enemy {
   atk = 0;
   atkCd = 0;
   tx = 0; ty = 0;
-  /** Taumeln (kann nicht handeln) */
-  stagger = 0;
-  /** Status-Effekte: verbleibende Zeit */
-  stun = 0; shock = 0; slow = 0; marked = 0;
-  overload = 0;
-  shockTick = 0;
+  /** Warnfläche des laufenden Angriffs (Index im Flächen-Pool, -1 keine) */
+  tel = -1;
+  /** Steuerung: betäubt, verlangsamt; geerbter Schock-Takt und Überladung (Zustände der Vorgänger-Stufe) */
+  stun = 0; slow = 0; shock = 0; shockTick = 0; overload = 0;
+  /** Die sieben Zustände: Restzeit und Stapel (Index STATUS_IDS) */
+  readonly stT = new Float32Array(N_STATES);
+  readonly stN = new Uint8Array(N_STATES);
+  /** Markierung: Restzeit, Bonus, gegen welche Quelle (MARK_FROMS) */
+  markT = 0; markBonus = 0; markFrom = 2;
   /** Jonglieren in der Luft */
   juggle = 0;
   smashed = false;
@@ -102,8 +178,10 @@ export class Enemy {
   lastSwing = -1;
   flash = 0;
   spawnT = 0;
-  /** Weltzeit des letzten Treffers (Finisher-Anzeige) */
+  /** Weltzeit des letzten Treffers (Leisten, Finisher-Anzeige) */
   hitT = -9;
+  /** letzter Angreifer */
+  lastAtt: ActorRef = -1;
   /** Freie Zahlen für die KI */
   a = 0; b = 0; c = 0;
   phaseOut = 0;
@@ -111,39 +189,49 @@ export class Enemy {
   boss: BossDef | null = null;
   bossPhase = 0;
   bossAtk = 0;
-  dmgDealtBy = 0;
   reset_(): void {
-    this.z = this.vz = this.vx = this.vy = 0; this.stun = this.shock = this.slow = this.marked = 0; this.overload = 0;
-    this.stagger = 0; this.juggle = 0; this.smashed = false; this.flash = 0; this.spawnT = 0;
+    this.z = this.vz = this.vx = this.vy = 0; this.stun = this.shock = this.slow = this.overload = 0; this.shockTick = 0;
+    this.stT.fill(0); this.stN.fill(0); this.markT = 0; this.markBonus = 0; this.markFrom = 2;
+    this.flinch = 0; this.juggle = 0; this.smashed = false; this.flash = 0; this.spawnT = 0;
     this.a = this.b = this.c = 0; this.phaseOut = 0; this.boss = null; this.bossPhase = 0; this.bossAtk = 0; this.affixes = []; this.elite = false;
-    this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9;
-    this.dmgDealtBy = 0; this.shockTick = 0;
-  }
-  get statusList(): StatusId[] {
-    const l: StatusId[] = [];
-    if (this.stun > 0) l.push('stun'); if (this.shock > 0) l.push('shock'); if (this.overload > 0) l.push('overload');
-    if (this.slow > 0) l.push('slow'); if (this.marked > 0) l.push('marked');
-    return l;
+    this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9; this.tel = -1;
+    this.posture = 0; this.postureT = 99; this.staggerT = 0; this.staggers = 0; this.partMask = 0; this.tears = 0; this.disabled = 0;
+    this.floor = 0; this.dmgRed = 0; this.dmgT = 99; this.lastAtt = -1; this.gear = []; this.variant = 0;
   }
 }
 
-export type ProjKind = 'bolt' | 'laser' | 'wave' | 'bomb' | 'ring' | 'plasma' | 'orb';
+/**
+ * Geschoss. kind trennt die Darstellung: eigene Schüsse ('shot', 'charged'), reflektierte ('reflect'),
+ * Fähigkeiten ('wave'), Gegner ('bolt', 'orb', 'laser' ...). Nie dieselbe Form für Freund und Feind.
+ */
+export type ProjKind = 'bolt' | 'laser' | 'wave' | 'bomb' | 'ring' | 'plasma' | 'orb' | 'shot' | 'charged' | 'reflect';
 export class Proj {
   alive = false;
+  idx = 0;
   kind: ProjKind = 'bolt';
   x = 0; y = 0; vx = 0; vy = 0; z = 6;
   r = 3;
-  dmg = 0;
+  /** Schaden und Haltungsschaden je Treffer (Grundwert vor Werten des Schützen), Schadensart, Quelle (FROMS) */
+  dmg = 0; posture = 0; type = 0; from = 1;
+  /** HF-Bits, die der Treffer trägt (Ladeschuss ...) */
+  flags = 0;
+  knock = 0;
+  status = -1; statusT = 0; statusChance = 0;
   life = 0;
   t = 0;
-  /** 0 Gegner-Geschoss, 1 Spieler */
+  /** 0 Gegner-Geschoss, 1 Spielerseite */
   team = 0;
   pierce = 0;
   color = 0;
-  /** Bereits getroffen (für durchschlagende Geschosse) */
-  hitMask = 0;
   data = 0;
-  owner = -1;
+  /** Schütze und Zielsuche (ActorRef; Zielsuche nur, wenn idx und gen noch stimmen) */
+  owner: ActorRef = -1;
+  home: ActorRef = -1;
+  /** Schuss-Nummer (Combo zählt je Schuss, nicht je Schrotkugel) */
+  shot = 0;
+  /** Trefferliste der letzten Gegner (ActorRef), kein Bitmasken-Aliasing */
+  readonly hits = new Int32Array(PROJ_HIT_MEMORY);
+  nHit = 0;
   tx = 0; ty = 0;
 }
 
@@ -151,6 +239,7 @@ export type AreaKind =
   | 'tornado' | 'magnet' | 'bolt' | 'storm' | 'mine' | 'telegraph' | 'blast' | 'trail' | 'ring';
 export class Area {
   alive = false;
+  idx = 0;
   kind: AreaKind = 'blast';
   x = 0; y = 0; r = 10;
   vx = 0; vy = 0;
@@ -164,12 +253,13 @@ export class Area {
   a = 0; b = 0;
   flags = 0;
   color = 0;
+  /** Index des Gegners (Warnflächen, Blitzziel) oder -1 */
   owner = -1;
   /** Form der Warnanzeige: 0 Kreis, 1 Linie (a = Winkel, b = Länge), 2 Kegel */
   shape = 0;
 }
 
-/** Trugbild (vom Dash): lenkt ab, explodiert, betäubt oder kämpft */
+/** Trugbild (Beschwörungen späterer Stufen) */
 export class Ghost {
   alive = false;
   x = 0; y = 0; face = 0;
@@ -179,7 +269,6 @@ export class Ghost {
   anim = 'dash';
   t = 0;
   hitCd = 0;
-  /** Von einer Fähigkeit beschworen statt vom Dash */
   clone = false;
   dmg = 0;
 }
@@ -193,4 +282,38 @@ export class Pickup {
   t = 0;
   /** vom Magnet erfasst: fliegt der Spielerfigur bis zum Einsammeln nach */
   pull = false;
+}
+
+/** Wrack eines zerstörten Gegners (bleibt liegen, reviveWreck kann es später wiederbeleben) */
+export class Wreck implements WreckT {
+  alive = false;
+  def = '';
+  variant = 0;
+  x = 0; y = 0; face = 0;
+  partMask = 0;
+  revived = false;
+  /** Weltzeit der Entstehung (ältestes wird ersetzt) */
+  t = 0;
+}
+
+/**
+ * Wunsch nach Beute, den die Beute-Schicht später abholt (world.dropQ). Kein Würfeln hier: nur Quelle, Ort,
+ * Gegnerart, getragene Ausrüstung (geteilte, unveränderliche Liste der Variante), Index des Teils und Mindestseltenheit.
+ */
+export type DropKind = 'enemy' | 'tear' | 'eliteDeath';
+export class DropReq {
+  kind: DropKind = 'enemy';
+  x = 0; y = 0;
+  /** EnemyDef id und Klasse */
+  enemy = '';
+  ttk = 'normal';
+  elite = false;
+  /** getragene Ausrüstung und Index des abgerissenen Teils (-1 = ganze Liste, die Beute wählt) */
+  gear: readonly GearRef[] = [];
+  gearIdx = -1;
+  /** abgerissene Teile beim Tod (eliteDeath: nur Übriges fällt) */
+  partMask = 0;
+  minRarity: Rarity = 'normal';
+  /** Weltzeit */
+  t = 0;
 }

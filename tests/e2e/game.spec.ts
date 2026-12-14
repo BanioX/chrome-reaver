@@ -87,6 +87,26 @@ test('?play&bot: der Bot spielt die Arena ohne Fehler', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('?play: rechte Maustaste feuert, linke schlaegt', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto('/?play&seed=5');
+  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  const c = page.locator('canvas').first();
+  const box = (await c.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5);
+  await page.mouse.down({ button: 'right' });
+  await page.waitForTimeout(600);
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.down({ button: 'left' });
+  await page.waitForTimeout(80);
+  await page.mouse.up({ button: 'left' });
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; return { shots: p.shots, swings: p.swing }; });
+  expect(st.shots).toBeGreaterThan(0);
+  expect(st.swings).toBeGreaterThan(0);
+  expect(errs).toEqual([]);
+});
+
 test('Stresstest: viele Gegner, Bildrate wird protokolliert', async ({ page }) => {
   const errs = watch(page);
   await page.goto('/?stress');
@@ -96,12 +116,14 @@ test('Stresstest: viele Gegner, Bildrate wird protokolliert', async ({ page }) =
   const m = await page.evaluate(() => {
     const r = (window as unknown as RV).reaver, w = r.world;
     const i = { mx: 0, my: 0, ax: 0, ay: 0 } as any;
+    const projs = w.projPool.n as number;
     const t0 = performance.now();
     for (let k = 0; k < 120; k++) w.step(1 / 60, i);
-    return { fps: r.scene.fps as number, alive: w.alive as number, stepMs: (performance.now() - t0) / 120 };
+    return { fps: r.scene.fps as number, alive: w.alive as number, projs, stepMs: (performance.now() - t0) / 120 };
   });
-  console.log(`Stresstest: ${m.alive} Gegner, ${Math.round(m.fps)} FPS (Software-Rendering), Logikschritt ${m.stepMs.toFixed(2)} ms`);
+  console.log(`Stresstest: ${m.alive} Gegner, ${m.projs} Geschosse, ${Math.round(m.fps)} FPS (Software-Rendering), Logikschritt ${m.stepMs.toFixed(2)} ms`);
   expect(m.alive).toBeGreaterThanOrEqual(100);
+  expect(m.projs).toBeGreaterThanOrEqual(400);
   expect(errs).toEqual([]);
 });
 

@@ -22,9 +22,10 @@ Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear
 | Left | A, ← | – |
 | Right | D, → | – |
 | Attack (hold: heavy) | Left mouse, J | 2 |
+| Fire (hold) | Right mouse, K | 7 |
 | Launcher | C, Middle mouse | 3 |
 | Slam | X | 1 |
-| Dash | ␣, Right mouse | 0 |
+| Dash | ␣, ⇧ | 0 |
 | Finisher | F, V | 5, 13 |
 | Camera left | , | 14 |
 | Camera right | . | 15 |
@@ -36,16 +37,18 @@ On a phone: drag on the left to move, buttons on the right for attack, dash and 
 
 | Stat | Base value |
 |---|---|
-| Health | 100 |
+| Structure | 100 |
+| Shield | 40 |
+| Armor | 30 |
 | Speed | 112 |
 | Crit chance | 5% |
-| Crit damage | ×1.8 |
+| Crit damage | ×1.5 |
 | Dashes in a row | 2 |
 | Dash cooldown (s) | 1.05 |
 | Dash distance | 78 |
 | Perfect dodge window (s) | 0.16 |
-| Overclock duration (s) | 2.2 |
-| Finisher below enemy health | 22% |
+| Overclock duration (s) | 0.6 |
+| Finisher range (px, staggered only) | 40 |
 | Combo window (s) | 2.6 |
 
 ## Difficulty

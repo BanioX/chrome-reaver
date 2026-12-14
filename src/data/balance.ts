@@ -169,6 +169,46 @@ export const MAX_FLASHES_PER_S = 3;
 export const RANK_BASE = 0.02;
 export const RANK_BONUS: Partial<Record<SlotId, readonly number[]>> = {};
 
+/** World pools (fixed sizes) */
+export const POOL = { enemies: 320, projs: 700, areas: 200, ghosts: 24, pickups: 240, wrecks: 48, dropQ: 64 } as const;
+export const GRAVITY = 720;
+/** Difficulty multipliers (setting) */
+export const DIFFICULTY = {
+  easy: { enemyHp: 0.6, enemyDmg: 0.45, playerDmg: 1.25, aggression: 0.7 },
+  normal: { enemyHp: 1, enemyDmg: 1, playerDmg: 1, aggression: 1 },
+  hard: { enemyHp: 1.35, enemyDmg: 1.4, playerDmg: 0.95, aggression: 1.2 },
+} as const;
+/** Player hurt: i-frames after a hit, hit-stun, knockback; structure ratio that fires `lowStructure` */
+export const HURT = { iframes: 0.45, t: 0.28, knock: 140, hitstop: 0.05, shake: 3, styleKeep: 0.45 } as const;
+export const LOW_STRUCTURE = 0.3;
+/** Enemy shields regenerate like the player's: after `delay` s without damage, `regen` of max per s */
+export const ENEMY_SHIELD = { delay: 4, regen: 0.25 } as const;
+/** Front shield (shield guard) lets this share through */
+export const FRONT_BLOCK = 0.1;
+/** Combo counter keeps this long without a hit; style decay base and per style point */
+export const COMBO_KEEP = 2.6;
+export const STYLE = { decay: 5, decayK: 0.07, perfect: 35, kill: 8, finisher: 40, hurtKeep: 0.45, parry: 20, reflect: 10 } as const;
+/** Style gain per counted hit by source (FROMS order: melee, ranged, ability, summon, status, reflect, finisher, env) and the bonus of heavy/launch/slam/air hits */
+export const STYLE_GAIN: readonly number[] = [6, 2, 8, 2, 0, 10, 40, 0];
+export const STYLE_BIG_MOVE = 6;
+/** Repeating the same move: style factor by how often it is among the last 4 (0, 1, 2, 3+) */
+export const STYLE_REPEAT: readonly number[] = [1.15, 1.15, 0.7, 0.35];
+/** Legacy primitives without own posture: posture per damage multiplier */
+export const LEGACY_POSTURE = 8;
+/** Melee: chain grace after a step (s), air combo hits, launcher jump speed, slam fall speed */
+export const MELEE_FEEL = { chainGrace: 0.32, airHits: 4, jumpV: 300, slamV: -460, airLift: 40, heavyChargeT: 0.8, heavyMaxT: 1.6, heavyBonus: 0.6 } as const;
+/** Counter hit after a perfect dodge is ready this long (s); perfect dodge lock against double triggers (real s) */
+export const COUNTER_READY_T = 1.8;
+export const PERFECT_LOCK = 0.3;
+/** Finisher: i-frames (real s), camera focus (s), hit-stop at the tear (s) */
+export const FINISHER_FX = { iframes: 0.7, focus: 0.75, hitstop: 0.16, shake: 6 } as const;
+/** An enemy whose every attack was torn off falls back to weak punches */
+export const WEAK_PUNCH = { windup: 0.5, range: 14, cd: 1.4, dmg: 3 } as const;
+/** Projectile origin: muzzle (ranged stance) or shoulder (melee step, full-body animation), px along aim and height */
+export const MUZZLE = { ranged: 12, shoulder: 8, zRanged: 10, zShoulder: 12 } as const;
+/** Default projectile of a gun when GunDef.proj is missing values (px/s, s, px) */
+export const SHOT_PROJ = { speed: 420, life: 0.9, r: 2 } as const;
+
 // === ITEMS AND LOOT ===
 
 /** quality 0..100 scales ONLY base stats: lerp(Q_MIN, Q_MAX, quality / 100) */

@@ -7,7 +7,10 @@ export type FxType =
   | 'launch' | 'slam' | 'land' | 'hurt' | 'block' | 'spark' | 'arc' | 'chain' | 'explode' | 'shot' | 'telegraph'
   | 'spawn' | 'status' | 'heal' | 'pickup' | 'skill'
   | 'finisher' | 'boss' | 'phase' | 'text' | 'combo'
-  | 'shield' | 'emp' | 'beam' | 'quake' | 'deathPlayer' | 'step';
+  | 'shield' | 'emp' | 'beam' | 'quake' | 'deathPlayer' | 'step'
+  // phase 2 combat core: layers, posture, counter, finisher, mixed combo
+  | 'hitShield' | 'hitArmor' | 'hitStructure' | 'shieldBreak' | 'armorBreak' | 'stagger' | 'tearoff' | 'reflect'
+  | 'parry' | 'mixed';
 
 export interface FxEvent {
   type: FxType;

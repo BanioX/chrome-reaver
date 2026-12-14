@@ -36,13 +36,13 @@ Combat is about flow: chain strikes, dodge at the right moment, tear off stagger
 
 ## Style ranks
 
-| Style rank | From style points | Damage bonus |
-|---|---|---|
-| D | 0 | +0% |
-| C | 40 | +4% |
-| B | 100 | +8% |
-| A | 180 | +12% |
-| S | 280 | +16% |
-| SS | 400 | +20% |
-| SSS | 560 | +24% |
+| Style rank | From style points |
+|---|---|
+| D | 0 |
+| C | 40 |
+| B | 100 |
+| A | 180 |
+| S | 280 |
+| SS | 400 |
+| SSS | 560 |
 
