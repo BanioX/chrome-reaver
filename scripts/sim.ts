@@ -1,145 +1,140 @@
 /**
- * Balance-Simulation: der Bot spielt die Testarena mit der echten Spiellogik, ohne Darstellung.
- *   npm run sim -- [--runs 8] [--skill 0.8] [--diff normal] [--out docs/BALANCE.md]
- * Gleiche Parameter ergeben dasselbe Ergebnis (fester Tick, Seed-Zufall), keine Zeitstempel.
- *
- * Aufbau für spätere Phasen: PROFILES sind Bau-Profile (Nahkampfwaffe, später Fernkampf, Rahmen, Teile),
- * SCENARIOS sind Einsätze (heute nur die Testarena). Die Beute-Schicht (FieldLoot) würfelt die Funde wie im Spiel.
+ * Balance simulation (design 9): the bot plays whole missions through the Session with the real game logic, without
+ * any rendering. Each run is a fresh save that plays the fixed first mission and then seeded later missions.
+ *   npm run sim -- [--runs 4] [--missions 2] [--out docs/BALANCE.md]
+ * Same arguments give the same result (fixed tick, seeded randomness, no time stamps in the output).
  */
-import { starterKit } from '../src/core/starter';
-import { FieldLoot } from '../src/core/fieldloot';
-import { lootCtx } from '../src/core/loot';
-import { DEFAULT_ZONE } from '../src/data/zones';
-import { FROMS, type Kit, type Rarity } from '../src/core/types';
 import { writeFileSync } from 'node:fs';
-import { World, DIFFICULTIES } from '../src/core/world';
+import { campaign, type CampaignStats, type KillClass } from '../src/core/simrun';
+import { starterKit } from '../src/core/starter';
+import { World } from '../src/core/world';
 import { generateLevel } from '../src/core/levelgen';
-import { ArenaRun, type ArenaResult } from '../src/core/arena';
-import { Bot } from '../src/core/bot';
-import { TEST_RUN } from '../src/data/arenas';
 import { emptyIntent } from '../src/core/intent';
+import { TEST_RUN } from '../src/data/arenas';
 import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
-import { TTK_TARGET } from '../src/data/balance';
+import { BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
+import { TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
 const arg = (k: string, d: string): string => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const RUNS = Number(arg('runs', '8'));
-const SKILL = Number(arg('skill', '0.8'));
-const DIFF = arg('diff', 'normal');
+const RUNS = Number(arg('runs', '4'));
+const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
-/** Bau-Profil eines Laufs: das Kit kommt aus buildKit. Phase 2: der Starter-Build eines neuen Spielstands. */
-interface Profile { id: string; name: string; kit: () => Kit }
-const PROFILES: Profile[] = [{ id: 'starter', name: 'Starter-Build', kit: starterKit }];
+const SKILL_DE: Record<BotSkillId, string> = { novice: 'Anfaenger', average: 'Durchschnitt', good: 'Gut' };
+const PROF_DE: Record<BotProfileId, string> = { melee: 'Nahkampf', ranged: 'Fernkampf', mixed: 'Gemischt' };
+const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Faehigkeit'];
 
-/** Einsatz, den der Bot spielt. Phase 1: nur die Testarena. */
-interface Scenario { id: string; name: string; run: typeof TEST_RUN }
-const SCENARIOS: Scenario[] = [{ id: 'test_hall', name: 'Testarena', run: TEST_RUN }];
+const n0 = (v: number): string => (Number.isFinite(v) && v >= 0 ? String(Math.round(v)) : '–');
+const n1 = (v: number): string => (Number.isFinite(v) && v >= 0 ? (Math.round(v * 10) / 10).toString().replace('.', ',') : '–');
+const median = (v: number[]): number => { if (!v.length) return -1; const s = [...v].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = (v: number[]): number => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1);
+const pct = (a: number, all: number): string => (all > 0 ? `${Math.round((a / all) * 100)} %` : '–');
+const within = (v: number, r: readonly [number, number]): boolean => v >= r[0] && v <= r[1];
 
-export interface SimRow extends ArenaResult {
-  dealt: number; deaths: number; tears: number; rarities: Partial<Record<Rarity, number>>;
-  /** damage per source (FROMS order), charge per source (melee, perfect, counter, finisher, ability) */
-  dmgBy: number[]; chargeBy: number[];
-  /** seconds to the first tear / first legendary (-1: none), mean seconds between reward events (drops with items, tears) */
-  firstTear: number; firstLegend: number; rewardGap: number;
+/** Everything a cell (skill x profile) reports */
+interface Cell {
+  skill: BotSkillId; profile: BotProfileId; runs: CampaignStats[];
+  wins: number; missions: number; firstWins: number; deaths: number;
+  kills: Record<KillClass, number>; roomFight: number; roomElite: number; roomAll: number; finPerRoom: number;
+  tearsPerElite: number; boss: number; bossN: number; rewardGap: number;
+  firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
+  dmg: { melee: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
+  charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
 }
-const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Fähigkeit'];
 
-function play(sc: Scenario, pr: Profile, seed: number): SimRow {
-  const level = generateLevel({ seed: seed % 9973, arena: sc.run.arena });
-  const diff = DIFFICULTIES.find((d) => d.id === DIFF) ?? DIFFICULTIES[1];
-  const w = new World(level, { seed, diff, kit: pr.kit() });
-  const loot = new FieldLoot(lootCtx(DEFAULT_ZONE, 1, 1), {}, { runSeed: seed, room: 0, drops: 0 });
-  const run = new ArenaRun(w, { waves: sc.run.waves, boss: sc.run.boss, par: sc.run.par }, loot);
-  const bot = new Bot(SKILL, seed * 31 + 7);
-  const limit = Math.max(600, sc.run.par * 4);
-  let firstTear = -1, firstLegend = -1, tears = 0, now = 0;
-  const rewards: number[] = [];
-  loot.onDrop = (_src, drop) => {
-    if (!drop.items.length) return;
-    rewards.push(now);
-    if (firstLegend < 0 && drop.items.some((i) => i.rarity === 'legendary')) firstLegend = now;
+function cell(skill: BotSkillId, profile: BotProfileId): Cell {
+  const runs: CampaignStats[] = [];
+  for (let i = 0; i < RUNS; i++) runs.push(campaign(skill, profile, 1000 + i * 7919, MISSIONS));
+  const ms = runs.flatMap((r) => r.missions);
+  const rooms = ms.flatMap((m) => m.rooms).filter((r) => r.kind !== 'cache');
+  const kills = (c: KillClass): number => median(ms.flatMap((m) => m.kills[c]));
+  const gaps = runs.flatMap((r) => r.rewards.slice(1).map((t, k) => t - r.rewards[k]));
+  const sum = (f: (r: CampaignStats) => number): number => runs.reduce((s, r) => s + f(r), 0);
+  const d = (k: number): number => sum((r) => r.dmgBy[k]);
+  const charged = sum((r) => r.dmgCharged), rangedAb = sum((r) => r.dmgRangedAb);
+  const all = sum((r) => r.dmgBy.reduce((a, b) => a + b, 0));
+  const charge = CHARGE_SRC.map((_, k) => sum((r) => r.chargeBy[k]));
+  const cAll = charge.reduce((a, b) => a + b, 0) || 1;
+  const bosses = ms.map((m) => m.boss).filter((b) => b >= 0);
+  const firstOf = (f: (r: CampaignStats) => number): number => median(runs.map(f).filter((v) => v >= 0));
+  return {
+    skill, profile, runs, wins: ms.filter((m) => m.win).length, missions: ms.length,
+    firstWins: ms.filter((m) => m.first && m.win).length, deaths: sum((r) => r.deaths),
+    kills: { normal: kills('normal'), tough: kills('tough'), elite: kills('elite'), boss: kills('boss') },
+    roomFight: median(rooms.filter((r) => r.kind === 'fight').map((r) => r.time)),
+    roomElite: median(rooms.filter((r) => r.kind === 'elite').map((r) => r.time)),
+    roomAll: median(rooms.filter((r) => r.kind !== 'boss').map((r) => r.time)),
+    finPerRoom: mean(rooms.map((r) => r.finishers)),
+    tearsPerElite: mean(ms.flatMap((m) => m.eliteTears)),
+    boss: median(bosses), bossN: bosses.length, rewardGap: median(gaps),
+    firstTear: firstOf((r) => r.firstTear), firstEquip: firstOf((r) => r.firstEquip),
+    firstLegend: firstOf((r) => r.firstLegend), firstSig: firstOf((r) => r.firstSig),
+    dmg: { melee: d(0), shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
+    charge, perfectShare: charge[1] / cAll, meleeShare: charge[0] / cAll,
+    dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean(ms.map((m) => m.time)),
   };
-  const done = (win: boolean): SimRow => {
-    const r = run.result(win);
-    const rarities: SimRow['rarities'] = {};
-    for (const it of r.items ?? []) rarities[it.rarity] = (rarities[it.rarity] ?? 0) + 1;
-    rewards.sort((a, b) => a - b);
-    const rewardGap = rewards.length > 1 ? (rewards[rewards.length - 1] - rewards[0]) / (rewards.length - 1) : -1;
-    return {
-      ...r, dealt: w.dmgBy.reduce((s, v) => s + v, 0), deaths: win ? 0 : 1, tears: w.player.tears, rarities,
-      dmgBy: Array.from(w.dmgBy), chargeBy: Array.from(w.player.chargeBy), firstTear, firstLegend, rewardGap,
-    };
-  };
-  for (let t = 0; ; t += STEP) {
-    w.step(STEP, bot.think(w, STEP));
-    run.update(STEP * w.slow);
-    now = t;
-    if (w.player.tears > tears) { tears = w.player.tears; rewards.push(t); if (firstTear < 0) firstTear = t; }
-    const end = run.ended();
-    if (end) return done(end === 'win');
-    if (t > limit) return done(false);
-  }
 }
 
-const avg = (rows: SimRow[], f: (r: SimRow) => number): number => rows.reduce((s, r) => s + f(r), 0) / Math.max(1, rows.length);
-const n0 = (v: number): string => String(Math.round(v));
-const n1 = (v: number): string => (Math.round(v * 10) / 10).toString().replace('.', ',');
-
-/** shares in percent of summed vectors, by label */
-function shares(vs: number[][], labels: readonly string[]): string {
-  const sum = labels.map((_, i) => vs.reduce((s, v) => s + (v[i] ?? 0), 0));
-  const all = sum.reduce((s, v) => s + v, 0) || 1;
-  return labels.map((l, i) => [l, sum[i]] as const).filter(([, v]) => v > 0).map(([l, v]) => `${l} ${n0((v / all) * 100)} %`).join(', ');
-}
-/** mean of the values >= 0 in seconds, with the number of runs that reached it */
-function secs(v: number[]): string {
-  const ok = v.filter((x) => x >= 0);
-  return ok.length ? `${n0(ok.reduce((s, x) => s + x, 0) / ok.length)} s (${ok.length} von ${v.length})` : '–';
-}
+const cells: Cell[] = [];
+for (const sk of BOT_SKILL_IDS) for (const pr of BOT_PROFILE_IDS) { cells.push(cell(sk, pr)); console.error(`sim ${sk} ${pr} done`); }
+const at = (sk: BotSkillId, pr: BotProfileId): Cell => cells.find((c) => c.skill === sk && c.profile === pr)!;
 
 const L: string[] = [
   '<!-- Automatisch erzeugt (npm run sim -- --out docs/BALANCE.md). Nicht von Hand bearbeiten. -->',
   '# Balance: Simulation',
   '',
-  '**Stand Phase 2 (Gegner und Eliten): Testarena mit dem Starter-Build aus buildKit und echter Beute-Schicht.** Der Bot spielt die Arena mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung.',
-  `Läufe je Profil: ${RUNS}, Bot-Geschick ${SKILL}, Schwierigkeit ${DIFF}. Gleiche Parameter ergeben dasselbe Ergebnis.`,
+  'Der Bot spielt ganze Einsaetze ueber die Einsatz-Sitzung mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung. Jeder Lauf ist ein neuer Spielstand: zuerst der feste erste Einsatz, dann geseedete Einsaetze. Der Bot spielt wie ein Mensch der jeweiligen Stufe: Reaktionszeit auf Warnungen (nie unter 0,22 s), Zeitfehler beim Ausweichen und Parieren, Zielfehler, verpasste Gelegenheiten. Er liest nur, was ein Spieler sieht.',
+  `Laeufe je Stufe und Profil: ${RUNS}, Einsaetze je Lauf: ${MISSIONS}. Gleiche Parameter ergeben dasselbe Ergebnis. Zeiten sind Spielzeit.`,
   '',
+  '## Ziele (Stufe Durchschnitt)',
+  '',
+  '| Ziel | Soll | Ist | Erfuellt |', '|---|---|---|---|',
 ];
-for (const sc of SCENARIOS) {
-  for (const pr of PROFILES) {
-    const rows: SimRow[] = [];
-    for (let i = 0; i < RUNS; i++) rows.push(play(sc, pr, 1000 + i * 7919));
-    const wins = rows.filter((r) => r.win).length;
-    const mins = avg(rows, (r) => r.time) / 60;
-    L.push(
-      `## ${sc.name}, Profil ${pr.name}`, '',
-      '| Lauf | Ergebnis | Zeit (s) | Welle | Abschüsse | Schaden verteilt | Schaden erlitten | Tode | Wertung |',
-      '|---|---|---|---|---|---|---|---|---|',
-      ...rows.map((r, i) => `| ${i + 1} | ${r.win ? 'Sieg' : 'verloren'} | ${n0(r.time)} | ${r.wave} | ${r.kills} | ${n0(r.dealt)} | ${n0(r.dmgTaken)} | ${r.deaths} | ${r.rank} |`),
-      '',
-      '| Kennzahl | Wert |', '|---|---|',
-      `| Siege | ${wins} von ${RUNS} |`,
-      `| Mittlere Dauer bis zum Ende | ${n0(avg(rows, (r) => r.time))} s |`,
-      `| Mittlere Zeit der Siege | ${wins ? n0(rows.filter((r) => r.win).reduce((s, r) => s + r.time, 0) / wins) + ' s' : '–'} |`,
-      `| Tode je Lauf | ${n1(avg(rows, (r) => r.deaths))} |`,
-      `| Schaden verteilt je Lauf | ${n0(avg(rows, (r) => r.dealt))} |`,
-      `| Schaden erlitten je Lauf | ${n0(avg(rows, (r) => r.dmgTaken))} |`,
-      `| Abschüsse je Minute | ${n1(avg(rows, (r) => r.kills) / Math.max(0.01, mins))} |`,
-      `| Boss erreicht und besiegt | ${rows.filter((r) => r.boss).length} von ${RUNS} |`,
-      `| Abrisse je Lauf | ${n1(avg(rows, (r) => r.tears))} |`,
-      `| Gegenstände je Lauf (aufgehoben) | ${n1(avg(rows, (r) => r.items?.length ?? 0))} |`,
-      `| Schaden nach Quelle | ${shares(rows.map((r) => r.dmgBy), FROMS)} |`,
-      `| Ladung nach Quelle | ${shares(rows.map((r) => r.chargeBy), CHARGE_SRC)} |`,
-      `| Zeit bis zum ersten Abriss | ${secs(rows.map((r) => r.firstTear))} |`,
-      `| Zeit bis zur ersten Legende | ${secs(rows.map((r) => r.firstLegend))} |`,
-      `| Sekunden zwischen Belohnungen | ${secs(rows.map((r) => r.rewardGap))} |`,
-      `| Seltenheiten gesamt | ${(['normal', 'reinforced', 'rare', 'legendary', 'signature'] as Rarity[]).map((k) => `${k} ${rows.reduce((s, r) => s + (r.rarities[k] ?? 0), 0)}`).join(', ')} |`,
-      '',
-    );
-  }
-}
+const avgMixed = at('average', 'mixed'), avgMelee = at('average', 'melee'), avgRanged = at('average', 'ranged');
+const avgCells = [avgMelee, avgRanged, avgMixed];
+const row = (name: string, soll: string, ist: string, ok: boolean): string => `| ${name} | ${soll} | ${ist} | ${ok ? 'ja' : 'nein'} |`;
+const rangeOk = (v: number, r: readonly [number, number]): boolean => v >= 0 && within(v, r);
+const sh = (c: Cell): number => (c.dmg.charged + c.dmg.rangedAb) / (c.dmg.all || 1);
+const ratio = (a: number, b: number): number => Math.max(a, b) / Math.max(1e-9, Math.min(a, b));
+const profRatio = ratio(avgMelee.missionTime, avgRanged.missionTime);
+L.push(
+  row('Toetungszeit normaler Gegner (Median, gemischt)', `${TTK_TARGET.normal.join(' bis ')} s`, `${n1(avgMixed.kills.normal)} s`, rangeOk(avgMixed.kills.normal, TTK_TARGET.normal)),
+  row('Toetungszeit Elite (Median, gemischt)', `${TTK_TARGET.elite.join(' bis ')} s`, `${n1(avgMixed.kills.elite)} s`, rangeOk(avgMixed.kills.elite, TTK_TARGET.elite)),
+  row('Bosskampf (Median, gemischt)', `${TTK_TARGET.boss.join(' bis ')} s`, `${n0(avgMixed.boss)} s`, rangeOk(avgMixed.boss, TTK_TARGET.boss)),
+  row('Raumzeit Kampf und Elite (Median, gemischt)', `${ROOM_TIME_TARGET.join(' bis ')} s`, `${n0(avgMixed.roomAll)} s`, rangeOk(avgMixed.roomAll, ROOM_TIME_TARGET)),
+  row('Sekunden zwischen Belohnungen (Median, gemischt)', `hoechstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
+  row('Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median)', `hoechstens ${FIRST_TEAR_TARGET} s`, `${n0(Math.max(...avgCells.map((c) => Math.max(c.firstTear, c.firstEquip))))} s`, avgCells.every((c) => c.firstTear >= 0 && c.firstEquip >= 0 && Math.max(c.firstTear, c.firstEquip) <= FIRST_TEAR_TARGET)),
+  row('Erste Legende (alle Profile, schlechtester Median)', `hoechstens ${FIRST_LEGEND_TARGET / 60} min`, `${n0(Math.max(...avgCells.map((c) => c.firstLegend)))} s`, avgCells.every((c) => c.firstLegend >= 0 && c.firstLegend <= FIRST_LEGEND_TARGET)),
+  row('Gemischt gewinnt den ersten Einsatz', 'die meisten Seeds', `${avgMixed.firstWins} von ${RUNS}`, avgMixed.firstWins * 2 > RUNS),
+  row('Ladung aus Perfekt-Ausweichen (gemischt)', 'unter 35 %', pct(avgMixed.charge[1], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.perfectShare < 0.35),
+  row('Ladung aus Perfekt-Ausweichen (Fernkampf)', 'unter 35 %', pct(avgRanged.charge[1], avgRanged.charge.reduce((a, b) => a + b, 0)), avgRanged.perfectShare < 0.35),
+  row('Nahkampf ist die groesste Ladungsquelle (gemischt)', 'ja', pct(avgMixed.charge[0], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.charge[0] >= Math.max(...avgMixed.charge.slice(1))),
+  row('Ladeschuesse und Fernkampf-Faehigkeiten im Schaden (gemischt)', '25 bis 40 %', `${Math.round(sh(avgMixed) * 100)} %`, within(sh(avgMixed), [0.25, 0.4])),
+  row('Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit)', `Faktor hoechstens ${PROFILE_TIME_RATIO}`, `Faktor ${n1(profRatio).replace('–', '0')}`, profRatio <= PROFILE_TIME_RATIO),
+  '',
+  '## Alle Stufen und Profile',
+  '',
+  `| Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zaeh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |`,
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstLegend)} | ${n0(c.firstSig)} |`),
+  '',
+  'Toetungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskaempfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geoeffnete Kisten.',
+  '',
+  '## Schaden und Ladung nach Quelle',
+  '',
+  '| Stufe | Profil | Nahkampf | Schuesse | Ladeschuesse | Nahkampf-Faehigkeiten | Fernkampf-Faehigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Ausweichversuche | Perfekt |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|',
+  ...cells.map((c) => {
+    const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
+    return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dodges} | ${c.perfects} |`;
+  }),
+  '',
+  'Sonstiges: Beschwoerungen, Zustaende, reflektierte Geschosse, Umgebung. Faehigkeiten des Rahmens und des Kerns zaehlen zu den Nahkampf-Faehigkeiten.',
+  '',
+);
+
 /** Kill time of one enemy that stands still and does not fight back: starter kit, blade chain or heavies */
 function duel(id: string, heavy: boolean, elite: boolean): { t: number; staggers: number } {
   const level = generateLevel({ seed: 3, arena: TEST_RUN.arena });
@@ -158,20 +153,13 @@ function duel(id: string, heavy: boolean, elite: boolean): { t: number; staggers
   return { t, staggers: e.staggers };
 }
 L.push(
-  '## Toetungszeiten je Gegnerart (Starter-Build, Ziel steht still)', '',
-  `Ziele: normal ${TTK_TARGET.normal.join(' bis ')} s, zaeh ${TTK_TARGET.tough.join(' bis ')} s, Elite ${TTK_TARGET.elite.join(' bis ')} s. Eine reine Klingenkette toetet normale Gegner vor dem Taumel, schwere Hiebe bringen sie zum Taumeln.`, '',
+  '## Toetungszeiten je Gegnerart im Stand (Starter-Build, Ziel wehrt sich nicht)', '',
+  `Ziele: normal ${TTK_TARGET.normal.join(' bis ')} s, zaeh ${TTK_TARGET.tough.join(' bis ')} s, Elite ${TTK_TARGET.elite.join(' bis ')} s. Reine Klingenkette gegen schwere Hiebe.`, '',
   '| Gegner | Klasse | Klinge (s) | Taumel | Schwere Hiebe (s) | Taumel | Elite, Klinge (s) | Taumel |', '|---|---|---|---|---|---|---|---|',
   ...ENEMY_IDS.map((id) => {
     const d = enemyById(id), b = duel(id, false, false), h = duel(id, true, false), el = canBeElite(d) ? duel(id, false, true) : null;
     return `| ${id} | ${d.ttk} | ${n1(b.t)} | ${b.staggers} | ${n1(h.t)} | ${h.staggers} | ${el ? n1(el.t) : '–'} | ${el ? el.staggers : '–'} |`;
   }),
-  '',
-);
-L.push(
-  '## Später',
-  '',
-  '- Bau-Profile (Nahkampf, Fernkampf, Rahmen, Teile) als weitere Einträge in `PROFILES`.',
-  '- Weitere Kennzahlen aus Abschnitt 9 des Designs: Ladeschüsse getrennt von normalen Schüssen, Zeit bis zur ersten Signatur, Kampfzeit des Bosses.',
   '',
 );
 const text = L.join('\n');

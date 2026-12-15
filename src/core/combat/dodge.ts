@@ -7,7 +7,7 @@
 import type { World } from '../world';
 import { segDist2 } from '../math';
 import { ACTOR_PLAYER, FROM_IDX, resetHit, type ActorRef } from '../types';
-import { COUNTER_READY_T, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD, PERFECT_LOCK, PERFECT_SLOWMO, STYLE } from '../../data/balance';
+import { COUNTER_READY_T, PERFECT_CHARGE_FILL, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD, PERFECT_LOCK, PERFECT_SLOWMO, STYLE } from '../../data/balance';
 import { gainCharge, CS_PERFECT } from './charge';
 import { applyDamage } from '../damage';
 import { trig, T } from './triggers';
@@ -24,7 +24,7 @@ export function perfectDodge(w: World, attacker: ActorRef): void {
   p.dashCharges = Math.min(s.dashCharges, p.dashCharges + 1);
   // charge: to max x perfectChargeMul (overflow decays), internal cooldown
   if (w.time >= p.perfectIcdUntil) {
-    const target = s.chargeMax * Math.max(1, s.perfectChargeMul);
+    const target = s.chargeMax * Math.max(1, s.perfectChargeMul) * PERFECT_CHARGE_FILL;
     if (p.charge < target) { p.chargeBy[CS_PERFECT] += target - p.charge; p.charge = target; }
     p.perfectIcdUntil = w.time + PERFECT_CHARGE_ICD;
     if (s.perfectChargeMul > 1) p.freeRanged = true;

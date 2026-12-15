@@ -16,7 +16,7 @@ import { enemyAt } from '../../src/core/actors';
 import { worldHash, type World } from '../../src/core/world';
 import { ACTOR_NONE, HF } from '../../src/core/types';
 import {
-  CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, CHARGED_MUL, FINISHER_T, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD,
+  CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, CHARGED_MUL, FINISHER_T, PERFECT_CHARGE_FILL, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD,
   POSTURE_GROWTH, STAGGER_T, TEAR_DMG, SHADE_PERFECT_CHARGE_MUL,
 } from '../../src/data/balance';
 
@@ -83,12 +83,14 @@ describe('Ladung', () => {
 });
 
 describe('Perfekt-Ausweichen', () => {
-  it('fuellt auf Maximum x perfectChargeMul, Ueberlauf zerfaellt, interne Abklingzeit', () => {
+  it('fuellt auf FILL x Maximum x perfectChargeMul, Ueberlauf zerfaellt, interne Abklingzeit', () => {
     const w = mkWorld(), p = w.player, max = p.stats.chargeMax;
     p.charge = 0;
     perfectDodge(w, ACTOR_NONE);
-    expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL);
+    expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL * PERFECT_CHARGE_FILL);
     expect(p.freeRanged).toBe(true);
+    // overflow above max (e.g. from stacked gains) decays
+    p.charge = max * SHADE_PERFECT_CHARGE_MUL;
     tickCharge(w, 1);
     expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL - CHARGE_OVERFLOW_DECAY);
     tickCharge(w, 100);
@@ -101,7 +103,7 @@ describe('Perfekt-Ausweichen', () => {
     // after the ICD: full again
     w.time += PERFECT_CHARGE_ICD + 0.1; p.charge = 0; p.perfectLock = 0;
     perfectDodge(w, ACTOR_NONE);
-    expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL);
+    expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL * PERFECT_CHARGE_FILL);
   });
   it('nur angekuendigte Angriffe loesen es aus', () => {
     const w = mkWorld();
