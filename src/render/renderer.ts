@@ -29,9 +29,10 @@ import { combatFx } from './combatfx';
 import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
 import { drawStates, stateTint } from './statusfx';
 import { PlayerView } from './playerview';
-import { BOSS_CAM, PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
+import { PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
+import { OwnRim, foeRim, foeRimImage } from './rim';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
@@ -55,7 +56,18 @@ export interface RenderSettings {
 }
 export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: true, calm: false, chroma: true, dmgNumbers: true, lights: true });
 /** Aus den gespeicherten Einstellungen */
-export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm, chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
+export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm || osReducedMotion(), chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
+/** the system setting "reduce motion" counts as the game's own setting */
+function osReducedMotion(): boolean { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }
+
+/**
+ * "Bewegung reduzieren" (calm, D2 of the playtest decisions): no sparks at all. A thin filter over the particle pool,
+ * so every effect module that spawns sparks obeys it without knowing the setting.
+ */
+class CalmParticles extends Particles {
+  calm = false;
+  override spawn(o: Parameters<Particles['spawn']>[0]): void { if (this.calm && o.frame === 'fx/spark') return; super.spawn(o); }
+}
 
 export const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_FOG = 4e6, DEPTH_TEXT = 5e6;
 
@@ -63,6 +75,14 @@ interface Slash { on: boolean; x: number; y: number; z: number; a: number; r: nu
 interface Bolt { on: boolean; x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; t: number; life: number; color: number; w: number; seed: number; beam?: boolean; }
 interface DynLight { x: number; y: number; r: number; color: number; t: number; life: number; }
 /** Farbrolle Feind: Farbtöne aus der Logik (frühere Rosa- und Rottöne) auf die Ofenfarben von KILN abbilden */
+/** boss camera (finding 1 of the playtest): how far the boss reaches above its feet with its part meters (world px),
+ *  room below the player's feet, margin under the HUD, pull toward the midpoint (1 = exactly the midpoint), side margin,
+ *  and how far the view may zoom out so the pair fits */
+const BOSS_VIEW = { top: 86, below: 14, margin: 6, mid: 1, side: 30, minZoom: 0.8 } as const;
+/** telegraph fill: start alpha and growth to the hit (at most 0.25 together, drawn below the figures) */
+const TEL_FILL0 = 0.07, TEL_FILL = 0.18;
+/** floating labels: merge window (s), "same spot" distance (world px, manhattan), labels per spot */
+const LABEL_MERGE = 0.4, LABEL_NEAR = 26, LABEL_MAX = 3;
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
@@ -70,6 +90,8 @@ export interface DmgText {
   tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number;
   /** wanted look; the canvas is redrawn once per frame when dirty (perf stage) */
   str: string; color: string; stroke: string; size: string; dirty: boolean;
+  /** label without the repeat count, and how often it came (merged labels read "PANZER WEG x2") */
+  base: string; n: number;
 }
 
 /** projectile kinds with their own look; every other enemy projectile is a plain bolt (BoltBatch) */
@@ -85,6 +107,11 @@ export class Renderer {
   baseZoom = 2;
   zoom = 2;
   halfW = 320; halfH = 180;
+  /** world px (at base zoom) that the HUD covers at the top and the touch pad at the bottom: the boss camera keeps the
+   *  boss below the top band and the player above the bottom band (run scene sets them on layout) */
+  hudTop = 0; hudBottom = 0;
+  /** world px (at base zoom) of the combo box at the top right: elite plates keep clear of it */
+  comboW = 0; comboH = 0;
   /** Wird für Töne aufgerufen */
   onSfx: (s: Sfx, o?: SfxOpts) => void = () => {};
   /** room events (cover, press, pods, doors ...) go to the room view first; true = handled */
@@ -101,6 +128,8 @@ export class Renderer {
   private eOver: Phaser.GameObjects.Image[] = [];
   private eShadow: Phaser.GameObjects.Image[] = [];
   private eGlow: Phaser.GameObjects.Image[] = [];
+  private eRim: Phaser.GameObjects.Image[] = [];
+  private pRim!: OwnRim;
   private pImg!: Phaser.GameObjects.Image;
   private pSil!: Phaser.GameObjects.Image;
   private pShadow!: Phaser.GameObjects.Image;
@@ -125,7 +154,7 @@ export class Renderer {
   private gBlade!: Phaser.GameObjects.Graphics;
   private gFx!: Phaser.GameObjects.Graphics;
   private gTop!: Phaser.GameObjects.Graphics;
-  readonly parts: Particles;
+  readonly parts: CalmParticles;
   /** the tear-off: lit part, its flight into the pickup (tearfx.ts) */
   readonly tearFx: TearFx;
   private debris: Debris;
@@ -162,6 +191,7 @@ export class Renderer {
       this.eGlow.push(layerImage(glowL, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
       this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
+      this.eRim.push(foeRimImage(scene));
     }
     this.fv = new FoeView(scene, world, DEPTH_DECAL);
     this.bv = new BossView(scene, DEPTH_DECAL);
@@ -169,6 +199,7 @@ export class Renderer {
     this.pRing = scene.add.image(0, 0, ATLAS, 'fx/ringS').setDepth(DEPTH_DECAL + 2).setTint(P.cyan).setBlendMode(Phaser.BlendModes.ADD);
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
     this.pv = new PlayerView(this, scene);
+    this.pRim = new OwnRim(scene, 3);
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.boltBatch = new BoltBatch(scene, world.projs.length, DEPTH_GLOW, DEPTH_GLOW + 1.9, FOE.core, 0.9);
@@ -181,7 +212,8 @@ export class Renderer {
     this.gTop = scene.add.graphics().setDepth(DEPTH_TEXT - 1);
     // enemy telegraphs: above every effect, below texts (design: always readable)
     this.gTel = scene.add.graphics().setDepth(DEPTH_GLOW + 3);
-    this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
+    this.parts = new CalmParticles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
+    this.parts.calm = !!settings.calm;
     this.parts.limit = Math.min(this.parts.n, this.tier.particles);
     this.debris = new Debris(scene, 180);
     this.tearFx = new TearFx(scene, this, world);
@@ -192,7 +224,7 @@ export class Renderer {
     for (let i = 0; i < BUDGET.dmgTexts; i++) {
       const tx = new Phaser.GameObjects.Text(scene, 0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
       textL.add(tx);
-      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false });
+      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false, base: '', n: 0 });
     }
     // Lichtkarte
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -407,8 +439,9 @@ export class Renderer {
 
   pan(x: number, y: number): number { return clamp(this.view.vx(x, y) / (this.halfW * 1.2), -1, 1); }
 
-  /** full-screen flash, at most FLASH_LIMIT.perSecond per second (epilepsy safety); calm halves it */
+  /** full-screen flash, at most FLASH_LIMIT.perSecond per second (epilepsy safety); none with "Bewegung reduzieren" */
   flash(c: number, a: number): void {
+    if (this.settings.calm) return;
     if (this.t - this.flashWin > 1) { this.flashWin = this.t; this.flashN = 0; }
     if (this.flashN >= FLASH_LIMIT.perSecond) return;
     this.flashN++;
@@ -516,9 +549,26 @@ export class Renderer {
     // quality tier: at most tier.numbersPerFrame new damage numbers per frame (labels always show)
     if (!label && this.numbersNow >= this.tier.numbersPerFrame) return null;
     if (!label) this.numbersNow++;
+    // labels (playtest finding 8): the same label on the same spot within LABEL_MERGE s merges into one with a count,
+    // and one spot carries at most LABEL_MAX labels (the oldest makes room)
+    let near = 0, nearOld: DmgText | null = null;
+    if (label) {
+      for (let k = 0; k < this.texts.length; k++) {
+        const q = this.texts[k];
+        if (!q.on || !q.base || Math.abs(x - q.x) + Math.abs(y - q.y) > LABEL_NEAR) continue;
+        if (q.base === label && q.t < LABEL_MERGE) {
+          q.n++; q.str = label + ' x' + q.n; q.t = Math.min(q.t, 0.1); q.color = color; q.dirty = true;
+          return q;
+        }
+        near++;
+        if (!nearOld || q.t > nearOld.t) nearOld = q;
+      }
+    }
     let d = this.texts[0];
     let oldest = 0;
-    for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
+    if (nearOld && near >= LABEL_MAX) d = nearOld;
+    else for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
+    d.base = label; d.n = 1;
     // labels at the same spot stack upwards instead of overlapping
     if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
@@ -575,6 +625,35 @@ export class Renderer {
     this.onSfx('shatter', { pan: this.pan(e.x, e.y), vol: 0.6 });
   }
 
+  private bossF = { x: 0, y: 0, z: 0 };
+  /** Boss fight framing: aim at the midpoint of player and boss, zoom out a little when the pair does not fit, and
+   *  clamp the view so the whole boss (with its weak points) stays below the HUD band and the player above the pad */
+  private bossFrame(b: Enemy, tx: number, ty: number, zt: number): { x: number; y: number; z: number } {
+    const p = this.w.player, f = this.bossF;
+    const top = b.y - BOSS_VIEW.top * (b.scale || 1), bot = p.y + BOSS_VIEW.below;
+    const hudT = this.hudTop + BOSS_VIEW.margin, hudB = this.hudBottom;
+    // vertical span the pair needs (world px) against the free band of the screen at this zoom
+    const need = Math.max(bot, b.y + BOSS_VIEW.below) - Math.min(top, p.y - BOSS_VIEW.top * 0.5);
+    const free = (2 * this.halfH - hudT - hudB);
+    let z = zt;
+    if (need > free) z = zt * Math.max(BOSS_VIEW.minZoom, free / need);
+    const k = this.baseZoom / z, vh = this.halfH * k;
+    let x = (p.x + b.x) / 2 * BOSS_VIEW.mid + tx * (1 - BOSS_VIEW.mid);
+    let y = (p.y + b.y) / 2 * BOSS_VIEW.mid + ty * (1 - BOSS_VIEW.mid);
+    // boss top below the HUD: top - (y - vh) >= hudT*k  ->  y <= top + vh - hudT*k
+    const yMaxBoss = top + vh - hudT * k;
+    // player feet above the pad band: bot - y <= vh - hudB*k  ->  y >= bot - vh + hudB*k
+    const yMinPlayer = bot - vh + hudB * k;
+    if (y > yMaxBoss) y = yMaxBoss;
+    if (y < yMinPlayer) y = yMinPlayer;
+    // horizontally: keep both inside the view
+    const hw = this.halfW * k - BOSS_VIEW.side;
+    const lo = Math.max(p.x, b.x) - hw, hi = Math.min(p.x, b.x) + hw;
+    if (lo <= hi) x = Math.min(hi, Math.max(lo, x));
+    f.x = x; f.y = y; f.z = z;
+    return f;
+  }
+
   // ======================================================================================== Bild
   update(dt: number): void {
     const w = this.w, p = w.player, v = this.view;
@@ -587,21 +666,25 @@ export class Renderer {
     const lead = this.leadStick ? CAMERA.leadStick : CAMERA.lead;
     let tx = p.x + Math.cos(p.aim) * lead, ty = p.y + Math.sin(p.aim) * lead;
     // boss fight: frame the player and the boss together (the boss pulls the view up to a third of the way)
-    for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { tx += (b.x - p.x) * BOSS_CAM; ty += (b.y - p.y) * BOSS_CAM - 14; break; } }
+    let boss: Enemy | null = null;
+    for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { boss = b; break; } }
     this.zoomK = Math.max(0, this.zoomK - dt * 3);
     this.finT = Math.max(0, this.finT - dt);
     let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
+    if (boss) { const f = this.bossFrame(boss, tx, ty, zt); tx = f.x; ty = f.y; zt = f.z; }
     if (w.focusT > 0) { tx = w.focusX; ty = w.focusY; zt *= 1.35; }
     // tear-off moment: zoom onto the pair, only for the full moment of elites and bosses (E-037; calm: gentler)
     if (this.finT > 0 || (p.state === 'finisher' && !p.finShort)) {
       tx = (p.x + this.finX) / 2; ty = (p.y + this.finY) / 2;
       zt = this.baseZoom * (this.settings.calm ? 1.2 : CAMERA.finisherZoom);
     }
+    // "Bewegung reduzieren": no zoom punches and no close-ups (the boss framing may still widen the view)
+    if (this.settings.calm) zt = Math.min(zt, boss ? this.bossF.z : this.baseZoom);
     if (this.cine) { tx = this.cine.x; ty = this.cine.y; zt = this.baseZoom * this.cine.zoom; }
     // room bounds: the view stays inside the level (plus a small edge)
     const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
     if (Math.cos(this.rot) > 0.9999) {
-      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop, maxY = L.rows * TILE - vh + CAMERA.edge;
+      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop - (boss ? this.hudTop : 0), maxY = L.rows * TILE - vh + CAMERA.edge;
       tx = minX < maxX ? clamp(tx, minX, maxX) : L.cols * TILE / 2;
       ty = minY < maxY ? clamp(ty, minY, maxY) : L.rows * TILE / 2;
     }
@@ -613,7 +696,7 @@ export class Renderer {
     cam.setZoom(this.zoom);
     // shake: world shake from the logic plus render kicks, smooth noise, scaled by the setting
     this.shakeV = Math.max(0, this.shakeV - dt * SHAKE.decay);
-    const sh = Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
+    const sh = this.settings.calm ? 0 : Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
     cam.centerOn(Math.sin(this.t * 71) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4, Math.cos(this.t * 63) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4);
     const hw = this.halfW / (this.zoom / this.baseZoom) + 40, hh = this.halfH / (this.zoom / this.baseZoom) + 40;
     // ---- Farbstimmung: Overclock entsättigt und färbt kühl
@@ -642,12 +725,15 @@ export class Renderer {
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
       const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
-      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
+      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
-      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); continue; }
+      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
-    this.fv.update(dt, v, this.rot, hw, hh, this.eImg, gf, gt);
+    // plates: the real screen half sizes (hw, hh carry a 40 px culling margin) and the combo box at the top right
+    const zk = this.baseZoom / this.zoom;
+    this.fv.combo.w = this.comboW * zk; this.fv.combo.h = this.comboH * zk;
+    this.fv.update(dt, v, this.rot, hw - 40, hh - 40, this.eImg, gf, gt);
     this.bv.update(dt, v);
     // ---- Spielerfigur
     this.drawPlayer(dt, pvx, pvy);
@@ -799,6 +885,8 @@ export class Renderer {
     if (!e.boss && (e.markT > 0 || e.overload > 0 || e.staggerT > 0)) {
       ov.setVisible(true).setTexture(img.texture.key, img.frame.name).setScale(img.scaleX).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
+    // warm rim from above: enemies separate from the floor and never read as the player (cool rim)
+    foeRim(this.eRim[i], img, !e.boss && e.flash <= 0 && e.phaseOut <= 0);
     const g = this.gFx, gt = this.gTop;
     const top = sy - z - head - 4;
     // Lebensbalken für Elite und Schwere
@@ -836,6 +924,7 @@ export class Renderer {
     if (e.guard && e.stun <= 0) { this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0x3fa8ff, 3, 0.85); this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0xd8f0ff, 1, 0.9); }
   }
 
+  private rimSrc: Phaser.GameObjects.Image[] = [];
   /** The boss hull stands in front of the player (player behind it on screen): the silhouette shows */
   private bossCovers(px: number, py: number): boolean {
     const es = this.w.enemies;
@@ -843,7 +932,10 @@ export class Renderer {
       const e = es[i];
       if (!e.alive || !e.boss) continue;
       const img = this.eImg[i];
-      if (!img.visible || py >= img.y + 2) return false;
+      if (!img.visible) return false;
+      // a claw or the fist reaching forward can cover the player even when the hull stands behind
+      if (this.bv.partCovers(px - 8, py - 30, px + 8, py - 4, this.pv.body.upper.depth)) return true;
+      if (py >= img.y + 2) return false;
       const top = img.y - img.displayHeight * img.originY, half = img.displayWidth * 0.45;
       return px > img.x - half && px < img.x + half && py > top + 6;
     }
@@ -854,8 +946,10 @@ export class Renderer {
     const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && Math.floor(this.t * 30) % 2 === 0;
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
-    this.pRing.setPosition(sx, sy).setScale(0.95, 0.52).setAlpha(s === 'dead' ? 0 : 0.32 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
+    this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
+    const b = this.pv.body;
+    if (ok && s !== 'dead') { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
     const hidden = this.playerHidden || this.bossCovers(sx, sy);
     if (ok) {
       this.pImg.setVisible(false);
@@ -1084,7 +1178,9 @@ export class Renderer {
       switch (a.kind) {
         case 'telegraph': {
           // Warnung: Umriss + füllende Fläche, über allen Effekten (eigene Ebene)
-          const g = this.gTel;
+          // (playtest finding 7) the outline stays above everything, the fill goes to the ground below the figures and
+          // stays light (at most 25 %), so the enemies inside the warning remain readable
+          const g = this.gTel, gfill = this.gGround;
           const cb = !!this.settings.colorblind;
           const c = a.team === 0 ? (cb ? 0xffa000 : foe(a.color, P.red)) : col;
           // unblockable (area flag bit 1): thicker, flickering white edge
@@ -1095,16 +1191,16 @@ export class Renderer {
             const ang = a.a + this.rot, len = a.b;
             const x2 = sx + Math.cos(ang) * len, y2 = sy + Math.sin(ang) * len, nx = -Math.sin(ang) * a.r, ny = Math.cos(ang) * a.r;
             g.beginPath(); g.moveTo(sx + nx, sy + ny); g.lineTo(x2 + nx, y2 + ny); g.lineTo(x2 - nx, y2 - ny); g.lineTo(sx - nx, sy - ny); g.closePath(); g.strokePath();
-            g.fillStyle(c, 0.12 + t01 * 0.25);
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL);
             const fx2 = sx + Math.cos(ang) * len * t01, fy2 = sy + Math.sin(ang) * len * t01;
-            g.beginPath(); g.moveTo(sx + nx, sy + ny); g.lineTo(fx2 + nx, fy2 + ny); g.lineTo(fx2 - nx, fy2 - ny); g.lineTo(sx - nx, sy - ny); g.closePath(); g.fillPath();
+            gfill.beginPath(); gfill.moveTo(sx + nx, sy + ny); gfill.lineTo(fx2 + nx, fy2 + ny); gfill.lineTo(fx2 - nx, fy2 - ny); gfill.lineTo(sx - nx, sy - ny); gfill.closePath(); gfill.fillPath();
           } else if (a.shape === 2) {
             const ang = a.a + this.rot, half = a.b / 2;
             g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, a.r, ang - half, ang + half); g.closePath(); g.strokePath();
-            g.fillStyle(c, 0.1 + t01 * 0.25); g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, a.r * t01, ang - half, ang + half); g.closePath(); g.fillPath();
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL); gfill.beginPath(); gfill.moveTo(sx, sy); gfill.arc(sx, sy, a.r * t01, ang - half, ang + half); gfill.closePath(); gfill.fillPath();
           } else {
             g.strokeCircle(sx, sy, a.r);
-            g.fillStyle(c, 0.1 + t01 * 0.3); g.fillCircle(sx, sy, a.r * t01);
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL); gfill.fillCircle(sx, sy, a.r * t01);
           }
           break;
         }
@@ -1216,7 +1312,7 @@ export class Renderer {
     this.offQuality();
     this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
-    this.pv.destroy();
+    this.pv.destroy(); this.pRim.destroy();
     this.tearFx.destroy();
     this.bv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');

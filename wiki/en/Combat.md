@@ -30,7 +30,7 @@ Combat is about flow: chain strikes, dodge at the right moment, tear off stagger
 - **Chain:** press attack repeatedly, up to five strikes; the fifth is a whirl.
 - **Heavy strike:** hold attack and release.
 - **Launcher:** throws enemies up, the chain continues in the air. The slam smashes them back down.
-- **Dash and perfect dodge:** dodging just before a hit triggers overclock: slow motion for enemies and double damage on the counter.
+- **Dash and Perfect Dodge:** dodging just before a hit is a Perfect Dodge: slow motion for enemies and double damage on the counter.
 - **Tear-off finisher:** when an enemy's posture breaks, it staggers. A melee press on it tears off a part, and that part always drops. Elites have up to three parts, the boss has free weak points.
 - **Charge:** melee charges, ranged discharges. With charge, shots become charged shots (double damage and posture), and ranged abilities cost charge. A perfect dodge gives a boost.
 - **Style:** combo and variety fill the style rank; higher ranks give a damage bonus.

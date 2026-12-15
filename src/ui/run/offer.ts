@@ -12,7 +12,7 @@ import { h } from '../dom';
 import { glyph } from '../glyphs';
 import { nav, type NavScope } from '../nav';
 import { t } from '../../i18n';
-import { deltaLine, deltaRows, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
+import { deltaLine, deltaRows, edgeLine, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
 
 export class OfferCard {
   readonly el: HTMLElement;
@@ -67,7 +67,8 @@ export function openCompare(root: HTMLElement, card: CompareCard, pct: number, a
       h('h2', t('card.title'), h('small.dim', ' · ' + t('slot.' + card.slot))),
       h('div.cc-sides', side(t('card.find'), card.find), side(t('card.equipped'), card.equipped)),
       h('div.cc-sum', deltaLine(pct, 0, 0)),
-      deltaRows(card.deltas, 10),
+      card.find.legend ? null : edgeLine(card.find.item, card.equipped?.item ?? null),
+      deltaRows(card.deltas, 10, card.weapon),
       h('div.cc-btns',
         h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'equip', onclick: act(a.equip) }, glyph('check', 16), ' ', t('card.equip')),
         h('button.btn', { 'data-act': 'take', onclick: act(a.take) }, t('card.take')),

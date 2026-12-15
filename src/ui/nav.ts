@@ -117,7 +117,9 @@ class Nav {
     const gp = firstPad();
     if (!gp) return;
     const now = gp.buttons.map((b) => b.pressed || b.value > 0.5);
-    const hit = (i: number) => now[i] && !this.padPrev[i];
+    // edges against the previous poll (captured before it is replaced: A, B and the shoulders depend on it)
+    const prev = this.padPrev;
+    const hit = (i: number): boolean => now[i] && !prev[i];
     this.padPrev = now;
     const s = this.current();
     if (!s) return;

@@ -21,6 +21,8 @@ const AB: Action[] = ['ab1', 'ab2', 'ab3', 'ab4'];
 const DIRS = 4, DIR_T = 0.9;
 /** structure share below which the warning shows */
 const LOW = 0.3;
+/** tear-off prompt: height of the key above its point, and the side margin (css px) */
+const FIN_KEY_H = 34, FIN_EDGE = 40;
 
 export class Hud {
   readonly root: HTMLElement;
@@ -159,8 +161,17 @@ export class Hud {
     this.set('finK', this.device + this.keyName('attack'), () => {
       this.finKey.replaceChildren(this.device === 'touch' ? glyph('melee', 18) : keyCap(this.keyName('attack'), this.device === 'pad'));
     });
-    this.fin.style.transform = `translate(${pos[0]}px, ${pos[1]}px)`;
+    // never on the boss bar: the key sits above the point, so keep the point below the bar plus the key's height
+    let y = pos[1];
+    if (this.root.classList.contains('boss-on')) {
+      const now = performance.now();
+      if (now > this.bossBotT) { this.bossBotT = now + 1000; this.bossBot = this.boss.root.getBoundingClientRect().bottom; }
+      y = Math.max(y, this.bossBot + FIN_KEY_H);
+    }
+    const x = Math.max(FIN_EDGE, Math.min(window.innerWidth - FIN_EDGE, pos[0]));
+    this.fin.style.transform = `translate(${x}px, ${y}px)`;
   }
+  private bossBot = 0; private bossBotT = 0;
 
   update(w: World, dt: number): void {
     const p = w.player;
@@ -194,6 +205,8 @@ export class Hud {
       const full = ck >= 0.999;
       if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
+      // a full charge pulls to the gun: the fire button pulses while it is full (playtest finding 6)
+      touch.btns.fire?.classList.toggle('full', full);
     });
     this.retRing.update(p.charge, cmax);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };

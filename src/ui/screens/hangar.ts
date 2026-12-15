@@ -7,7 +7,7 @@
  */
 import type { App } from '../app';
 import type { Item, SlotId } from '../../core/types';
-import { SLOT_IDS, RARITY_IDX } from '../../core/types';
+import { SLOT_IDS, PRIMARY_SLOTS, RARITY_IDX } from '../../core/types';
 import { equip, equippedUids, kitCtxOf, salvage, salvageAll, salvageValue } from '../../core/meta';
 import { compareCard, equippedIn } from '../../core/fieldswap';
 import { compareItems } from '../../core/power';
@@ -16,7 +16,7 @@ import { h, fmtTime, toast } from '../dom';
 import { glyph } from '../glyphs';
 import { t, getLang } from '../../i18n';
 import { topBar } from './common';
-import { deltaLine, deltaRows, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
+import { deltaLine, deltaRows, edgeLine, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
 import { doll } from './doll';
 
 /** chosen slot and item (kept while the hangar redraws) */
@@ -36,8 +36,16 @@ function view(app: App): HTMLElement {
   const eq = equippedUids(s);
   const ctx = kitCtxOf(s);
   const owned = (slot: SlotId): Item[] => s.stash.filter((i) => i.slot === slot);
-  if (!owned(sel).length) sel = (SLOT_IDS.find((x) => owned(x).length) ?? 'melee') as SlotId;
-  const items = owned(sel).sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.gs - a.gs || b.uid - a.uid);
+  // finds of the mission just played (playtest finding 5): open on the slot of the best of them, with the equipped item
+  // of that slot chosen, so the equipped one and the new finds stand together at the top of the list
+  const fresh = new Set(app.lastFinds.filter((u) => s.stash.some((i) => i.uid === u)));
+  if (app.freshFinds) {
+    app.freshFinds = false;
+    const best = s.stash.filter((i) => fresh.has(i.uid)).sort((a, b) => RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.uid - a.uid)[0];
+    if (best) { sel = best.slot; pick = equippedIn(s, best.slot)?.uid ?? best.uid; }
+  }
+  const isNew = (i: Item): number => Number(fresh.has(i.uid));
+  const items = owned(sel).sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || isNew(b) - isNew(a) || RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.gs - a.gs || b.uid - a.uid);
   const cur = items.find((i) => i.uid === pick) ?? items[0] ?? null;
   pick = cur?.uid ?? 0;
   const redraw = (): void => app.refresh(() => view(app), scope(app));
@@ -46,7 +54,8 @@ function view(app: App): HTMLElement {
   const last = s.last;
   const result = last
     ? h('p.last-result', glyph(last.win ? 'check' : 'cross', 16), ' ',
-      t(last.win ? 'hangar.lastWin' : 'hangar.lastLose', { k: last.kills, t: fmtTime(last.time) }))
+      t(last.win ? 'hangar.lastWin' : 'hangar.lastLose', { k: last.kills, t: fmtTime(last.time) }),
+      app.lastFinds.length ? ' · ' + t('hangar.finds', { n: app.lastFinds.length }) : '')
     : h('p.last-result.dim', t('hangar.noRun'));
 
   const dl = doll(kitOf(s).look);
@@ -54,25 +63,30 @@ function view(app: App): HTMLElement {
 
   function slotList(): HTMLElement {
     const box = h('div.slots.scroll');
+    // all eight primary slots, empty ones too (lead note H3c): the player sees what is still to be found
+    const primary: readonly string[] = PRIMARY_SLOTS;
     for (const slot of SLOT_IDS) {
       const n = owned(slot).length;
       const it = equippedIn(s, slot);
-      if (!n && !it) continue;
-      box.append(h('button.btn.slot-btn' + (slot === sel ? '.sel' : ''), { 'data-key': 'slot-' + slot, 'data-r': it?.rarity ?? '', onclick: () => { sel = slot; pick = 0; redraw(); } },
+      if (!n && !it && !primary.includes(slot)) continue;
+      const nw = owned(slot).some((i) => fresh.has(i.uid));
+      box.append(h('button.btn.slot-btn' + (slot === sel ? '.sel' : '') + (n || it ? '' : '.empty'), { 'data-key': 'slot-' + slot, 'data-r': it?.rarity ?? '', onclick: () => { sel = slot; pick = 0; redraw(); } },
         it ? itemIcon(it, 30) : h('span.icon', { style: 'width:30px;height:30px' }),
-        h('span.sl', h('small', t('slot.' + slot) + ' · ' + n), h('b', it ? itemName(it) : t('card.emptySlot')))));
+        h('span.sl', h('small', t('slot.' + slot) + ' · ' + n), h('b', it ? itemName(it) : t('hangar.empty'))),
+        nw ? h('span.new', t('hangar.new')) : null));
     }
     return box;
   }
   function ownedList(): HTMLElement {
     const box = h('div.owned.scroll');
-    if (!items.length) box.append(h('p.dim', t('hangar.noItems')));
+    if (!items.length) box.append(h('p.dim', t('hangar.noItems')), h('p.empty-hint', t('hangar.emptyHint')));
     for (const it of items) {
       const isEq = eq.has(it.uid);
       const pct = isEq ? 0 : powerPct(compareItems(ctx, it));
       box.append(h('button.btn.own-btn' + (isEq ? '.eq' : '') + (it.uid === pick ? '.sel' : ''), { 'data-key': 'own-' + it.uid, 'data-uid': it.uid, 'data-r': it.rarity, onclick: () => { pick = it.uid; redraw(); } },
         itemIcon(it, 30),
         h('span.on', h('b', itemName(it)), h('small', rarityTag(it.rarity), ' ', t('card.gs', { n: it.gs }))),
+        fresh.has(it.uid) ? h('span.new', t('hangar.new')) : null,
         isEq ? h('span.tag', t('hangar.equipped')) : deltaLine(pct, 0, 0)));
     }
     return box;
@@ -87,7 +101,8 @@ function view(app: App): HTMLElement {
         h('small.dim', t('mk.' + cur.maker) + ' · ' + t('card.gs', { n: cur.gs }) + ' · ' + t('card.quality', { n: cur.quality })))),
       c.find.abilities.length ? h('div.cc-abs', ...c.find.abilities.map((a) => h('span.cc-ab', t('ab.' + a + '.name')))) : null,
       c.find.legend ? h('p.cc-legend', { 'data-r': cur.rarity }, c.find.legend) : null,
-      isEq ? null : deltaRows(c.deltas, 6),
+      isEq || c.find.legend ? null : edgeLine(cur, c.equipped?.item ?? null),
+      isEq ? null : deltaRows(c.deltas, 6, c.weapon),
       h('div.acts',
         isEq ? null : h('button.btn', { 'data-act': 'equip', onclick: () => set(equip(s, cur.uid)) }, glyph('check', 14), ' ', t('card.equip')),
         isEq || cur.locked ? null : h('button.btn', { 'data-act': 'salvage', onclick: () => { pick = 0; set(salvage(s, [cur.uid]), t('hangar.salvaged', { n: sv.scrap })); } }, glyph('scrap', 14), ' ', t('card.salvage', { n: sv.scrap })),

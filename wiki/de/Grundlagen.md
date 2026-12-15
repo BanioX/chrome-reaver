@@ -52,7 +52,7 @@ Auf dem Handy: links ziehen zum Bewegen, rechts Tasten für Angriff, Dash und Fi
 | Dash-Abklingzeit (s) | 1,05 |
 | Dash-Weite | 78 |
 | Perfekt-Ausweichen: Zeitfenster (s) | 0,16 |
-| Overclock-Dauer (s) | 0,6 |
+| Zeitlupe nach Perfekt-Ausweichen (s) | 0,6 |
 | Finisher-Reichweite (px, nur im Taumel) | 40 |
 | Kombo bleibt (s) | 2,6 |
 
