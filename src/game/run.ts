@@ -179,7 +179,7 @@ export class RunScene extends Phaser.Scene {
     this.scale.on('resize', this.layout, this);
     window.addEventListener('resize', this.checkOrient);
     this.checkOrient();
-    audio.music(s.node.kind === 'boss' ? 'boss' : 'action');
+    audio.music('action');
     this.events.once('shutdown', () => this.cleanup());
     this.game.events.on('prestep', this.onPreStep); this.game.events.on('prerender', this.onPreRender); this.game.events.on('postrender', this.onPostRender);
     document.addEventListener('visibilitychange', this.onVis);
@@ -262,6 +262,8 @@ export class RunScene extends Phaser.Scene {
       case 'equip': audio.sfx('pickup', { pitch: 1.3 }); break;
       case 'hintDone': this.hud.showHint('', 0); this.hintOn = null; break;
       case 'door': this.leave(); break;
+      case 'radio': this.hud.radio.push(e.who, e.key, e.at); break;
+      case 'music': if (e.layer === 'boss') { audio.music(e.on ? 'boss' : 'action'); audio.setIntensity(e.on ? 1 : 0.5); } break;
       case 'end': {
         if (e.win) { this.hud.showBanner(t('run.won'), '', END_WAIT); audio.sfx('victory'); this.world.player.state = 'victory'; }
         else { this.hud.showBanner(t('run.down'), t(this.abortT ? 'run.lose.abort' : 'run.lose.dead'), END_WAIT); audio.sfx('fail'); }

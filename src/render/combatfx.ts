@@ -188,7 +188,7 @@ function tearFx(r: Renderer, e: FxEvent, calm: boolean): void {
     r.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 40 + R() * 200, life: 0.5 + R() * 0.6, frame: 'fx/spark', color: i % 4 === 0 ? 0xffffff : i % 2 ? P.molten : P.hostile, orient: 1, stretch: 1.5, grav: 360, drag: 0.2 });
   }
   for (let i = 0; i < (calm ? 4 : 10); i++) { const a = R() * TAU; r.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 30 + R() * 50, life: 0.7 + R() * 0.5, frame: 'fx/dot', color: P.hostile, s0: 1.4, s1: 0.6, grav: 300, drag: 0.4 }); }
-  r.tornPart(e.x, e.y, e.z, e.a, col, e.id);
+  r.tornPart(e.x, e.y, e.z, e.a, col, e.id, e.x2 | 0);
   if (!calm) r.flash(0xffffff, 0.25);
   r.addLight(e.x, e.y, 120, col, 0.5);
   r.dmgText(e.x, e.y, e.z + 34, 0, hex(col), true, t('fx.tear'), '#05060c', 1.5);

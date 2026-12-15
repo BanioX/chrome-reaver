@@ -66,10 +66,32 @@
 .h-obj .pips i { width: 8px; height: 8px; border: 1px solid var(--line2); transform: rotate(45deg); }
 .h-obj .pips i.done { background: var(--dim); border-color: var(--dim); }
 .h-obj .pips i.on { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
-.h-boss { position: absolute; left: 50%; top: calc(40px + var(--sat)); transform: translateX(-50%); width: min(520px, 46vw); display: none; }
+.h-boss { position: absolute; left: 50%; top: calc(40px + var(--sat)); transform: translateX(-50%); width: min(620px, 58vw); display: none; }
 .h-boss .nm { text-align: center; font-size: 12px; letter-spacing: .3em; color: var(--kiln); text-shadow: 0 0 8px var(--kiln); margin-bottom: 3px; text-transform: uppercase; }
-.h-boss .bb { height: 7px; background: rgba(7,8,10,.8); border: 1px solid var(--kiln); }
-.h-boss .bb .bf { height: 100%; background: linear-gradient(to bottom, var(--kilnL), var(--kiln)); transition: width .1s; }
+.h-boss .bb { position: relative; height: 10px; background: rgba(7,8,10,.85); border: 1px solid var(--kiln); }
+.h-boss .bb .bf { position: absolute; top: 0; left: 0; height: 100%; transition: width .1s, left .1s; }
+.h-boss .bb .bf.st { background: linear-gradient(to bottom, #fff, #c9d0da); }
+.h-boss .bb .bf.ar { background: linear-gradient(to bottom, #e0965a, #a0602e); }
+.h-boss .bb .bf.sh { background: linear-gradient(to bottom, #9fd6ff, #3fa8ff); }
+.h-boss .bb .notch { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--kilnL); box-shadow: 0 0 4px var(--kiln); }
+.h-boss .bparts { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
+.h-boss .bpart { display: flex; flex-direction: column; align-items: center; width: 40px; opacity: .45; }
+.h-boss .bpart img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 2px #000); }
+.h-boss .bpart .mb { width: 34px; height: 4px; background: rgba(7,8,10,.85); border: 1px solid #555; margin-top: 1px; }
+.h-boss .bpart .mf { height: 100%; width: 0; background: #ffd23a; }
+.h-boss .bpart.open { opacity: 1; }
+.h-boss .bpart.open .mb { border-color: #ffd23a; }
+.h-boss .bpart.prompt { opacity: 1; }
+.h-boss .bpart.prompt .mb { border-color: #7fe8ff; box-shadow: 0 0 6px #7fe8ff; }
+.h-boss .bpart.prompt .mf { background: #7fe8ff; width: 100% !important; }
+.h-boss .bpart.torn { opacity: .3; }
+.h-boss .bpart.torn img { filter: grayscale(1) brightness(.5); }
+.h-radio { position: absolute; left: 50%; bottom: calc(86px + var(--sab)); transform: translateX(-50%); max-width: min(560px, 70vw); padding: 5px 10px; background: rgba(7,8,10,.78); border-left: 3px solid var(--kiln); font-size: 12px; color: #e8ecf2; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.h-radio.on { opacity: 1; }
+.h-radio b { margin-right: 8px; letter-spacing: .15em; color: var(--kiln); }
+.h-radio[data-who=null] { border-left-color: #7fe8ff; }
+.h-radio[data-who=null] b { color: #7fe8ff; }
+@media (max-height: 460px) { .h-boss { top: calc(30px + var(--sat)); } .h-boss .bpart img { width: 20px; height: 20px; } .h-radio { bottom: calc(150px + var(--sab)); font-size: 11px; } }
 
 /* ---------------------------------------------------------------- Fähigkeiten */
 .h-abs { position: absolute; left: 50%; bottom: calc(12px + var(--sab)); transform: translateX(-50%); display: flex; gap: 8px; }

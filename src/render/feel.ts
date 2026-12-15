@@ -37,3 +37,8 @@ export const PERFECT_FX = { every: 0.05, life: 0.28, desat: 0.35 } as const;
 
 /** Full-screen flashes: at most 3 per second (epilepsy safety, WCAG 2.3.1) */
 export const FLASH_LIMIT = { perSecond: 3 } as const;
+
+/** Boss on screen: art scale of the cast frames (about 1.5x a KILN unit), weak point colour, belt sparks per second */
+export const BOSS_FX = { scale: 1.3, weak: 0xffd23a, lipSparks: 18 } as const;
+/** share of the way from the player to the boss the camera looks (boss fights) */
+export const BOSS_CAM = 0.33;

@@ -29,9 +29,12 @@ import { combatFx } from './combatfx';
 import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
 import { drawStates, stateTint } from './statusfx';
 import { PlayerView } from './playerview';
-import { BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
+import { BOSS_CAM, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
+import { BossView, bossTornFrame } from './bossview';
+import { bossFx, suctionStreaks } from './bossfx';
+import { MAHLWERK_ATK } from '../data/balance';
 import { CAST, castPart, castMeta, dirOf } from './cast';
 import { LootView } from './lootview';
 import type { Sfx, SfxOpts } from '../audio/api';
@@ -111,6 +114,7 @@ export class Renderer {
   private loot!: LootView;
   /** units of the cast atlas (body, weapon, elite overlay, wrecks, plates, beams) */
   fv!: FoeView;
+  bv!: BossView;
   /** enemy index of the touch / assist target (its bar shows), -1 none */
   aimTarget = -1;
   /** the room view hides the player behind a tall prop: show the silhouette */
@@ -157,6 +161,7 @@ export class Renderer {
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     }
     this.fv = new FoeView(scene, world, DEPTH_DECAL);
+    this.bv = new BossView(scene, DEPTH_DECAL);
     this.pShadow = scene.add.image(0, 0, ATLAS, 'fx/shadow').setDepth(DEPTH_DECAL + 1);
     this.pRing = scene.add.image(0, 0, ATLAS, 'fx/ringS').setDepth(DEPTH_DECAL + 2).setTint(P.cyan).setBlendMode(Phaser.BlendModes.ADD);
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
@@ -287,7 +292,7 @@ export class Renderer {
   handle(e: FxEvent): void {
     const w = this.w, p = w.player, calm = this.settings.calm;
     const kcol = P.cyan; void p;
-    if (abilityEvent(this, e) || combatFx(this, e) || this.onRoomFx(e)) return;
+    if (bossFx(this, e) || abilityEvent(this, e) || combatFx(this, e) || this.onRoomFx(e)) return;
     switch (e.type) {
       case 'slash': {
         if (e.id === -1 || e.k === 'enemy') { this.onSfx('whoosh', { pitch: 1.3, vol: 0.5 }); break; }
@@ -444,13 +449,17 @@ export class Renderer {
   /** finisher start: camera focus on the pair */
   finisherFocus(x: number, y: number, id: number): void { this.finX = x; this.finY = y; this.finT = 0.75; void id; }
   /** the torn part spins away: a crop of the enemy image (upper part) with a rarity glow */
-  tornPart(x: number, y: number, z: number, a: number, col: number, id: number): void {
+  tornPart(x: number, y: number, z: number, a: number, col: number, id: number, bit = 0): void {
     const img = this.eImg[id], en = this.w.enemies[id];
     const sp = TEAR.speed;
+    if (en && BossView.has(en) && bit > 0) {
+      const name = bossTornFrame(bit, 0), f = this.sc.textures.getFrame(CAST, name);
+      this.debris.spawn(name, x, y, z + 30, [0, 0, f.width, f.height], Math.cos(a) * sp * 1.4, Math.sin(a) * sp * 1.4, 300, TEAR.life * 1.4, TEAR.spin * 0.5, 0xffffff, 0, CAST);
+    }
     // cast units: the torn part as its own image (part index = tears done - 1)
     const km = en && FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
     const name = km && en ? castPart(en.def.id, en.variant, Math.max(0, en.tears - 1), dirOf(en.face + this.rot, km.dirs)) : null;
-    if (name) {
+    if (en && en.boss) { /* the boss part flew above */ } else if (name) {
       const f = this.sc.textures.getFrame(CAST, name);
       this.debris.spawn(name, x, y, z + 10, [0, 0, f.width, f.height], Math.cos(a) * sp, Math.sin(a) * sp, 240, TEAR.life, TEAR.spin, 0xffffff, 0, CAST);
     } else if (img && img.visible) {
@@ -519,7 +528,8 @@ export class Renderer {
     const img = this.eImg[e.id];
     const col = foe(e.c);
     const en0 = this.w.enemies[e.id];
-    if (en0 && FoeView.has(en0)) {
+    if (en0 && BossView.has(en0)) this.bv.wreck(en0, this.rot);
+    else if (en0 && FoeView.has(en0)) {
       // the unit falls (death anim) and its wreck stays; a few plates fly
       this.fv.wreck(en0, this.rot);
       for (let i = 0; i < 5; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, z: 14, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, vz: 120 + Math.random() * 90, life: 0.8, frame: 'fx/shard', color: i % 2 ? P.chromeL : P.steel, add: false, grav: 500, orient: 2, spin: 14 }); }
@@ -572,6 +582,8 @@ export class Renderer {
     // look-ahead toward the aim (more with a stick / touch, where the aim is a direction, not a point)
     const lead = this.leadStick ? CAMERA.leadStick : CAMERA.lead;
     let tx = p.x + Math.cos(p.aim) * lead, ty = p.y + Math.sin(p.aim) * lead;
+    // boss fight: frame the player and the boss together (the boss pulls the view up to a third of the way)
+    for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { tx += (b.x - p.x) * BOSS_CAM; ty += (b.y - p.y) * BOSS_CAM - 14; break; } }
     this.zoomK = Math.max(0, this.zoomK - dt * 3);
     this.finT = Math.max(0, this.finT - dt);
     let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
@@ -626,12 +638,13 @@ export class Renderer {
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
       const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
-      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); } continue; }
+      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
       if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
     this.fv.update(dt, v, this.rot, hw, hh, this.eImg, gf, gt);
+    this.bv.update(dt, v);
     // ---- Spielerfigur
     this.drawPlayer(dt, pvx, pvy);
     // ---- Trugbilder
@@ -740,13 +753,16 @@ export class Renderer {
     const z = e.z + hover + (d.fly ? Math.sin(this.t * 4 + i) * 1.5 : 0);
     const ang = e.face + this.rot;
     // colour first (the weapon image copies it): hit white, windup a hot pulse, states, slow blue
-    if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    // the boss is hit all the time: a short warm add instead of a white fill, a soft pulse in the windup
+    if (e.boss) img.setTint(e.flash > 0 ? 0x30200f : e.bossRt?.mode === 'windup' ? Phaser.Display.Color.GetColor(70 + Math.round(40 * Math.sin(this.t * 14)), 24, 0) : 0).setTintMode(Phaser.TintModes.ADD);
+    else if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (e.state === 'windup') img.setTint(Phaser.Display.Color.GetColor(255, 150 + Math.round(60 * Math.sin(this.t * 18)), 90)).setTintMode(Phaser.TintModes.ADD);
     else if (stateTint(e)) img.setTint(stateTint(e)).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (e.slow > 0 || w.freezeT > 0) img.setTint(0x9fb8ff).setTintMode(Phaser.TintModes.MULTIPLY);
     else img.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
     let head: number;
-    if (FoeView.has(e)) head = this.fv.draw(e, i, img, sx, sy, z, this.rot, dt);
+    if (BossView.has(e)) head = this.bv.draw(e, img, sx, sy, z, this.rot, dt);
+    else if (FoeView.has(e)) head = this.fv.draw(e, i, img, sx, sy, z, this.rot, dt);
     else {
       // units without cast frames (the boss until its own view): the old stack
       if (img.texture.key !== ATLAS) img.setTexture(ATLAS);
@@ -762,7 +778,7 @@ export class Renderer {
       const col = e.affixes.length ? foe(AFFIXES[e.affixes[0]].color) : P.hostile;
       gl.setVisible(true).setPosition(sx, sy - 2).setTint(col).setScale(r / 14, r / 22).setAlpha(0.45);
     } else if (gl.visible) gl.setVisible(false);
-    if (e.markT > 0 || e.overload > 0 || e.staggerT > 0) {
+    if (!e.boss && (e.markT > 0 || e.overload > 0 || e.staggerT > 0)) {
       ov.setVisible(true).setTexture(img.texture.key, img.frame.name).setScale(img.scaleX).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
     const g = this.gFx, gt = this.gTop;
@@ -788,6 +804,11 @@ export class Renderer {
       g.lineStyle(tgt ? 2 : 1.2, P.cyan, 0.5 + 0.3 * Math.sin(this.t * 10)); g.strokeEllipse(sx, sy, (r + 6) * 2 * pulse, (r + 6) * pulse);
     }
     drawStates(this, e, sx, sy, z, top, g, gt, dt);
+    if (BossView.has(e)) {
+      this.bv.markers(e, img, gt, !!this.settings.calm);
+      const rt = e.bossRt!;
+      if (rt.mode === 'active' && rt.atk === 'suction') suctionStreaks(this, e.x, e.y, e.face, MAHLWERK_ATK.suction.r, MAHLWERK_ATK.suction.half);
+    }
     // Status
     if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = this.t * 6 + (k * TAU) / 3; gt.fillStyle(P.yellow, 1).fillRect(sx + Math.cos(a) * 6 - 1, top - 2 + Math.sin(a) * 2, 2, 2); }
     if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jagLine(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
@@ -797,6 +818,19 @@ export class Renderer {
     if (e.guard && e.stun <= 0) { this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0x3fa8ff, 3, 0.85); this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0xd8f0ff, 1, 0.9); }
   }
 
+  /** The boss hull stands in front of the player (player behind it on screen): the silhouette shows */
+  private bossCovers(px: number, py: number): boolean {
+    const es = this.w.enemies;
+    for (let i = 0; i < es.length; i++) {
+      const e = es[i];
+      if (!e.alive || !e.boss) continue;
+      const img = this.eImg[i];
+      if (!img.visible || py >= img.y + 2) return false;
+      const top = img.y - img.displayHeight * img.originY, half = img.displayWidth * 0.45;
+      return px > img.x - half && px < img.x + half && py > top + 6;
+    }
+    return false;
+  }
   private drawPlayer(dt: number, sx: number, sy: number): void {
     const w = this.w, p = w.player, z = p.z, s = p.state;
     const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && Math.floor(this.t * 30) % 2 === 0;
@@ -804,7 +838,7 @@ export class Renderer {
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
     this.pRing.setPosition(sx, sy).setScale(0.95, 0.52).setAlpha(s === 'dead' ? 0 : 0.32 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
-    const hidden = this.playerHidden;
+    const hidden = this.playerHidden || this.bossCovers(sx, sy);
     if (ok) {
       this.pImg.setVisible(false);
       const u = this.pv.body.upper;
@@ -1165,6 +1199,7 @@ export class Renderer {
     this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
     this.pv.destroy();
+    this.bv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
     if (this.glowTex) this.sc.textures.remove('glowmap');
     for (const f of this.fog) f.destroy();
