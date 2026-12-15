@@ -24,6 +24,20 @@ function toCanvas(d: DollImage): HTMLCanvasElement {
   return c;
 }
 
+/** opaque box of a doll image (the frame carries room for weapons and poses): the scale fits the figure, not the frame */
+const boxes = new WeakMap<DollImage, { top: number; bot: number; l: number; r: number }>();
+function boxOf(d: DollImage): { top: number; bot: number; l: number; r: number } {
+  let b = boxes.get(d);
+  if (!b) {
+    const { w, h: hh, px } = d.img;
+    let top = hh, bot = 0, l = w, r = 0;
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if ((px[y * w + x] >>> 24) > 8) { if (y < top) top = y; if (y > bot) bot = y; if (x < l) l = x; if (x > r) r = x; }
+    b = top < hh ? { top, bot, l, r } : { top: 0, bot: hh - 1, l: 0, r: w - 1 };
+    boxes.set(d, b);
+  }
+  return b;
+}
+
 export interface Doll { el: HTMLCanvasElement; turn(d: number): void }
 
 export function doll(look: BodyLook): Doll {
@@ -57,8 +71,11 @@ export function doll(look: BodyLook): Doll {
     const src = toCanvas(d);
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
-    const sc = Math.max(1, Math.floor(Math.min((H * 0.82) / src.height, (W * 0.8) / src.width)));
-    const cx = W / 2, by = H * 0.9;
+    // whole factors only (crisp pixels); the figure from its feet to its top fills about 80 % of the height
+    // (about half the screen height at most, lead note H3b)
+    const bx = boxOf(d), figH = Math.max(8, bx.bot - bx.top), half = Math.max(d.ax - bx.l, bx.r - d.ax, 8);
+    const sc = Math.max(1, Math.floor(Math.min((H * 0.8) / figH, (W * 0.46) / half, (window.innerHeight * dpr * 0.55) / figH)));
+    const cx = W / 2, by = H * 0.92 - (bx.bot - d.ay) * sc;
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.beginPath(); ctx.ellipse(cx, by, sc * 12, sc * 4.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(63,224,255,.55)'; ctx.lineWidth = Math.max(1, sc * 0.5);

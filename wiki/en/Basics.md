@@ -52,7 +52,7 @@ On a phone: drag on the left to move, buttons on the right for attack, dash and 
 | Dash cooldown (s) | 1.05 |
 | Dash distance | 78 |
 | Perfect dodge window (s) | 0.16 |
-| Overclock duration (s) | 0.6 |
+| Slow motion after a Perfect Dodge (s) | 0.6 |
 | Finisher range (px, staggered only) | 40 |
 | Combo window (s) | 2.6 |
 

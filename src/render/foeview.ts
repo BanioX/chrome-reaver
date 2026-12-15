@@ -22,6 +22,8 @@ const WRECKS = 28;
 const WRECK = { tint: 0x4a4440, ember: 0xff7a2a, smoke: 6 };
 /** internal px under the top edge kept free for the HUD (elite plates are clamped below) */
 const PLATE_TOP = 56;
+/** margin of a plate to the left and right screen edges (internal px) */
+const PLATE_EDGE = 8;
 /** seconds the death animation plays before the wreck frame */
 const DEATH_T = 0.42;
 /** the kamikaze lamp stays lit this long after a beep (s) */
@@ -38,6 +40,8 @@ export class FoeView {
   private ring: Phaser.GameObjects.Image[] = [];
   private lamp: Phaser.GameObjects.Image[] = [];
   private plate: Phaser.GameObjects.Text[] = [];
+  /** size of the combo box at the top right of the screen (world px at the current zoom; set by the renderer) */
+  readonly combo = { w: 0, h: 0 };
   private beepAt: Float32Array;
   private phase: Float32Array;
   private wrecks: Wreck[] = [];
@@ -151,7 +155,7 @@ export class FoeView {
       if (!k.on) continue;
       k.t += dt;
       const sx = v.vx(k.x, k.y), sy = v.vy(k.x, k.y);
-      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 40) { if (k.img.visible) k.img.setVisible(false); continue; }
+      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 40 || sy > hh + 80) { if (k.img.visible) k.img.setVisible(false); continue; }
       const n = castAnimLen(k.kind, k.mask, 'death');
       const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
       if (!name) continue;
@@ -185,9 +189,12 @@ export class FoeView {
         const label = `${t(ka)} ${t(kb)}`;
         if (tx.text !== label) tx.setText(label);
         // the plate stays on screen (clamped under the HUD and inside the edges)
-        const half = tx.width / 2 + 4;
+        // (playtest finding 9: inside the safe area with a margin, and below the combo box where they would overlap)
+        const half = tx.width / 2 + PLATE_EDGE;
         const px = Math.max(-hw + half, Math.min(hw - half, img.x));
-        const top = Math.max(-hh + PLATE_TOP, Math.min(hh - 14, img.y - img.displayHeight * img.originY - 10));
+        let top = Math.max(-hh + PLATE_TOP, Math.min(hh - 14, img.y - img.displayHeight * img.originY - 10));
+        const cb = this.combo;
+        if (cb.w > 0 && px + half > hw - cb.w && top - tx.height < -hh + cb.h) top = -hh + cb.h + tx.height;
         tx.setVisible(true).setPosition(px, top);
         const km = castMeta()!.enemies[e.def.id], n = km.tear.length;
         const iy = top + 3, x0 = px - (n * 7) / 2 - 6;

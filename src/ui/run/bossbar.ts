@@ -38,7 +38,7 @@ export class BossBar {
   update(w: World): void {
     let b: Enemy | null = null;
     for (const e of w.enemies) if (e.alive && e.boss) { b = e; break; }
-    this.set('on', b ? b.boss!.id : '', () => { this.root.style.display = b ? 'block' : 'none'; if (b) this.name.textContent = t('b.' + b.boss!.id + '.name'); });
+    this.set('on', b ? b.boss!.id : '', () => { this.root.style.display = b ? 'block' : 'none'; this.root.parentElement?.classList.toggle('boss-on', !!b); if (b) this.name.textContent = t('b.' + b.boss!.id + '.name'); });
     if (!b) return;
     const tot = b.shieldMax + b.armorMax + b.structureMax || 1;
     const st = Math.max(0, b.structure) / tot, ar = Math.max(0, b.armor) / tot, sh = Math.max(0, b.shield) / tot;

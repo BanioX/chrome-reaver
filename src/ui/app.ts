@@ -37,6 +37,9 @@ export class App {
   }
   /** the running mission (null in the menus) */
   session: Session | null = null;
+  /** finds of the last mission of this visit (uids, best first) and whether the hangar has not opened on them yet */
+  lastFinds: number[] = [];
+  freshFinds = false;
 
   // ---------------------------------------------------------------- Bildschirme
   /** Bildschirm wechseln: altes Element raus, neues rein, Fokus-Bereich setzen */
@@ -108,6 +111,8 @@ export class App {
     this.session = null;
     this.save = ss.save;
     this.persist();
+    this.lastFinds = ss.result?.finds.map((f) => f.uid) ?? [];
+    this.freshFinds = this.lastFinds.length > 0;
     this.last = () => this.hangar();
     resultScreen(this, ss);
   }

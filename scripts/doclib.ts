@@ -132,7 +132,7 @@ export function statsTable(lang: Lang): string[] {
       [x(lang, 'Dash-Abklingzeit (s)', 'Dash cooldown (s)'), num(b.dashCd, lang)],
       [x(lang, 'Dash-Weite', 'Dash distance'), b.dashDist],
       [x(lang, 'Perfekt-Ausweichen: Zeitfenster (s)', 'Perfect dodge window (s)'), num(b.perfectWindow, lang)],
-      [x(lang, 'Overclock-Dauer (s)', 'Overclock duration (s)'), num(PERFECT_SLOWMO.t, lang)],
+      [x(lang, 'Zeitlupe nach Perfekt-Ausweichen (s)', 'Slow motion after a Perfect Dodge (s)'), num(PERFECT_SLOWMO.t, lang)],
       [x(lang, 'Finisher-Reichweite (px, nur im Taumel)', 'Finisher range (px, staggered only)'), FINISHER_RANGE],
       [x(lang, 'Kombo bleibt (s)', 'Combo window (s)'), num(COMBO_KEEP, lang)],
     ],

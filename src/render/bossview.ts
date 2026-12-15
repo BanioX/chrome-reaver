@@ -92,6 +92,19 @@ export class BossView {
     return top ? -top[1] * s + 10 : 40 * s;
   }
 
+  /** Does a visible part image (claw, hopper, fist) drawn in front of depth `d` overlap the box x0..x1, y0..y1? */
+  partCovers(x0: number, y0: number, x1: number, y1: number, d: number): boolean {
+    for (let p = 0; p < this.part.length; p++) {
+      const pi = this.part[p];
+      if (!pi.visible || pi.depth <= d) continue;
+      const l = pi.x - pi.displayWidth * pi.originX, t = pi.y - pi.displayHeight * pi.originY;
+      // the drawn pixels fill only the middle of the frame: shrink the box a little
+      const mx = pi.displayWidth * 0.2, my = pi.displayHeight * 0.2;
+      if (x1 > l + mx && x0 < l + pi.displayWidth - mx && y1 > t + my && y0 < t + pi.displayHeight - my) return true;
+    }
+    return false;
+  }
+
   /**
    * Weak point markers over the drawn boss (after the body): every part that is a weak point now pulses, a ring shows
    * its meter, the prompt part is cyan with a chevron; the hopper is dim while it is closed (reach it from behind).

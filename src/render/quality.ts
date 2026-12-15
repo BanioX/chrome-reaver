@@ -10,6 +10,7 @@
  * never up during a mission; after a whole mission well above 58 fps it tries one tier up (at most to the device
  * tier). The reached tier is remembered per device (localStorage) and the next start begins there.
  */
+import { switches } from '../game/switches';
 export type Quality = 'high' | 'medium' | 'low';
 export type QualityPref = 'auto' | Quality;
 export const QUALITIES: readonly Quality[] = ['high', 'medium', 'low'];
@@ -163,8 +164,7 @@ function isTouch(): boolean {
 /** Active tier and the renderer string; the first call with a context reads the renderer and the URL switch */
 export function renderQuality(gl?: WebGLRenderingContext | WebGL2RenderingContext | null): { q: Quality; renderer: string; auto: boolean } {
   if (device === null) {
-    let f: string | null = null;
-    try { f = new URLSearchParams(location.search).get('q'); } catch { /* no location */ }
+    const f = switches().q;
     forced = isQuality(f) ? f : null;
     renderer = rendererOf(gl);
     device = qualityFor(renderer, null, isTouch());
@@ -207,15 +207,26 @@ export function qualityFrame(ms: number, distorted: boolean): void {
   if (!auto || !isAuto()) return;
   changed(auto.frame(ms, distorted));
 }
+/** missions started and ended (lead note H6: every end exactly once per start; read by the browser tests) */
+export const qualitySeam = { starts: 0, ends: 0 };
 /** run scene: a room of `session` starts; a new session object = a new mission */
 export function qualityMission(session: object): void {
   if (session === mission) return;
   mission = session;
+  qualitySeam.starts++;
   auto?.missionStart();
 }
 /** run scene: the mission ended (result) */
 export function qualityMissionEnd(): void {
+  qualitySeam.ends++;
   mission = null;
   if (!auto || !isAuto()) return;
   changed(auto.missionEnd());
+}
+
+/** short renderer name for the debug display: 'SwiftShader', 'Adreno 650', 'Apple GPU' ... */
+export function shortRenderer(s: string): string {
+  s = s.replace(/\((TM|R)\)/gi, "");
+  const m = /(SwiftShader|llvmpipe|Adreno[^,()]*|Mali[^,()]*|PowerVR[^,()]*|Apple [A-Z0-9]+[^,()]*|Apple GPU|Intel[^,()]*|NVIDIA [^,()]*|GeForce[^,()]*|Radeon[^,()]*)/i.exec(s);
+  return (m ? m[1] : s).replace(/\s+/g, ' ').trim().slice(0, 28) || '?';
 }
