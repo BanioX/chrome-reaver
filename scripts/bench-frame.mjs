@@ -8,6 +8,8 @@
  * Per case: update (Phaser prestep -> prerender: input, logic ticks, sprite updates), of it renderer.update (sprite
  * and effect updates) and the logic step, render (prerender -> postrender: Phaser's draw call), each p50 / p95 in ms,
  * the real frame rate (requestAnimationFrame callbacks over performance.now()) and the counts on screen.
+ * "at 1 tick" is update + render of the same frames with the logic step counted once: a slow frame here runs up to
+ * MAX_TICKS_PER_FRAME logic ticks to catch up, a device at 60 fps runs one per frame.
  * SwiftShader rasterises on the CPU: the real fps say nothing about a phone GPU, the main-thread ms do.
  */
 import { chromium } from '@playwright/test';
@@ -39,7 +41,7 @@ async function measure(browser, [size, ctxOpts, rate]) {
     if (HIDE) await page.evaluate(() => { document.querySelector('canvas').style.visibility = 'hidden'; });
     const m = await page.evaluate((N) => new Promise((res) => {
       const r = window.reaver, s = r.scene, g = s.game;
-      const upd = [], ren = [], rup = [], step = [], frame = [];
+      const upd = [], ren = [], rup = [], step = [], frame = [], ticks = [], one = [];
       let t0 = 0, t1 = 0, warm = 30, last = -1, rendT = 0;
       const orig = s.rend.update;
       s.rend.update = function (dt) { const a = performance.now(); orig.call(this, dt); rendT = performance.now() - a; };
@@ -48,7 +50,10 @@ async function measure(browser, [size, ctxOpts, rate]) {
       const post = () => {
         const now = performance.now();
         if (warm > 0) { warm--; last = now; return; }
-        upd.push(t1 - t0); ren.push(now - t1); rup.push(rendT); step.push(s.perf.step[(s.perf.n + 599) % 600]);
+        const st0 = s.perf.step[(s.perf.n + 599) % 600], tk = s.ticksLast;
+        upd.push(t1 - t0); ren.push(now - t1); rup.push(rendT); step.push(st0); ticks.push(tk);
+        // the same frame with exactly one logic tick (what a 60 fps device runs): slow frames here run several
+        one.push(t1 - t0 - st0 + (tk > 0 ? st0 / tk : 0) + (now - t1));
         frame.push(now - last); last = now;
         if (upd.length >= N) {
           g.events.off('prestep', pre); g.events.off('prerender', prr); g.events.off('postrender', post);
@@ -57,7 +62,7 @@ async function measure(browser, [size, ctxOpts, rate]) {
           const tot = upd.map((u, i) => u + ren[i]);
           const list = s.children.list;
           let vis = 0; for (const o of list) if (o.visible) vis++;
-          res({ frames: N, realFps: +(N / (frame.reduce((a, b) => a + b, 0) / 1000)).toFixed(1), total: st(tot), update: st(upd), rendUpdate: st(rup), step: st(step), render: st(ren),
+          res({ frames: N, realFps: +(N / (frame.reduce((a, b) => a + b, 0) / 1000)).toFixed(1), total: st(tot), oneTick: st(one), ticks: +(ticks.reduce((a, b) => a + b, 0) / ticks.length).toFixed(2), update: st(upd), rendUpdate: st(rup), step: st(step), render: st(ren),
             objects: list.length, visible: vis, enemies: r.world.alive, projectiles: r.world.projPool.n, particles: s.rend.parts.alive, quality: r.quality });
         }
       };
@@ -78,7 +83,7 @@ async function main() {
     for (const c of CASES) {
       const m = await measure(browser, c);
       const f = (o) => `${o.p50}/${o.p95}`;
-      console.log(`${m.size.padEnd(14)} cpu ${m.throttle}  q ${m.quality}  fps ${m.realFps}  upd+rnd ${f(m.total)}  update ${f(m.update)} (rend.update ${f(m.rendUpdate)}, step ${f(m.step)})  render ${f(m.render)}  objects ${m.objects} visible ${m.visible}  enemies ${m.enemies} projs ${m.projectiles} parts ${m.particles}  [p50/p95 ms, ${m.frames} frames]`);
+      console.log(`${m.size.padEnd(14)} cpu ${m.throttle}  q ${m.quality}  fps ${m.realFps}  upd+rnd ${f(m.total)}  at 1 tick ${f(m.oneTick)}  ticks/frame ${m.ticks}  update ${f(m.update)} (rend.update ${f(m.rendUpdate)}, step ${f(m.step)})  render ${f(m.render)}  objects ${m.objects} visible ${m.visible}  enemies ${m.enemies} projs ${m.projectiles} parts ${m.particles}  [p50/p95 ms, ${m.frames} frames]`);
     }
   } finally {
     await browser.close();

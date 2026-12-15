@@ -1105,7 +1105,8 @@ export class Renderer {
     const look = lookOf(lv.theme);
     const amb = look.amb;
     tex.clear().fill(amb, 1);
-    const gt = this.glowTex, gi = this.glowImg;
+    const gt = this.tier.glowMap ? this.glowTex : null, gi = this.glowImg;
+    gi?.setVisible(!!gt);
     if (gt && (gt.width !== tw || gt.height !== th)) gt.setSize(tw, th);
     gt?.clear();
     const stamp = (x: number, y: number, r: number, c: number, a: number) => {
@@ -1140,7 +1141,7 @@ export class Renderer {
     stamp(w.player.x, w.player.y, 56, 0x9fb4e0, 0.75);
     tex.render();
     img.setPosition(0, 0).setDisplaySize(W, H).setVisible(true);
-    if (gt && gi) { gt.render(); gi.setPosition(0, 0).setDisplaySize(W, H).setVisible(true); }
+    if (gt && gi) { gt.render(); gi.setPosition(0, 0).setDisplaySize(W, H); }
     void TILE;
   }
 
