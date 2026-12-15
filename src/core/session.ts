@@ -24,7 +24,8 @@ import { compareCard, equipOffer, findOffer, salvageOffer, takeOffer, type Compa
 import { isFirstMission, missionGraph, missionSpecFor, nodeOf } from './mission';
 import { finisherTarget } from './combat/finisher';
 import type { FxEvent } from './fx';
-import type { MissionGraph, MissionNode, MissionSpec, Rarity, RoomKind, SaveDataV2 } from './types';
+import type { Item, MissionGraph, MissionNode, MissionSpec, Rarity, RoomKind, SaveDataV2 } from './types';
+import { RARITY_IDX } from './types';
 import type { Lang } from '../i18n';
 import { CLEAR_REWARD, SAVE_DEBOUNCE_T } from '../data/balance';
 
@@ -43,6 +44,16 @@ export type SessionEvent =
   | { type: 'radio'; key: string; who: 'kiln' | 'null'; at: number }
   /** music layer on top of the combat music */
   | { type: 'music'; layer: string; on: boolean };
+
+/** Summary of a finished mission for the result screen (read-only, filled once at the end) */
+export interface MissionResult {
+  win: boolean; time: number;
+  /** rooms entered and steps of the mission */
+  rooms: number; total: number;
+  kills: number; credits: number; scrap: number;
+  /** items found in this mission (copies; best rarity first) */
+  finds: Item[];
+}
 
 export interface SessionOpts {
   /** seed for a new (non-first) mission; default derived from the save */
@@ -70,6 +81,8 @@ export class Session {
   offer: Offer | null = null;
   /** game time of the whole mission (s) */
   time = 0;
+  /** result of the mission once it ended (state 'won' or 'dead') */
+  result: MissionResult | null = null;
   private events: SessionEvent[] = [];
   private saveT = -1;
   private readonly intent: Intent;
@@ -290,11 +303,22 @@ export class Session {
   private end(win: boolean): void {
     this.sweep();
     this.sync();
+    this.result = this.resultOf(win);
     this.save = finishRun(this.save, win);
     this.state = win ? 'won' : 'dead';
     this.offer = null;
     this.hints.active = null;
     this.events.push({ type: 'end', win }, { type: 'save', reason: 'end' });
+  }
+  private resultOf(win: boolean): MissionResult | null {
+    const r = this.save.run;
+    if (!r) return null;
+    const bag = new Set(r.bag);
+    let total = 0;
+    for (const n of this.graph.nodes) total = Math.max(total, n.layer + 1);
+    const finds = this.save.stash.filter((i) => bag.has(i.uid)).map((i) => ({ ...i }))
+      .sort((a, b) => RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.gs - a.gs);
+    return { win, time: r.time, rooms: r.path.length, total, kills: r.kills, credits: r.credits, scrap: r.scrap, finds };
   }
   /** "Nochmal": the same mission spec again at room 1 (after the end) */
   again(): Session {

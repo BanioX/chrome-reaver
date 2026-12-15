@@ -30,7 +30,7 @@ import { finisherTarget } from '../core/combat/finisher';
 import { CARD_HOLD_T } from '../data/balance';
 import { getLang } from '../i18n';
 import { OfferCard, openCompare } from '../ui/run/offer';
-import { setIconTextures, powerPct } from '../ui/itemui';
+import { setIconTextures, powerPct, roomIcon } from '../ui/itemui';
 import { glyph, keyCap } from '../ui/glyphs';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
@@ -164,6 +164,7 @@ export class RunScene extends Phaser.Scene {
     this.hud.colorblind = !!cfg.colorblind;
     if (cfg.keys) this.hud.keys = cfg.keys;
     setIconTextures(this.textures);
+    { let last = 0; for (const n of s.graph.nodes) last = Math.max(last, n.layer); this.hud.setRoute(s.node.layer, last + 1, roomIcon(s.node.kind, 14), s.node.kind === 'boss'); }
     this.offerCard = new OfferCard(this.hud.root, () => this.openCard());
     if (cfg.touch) touch.layout = { ...cfg.touch };
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
