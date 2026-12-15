@@ -170,7 +170,7 @@ export class RoomView {
         // damaged cover darkens; hit flashes white
         const hp = q.hp / q.maxHp;
         if (c.hitT > 0.1) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-        else { const k = Math.round(150 + 105 * hp); img.setTint(Phaser.Display.Color.GetColor(k, k, k)).setTintMode(Phaser.TintModes.MULTIPLY); }
+        else { const k = 0.6 + 0.4 * hp; img.setTint(q.kind === 'crate' ? Phaser.Display.Color.GetColor(Math.round(205 * k), Math.round(170 * k), Math.round(135 * k)) : Phaser.Display.Color.GetColor(Math.round(255 * k), Math.round(255 * k), Math.round(255 * k))).setTintMode(Phaser.TintModes.MULTIPLY); }
         if (q.kind === 'tank') gg.fillStyle(P.cyan, 0.12 + 0.05 * Math.sin(this.t * 3 + q.id)).fillCircle(sx, sy, 10);
       }
       const tall = q.kind === 'pillar' || q.kind === 'press' || q.kind === 'tank';

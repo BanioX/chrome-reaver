@@ -24,7 +24,7 @@ export const SHAKE = { light: 0.6, heavy: 2.2, crit: 1.4, stagger: 3, tear: 5, p
 export const BUDGET = { projLights: 24, particlesTouch: 700, particlesDesktop: 1400, dmgTexts: 48 } as const;
 
 /** Camera: look-ahead toward aim (px), zoom punches, finisher zoom */
-export const CAMERA = { lead: 26, leadStick: 36, follow: 7, followFocus: 14, zoomFollow: 10, finisherZoom: 1.55, staggerZoom: 1.06, edge: 6 } as const;
+export const CAMERA = { lead: 26, leadStick: 36, follow: 7, followFocus: 14, zoomFollow: 10, finisherZoom: 1.55, staggerZoom: 1.06, edge: 6, wallTop: 44 } as const;
 
 /** Tear-off moment: spark shower count, spin of the torn part, part flight time */
 export const TEAR = { sparks: 42, calmSparks: 12, spin: 16, life: 1.1, speed: 120 } as const;

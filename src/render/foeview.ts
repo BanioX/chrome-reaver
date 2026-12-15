@@ -150,7 +150,7 @@ export class FoeView {
       const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
       if (!name) continue;
       // wrecks lie under the living (depth of the floor decals), the dying fall at their own depth
-      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(k.t < DEATH_T ? 1 : 0.92).setTint(k.t < DEATH_T ? 0xffffff : 0xb8c0cc);
+      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(k.t < DEATH_T ? 1 : 0.88).setTint(k.t < DEATH_T ? 0xffffff : 0x5c616c);
     }
     void rot;
     const w = this.w, es = w.enemies, tmp = this.tmp;

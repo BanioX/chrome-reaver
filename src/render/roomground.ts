@@ -11,7 +11,7 @@ import { CAST } from './cast';
 
 const FLOOR: Record<number, string> = { [M.plate]: 'plate', [M.grating]: 'grate', [M.concrete]: 'concrete', [M.hazard]: 'hazard', [M.slag]: 'slag' };
 /** floor brightness before the light map multiplies it (dark ground, bright figures) */
-const LIFT = 'brightness(1.5) saturate(0.85)';
+const LIFT = 'brightness(1.05) saturate(0.8)';
 
 export function paintGround(sc: Phaser.Scene, lv: Level): HTMLCanvasElement {
   const cv = document.createElement('canvas');

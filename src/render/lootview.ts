@@ -26,9 +26,9 @@ export class LootView {
   constructor(sc: Phaser.Scene, private w: World) {
     for (let i = 0; i < w.fieldItems.length; i++) {
       this.pool.push(sc.add.image(0, 0, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
-      this.beam.push(sc.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.5, 1));
+      this.beam.push(sc.add.image(0, 0, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
       this.core.push(sc.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.5, 1));
-      this.form.push(sc.add.image(0, 0, CAST, 'm/normal').setVisible(false));
+      this.form.push(sc.add.image(0, 0, CAST, 'm/normal').setVisible(false).setOrigin(0.5, 0.5));
       this.mark.push(sc.add.image(0, 0, CAST, 'm/normal').setVisible(false));
     }
   }
@@ -47,13 +47,13 @@ export class LootView {
       const h = PILLAR_H[rk], pulse = Math.sin(this.t * 3 + i);
       // pool of light on the floor, a wide soft pillar and a thin bright core
       this.pool[i].setVisible(true).setPosition(sx, sy).setDepth(sy - 2).setTint(col).setScale(0.9 + rk * 0.08, 0.45 + rk * 0.04).setAlpha(0.55);
-      this.beam[i].setVisible(true).setPosition(sx, sy).setDepth(sy - 1).setTint(col).setScale(7 + rk, h + pulse * 3).setAlpha(0.16 + rk * 0.02);
-      this.core[i].setVisible(true).setPosition(sx, sy).setDepth(sy - 1).setTint(col).setScale(1.5, h * 0.92 + pulse * 3).setAlpha(0.55);
+      this.beam[i].setVisible(true).setPosition(sx, sy - h * 0.45).setDepth(sy - 1).setTint(col).setScale(0.4 + rk * 0.04, (h + pulse * 3) / 34).setAlpha(Math.min(1, 0.8 + rk * 0.05));
+      this.core[i].setVisible(true).setPosition(sx, sy).setDepth(sy - 1).setTint(col).setScale(1, h * 0.85 + pulse * 3).setAlpha(0.45);
       // the item itself: ground form rotating (8 steps), bobbing over the floor
       const step = Math.floor(this.t * 5 + i * 3) & 7;
       const name = groundFrame(groundKey(it.base, it.slot), it.maker, step);
       const fy = sy - q.z - 9 - pulse * 1.5;
-      if (name) fm.setVisible(true).setFrame(name).setPosition(sx, fy).setDepth(sy + 0.5).setScale(1.15);
+      if (name) fm.setVisible(true).setFrame(name).setOrigin(0.5, 0.5).setPosition(sx, fy).setDepth(sy + 0.5).setScale(1.4);
       else fm.setVisible(false);
       // rarity shape marker over the pillar (signature and ancient keep their own colour)
       const own = it.rarity === 'signature' || it.rarity === 'ancient';

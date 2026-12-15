@@ -539,7 +539,7 @@ export class Renderer {
     // room bounds: the view stays inside the level (plus a small edge)
     const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
     if (Math.cos(this.rot) > 0.9999) {
-      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge, maxY = L.rows * TILE - vh + CAMERA.edge;
+      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop, maxY = L.rows * TILE - vh + CAMERA.edge;
       tx = minX < maxX ? clamp(tx, minX, maxX) : L.cols * TILE / 2;
       ty = minY < maxY ? clamp(ty, minY, maxY) : L.rows * TILE / 2;
     }
