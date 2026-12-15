@@ -10,7 +10,7 @@ import type { Rarity } from './types';
 import { RARITY_IDX } from './types';
 import { STAGING } from '../data/balance';
 
-export type StageKind = 'finisher' | 'tear' | 'drop' | 'legendary' | 'signature';
+export type StageKind = 'snap' | 'finisher' | 'tear' | 'drop' | 'legendary' | 'signature';
 
 export interface Stage {
   /** running number (unique per session) */
@@ -27,7 +27,7 @@ export interface Stage {
 }
 
 const DUR: Record<StageKind, number> = {
-  finisher: STAGING.finisher, tear: STAGING.tear, drop: STAGING.drop, legendary: STAGING.legendary, signature: STAGING.signature,
+  snap: STAGING.snap, finisher: STAGING.finisher, tear: STAGING.tear, drop: STAGING.drop, legendary: STAGING.legendary, signature: STAGING.signature,
 };
 /** Only drops from rare upwards are staged (the many normal drops just land) */
 const STAGE_FROM = RARITY_IDX.rare;

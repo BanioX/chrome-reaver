@@ -182,3 +182,28 @@ Begründung: Was am Boden liegt, muss man auf einen Blick unterscheiden: tot ode
 
 Die Desktop-Versionen (Linux und Windows, rund 460 MB je Lauf) baut die CI nur noch auf `main`, für Versions-Tags und von Hand (`workflow_dispatch` mit `desktop = true`). Der Web-Build wird nur auf `main` und für Tags angehängt. Beide Downloads bleiben 7 Tage liegen, und ein voller Speicher lässt die Prüfung nicht mehr scheitern. Typen, Tests, Build, Wiki-Abgleich und Browser-Tests laufen weiter bei jedem Push.
 Begründung: Der Speicher für Build-Dateien gilt für das ganze GitHub-Konto. 19 Pushes der Phasen 1 und 2 hatten ihn mit rund 8,7 GB gefüllt, danach scheiterte jeder Lauf am Hochladen, auch in anderen Repos des Kontos. Vor einer Auslieferung wird der Desktop-Bau von Hand gestartet, damit das Packen geprüft bleibt.
+
+## E-037 Abriss in zwei Grössen, das Teil fliegt sichtbar (15.12.2026)
+
+Normale Gegner bekommen den kurzen Abriss (`FINISHER_SHORT`: 0,3 s, 70 ms Halt, keine Zeitlupe, kein Zoom, kleines Rütteln, eigenes Knacken `tearSnap`). Elite und Boss behalten den vollen Abriss mit Zeitlupe, Zoom und einem Blitz. In beiden Fällen bleibt der Gegner normal gezeichnet, nur das abgerissene Teil leuchtet; sein eigenes Bild (beim vollen Abriss doppelt gross) fliegt in einem Bogen mit Funken und Spur in Seltenheitsfarbe zum Fundort (`src/render/tearfx.ts`), „ABGERISSEN“ steht in Seltenheitsfarbe neben dem Gegner. Der Fundort liegt 40 px vom Spieler weg (`TEAR_LAND.dist`), die Beute erscheint erst, wenn das Teil landet (`TEAR_LAND.delay`). Der Todesstoss des Finishers zeigt keine Zahl und keine Funken. Mit „Bewegung reduzieren“ fallen Blitz, Zoom und Rütteln weg.
+Begründung: Im Spieltest war der Abriss nicht zu sehen: Zahlen, Funken und der Blitz deckten das Teil zu, und es lag sofort unter dem Spieler, der es aufhob, bevor man es sah. Der volle Moment bei jedem normalen Gegner bremst den Fluss; die Wucht gehört den Elite und Bossen.
+
+## E-038 Weniger Beute aus gewöhnlichen Kills, feste Ziele für den ersten Einsatz (15.12.2026)
+
+Ein abgerissenes Teil fällt immer. Ein gewöhnlicher Kill eines normalen Gegners lässt nur noch selten einen Gegenstand fallen (`DROP.normalItemChance` 0,01, zähe Gegner 0,03), der Boss gibt neben seiner Signatur keine zusätzlichen seltenen Teile mehr (`DROP.bossRare` 0). Ziele für den durchschnittlichen gemischten Bot im ersten Einsatz: 8 bis 14 Abrisse, 12 bis 22 Funde im Lager, Signatur aus dem ersten Bosssieg in jedem Lauf. Die Simulation rechnet standardmässig 8 Läufe je Profil.
+Begründung: Vorher lagen nach dem ersten Einsatz über 30 Funde im Lager, die meisten aus gewöhnlichen Kills. Der Leitsatz „Was ein Gegner trägt, kannst du haben“ wird erst spürbar, wenn das Abreissen der Weg zur Beute ist. Mit 4 Läufen schwankten die Mediane so stark, dass Ziele zufällig kippten.
+
+## E-039 Wechsel zwischen Nah- und Fernkampf als Ereignis (15.12.2026)
+
+Der erste Schuss nach Nahkampftreffern und der erste Nahkampftreffer nach Schüssen innerhalb von `SWITCH.window` (4 s) senden einmal das Ereignis `switch`: Ring und Glanz am Spieler in der Waffenfarbe (Klinge Cyan, Waffe Bernstein) und ein eigener Klang (`switchMelee`, `switchRanged`). Die gemischte Kombo zeigt „GEMISCHT“ als grossen Schriftzug am Spieler. Ein voll geladener Schuss bekommt einen Zusatzring und eine tiefe Klangschicht (`chargedShot2`). Der Hinweis zur Ladung erscheint erst, wenn die Ladung einmal voll war, und geht dem Halte-Hinweis vor; der Abriss-Hinweis bleibt zuerst.
+Begründung: Das Wechseln ist der Kern des Kampfs, war aber unsichtbar und unhörbar. Ein Ereignis pro Wechsel (nicht pro Treffer) belohnt den Wechsel selbst, ohne das Bild zu fluten.
+
+## E-040 Perfekt-Ausweichen einmal je Ausweichen, engeres Fenster (15.12.2026)
+
+Ein Ausweichen zählt höchstens einmal als perfekt, auch wenn es mehrere Angriffe zugleich trifft. Das Fenster ist enger: 0,15 s vor bis 0,03 s nach dem Ende der Ausholbewegung (`PERFECT_WARN`). Ziel: höchstens 75 % perfekte Ausweichversuche beim durchschnittlichen gemischten Bot.
+Begründung: Der Bot wich vorher fast immer perfekt aus (über 90 %), weil ein Ausweichen durch mehrere Angreifer mehrfach Ladung gab. Was fast immer gelingt, ist kein Können mehr.
+
+## E-041 Kurve des ersten Einsatzes (15.12.2026)
+
+Raum 3 des ersten Einsatzes ist leichter (`first_light`: 2 Wellen zu 8 bis 9 Gegnern). Die Elite in Raum 2 drückt stärker (Angriffspausen x 0,8), ihre Haltung bricht aber schon mit einer normalen Kette und einem schweren Hieb (`FIRST_ELITE_TUNE.posture` 0,55). Kampfräume haben 10 bis 12 Gegner je Welle. Tötungszeiten: normal 2,2 s, Elite 27 s, Boss 185 s.
+Begründung: Im Spieltest war die erste Elite ein zäher Block und Raum 3 danach eine Durststrecke. Die Elite soll fordern und dann früh den ersten grossen Abriss schenken; danach braucht es eine Verschnaufpause vor dem Boss.

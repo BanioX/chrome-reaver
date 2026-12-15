@@ -61,6 +61,8 @@ export class Player {
   overclock = 0;
   /** Sperre gegen doppeltes Perfekt-Ausweichen (Echtzeit) und interne Abklingzeit der vollen Ladung (Weltzeit) */
   perfectLock = 0;
+  /** dash number (dashes) of the last perfect dodge: one perfect dodge per dash at most */
+  perfectDash = -1;
   perfectIcdUntil = -99;
   /** Konter bereit (Restzeit) und gegen wen */
   counter = 0;
@@ -116,6 +118,10 @@ export class Player {
   targetRef: ActorRef = -1;
   /** Finisher: Ziel, belegter Zeitlupen-Platz, Abriss erfolgt */
   finSlot = -1; finDone = false;
+  /** weapon switch moment: last mode used (0 none, 1 melee hit, 2 shot), its time, switches so far */
+  lastMode = 0; modeT = -99; switches = 0;
+  /** the running finisher is the short one (normal enemy, FINISHER_SHORT) */
+  finShort = false;
   hurtT = 0;
   /** Mischkampf: Zeitstempel der letzten Nahkampf-, Schuss- und Fähigkeits-Treffer, Restzeit des Zustands */
   readonly mixMelee = new Float32Array(4).fill(-99);
@@ -367,6 +373,8 @@ export class DropReq {
   /** abgerissene Teile beim Tod (eliteDeath: nur Übriges fällt) */
   partMask = 0;
   minRarity: Rarity = 'normal';
+  /** world time from which the loot layer may roll it (a torn part lands after its flight, TEAR_LAND.delay) */
+  at = 0;
   /** bossTear: torn part id and whether it is the signature tear */
   part = '';
   sig = false;

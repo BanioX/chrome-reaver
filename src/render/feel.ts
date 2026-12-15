@@ -44,3 +44,15 @@ export const BOSS_FX = { scale: 1.3, weak: 0xffd23a, lipSparks: 18 } as const;
 export const BOSS_CAM = 0.33;
 /** loose pickups: credits a gold chip, scrap steel shards with a rust flake */
 export const PICKUP_LOOK = { gold: 0xffc83a, goldD: 0x9a6a12, steel: 0xb8c2d0, rust: 0xb0562a };
+
+/** alpha factor of the staging pillar while it would cover the player (H7) */
+export const STAGE_COVER_ALPHA = 0.25;
+
+/**
+ * true when a pillar of height h at the origin would be drawn over the player at screen offset (dx, dy):
+ * the player stands behind the base (above it on screen, so the pillar sorts in front) within the pillar's
+ * width and height, with a margin for the figure (about 24 px wide, 48 px tall).
+ */
+export function pillarCovers(dx: number, dy: number, h: number): boolean {
+  return Math.abs(dx) < 26 && dy < 2 && dy > -h - 10;
+}

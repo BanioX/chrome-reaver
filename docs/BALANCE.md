@@ -2,23 +2,28 @@
 # Balance: Simulation
 
 Der Bot spielt ganze Einsätze über die Einsatz-Sitzung mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung. Jeder Lauf ist ein neuer Spielstand: zuerst der feste erste Einsatz, dann geseedete Einsätze. Der Bot spielt wie ein Mensch der jeweiligen Stufe: Reaktionszeit auf Warnungen (nie unter 0,22 s), Zeitfehler beim Ausweichen und Parieren, Zielfehler, verpasste Gelegenheiten. Er liest nur, was ein Spieler sieht.
-Läufe je Stufe und Profil: 4, Einsätze je Lauf: 2. Gleiche Parameter ergeben dasselbe Ergebnis. Zeiten sind Spielzeit.
+Läufe je Stufe und Profil: 8, Einsätze je Lauf: 2. Gleiche Parameter ergeben dasselbe Ergebnis. Zeiten sind Spielzeit.
 
 ## Ziele (Stufe Durchschnitt)
 
 | Ziel | Soll | Ist | Erfüllt |
 |---|---|---|---|
 | Tötungszeit normaler Gegner (Median, gemischt) | 1 bis 3 s | 1,2 s | ja |
-| Tötungszeit Elite (Median, gemischt) | 15 bis 25 s | 20,6 s | ja |
-| Bosskampf (Median, gemischt) | 90 bis 150 s | 114 s | ja |
+| Tötungszeit Elite (Median, gemischt) | 15 bis 25 s | 16,8 s | ja |
+| Elite des ersten Einsatzes (Median, gemischt) | unter der Elite-Tötungszeit | 22,3 s | ja |
+| Bosskampf (Median, gemischt) | 90 bis 150 s | 117 s | ja |
 | Raumzeit Kampf und Elite (Median, gemischt) | 45 bis 90 s | 48 s | ja |
-| Sekunden zwischen Belohnungen (Median, gemischt) | höchstens 30 s | 2,3 s | ja |
-| Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median) | höchstens 300 s | 55 s | ja |
-| Erste Legende (alle Profile, schlechtester Median) | höchstens 15 min | 209 s | ja |
-| Gemischt gewinnt den ersten Einsatz | die meisten Seeds | 4 von 4 | ja |
-| Ladung aus Perfekt-Ausweichen (gemischt) | unter 35 % | 32 % | ja |
-| Ladung aus Perfekt-Ausweichen (Fernkampf) | unter 35 % | 48 % | nein |
-| Nahkampf ist die grösste Ladungsquelle (gemischt) | ja | 38 % | ja |
+| Sekunden zwischen Belohnungen (Median, gemischt) | höchstens 30 s | 3,7 s | ja |
+| Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median) | höchstens 300 s | 41 s | ja |
+| Erste Legende (alle Profile, schlechtester Median) | höchstens 15 min | 170 s | ja |
+| Abrisse im ersten Einsatz (Mittel, gemischt) | 8 bis 14 | 9,9 | ja |
+| Funde im Lager nach dem ersten Einsatz (Mittel, gemischt) | 12 bis 22 | 19,9 | ja |
+| Signatur aus dem ersten Bosssieg (gemischt) | jeder Lauf | 8 von 8 | ja |
+| Perfekt-Ausweichen je Ausweichversuch (gemischt) | höchstens 75 % | 41 % | ja |
+| Gemischt gewinnt den ersten Einsatz | die meisten Seeds | 8 von 8 | ja |
+| Ladung aus Perfekt-Ausweichen (gemischt) | unter 35 % | 19 % | ja |
+| Ladung aus Perfekt-Ausweichen (Fernkampf) | unter 35 % | 37 % | nein |
+| Nahkampf ist die grösste Ladungsquelle (gemischt) | ja | 49 % | ja |
 | Ladeschüsse und Fernkampf-Fähigkeiten im Schaden (gemischt) | 25 bis 40 % | 35 % | ja |
 | Nahkampf und Fernkampf beide tragfähig (Einsatzzeit) | Faktor höchstens 1,4 | Faktor 1,3 | ja |
 
@@ -26,33 +31,33 @@ Läufe je Stufe und Profil: 4, Einsätze je Lauf: 2. Gleiche Parameter ergeben d
 
 | Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zäh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Anfänger | Nahkampf | 8 von 8 | 0 | 383 | 1 | 2,4 | 14,5 | 149 | 50 | 44 | 2 | 2,5 | 2,8 | 22 | 23 | 149 | 342 |
-| Anfänger | Fernkampf | 8 von 8 | 0 | 529 | 3,4 | 7,5 | 65,6 | 185 | 69 | 74 | 1,5 | 1,5 | 4,3 | 75 | 24 | 220 | 469 |
-| Anfänger | Gemischt | 8 von 8 | 0 | 336 | 1,2 | 3,5 | 16,6 | 129 | 46 | 41 | 1,6 | 1,2 | 2,8 | 32 | 19 | 32 | 313 |
-| Durchschnitt | Nahkampf | 8 von 8 | 0 | 381 | 0,7 | 2,5 | 16,9 | 147 | 50 | 47 | 2 | 2,3 | 2,8 | 28 | 24 | 104 | 349 |
-| Durchschnitt | Fernkampf | 8 von 8 | 0 | 513 | 2,5 | 6,7 | 74,1 | 189 | 63 | 79 | 1,3 | 1,2 | 2,8 | 55 | 26 | 209 | 469 |
-| Durchschnitt | Gemischt | 8 von 8 | 0 | 346 | 1,2 | 3,8 | 20,6 | 114 | 48 | 44 | 1,5 | 1,8 | 2,3 | 19 | 20 | 138 | 307 |
-| Gut | Nahkampf | 8 von 8 | 0 | 395 | 1 | 2,9 | 15,1 | 152 | 51 | 42 | 1,8 | 2,5 | 3,1 | 37 | 27 | 152 | 374 |
-| Gut | Fernkampf | 8 von 8 | 0 | 539 | 2,7 | 7,6 | 54,1 | 173 | 71 | 63 | 1,5 | 1,3 | 3,9 | 63 | 25 | 227 | 453 |
-| Gut | Gemischt | 8 von 8 | 0 | 359 | 1,3 | 4,4 | 14,4 | 129 | 53 | 45 | 1,7 | 2 | 3 | 34 | 21 | 145 | 333 |
+| Anfänger | Nahkampf | 16 von 16 | 0 | 396 | 0,8 | 2,3 | 12 | 156 | 53 | 44 | 2,3 | 2,8 | 3,5 | 20 | 25 | 127 | 337 |
+| Anfänger | Fernkampf | 14 von 16 | 2 | 534 | 3,6 | 7,8 | 58,5 | 198 | 76 | 80 | 2 | 1,8 | 3 | 54 | 29 | 206 | 484 |
+| Anfänger | Gemischt | 16 von 16 | 0 | 340 | 1,3 | 3,4 | 16,5 | 118 | 48 | 45 | 1,9 | 2,3 | 2,9 | 9 | 20 | 54 | 294 |
+| Durchschnitt | Nahkampf | 16 von 16 | 0 | 396 | 0,9 | 3,1 | 15,6 | 149 | 54 | 43 | 2,3 | 2,8 | 3,2 | 32 | 24 | 130 | 346 |
+| Durchschnitt | Fernkampf | 14 von 16 | 2 | 521 | 3,5 | 7,8 | 39,5 | 201 | 75 | 66 | 1,8 | 2 | 2,8 | 41 | 25 | 170 | 488 |
+| Durchschnitt | Gemischt | 16 von 16 | 0 | 339 | 1,2 | 3,1 | 16,8 | 117 | 49 | 45 | 2 | 2,3 | 3,7 | 23 | 23 | 90 | 303 |
+| Gut | Nahkampf | 16 von 16 | 0 | 375 | 0,7 | 3 | 12,6 | 145 | 52 | 41 | 2,1 | 2,7 | 3,4 | 34 | 27 | 138 | 343 |
+| Gut | Fernkampf | 14 von 16 | 2 | 554 | 3,2 | 7,1 | 39,9 | 210 | 79 | 67 | 1,7 | 2 | 3,6 | 45 | 25 | 125 | 495 |
+| Gut | Gemischt | 16 von 16 | 0 | 344 | 1,2 | 3,2 | 15,2 | 120 | 49 | 45 | 2 | 2,4 | 2,8 | 28 | 19 | 92 | 314 |
 
-Tötungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.
+Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.
 
 ## Schaden und Ladung nach Quelle
 
-| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: Nahkampf / Perfekt-Ausweichen / Konter / Finisher / Fähigkeit | Ausweichversuche | Perfekt |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Anfänger | Nahkampf | 37 % | 0 % | 0 % | 35 % | 12 % | 6 % | 9 % | 61 % / 14 % / 10 % / 3 % / 12 % | 254 | 408 |
-| Anfänger | Fernkampf | 16 % | 25 % | 19 % | 18 % | 9 % | 5 % | 8 % | 31 % / 43 % / 8 % / 11 % / 8 % | 237 | 296 |
-| Anfänger | Gemischt | 18 % | 1 % | 28 % | 29 % | 11 % | 5 % | 8 % | 44 % / 26 % / 11 % / 10 % / 9 % | 208 | 295 |
-| Durchschnitt | Nahkampf | 33 % | 0 % | 0 % | 41 % | 12 % | 6 % | 7 % | 55 % / 17 % / 8 % / 6 % / 14 % | 364 | 464 |
-| Durchschnitt | Fernkampf | 14 % | 28 % | 17 % | 19 % | 10 % | 5 % | 8 % | 28 % / 48 % / 6 % / 10 % / 9 % | 311 | 303 |
-| Durchschnitt | Gemischt | 17 % | 0 % | 26 % | 35 % | 9 % | 5 % | 7 % | 38 % / 32 % / 9 % / 10 % / 12 % | 357 | 342 |
-| Gut | Nahkampf | 33 % | 0 % | 0 % | 38 % | 15 % | 6 % | 8 % | 57 % / 15 % / 9 % / 3 % / 16 % | 461 | 491 |
-| Gut | Fernkampf | 12 % | 27 % | 16 % | 20 % | 11 % | 5 % | 9 % | 23 % / 50 % / 6 % / 12 % / 10 % | 410 | 317 |
-| Gut | Gemischt | 15 % | 1 % | 24 % | 33 % | 14 % | 5 % | 8 % | 37 % / 34 % / 7 % / 10 % / 12 % | 410 | 401 |
+| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: Nahkampf / Perfekt-Ausweichen / Konter / Finisher / Fähigkeit | Dashes | Ausweichversuche | Perfekt |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Anfänger | Nahkampf | 36 % | 0 % | 0 % | 43 % | 9 % | 7 % | 5 % | 61 % / 10 % / 10 % / 4 % / 14 % | 2647 | 654 | 599 |
+| Anfänger | Fernkampf | 13 % | 28 % | 17 % | 20 % | 9 % | 5 % | 8 % | 31 % / 37 % / 9 % / 15 % / 8 % | 1975 | 485 | 338 |
+| Anfänger | Gemischt | 19 % | 0 % | 29 % | 33 % | 7 % | 6 % | 6 % | 49 % / 21 % / 9 % / 12 % / 10 % | 1965 | 563 | 414 |
+| Durchschnitt | Nahkampf | 33 % | 0 % | 0 % | 42 % | 12 % | 7 % | 6 % | 60 % / 8 % / 10 % / 6 % / 15 % | 2670 | 909 | 496 |
+| Durchschnitt | Fernkampf | 11 % | 28 % | 16 % | 22 % | 8 % | 5 % | 9 % | 31 % / 37 % / 7 % / 14 % / 11 % | 2131 | 840 | 276 |
+| Durchschnitt | Gemischt | 19 % | 0 % | 25 % | 34 % | 9 % | 6 % | 6 % | 49 % / 19 % / 9 % / 12 % / 12 % | 2072 | 773 | 320 |
+| Gut | Nahkampf | 31 % | 0 % | 0 % | 45 % | 12 % | 7 % | 5 % | 60 % / 8 % / 10 % / 6 % / 16 % | 2519 | 985 | 410 |
+| Gut | Fernkampf | 11 % | 28 % | 15 % | 23 % | 9 % | 5 % | 9 % | 28 % / 40 % / 6 % / 13 % / 12 % | 2265 | 1059 | 314 |
+| Gut | Gemischt | 20 % | 0 % | 24 % | 36 % | 9 % | 6 % | 5 % | 50 % / 18 % / 7 % / 12 % / 12 % | 2199 | 943 | 317 |
 
-Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten.
+Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten. Dashes: alle Dashes der Spielerfigur. Ausweichversuche: Dashes, die der Bot gegen einen angekündigten Angriff plant. Perfekt: Perfekt-Ausweichen, höchstens eines je Dash (auch aus Dashes ohne Plan, etwa aus Bossflächen).
 
 ## Tötungszeiten je Gegnerart im Stand (Starter-Build, Ziel wehrt sich nicht)
 
@@ -60,9 +65,9 @@ Ziele: normal 1 bis 3 s, zäh 3 bis 5 s, Elite 15 bis 25 s. Reine Klingenkette g
 
 | Gegner | Klasse | Klinge (s) | Taumel | Schwere Hiebe (s) | Taumel | Elite, Klinge (s) | Taumel |
 |---|---|---|---|---|---|---|---|
-| slasher | normal | 2,2 | 0 | 1,3 | 1 | 19,6 | 2 |
-| gunner | normal | 2,2 | 0 | 1,3 | 1 | 18,6 | 2 |
-| ram_drone | normal | 2,2 | 0 | 1,3 | 1 | – | – |
-| shield_guard | tough | 7,1 | 1 | 3,4 | 1 | 32,5 | 3 |
-| kamikaze | normal | 0,7 | 0 | 0,6 | 0 | – | – |
+| slasher | normal | 2,5 | 0 | 1,3 | 1 | 24,7 | 2 |
+| gunner | normal | 2,2 | 0 | 1,3 | 1 | 22 | 2 |
+| ram_drone | normal | 2,5 | 0 | 1,3 | 1 | – | – |
+| shield_guard | tough | 6,4 | 1 | 2,7 | 1 | 32,5 | 3 |
+| kamikaze | normal | 1,1 | 0 | 0,6 | 0 | – | – |
 | repair_drone | normal | 1,4 | 0 | 0,6 | 0 | – | – |

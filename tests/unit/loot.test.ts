@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../src/core/rng';
 import { dropRng, lootCtx, lootGs, rollDrop, rollItem, rollRarity, runStreams, sigPityKey, streamSeed } from '../../src/core/loot';
 import { rarityRank, validateItem } from '../../src/core/items';
-import { DROP, LEGEND_PITY, PROP_COUNT, RARITY_WEIGHTS, THREAT_GS } from '../../src/data/balance';
+import { DROP, ITEM_CHANCE, LEGEND_PITY, PROP_COUNT, RARITY_WEIGHTS, THREAT_GS } from '../../src/data/balance';
 import { findBase } from '../../src/data/bases';
 import type { DropSource, GearRef, Rarity } from '../../src/core/types';
 
@@ -99,9 +99,32 @@ describe('loot: sources', () => {
     expect(r.items[0].rarity).toBe('legendary');
     expect(r.items[0].legend).toBeTruthy();
   });
-  it('boss: 1 legendary and 2 rare', () => {
+  it('boss kill: 1 legendary (E-038: no extra rares, the signature and the torn parts come from the tears)', () => {
     const r = rollDrop({ kind: 'boss', boss: 'mahlwerk' }, ctx, {}, new Rng(1));
-    expect(r.items.map((i) => i.rarity).sort()).toEqual(['legendary', 'rare', 'rare']);
+    expect(DROP.bossRare).toBe(0);
+    expect(r.items.map((i) => i.rarity).sort()).toEqual(['legendary']);
+  });
+  it('plain kill of a normal enemy (D1): credits and scrap always, an item only rarely, mostly what it wore', () => {
+    const gear = [{ base: 'blade', maker: 'ferrox', rarity: 'normal' as const }];
+    let items = 0, cur = 0;
+    const rng = new Rng(7);
+    for (let i = 0; i < 4000; i++) {
+      const r = rollDrop({ kind: 'enemy', enemy: 'slasher', ttk: 'normal', gear } as DropSource, ctx, {}, rng);
+      items += r.items.length;
+      if (r.credits > 0 || r.scrap > 0) cur++;
+    }
+    expect(cur).toBe(4000);
+    expect(ITEM_CHANCE.normal).toBeLessThanOrEqual(0.03);
+    expect(items / 4000).toBeGreaterThan(ITEM_CHANCE.normal * 0.6);
+    expect(items / 4000).toBeLessThan(ITEM_CHANCE.normal * 1.5);
+  });
+  it('tear (D1): the torn part always drops, also from a normal enemy', () => {
+    const rng = new Rng(3);
+    for (let i = 0; i < 50; i++) {
+      const r = rollDrop({ kind: 'tear', enemy: 'slasher', elite: false, gear: { base: 'blade', maker: 'ferrox', rarity: 'normal' } } as DropSource, ctx, {}, rng);
+      expect(r.items.length).toBe(1);
+      expect(r.items[0].base).toBe('blade');
+    }
   });
   it('signature: first kill guaranteed, then pity after exactly 4 misses', () => {
     const src: DropSource = { kind: 'bossTear', boss: 'mahlwerk', part: 'shredder_fist', gear: null, sig: true };

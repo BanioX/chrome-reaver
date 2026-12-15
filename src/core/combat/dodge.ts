@@ -14,7 +14,8 @@ import { trig, T } from './triggers';
 
 export function perfectDodge(w: World, attacker: ActorRef): void {
   const p = w.player, s = p.stats;
-  if (w.real < p.perfectLock) return;
+  if (w.real < p.perfectLock || p.perfectDash === p.dashes) return;
+  p.perfectDash = p.dashes;
   p.perfectLock = w.real + PERFECT_LOCK;
   p.overclock = PERFECT_SLOWMO.t;
   p.counter = COUNTER_READY_T;

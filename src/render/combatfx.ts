@@ -9,7 +9,9 @@ import { RARITIES } from '../core/types/ids';
 import { P, RARITY } from '../art/palette';
 import { t } from '../i18n';
 import type { Renderer } from './renderer';
-import { LAYER_COL, LAYER_CSS, TYPE_CSS, SHAKE, TEAR, OWN, FOE } from './feel';
+import { tearColor } from './tearfx';
+import { switchFx } from './switchfx';
+import { LAYER_COL, LAYER_CSS, TYPE_CSS, SHAKE, OWN, FOE } from './feel';
 
 const TAU = Math.PI * 2;
 const R = Math.random;
@@ -19,12 +21,18 @@ const COMBO_COL: Record<string, number> = { shatter: 0xcff6ff, short_circuit: 0x
 
 /** the number of the last hit, recoloured by its layer events that follow in the same drain */
 let lastNum: { id: number; best: number } = { id: -2, best: 0 };
+/** enemy index of the last finisher kill blow (its layer events stay silent) */
+let execId = -1;
 
 export function combatFx(r: Renderer, e: FxEvent): boolean {
   const calm = r.settings.calm;
+  if (switchFx(r, e)) return true;
   switch (e.type) {
     case 'hit': case 'crit': {
       if (e.k === 'player') return true;
+      // the finisher's kill blow: no number and no sparks, the tear itself is the moment (D2)
+      if (e.x2 & HF.EXECUTE) { lastNum.id = -3; execId = e.id; return true; }
+      execId = -1;
       const crit = e.type === 'crit', dot = (e.x2 & HF.DOT) !== 0, heavy = (e.x2 & (HF.HEAVY | HF.ENDER | HF.SMASH | HF.PARRY | HF.TEAR)) !== 0;
       const type = TYPE_CSS[e.y2 | 0] ?? '#ffffff';
       if (dot) { r.dmgText(e.x, e.y, e.z + 4, e.v, type, false, '', '#05060c', 0.8); lastNum.id = -2; return true; }
@@ -42,6 +50,7 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
     }
     case 'hitShield': case 'hitArmor': case 'hitStructure': {
       const mine = e.k === 'player';
+      if (!mine && e.id === execId) return true;
       const layer = e.type === 'hitShield' ? 'shield' : e.type === 'hitArmor' ? 'armor' : 'structure';
       if (!mine && lastNum.id === e.id && e.v > lastNum.best && lastText) { lastNum.best = e.v; r.recolor(lastText, LAYER_CSS[layer]); }
       layerSparks(r, e, layer, mine);
@@ -88,18 +97,21 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
       return true;
     }
     case 'finisher': {
-      r.flash(0xffffff, calm ? 0.08 : 0.3);
+      // c = 1: the full moment (elite, boss): camera on the pair; the normal enemy's snap needs no start effect
+      if (e.c !== 1) return true;
+      if (!calm) r.flash(0xffffff, 0.3);
       r.finisherFocus(e.x, e.y, e.id);
       r.onSfx('finisher'); r.onRumble(1, 220);
       return true;
     }
-    case 'tearoff': tearFx(r, e, calm); return true;
+    // the tear-off (D2): the part lit, then its own image flies into the pickup (tearfx.ts)
+    case 'tearoff': if (!r.tearFx.start(e)) r.tornPart(e.x, e.y, e.z, e.a, tearColor(e.v | 0), e.id, e.x2 | 0); return true;
     case 'shot': {
       if (e.k === 'player' || e.k === 'charged') {
         const ch = e.k === 'charged';
         r.muzzle(e.a, ch);
         r.onSfx(ch ? 'chargedShot' : 'shot', { vol: ch ? 1 : 0.45, pitch: ch ? 1 : 0.95 + R() * 0.1 });
-        if (ch) r.kick(SHAKE.light * 1.5);
+        if (ch && !r.settings.calm) r.kick(SHAKE.light * 1.5);
         return true;
       }
       if (e.k && e.k !== 'boss' && e.k !== 'lanes' && e.c) { r.onSfx(e.c === 0x7fe8ff ? 'abGun' : 'enemyShot', { pan: r.pan(e.x, e.y), vol: 0.7 }); return true; }
@@ -130,7 +142,6 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
     case 'buff': r.ring(e.x, e.y, 0.9, P.cyan, 0.3); r.onSfx('charge', { vol: 0.4, pitch: 1.4 }); return true;
     case 'free': r.ring(e.x, e.y, 1.1, OWN.charged, 0.35); r.dmgText(e.x, e.y, 34, 0, '#e8ffff', false, t('fx.free'), '#1590b8', 1); r.onSfx('charge', { pitch: 1.6 }); return true;
     case 'noCharge': r.dmgText(e.x, e.y, 30, 0, '#9aa3ae', false, t('fx.noCharge'), '#05060c', 0.85); r.onSfx('error', { vol: 0.4 }); return true;
-    case 'mixed': r.dmgText(e.x, e.y, 36, 0, '#3fe0ff', true, t('fx.mixed'), '#05060c', 1.2); r.ring(e.x, e.y, 1.4, P.cyan, 0.4); r.onSfx('rankUp', { pitch: 1.3 }); return true;
     case 'equip': return true;
     case 'itemDrop': {
       const col = RARITY[e.k as keyof typeof RARITY]?.color ?? 0xffffff, ri = RARITIES.indexOf(e.k as never);
@@ -179,19 +190,3 @@ function layerSparks(r: Renderer, e: FxEvent, layer: 'shield' | 'armor' | 'struc
   else if (layer !== 'structure' && v > 4) r.onSfx(layer === 'shield' ? 'hitShield' : 'hitArmor', { pan: r.pan(e.x, e.y), vol: 0.45 });
 }
 
-/** The tear-off moment (design 7): zoom on the pair (camera), spark shower, the torn part spins away, slow motion */
-function tearFx(r: Renderer, e: FxEvent, calm: boolean): void {
-  const col = RARITY[RARITIES[e.v | 0] ?? 'normal']?.color ?? 0xffffff;
-  const n = calm ? TEAR.calmSparks : TEAR.sparks;
-  for (let i = 0; i < n; i++) {
-    const a = e.a + (R() - 0.5) * 2.6, sp = 80 + R() * 260;
-    r.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 40 + R() * 200, life: 0.5 + R() * 0.6, frame: 'fx/spark', color: i % 4 === 0 ? 0xffffff : i % 2 ? P.molten : P.hostile, orient: 1, stretch: 1.5, grav: 360, drag: 0.2 });
-  }
-  for (let i = 0; i < (calm ? 4 : 10); i++) { const a = R() * TAU; r.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 30 + R() * 50, life: 0.7 + R() * 0.5, frame: 'fx/dot', color: P.hostile, s0: 1.4, s1: 0.6, grav: 300, drag: 0.4 }); }
-  r.tornPart(e.x, e.y, e.z, e.a, col, e.id, e.x2 | 0);
-  if (!calm) r.flash(0xffffff, 0.25);
-  r.addLight(e.x, e.y, 120, col, 0.5);
-  r.dmgText(e.x, e.y, e.z + 34, 0, hex(col), true, t('fx.tear'), '#05060c', 1.5);
-  r.kick(SHAKE.tear); r.aberrate(calm ? 0 : 0.9);
-  r.onSfx('tear', { pan: r.pan(e.x, e.y) }); r.onRumble(1, 260);
-}

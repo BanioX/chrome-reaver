@@ -99,12 +99,12 @@ Properties per rarity: Normal 1, Reinforced 2, Rare 3, Legendary 3, Signature 2,
 
 | Source | Rarities | At least | Items | What it wore |
 |---|---|---|---|---|
-| Enemy killed | Normal 70%, Reinforced 22%, Rare 7%, Legendary 1% | Normal | 12% | yes |
+| Enemy killed | Normal 70%, Reinforced 22%, Rare 7%, Legendary 1% | Normal | 1% | yes |
 | Tear | Normal 55%, Reinforced 30%, Rare 12%, Legendary 3% | Normal | 1 | yes |
 | Elite killed | Rare 80%, Legendary 20% | Rare | 1 | yes |
 | Cache container | Reinforced 40%, Rare 45%, Legendary 15% | Reinforced | 3 | no |
 | Boss tear | Rare 70%, Legendary 30% | Rare | 1 | yes |
-| Boss killed | Rare 70%, Legendary 30% | Rare | 3 | no |
+| Boss killed | Rare 70%, Legendary 30% | Rare | 1 | no |
 
 A tear always drops the torn part. Guarantee: at the latest after 12 rare or better finds without a legendary, a legendary drops. The boss signature drops for sure on the first win, later guaranteed after 4 misses.
 

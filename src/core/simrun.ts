@@ -28,6 +28,10 @@ export interface MissionStats {
   eliteTears: number[];
   /** boss fight seconds (boss alive), -1 none */
   boss: number;
+  /** tear-offs of the player (all enemy classes) and finds that entered the stash in this mission */
+  tears: number; finds: number;
+  /** kill time of the scripted elite of the first mission (s), -1 none */
+  firstElite: number;
 }
 export interface CampaignStats {
   skill: BotSkillId; profile: BotProfileId; seed: number;
@@ -40,6 +44,8 @@ export interface CampaignStats {
   rewards: number[];
   firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
   dodges: number; parries: number; perfects: number; deaths: number; equips: number;
+  /** dashes of the player (every dash, also those not meant as a dodge) */
+  dashes: number;
   /** total game time (s) */
   time: number;
 }
@@ -62,6 +68,8 @@ class Tracker {
     const p = w.player;
     for (let k = 0; k < c.chargeBy.length; k++) c.chargeBy[k] += p.chargeBy[k] ?? 0;
     c.perfects += p.perfects;
+    c.dashes += p.dashes;
+    this.m.tears += p.tears;
   }
   tick(s: Session): void {
     const w = s.world, now = this.base + s.time;
@@ -83,7 +91,11 @@ class Tracker {
       this.alive[i] = 0;
       if (e.def.role === 'special') continue;
       const cls: KillClass = e.boss ? 'boss' : e.elite ? 'elite' : e.def.ttk === 'tough' ? 'tough' : 'normal';
-      if (this.hitAt[i] >= 0) this.m.kills[cls].push(w.time - this.hitAt[i]);
+      // the scripted elite of the first mission (E-041) also gets its own number
+      if (this.hitAt[i] >= 0) {
+        this.m.kills[cls].push(w.time - this.hitAt[i]);
+        if (cls === 'elite' && s.room.node.script === 'first_elite') this.m.firstElite = w.time - this.hitAt[i];
+      }
       if (e.elite) this.m.eliteTears.push(e.tears);
       if (e.boss && this.bossT >= 0) this.m.boss = s.time - this.bossT;
     }
@@ -92,7 +104,7 @@ class Tracker {
       const e = fx.ev[k % fx.ev.length];
       if (e.type === 'stage' && e.k !== 'finisher') {
         this.c.rewards.push(now);
-        if (e.k === 'tear' && this.c.firstTear < 0) this.c.firstTear = now;
+        if ((e.k === 'tear' || e.k === 'snap') && this.c.firstTear < 0) this.c.firstTear = now;
         if (e.k === 'legendary' && this.c.firstLegend < 0) this.c.firstLegend = now;
         if (e.k === 'signature' && this.c.firstSig < 0) this.c.firstSig = now;
       }
@@ -111,7 +123,7 @@ class Tracker {
 /** One mission with the bot on `save`; returns the save after it */
 function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBot): SaveDataV2 {
   const s = Session.start(save, { seed });
-  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1 };
+  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1, tears: 0, finds: 0, firstElite: -1 };
   const tr = new Tracker(c, m, c.time);
   while (s.state === 'room' && s.time < SIM_MISSION_CAP) {
     s.step(SIM_STEP, mb.think(s, SIM_STEP));
@@ -123,6 +135,7 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
   }
   tr.end();
   m.win = s.state === 'won'; m.time = s.time;
+  m.finds = s.result?.finds.length ?? 0;
   if (!m.win) c.deaths++;
   c.time += s.time;
   c.missions.push(m);
@@ -133,7 +146,7 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
 export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number, missions = 2): CampaignStats {
   const c: CampaignStats = {
     skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, chargeBy: [0, 0, 0, 0, 0],
-    rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, time: 0,
+    rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
   };
   let save = fresh(1, 'normal');
   const bot = new Bot(skill, hash2(seed, 0xb07) || 1, profile);

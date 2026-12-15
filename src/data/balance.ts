@@ -34,7 +34,7 @@ export const SHOT_DPS_SHARE = 0.9;
 export const CHARGED_MUL = 2;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
-export const TTK: Record<TtkClass, number> = { normal: 2, tough: 4, elite: 20, guardian: 57, boss: 200 };
+export const TTK: Record<TtkClass, number> = { normal: 2.2, tough: 4, elite: 27, guardian: 57, boss: 185 };
 export const TTK_TARGET: Record<TtkClass, readonly [number, number]> = {
   normal: [1, 3], tough: [3, 5], elite: [15, 25], guardian: [45, 70], boss: [90, 150],
 };
@@ -44,6 +44,11 @@ export const ROOM_TIME_TARGET: readonly [number, number] = [45, 90];
 export const REWARD_GAP_TARGET = 30;
 /** first tear and first equip within this much game time (s) */
 export const FIRST_TEAR_TARGET = 300;
+/** first mission of the average mixed bot (E-038): tear-offs and finds that enter the stash (mean per mission) */
+export const TEARS_TARGET: readonly [number, number] = [8, 14];
+export const FINDS_TARGET: readonly [number, number] = [12, 22];
+/** share of the bot's dodge attempts that land as a perfect dodge, at most (a perfect dodge stays a skill moment) */
+export const PERFECT_SHARE_MAX = 0.75;
 /** first legendary within this much game time (s) */
 export const FIRST_LEGEND_TARGET = 900;
 /** melee and ranged both viable: neither profile needs more than this factor of the other's mission time */
@@ -57,6 +62,12 @@ export const PLAYER_POOLS = { structure: 100, shield: 40, shieldDelay: 4, shield
 export const PLAYER_SPEED = 112;
 export const PLAYER_DASH = { charges: 2, cd: 1.05, dist: 78, t: 0.16, iframes: 0.22 } as const;
 export const PERFECT_WINDOW = 0.16;
+/**
+ * Dash start counts as a perfect dodge when a telegraphed attack lands within `before` s and the player is within
+ * `range`; `after` is the grace after the attack has landed (E-040: the old 0.2 s before plus 0.2 s after let nearly
+ * every dodge count as perfect).
+ */
+export const PERFECT_WARN = { before: 0.15, after: 0.03, range: 120 } as const;
 /** Android `repair` (structure/s out of danger) and the time without damage that counts as "out of danger" */
 export const ANDROID_REPAIR = 2;
 export const OUT_OF_DANGER_T = 3;
@@ -314,6 +325,23 @@ export const COUNTER_READY_T = 1.8;
 export const PERFECT_LOCK = 0.3;
 /** Finisher: i-frames (real s), camera focus (s), hit-stop at the tear (s) */
 export const FINISHER_FX = { iframes: 0.7, focus: 0.75, hitstop: 0.16, shake: 6 } as const;
+/**
+ * Short tear-off (E-037, D1b): normal enemies get a snap instead of the full moment: player state `t` s, the tear
+ * at `tearAt`, a freeze of `hitstop` s (60 to 80 ms), a small shake, no slow motion and no camera move. Elites and
+ * bosses keep the full moment (FINISHER_T, FINISHER_SLOWMO, FINISHER_FX).
+ */
+/**
+ * Weapon switch moment (E-039, D3): the first shot after melee hits and the first melee hit after shots emit fx
+ * 'switch', when the other mode was used within `window` s (a switch after a long pause is no event)
+ */
+export const SWITCH = { window: 4 } as const;
+export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, iframes: 0.4 } as const;
+/**
+ * the torn part flies this far from the enemy (px, away from the player, stopped by walls) and lands as the pickup
+ * after `delay` s of world time (short tear; full: the world runs in slow motion meanwhile), so the pillar rises
+ * when the part lands (render: tearfx.ts)
+ */
+export const TEAR_LAND = { dist: 40, delay: { short: 0.4, full: 0.3 } } as const;
 /** An enemy whose every attack was torn off falls back to weak punches */
 export const WEAK_PUNCH = { windup: 0.5, range: 14, cd: 1.4, dmg: 3 } as const;
 /** Projectile origin: muzzle (ranged stance) or shoulder (melee step, full-body animation), px along aim and height */
@@ -343,12 +371,12 @@ export const ABILITIES_PER_WEAPON = 2;
 
 /** Drops (4.4) */
 export const DROP = {
-  normalItemChance: 0.12,
+  normalItemChance: 0.01,
   /** share of normal-enemy item drops that take what it wears */
   preferWorn: 0.75,
   cacheItems: 3,
   bossLegendary: 1,
-  bossRare: 2,
+  bossRare: 0,
   sigChance: 0.25,
   sigPity: 4,
   credits: { normal: 4, tough: 7, elite: 30, guardian: 80, boss: 150 },
@@ -373,7 +401,7 @@ export const STASH_CAP = 300;
 /** legend potency 1..5: weights by tier (index = tier - 1) */
 export const LEGEND_TIER_WEIGHTS: readonly number[] = [34, 28, 20, 12, 6];
 /** item chance of a kill without finisher, by kill-time class */
-export const ITEM_CHANCE: Record<TtkClass, number> = { normal: DROP.normalItemChance, tough: 0.2, elite: 1, guardian: 1, boss: 1 };
+export const ITEM_CHANCE: Record<TtkClass, number> = { normal: DROP.normalItemChance, tough: 0.03, elite: 1, guardian: 1, boss: 1 };
 /** credit and scrap drops grow with the zone level: x CURRENCY_GROWTH^(gs-1), jitter +-CURRENCY_JITTER */
 export const CURRENCY_GROWTH = 1.04;
 export const CURRENCY_JITTER = 0.25;
@@ -482,11 +510,18 @@ export const MISSION_ROOMS = 6;
 export const DOORS_PER_STEP: readonly [number, number] = [2, 3];
 /** Room budget (4.2) and target room time (s) */
 export const ROOM_BUDGET = {
-  fight: { waves: 4, perWave: [8, 10] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
+  fight: { waves: 4, perWave: [10, 12] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
   elite: { elites: 1, waves: 3, perWave: [5, 6] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
   /** first room of a new save: short fight */
   first: { waves: 2, perWave: [3, 4] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
+  /** room 3 of the fixed first mission (E-041): lighter, so a player who only attacks and shoots gets through */
+  light: { waves: 2, perWave: [8, 9] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
 } as const;
+/**
+ * The elite of room 2 of the first mission (E-041): attacks more often (attack cooldown x cd) and its posture is
+ * x posture, so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
+ */
+export const FIRST_ELITE_TUNE = { cd: 0.8, posture: 0.55 } as const;
 export const ROOM_TIME: readonly [number, number] = [45, 90];
 /** drop pod telegraph (s), door entry (stand still s), fade (s), first room load limit (s) */
 export const DROP_POD_T = 1.2;
@@ -591,7 +626,7 @@ export const OFFER_REACH = 26;
 /** Interact hold (s) that opens the full compare card while enemies are alive */
 export const CARD_HOLD_T = 0.5;
 /** Staging queue (design 4.4): step durations (s) */
-export const STAGING = { finisher: 0.45, tear: 0.35, drop: 0.6, legendary: 1.2, legendFreeze: 0.4, signature: 1.6 } as const;
+export const STAGING = { snap: 0.12, finisher: 0.45, tear: 0.35, drop: 0.6, legendary: 1.2, legendFreeze: 0.4, signature: 1.6 } as const;
 /** Debounced save after a pickup or equip (s) */
 export const SAVE_DEBOUNCE_T = 1;
 /** Waves: at least this many seconds between two wave starts; conveyor gate: seconds between two enemies */

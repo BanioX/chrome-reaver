@@ -10,6 +10,7 @@ import type { Sfx, SfxOpts } from './api';
 import { whenPast, type Synth } from './synth';
 import { SFX_P2 } from './sfx2';
 import { SFX_P3 } from './sfx3';
+import { SFX_P4 } from './sfx4';
 
 /** Spielt den Effekt ab Zeit t, liefert die Dauer in s */
 export type Play = (s: Synth, o: AudioNode, t: number, p: number, v: number) => number;
@@ -78,6 +79,7 @@ export function radioBurst(s: Synth, o: AudioNode, t: number, v: number): number
 const DEFS: Record<Sfx, Def> = {
   ...SFX_P2,
   ...SFX_P3,
+  ...SFX_P4,
   // ---------- Kampf: Spielerfigur ----------
   slash1: {
     gap: 40, max: 3, vr: VR,

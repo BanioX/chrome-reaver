@@ -13,12 +13,12 @@ import { emptyIntent } from '../src/core/intent';
 import { TEST_RUN } from '../src/data/arenas';
 import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
 import { BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
-import { TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO } from '../src/data/balance';
+import { TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
 const arg = (k: string, d: string): string => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const RUNS = Number(arg('runs', '4'));
+const RUNS = Number(arg('runs', '8'));
 const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
@@ -42,6 +42,7 @@ interface Cell {
   firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
   dmg: { melee: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
   charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
+  dashes: number; firstElite: number; firstTears: number; firstFinds: number; sigFirstBoss: number;
 }
 
 function cell(skill: BotSkillId, profile: BotProfileId): Cell {
@@ -74,6 +75,10 @@ function cell(skill: BotSkillId, profile: BotProfileId): Cell {
     dmg: { melee: d(0), shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
     charge, perfectShare: charge[1] / cAll, meleeShare: charge[0] / cAll,
     dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean(ms.map((m) => m.time)),
+    dashes: sum((r) => r.dashes), firstElite: median(runs.map((r) => r.missions[0].firstElite).filter((v) => v >= 0)),
+    firstTears: mean(runs.map((r) => r.missions[0].tears)), firstFinds: mean(runs.map((r) => r.missions[0].finds)),
+    // the signature came out of the first boss kill: within the first mission, which was won
+    sigFirstBoss: runs.filter((r) => r.missions[0].win && r.firstSig >= 0 && r.firstSig <= r.missions[0].time).length,
   };
 }
 
@@ -102,11 +107,16 @@ const profRatio = ratio(avgMelee.missionTime, avgRanged.missionTime);
 L.push(
   row('Tötungszeit normaler Gegner (Median, gemischt)', `${TTK_TARGET.normal.join(' bis ')} s`, `${n1(avgMixed.kills.normal)} s`, rangeOk(avgMixed.kills.normal, TTK_TARGET.normal)),
   row('Tötungszeit Elite (Median, gemischt)', `${TTK_TARGET.elite.join(' bis ')} s`, `${n1(avgMixed.kills.elite)} s`, rangeOk(avgMixed.kills.elite, TTK_TARGET.elite)),
+  row('Elite des ersten Einsatzes (Median, gemischt)', 'unter der Elite-Tötungszeit', `${n1(avgMixed.firstElite)} s`, avgMixed.firstElite >= 0 && avgMixed.firstElite < TTK_TARGET.elite[1]),
   row('Bosskampf (Median, gemischt)', `${TTK_TARGET.boss.join(' bis ')} s`, `${n0(avgMixed.boss)} s`, rangeOk(avgMixed.boss, TTK_TARGET.boss)),
   row('Raumzeit Kampf und Elite (Median, gemischt)', `${ROOM_TIME_TARGET.join(' bis ')} s`, `${n0(avgMixed.roomAll)} s`, rangeOk(avgMixed.roomAll, ROOM_TIME_TARGET)),
   row('Sekunden zwischen Belohnungen (Median, gemischt)', `höchstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
   row('Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median)', `höchstens ${FIRST_TEAR_TARGET} s`, `${n0(Math.max(...avgCells.map((c) => Math.max(c.firstTear, c.firstEquip))))} s`, avgCells.every((c) => c.firstTear >= 0 && c.firstEquip >= 0 && Math.max(c.firstTear, c.firstEquip) <= FIRST_TEAR_TARGET)),
   row('Erste Legende (alle Profile, schlechtester Median)', `höchstens ${FIRST_LEGEND_TARGET / 60} min`, `${n0(Math.max(...avgCells.map((c) => c.firstLegend)))} s`, avgCells.every((c) => c.firstLegend >= 0 && c.firstLegend <= FIRST_LEGEND_TARGET)),
+  row('Abrisse im ersten Einsatz (Mittel, gemischt)', `${TEARS_TARGET.join(' bis ')}`, n1(avgMixed.firstTears), within(avgMixed.firstTears, TEARS_TARGET)),
+  row('Funde im Lager nach dem ersten Einsatz (Mittel, gemischt)', `${FINDS_TARGET.join(' bis ')}`, n1(avgMixed.firstFinds), within(avgMixed.firstFinds, FINDS_TARGET)),
+  row('Signatur aus dem ersten Bosssieg (gemischt)', 'jeder Lauf', `${avgMixed.sigFirstBoss} von ${RUNS}`, avgMixed.sigFirstBoss === RUNS),
+  row('Perfekt-Ausweichen je Ausweichversuch (gemischt)', `höchstens ${Math.round(PERFECT_SHARE_MAX * 100)} %`, pct(avgMixed.perfects, avgMixed.dodges), avgMixed.perfects <= PERFECT_SHARE_MAX * avgMixed.dodges),
   row('Gemischt gewinnt den ersten Einsatz', 'die meisten Seeds', `${avgMixed.firstWins} von ${RUNS}`, avgMixed.firstWins * 2 > RUNS),
   row('Ladung aus Perfekt-Ausweichen (gemischt)', 'unter 35 %', pct(avgMixed.charge[1], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.perfectShare < 0.35),
   row('Ladung aus Perfekt-Ausweichen (Fernkampf)', 'unter 35 %', pct(avgRanged.charge[1], avgRanged.charge.reduce((a, b) => a + b, 0)), avgRanged.perfectShare < 0.35),
@@ -120,18 +130,18 @@ L.push(
   '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstLegend)} | ${n0(c.firstSig)} |`),
   '',
-  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
+  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
   '',
   '## Schaden und Ladung nach Quelle',
   '',
-  '| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Ausweichversuche | Perfekt |',
-  '|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Dashes | Ausweichversuche | Perfekt |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => {
     const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
-    return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dodges} | ${c.perfects} |`;
+    return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dashes} | ${c.dodges} | ${c.perfects} |`;
   }),
   '',
-  'Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten.',
+  'Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten. Dashes: alle Dashes der Spielerfigur. Ausweichversuche: Dashes, die der Bot gegen einen angekündigten Angriff plant. Perfekt: Perfekt-Ausweichen, höchstens eines je Dash (auch aus Dashes ohne Plan, etwa aus Bossflächen).',
   '',
 );
 

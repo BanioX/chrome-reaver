@@ -17,8 +17,9 @@ import { AFFIX_IDS } from '../data/elites';
 import { bossById } from '../data/bosses';
 import { zoneDef } from '../data/zones';
 import { ELITE_KINDS, FIRST_ELITE, FIRST_FIGHT, WAVE_MIX } from '../data/missions';
+import type { Enemy } from './entities';
 import {
-  BOSS_DELAY, DOOR_ENTER_T, DROP_POD, DROP_POD_T, GATE_SPACING, GATE_WAVE_CHANCE, ROOM_BUDGET, WAVE_MIN_GAP,
+  BOSS_DELAY, DOOR_ENTER_T, DROP_POD, DROP_POD_T, GATE_SPACING, GATE_WAVE_CHANCE, FIRST_ELITE_TUNE, ROOM_BUDGET, WAVE_MIN_GAP,
 } from '../data/balance';
 
 /** One enemy of a wave plan */
@@ -92,7 +93,7 @@ export class RoomRun {
         return out;
       }
       default: {
-        const b = ROOM_BUDGET.fight;
+        const b = node.script === 'first_light' ? ROOM_BUDGET.light : ROOM_BUDGET.fight;
         const out: WavePlan[] = [];
         for (let i = 0; i < b.waves; i++) { const wv = wave(rng.int(b.perWave[0], b.perWave[1])); wv.gate = i > 0 && gate(); out.push(wv); }
         return out;
@@ -102,6 +103,7 @@ export class RoomRun {
 
   private budget(): { nextAtAlive: number; nextAfter: number } {
     if (this.node.script === 'first_fight') return ROOM_BUDGET.first;
+    if (this.node.script === 'first_light') return ROOM_BUDGET.light;
     return this.node.kind === 'elite' || this.node.kind === 'guardian' ? ROOM_BUDGET.elite : ROOM_BUDGET.fight;
   }
   /** pods still on their way */
@@ -177,7 +179,8 @@ export class RoomRun {
       q.alive = false;
       const u = q.unit!;
       if (!w.level.freeNear(q.x, q.y, 30, out, () => this.rng.next())) { out[0] = q.x; out[1] = q.y; }
-      w.spawnEnemy(u.id, out[0], out[1], { affixes: u.affix ? [u.affix] : [], elite: u.elite, variant: u.variant ?? undefined, spawnT: 0.3 });
+      const e = w.spawnEnemy(u.id, out[0], out[1], { affixes: u.affix ? [u.affix] : [], elite: u.elite, variant: u.variant ?? undefined, spawnT: 0.3 });
+      if (e && u.elite && this.node.script === 'first_elite') tuneFirstElite(e);
       this.spawnedAt = this.time;
       if (!q.gate) {
         w.fx.emit('podLand', q.x, q.y, 0, DROP_POD.r, u.id);
@@ -223,4 +226,11 @@ export class RoomRun {
 function eliteWave(rng: Rng, enemies: readonly string[]): WavePlan {
   const kinds = ELITE_KINDS.filter((k) => enemies.includes(k));
   return { units: [{ id: rng.pick(kinds.length ? kinds : ELITE_KINDS), elite: true, affix: rng.pick(AFFIX_IDS), variant: null }], gate: false };
+}
+
+/** The scripted elite of the first mission presses harder and breaks sooner (FIRST_ELITE_TUNE, E-041) */
+export function tuneFirstElite(e: Enemy): void {
+  e.cdMul *= FIRST_ELITE_TUNE.cd;
+  e.postureBase *= FIRST_ELITE_TUNE.posture;
+  e.postureMax = e.postureBase;
 }

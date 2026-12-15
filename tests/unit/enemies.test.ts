@@ -268,7 +268,7 @@ describe('elites (design 5.2)', () => {
       addPosture(w, e, e.postureMax, null); startFinisher(w, e); tear(w, e);
       expect(e.alive).toBe(true);
       expect(e.disabled & 1).toBe(1); // the gun attack is gone
-      const d = w.takeDrop()!;
+      const d = w.takeDrop(Infinity)!;
       const src = dropSourceOf(d)!;
       expect(src.kind).toBe('tear');
       if (src.kind === 'tear') {
@@ -291,8 +291,8 @@ describe('elites (design 5.2)', () => {
     const p0 = pools(p);
     addPosture(w, e, e.postureMax, null); startFinisher(w, e); tear(w, e);
     expect(e.alive).toBe(false);
-    expect(w.takeDrop()?.kind).toBe('enemy');
-    expect(w.takeDrop()).toBeNull();
+    expect(w.takeDrop(Infinity)?.kind).toBe('enemy');
+    expect(w.takeDrop(Infinity)).toBeNull();
     expect(pools(p)).toBe(p0);
   });
 });

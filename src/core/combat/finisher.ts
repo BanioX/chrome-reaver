@@ -10,7 +10,7 @@
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG } from '../../data/balance';
+import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_LAND } from '../../data/balance';
 import { PARTS } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
@@ -34,31 +34,40 @@ export function finisherTarget(w: World, range: number): Enemy | null {
   return d <= FINISHER_RANGE ? e : null;
 }
 
+/** Full tear-off moment (close-up, slow motion) for elites and bosses; normal enemies get the short snap (E-037) */
+export const fullTear = (e: Enemy): boolean => e.elite || !!e.boss || !!e.bossRt;
+
+/** fx 'finisher': v = 1 elite, c = 1 full moment (0 = short snap) */
 export function startFinisher(w: World, e: Enemy): void {
-  const p = w.player;
+  const p = w.player, full = fullTear(e);
   p.state = 'finisher'; p.st = 0; p.hitIdx = 0;
   p.targetRef = e.ref;
   p.finDone = false;
+  p.finShort = !full;
   p.face = p.aim = Math.atan2(e.y - p.y, e.x - p.x);
   p.stance = 0;
-  e.staggerT = Math.max(e.staggerT, FINISHER_T + 0.3);
-  p.finSlot = requestSlow(w, FINISHER_SLOWMO.scale, FINISHER_SLOWMO.t);
-  w.focusT = FINISHER_FX.focus; w.focusX = (p.x + e.x) / 2; w.focusY = (p.y + e.y) / 2;
-  p.iframes = Math.max(p.iframes, w.real + FINISHER_FX.iframes);
-  w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, 0, 0, 0, 0, e.idx);
+  e.staggerT = Math.max(e.staggerT, (full ? FINISHER_T : FINISHER_SHORT.t) + 0.3);
+  if (full) {
+    p.finSlot = requestSlow(w, FINISHER_SLOWMO.scale, FINISHER_SLOWMO.t);
+    w.focusT = FINISHER_FX.focus; w.focusX = (p.x + e.x) / 2; w.focusY = (p.y + e.y) / 2;
+  } else p.finSlot = -1;
+  p.iframes = Math.max(p.iframes, w.real + (full ? FINISHER_FX.iframes : FINISHER_SHORT.iframes));
+  w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, full ? 1 : 0, 0, 0, 0, e.idx);
 }
 
 /** Per tick while state 'finisher' */
 export function updateFinisher(w: World): void {
   const p = w.player;
-  if (!p.finDone && p.st >= FINISHER_TEAR_AT) {
+  const short = p.finShort;
+  if (!p.finDone && p.st >= (short ? FINISHER_SHORT.tearAt : FINISHER_TEAR_AT)) {
     p.finDone = true;
     const e = enemyAt(w, p.targetRef);
     if (e) tear(w, e);
   }
-  if (p.st >= FINISHER_T) {
+  if (p.st >= (short ? FINISHER_SHORT.t : FINISHER_T)) {
     p.state = 'move'; p.st = 0; p.hitIdx = 0;
-    cancelSlow(w, p.finSlot); p.finSlot = -1;
+    if (p.finSlot >= 0) cancelSlow(w, p.finSlot);
+    p.finSlot = -1; p.finShort = false;
     p.targetRef = ACTOR_NONE;
   }
 }
@@ -72,8 +81,9 @@ export function tear(w: World, e: Enemy): void {
   p.style += STYLE.finisher;
   gainCharge(w, CHARGE_GAIN.tearoff, CS_FINISHER);
   mixAbility(w);
-  w.hitstop = Math.max(w.hitstop, FINISHER_FX.hitstop);
-  w.addShake(FINISHER_FX.shake);
+  const full = fullTear(e);
+  w.hitstop = Math.max(w.hitstop, full ? FINISHER_FX.hitstop : FINISHER_SHORT.hitstop);
+  w.addShake(full ? FINISHER_FX.shake : FINISHER_SHORT.shake);
   if (e.bossRt) { bossTear(w, e, dir); trig(w, T.tearoff, e.ref, null, e.x, e.y); trig(w, T.finisher, e.ref, null, e.x, e.y); return; }
   const parts = e.prof.parts;
   if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir); return; }
@@ -84,15 +94,31 @@ export function tear(w: World, e: Enemy): void {
     removeCapability(e, part.removes);
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
-    if (g) { p.tears++; w.pushDrop('tear', e, gi, g.rarity); }
+    const land = landDist(w, e);
+    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), dir, land, false); }
     else w.pushDrop('enemy', e, -1, 'normal'); // nothing wearable on that part (kamikaze charge): the kill drop
-    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, 0, e.idx);
+    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, g ? land : 0, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
   } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
   // finisher 'kill' (nothing to tear): the normal kill drop, so a finisher never drops less than a kill
   else w.pushDrop('enemy', e, -1, 'normal');
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   execute(w, e, dir);
+  e.flash = 0; // D2: the enemy is drawn normally in the freeze, only the torn part is lit (render)
+}
+
+/** How far the torn part flies (away from the player, the way the blow sends it) before it lands as the pickup */
+function landDist(w: World, e: Enemy): number {
+  const dir = Math.atan2(e.y - w.player.y, e.x - w.player.x);
+  const x = e.x + Math.cos(dir) * TEAR_LAND.dist, y = e.y + Math.sin(dir) * TEAR_LAND.dist;
+  w.level.collide(x, y, 4, landOut);
+  return Math.max(0, (landOut[0] - e.x) * Math.cos(dir) + (landOut[1] - e.y) * Math.sin(dir));
+}
+const landOut = [0, 0];
+/** Move the drop request of a tear to its landing point */
+function landAt(w: World, d: { x: number; y: number; at: number }, dir: number, dist: number, full: boolean): void {
+  d.x += Math.cos(dir) * dist; d.y += Math.sin(dir) * dist;
+  d.at = w.time + (full ? TEAR_LAND.delay.full : TEAR_LAND.delay.short);
 }
 
 /** Index of the worn item in slot `slot` (gear is aligned with prof.wears), -1 none */
@@ -114,20 +140,22 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
     if (g) {
-      w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare'));
-      w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 0, e.z + 8, part.bit, 0, e.idx);
-    } else w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX.rare, part.id, 0, e.z + 8, part.bit, 0, e.idx);
+      const land = landDist(w, e);
+      landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), dir, land, true);
+      w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, land, e.idx);
+    } else w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX.rare, part.id, 1, e.z + 8, part.bit, 0, e.idx);
     removeCapability(e, part.removes);
   }
   trig(w, T.tearoff, e.ref, null, e.x, e.y);
   trig(w, T.finisher, e.ref, null, e.x, e.y);
-  if (e.tears >= Math.min(ELITE_PARTS_MAX, parts.length)) { execute(w, e, dir); return; }
+  if (e.tears >= Math.min(ELITE_PARTS_MAX, parts.length)) { execute(w, e, dir); e.flash = 0; return; }
   // tear damage, posture restarts
   e.staggerT = 0; e.posture = 0;
   const h = resetHit(w.hit);
   h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = TEAR_DMG * e.structureMax;
   h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'tear';
   applyDamage(w, e.ref, h);
+  e.flash = 0;
 }
 
 /**

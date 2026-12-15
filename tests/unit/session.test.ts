@@ -226,6 +226,13 @@ describe('hints of the first mission', () => {
     p.state = 'move';
     p.charge = 40;
     s.hints.update(s.world, STEP);
+    // E-039: the charge hint comes the first time the charge is full, then stays relevant while charge is built
+    expect(s.hints.active).toBeNull();
+    p.charge = p.stats.chargeMax;
+    s.hints.update(s.world, STEP);
+    expect(s.hints.active).toBe('charge');
+    p.charge = 40;
+    s.hints.update(s.world, STEP);
     expect(s.hints.active).toBe('charge');
     p.chargedShots++;
     expect(s.hints.update(s.world, STEP)).toBe('charge');
