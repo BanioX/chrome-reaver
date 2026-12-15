@@ -119,3 +119,10 @@ body.calm .h-stage.on { animation: stageCalm 1.2s linear forwards; }
   .item-card { padding: 5px; gap: 4px; } .item-card .deltas { grid-template-columns: 1fr; }
 }
 .h-stage[data-k=signature].on { animation-duration: 1.8s; }
+.kit .pilot { display: flex; gap: 8px; align-items: baseline; }
+.kit .pilot small { color: var(--dim); letter-spacing: .3em; text-transform: uppercase; font-size: 10px; }
+.kit .pilot b { font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--chrome); }
+.kit .last-result { font-size: 11px; margin: 4px 0 0; text-align: center; }
+.own-btn.sel { border-color: var(--cyan); }
+.item-card .deltas { grid-template-columns: 1fr; }
+.drow b { white-space: nowrap; }
