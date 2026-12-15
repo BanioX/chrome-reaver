@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 /** Browser-Tests gegen den gebauten Stand (npm run build). Software-WebGL, damit die Tests ohne GPU laufen. */
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 90_000,
+  // the 2-core runner draws about 1 frame per second in the stress scene: generous limits there
+  timeout: process.env.CI ? 180_000 : 90_000,
   // CI-Rechner haben 2 Kerne und kein GPU: Tests nacheinander, sonst bremsen sie sich gegenseitig aus
   workers: process.env.CI ? 1 : 2,
   retries: process.env.CI ? 1 : 0,

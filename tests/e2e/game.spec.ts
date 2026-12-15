@@ -32,7 +32,7 @@ test('Titel, neues Spiel, Hangar, Einsatz: Raum gesaeubert, Tuer, Abbruch, zurue
     if (id !== room1.id) break;
   }
   // the next room is on screen (scene restarted after the fade)
-  await expect.poll(() => page.evaluate((id) => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.id !== id; }, room1.id), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => page.evaluate((id) => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.id !== id; }, room1.id), { timeout: 60_000 }).toBe(true);
   // abort in the pause menu: the mission ends, the result line shows in the hangar
   await page.evaluate(() => (window as unknown as RV).reaver.scene.abort());
   await expect(page.locator('.hangar-screen .last-result:not(.dim)')).toBeVisible({ timeout: 20_000 });
@@ -199,7 +199,8 @@ test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger'
   // combo counter and pause button do not overlap
   await page.evaluate(() => { (window as unknown as RV).reaver.world.player.combo = 30; });
   await expect(page.locator('.h-combo')).toBeVisible({ timeout: 30_000 });
-  expect(overlap((await page.locator('.h-combo').boundingBox())!, (await page.locator('.touch .pau').boundingBox())!)).toBe(false);
+  // the counter slides in (CSS transition): poll until it stands
+  await expect.poll(async () => overlap((await page.locator('.h-combo').boundingBox())!, (await page.locator('.touch .pau').boundingBox())!), { timeout: 30_000 }).toBe(false);
   // controls: game time runs again
   await page.evaluate(() => { (window as unknown as RV).reaver.scene.speed = 1; });
   const cdp = await page.context().newCDPSession(page);
