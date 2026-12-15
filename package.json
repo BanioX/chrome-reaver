@@ -37,7 +37,8 @@
     "wiki:github": "node scripts/gh-wiki.mjs",
     "brand": "tsx scripts/brand.ts",
     "bench:art": "tsx scripts/bench-art.ts",
-    "art:sheets": "tsx scripts/art-sheets.ts"
+    "art:sheets": "tsx scripts/art-sheets.ts",
+    "bench:frame": "node scripts/bench-frame.mjs"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
