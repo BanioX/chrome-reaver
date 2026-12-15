@@ -30,7 +30,7 @@ export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.m
  * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
 export const REF_DPS = 24;
 /** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
-export const SHOT_DPS_SHARE = 0.75;
+export const SHOT_DPS_SHARE = 0.9;
 export const CHARGED_MUL = 2;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
@@ -66,8 +66,8 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  pulse: { dmg: 2.25, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
-  scatter: { dmg: 2.35, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
+  pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
+  scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
@@ -114,7 +114,7 @@ export const CHARGE_GAIN = {
  * only a flat gain. Tuned with the average-skill bot (C2b): a fill to the full max made perfect dodges 70 to 80 % of
  * all charge, so melee stopped being the source (design 2.2 target: under 35 %).
  */
-export const PERFECT_CHARGE_FILL = 0.4;
+export const PERFECT_CHARGE_FILL = 0.35;
 export const PERFECT_CHARGE_ICD = 20;
 export const PERFECT_CHARGE_INSIDE_ICD = 5;
 /** overflow above chargeMax (shade passive) decays at this rate per s */
@@ -482,8 +482,8 @@ export const MISSION_ROOMS = 6;
 export const DOORS_PER_STEP: readonly [number, number] = [2, 3];
 /** Room budget (4.2) and target room time (s) */
 export const ROOM_BUDGET = {
-  fight: { waves: 4, perWave: [7, 9] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
-  elite: { elites: 1, waves: 3, perWave: [4, 5] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
+  fight: { waves: 4, perWave: [8, 10] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
+  elite: { elites: 1, waves: 3, perWave: [5, 6] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
   /** first room of a new save: short fight */
   first: { waves: 2, perWave: [3, 4] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
 } as const;

@@ -49,7 +49,7 @@ export interface BotProfile {
 export const BOT_PROFILES: Record<BotProfileId, BotProfile> = {
   melee: { melee: true, shoot: false, keep: 0, spendAt: 0, buildAt: 0 },
   ranged: { melee: false, shoot: true, keep: 120, spendAt: 0, buildAt: 0 },
-  mixed: { melee: true, shoot: true, keep: 95, spendAt: 0.7, buildAt: 0.12 },
+  mixed: { melee: true, shoot: true, keep: 95, spendAt: 0.9, buildAt: 0.15 },
 };
 export const BOT_PROFILE_IDS: readonly BotProfileId[] = ['melee', 'ranged', 'mixed'];
 

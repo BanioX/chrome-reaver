@@ -26,7 +26,7 @@ import { HOLD_T } from '../data/balance';
 /** attacks a perfect dodge can answer (design 2.2); the bot dashes through these */
 const DODGE_KINDS = new Set(['melee', 'charge', 'dashcut', 'slam', 'ring', 'explode', 'bomb']);
 /** attacks it rather steps out of (lines and cones) */
-const STEP_KINDS = new Set(['laser', 'cone']);
+const STEP_KINDS = new Set(['laser', 'cone', 'shot', 'burst']);
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** skill parameters of a numeric skill (0.4 novice .. 0.9 good, linear) or a named level */
@@ -40,13 +40,19 @@ export function botSkill(s: number | BotSkillId): BotSkill {
 }
 
 /** plan per enemy windup: 0 none, 1 dash, 2 parry, 3 ignore */
-const P_NONE = 0, P_DASH = 1, P_PARRY = 2, P_IGNORE = 3;
+const P_NONE = 0, P_DASH = 1, P_PARRY = 2, P_IGNORE = 3, P_STEP = 4;
+/** seconds a sidestep against a gun telegraph lasts */
+const SIDESTEP_T = 0.5;
 
 export class Bot {
   readonly sk: BotSkill;
   readonly prof: BotProfile;
   private i: Intent = emptyIntent();
   private holdT = 0;
+  /** sidestep against a gun telegraph: time left and direction */
+  private sideT = 0; private sideX = 0; private sideY = 0;
+  /** current target: humans stay on it unless another one is clearly closer */
+  private last: Enemy | null = null;
   private wander = 0;
   private presses = 0;
   /** mixed loop: true while spending the charge at range */
@@ -206,15 +212,16 @@ export class Bot {
           const near = d < reach + 10;
           if (!near || (!DODGE_KINDS.has(a.kind) && !STEP_KINDS.has(a.kind)) || this.rnd() > sk.notice) this.plan[ix] = P_IGNORE;
           else if (a.kind === 'melee' && !a.unblockable && pr.melee && d < 40 && this.rnd() < sk.parry) { this.plan[ix] = P_PARRY; this.lead[ix] = BOT_PARRY_LEAD + this.noise(sk.timing); this.parries++; }
+          else if (!DODGE_KINDS.has(a.kind)) { this.plan[ix] = P_STEP; this.lead[ix] = 0.25 + this.noise(sk.timing); }
           else { this.plan[ix] = P_DASH; this.lead[ix] = BOT_DODGE_LEAD + this.noise(sk.timing); this.dodges++; }
         }
         const pl = this.plan[ix];
-        if ((pl === P_DASH || pl === P_PARRY) && left <= this.lead[ix] && left > -0.05) { act = pl; actE = e; this.plan[ix] = P_IGNORE; }
+        if ((pl === P_DASH || pl === P_PARRY || pl === P_STEP) && left <= this.lead[ix] && left > -0.05) { act = pl; actE = e; this.plan[ix] = P_IGNORE; }
       } else { this.seenAt[ix] = -1; this.plan[ix] = P_NONE; }
       if (e.staggerT <= 0) this.finRoll[ix] = 0;
       else if (this.finRoll[ix] === 0) { this.finRoll[ix] = this.rnd() < sk.finish ? 1 : -1; if (this.finRoll[ix] < 0) this.skipped++; }
       const fin = this.finRoll[ix] > 0 && finishable(e);
-      const score = d - (e.def.priority ? 60 : 0) - (fin ? 80 : 0) - (e.boss ? 0 : 0);
+      const score = d - (e.def.priority ? 60 : 0) - (fin ? 80 : 0) - (e === this.last ? 45 : 0);
       if (score < bd) { bd = score; best = e; }
     }
     if (!best) {
@@ -222,6 +229,7 @@ export class Bot {
       return i;
     }
     const t = best;
+    this.last = t;
     // aim point: the boss is struck at a weak point, the rest at the body
     let gx = t.x, gy = t.y, stand = -1;
     const rt = t.bossRt;
@@ -243,6 +251,10 @@ export class Bot {
       const ex = actE.x - p.x, ey = actE.y - p.y, el = Math.hypot(ex, ey) || 1, side = this.rnd() < 0.5 ? 1 : -1;
       i.mx = (-ey / el) * side; i.my = (ex / el) * side; i.dash = true;
       return i;
+    }
+    if (act === P_STEP && actE) {
+      const ex = actE.x - p.x, ey = actE.y - p.y, el = Math.hypot(ex, ey) || 1, side = this.rnd() < 0.5 ? 1 : -1;
+      this.sideT = SIDESTEP_T; this.sideX = (-ey / el) * side; this.sideY = (ex / el) * side;
     }
     if (act === P_PARRY && actE) {
       const ex = actE.x - p.x, ey = actE.y - p.y, el = Math.hypot(ex, ey) || 1;
@@ -275,6 +287,14 @@ export class Bot {
       return i;
     }
 
+    if (this.sideT > 0) this.sideT -= dt;
+    // the grinder mouth of the boss hall (visible): never stand at its lip
+    const hall = w.room?.hall;
+    if (hall && p.y < hall.mouth.y1 + 26 && p.x > hall.mouth.x0 - 20 && p.x < hall.mouth.x1 + 20) {
+      i.mx = 0; i.my = 1;
+      if (p.y < hall.mouth.y1 + 6 && p.dashCharges > 0) i.dash = true;
+      return i;
+    }
     // --- mixed loop: spend at range once charged, back in when empty
     const cmax = p.stats.chargeMax, g = p.kit.gun;
     if (pr.spendAt > 0) {
@@ -284,12 +304,13 @@ export class Bot {
     const ranged = !pr.melee || this.spending;
     const counterReady = p.counter > 0;
     const los = w.level.los(p.x, p.y, t.x, t.y);
-    if (ranged && !(counterReady && dEdge < 40) && !(pr.melee === false && dEdge < 14)) {
+    if (ranged && !(counterReady && dEdge < 40) && !(pr.melee === false && (dEdge < 24 || finishable(t)))) {
       // keep the distance, strafe a little, shoot
       const want = pr.keep, side = Math.sin(w.time * 0.9 + (this.seed & 7)) * 0.6;
       if (d > want + 40 || !los) { const st = this.steer(w, t.x, t.y); i.mx = st[0]; i.my = st[1]; }
       else if (d < want - 25) { i.mx = -dx / d; i.my = -dy / d; }
       i.mx += (-dy / d) * side; i.my += (dx / d) * side;
+      if (this.sideT > 0) { i.mx = this.sideX; i.my = this.sideY; }
       if (stand >= 0) { const an = Math.atan2(gy - p.y, gx - p.x) + this.aimOff; i.ax = Math.cos(an); i.ay = Math.sin(an); }
       if (g && pr.shoot && los && d < 260) i.fire = true;
       if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, t, dEdge, crowd, dt, true);
@@ -304,6 +325,7 @@ export class Bot {
     if (!inReach) {
       if (md > 50) { const st = this.steer(w, mx, my); i.mx = st[0]; i.my = st[1]; } else { i.mx = (mx - p.x) / md; i.my = (my - p.y) / md; }
       if (md > 110 && p.dashCharges > 1 && this.rnd() < 0.01) i.dash = true;
+      if (this.sideT > 0) { i.mx = this.sideX * 0.8 + i.mx * 0.2; i.my = this.sideY * 0.8 + i.my * 0.2; }
       // pulse while closing in (mixed): only charged shots, so the charge is spent and melee stays the builder
       if (g && pr.shoot && los && d < 200 && d > 60 && p.charge >= g.def.chargeCost * 3) i.fire = true;
     } else {
