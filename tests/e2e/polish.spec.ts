@@ -1,0 +1,199 @@
+import { test, expect, watch, fresh, waitWorld, newPage, type RV } from './helpers';
+import type { Page } from '@playwright/test';
+
+/**
+ * Polish of the screen after the playtest (finding numbers in the names): what must not break again. No fixed waits:
+ * every check polls the game state and moves game time with window.reaver.fast.
+ */
+const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+
+async function toHangar(page: Page, url = '/?safe&q=low'): Promise<void> {
+  await fresh(page, url);
+  await page.locator('.title-screen .btn.big').first().click();
+  await page.locator('.slot .btn').first().click();
+  await expect(page.locator('.hangar-screen')).toBeVisible();
+}
+
+/** top of the drawn boss (body and part images, client px) and the bottom of the HUD band above it */
+function bossVsHud(page: Page): Promise<{ top: number; bottom: number; hud: number; feet: number }> {
+  return page.evaluate(() => {
+    const r = (window as unknown as RV).reaver as any, sc = r.scene, rend = sc.rend, cam = sc.cameras.main;
+    const rect = sc.game.canvas.getBoundingClientRect(), k = rect.height / sc.game.scale.height;
+    const toY = (y: number): number => rect.top + (y - cam.worldView.y) * cam.zoom * k;
+    const idx = r.world.enemies.findIndex((e: any) => e.alive && e.boss);
+    const imgs = [rend.eImg[idx], ...rend.bv.part].filter((im: any) => im.visible);
+    let top = 1e9, bottom = -1e9;
+    for (const im of imgs) { const b = im.getBounds(); top = Math.min(top, toY(b.y)); bottom = Math.max(bottom, toY(b.y + b.height)); }
+    let hud = 0;
+    for (const sel of ['.h-boss', '.h-obj']) { const el = document.querySelector(sel) as HTMLElement | null; if (el && getComputedStyle(el).display !== 'none') hud = Math.max(hud, el.getBoundingClientRect().bottom); }
+    const p = r.world.player;
+    const feet = rect.top + (rend.view.vy(p.x, p.y) - cam.worldView.y) * cam.zoom * k;
+    return { top, bottom, hud, feet };
+  });
+}
+
+test('Befund 1: Boss am Handy (844 x 390) ganz unter dem HUD, auch nah am Spieler', async ({ browser }) => {
+  const page = await newPage(browser, PHONE);
+  const errs = watch(page);
+  await page.goto('/?play&room=boss&safe&q=low&seed=3');
+  await waitWorld(page);
+  await expect.poll(() => page.evaluate(() => ((window as unknown as RV).reaver.world as any).enemies.some((e: any) => e.alive && e.boss)), { timeout: 30_000 }).toBe(true);
+  // the player stands close below, beside and far below the boss; the camera follows (damped): poll after a step
+  for (const [dx, dy] of [[0, 60], [30, 45], [-40, 120]]) {
+    await page.evaluate(([x, y]) => { const w = (window as unknown as RV).reaver.world as any; const b = w.enemies.find((e: any) => e.alive && e.boss); w.player.x = b.x + x; w.player.y = b.y + y; }, [dx, dy]);
+    await expect.poll(async () => {
+      const m = await bossVsHud(page);
+      return m.top >= m.hud - 2 && m.feet <= 390;
+    }, { timeout: 20_000 }).toBe(true);
+  }
+  // the slim boss bar: no part icons, no mission strip during the boss
+  await expect(page.locator('.h-boss .bparts')).toBeHidden();
+  await expect(page.locator('.h-obj')).toBeHidden();
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
+
+test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeruestetes und neue Funde im Bild', async ({ browser }) => {
+  const page = await newPage(browser, PHONE);
+  const errs = watch(page);
+  await toHangar(page);
+  // 30 finds as after a mission (copies of owned items with new uids), then the hangar opens on them
+  const n = await page.evaluate(() => {
+    const a = (window as unknown as RV).reaver.app as any, s = a.save;
+    let uid = Math.max(...s.stash.map((i: any) => i.uid)) + 1;
+    const base = s.stash.slice();
+    const add: number[] = [];
+    for (let k = 0; k < 30; k++) { const src = base[k % base.length]; const it = { ...src, uid: uid++, rarity: k % 3 ? 'normal' : 'rare', gs: 1 + (k % 4) }; s.stash.push(it); add.push(it.uid); }
+    s.last = { win: true, time: 300, kills: 40, rank: '-', credits: 50, scrap: 5 };
+    a.lastFinds = add; a.freshFinds = true; a.hangar();
+    return add.length;
+  });
+  await expect(page.locator('.hangar-screen')).toBeVisible();
+  // nothing of the screen leaves the viewport (scrolling lists excepted)
+  const out = await page.evaluate(() => {
+    const bad: string[] = [];
+    for (const e of document.querySelectorAll('.hangar-screen *')) {
+      if ((e as HTMLElement).closest('.owned, .slots, .item-card')) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width && r.height && (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1)) bad.push((e as HTMLElement).className);
+    }
+    return bad;
+  });
+  expect(out).toEqual([]);
+  // the equipped item and a new find stand inside the visible part of the list
+  const inList = (sel: string) => page.evaluate((q) => {
+    const box = document.querySelector('.owned')!.getBoundingClientRect(), el = document.querySelector(q);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+  }, sel);
+  expect(await inList('.own-btn.eq')).toBe(true);
+  expect(await inList('.own-btn:not(.eq) .new')).toBe(true);
+  // all eight primary slots are listed; the finds count of the last mission equals the result screen's way
+  await expect(page.locator('.slot-btn')).toHaveCount(8);
+  await expect(page.locator('.last-result')).toContainText(`${n} Funde`);
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
+
+test('H1: Schalter aus dem Hash (#play, #stress-low) und lesbare Debug-Anzeige', async ({ browser }) => {
+  const page = await newPage(browser, PHONE);
+  const errs = watch(page);
+  await page.goto('/#play');
+  await waitWorld(page);
+  expect(await page.evaluate(() => ((window as unknown as RV).reaver.scene as any).cfg.mode)).toBe('play');
+  await page.goto('about:blank');
+  await page.goto('/#stress-low');
+  await page.waitForFunction(() => ((window as unknown as RV).reaver?.world?.alive ?? 0) >= 100, null, { timeout: 60_000 });
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.rend.quality)).toBe('low');
+  await expect(page.locator('.debug')).toContainText('FPS', { timeout: 10_000 });
+  await expect(page.locator('.debug')).toContainText('low');
+  const fs = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.debug')!).fontSize));
+  expect(fs).toBeGreaterThanOrEqual(11);
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
+
+test('H7: Bewegung reduzieren: kein Blitz, kein Wackeln, kein Zoom, keine Funken', async ({ page }) => {
+  const errs = watch(page);
+  await page.goto('/?q=low');
+  await page.evaluate(() => localStorage.setItem('reaver-settings', JSON.stringify({ calm: true })));
+  await page.goto('/?play&bot&safe&q=low&seed=7');
+  await waitWorld(page);
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.rend.settings.calm)).toBe(true);
+  for (let k = 0; k < 12; k++) {
+    await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(1));
+    const m = await page.evaluate(() => {
+      const r = (window as unknown as RV).reaver as any, rend = r.scene.rend, cam = r.scene.cameras.main;
+      const sparks = rend.parts.imgs.filter((i: any) => i.visible && i.frame.name === 'fx/spark').length;
+      return { flash: rend.flashA as number, sparks, zoom: cam.zoom / rend.baseZoom, mid: Math.abs(cam.midPoint.x) + Math.abs(cam.midPoint.y) };
+    });
+    expect(m.flash).toBe(0);
+    expect(m.sparks).toBe(0);
+    expect(m.zoom).toBeLessThanOrEqual(1.0001);
+    expect(m.mid).toBeLessThan(0.01);
+  }
+  expect(await page.evaluate(() => ((window as unknown as RV).reaver.world as any).kills ?? 1)).toBeGreaterThanOrEqual(0);
+  expect(errs).toEqual([]);
+});
+
+test('H7: Vergleichskarte mit dem Gamepad (Navigations-Schicht): Steuerkreuz und A', async ({ page }) => {
+  const errs = watch(page);
+  // a fake pad the test presses (navigator.getGamepads)
+  await page.addInitScript(() => {
+    const pad = { connected: true, id: 'test pad', index: 0, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    (window as unknown as { __pad: typeof pad }).__pad = pad;
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true });
+  });
+  const press = async (i: number): Promise<void> => {
+    await page.evaluate((b) => { (window as any).__pad.buttons[b].pressed = true; }, i);
+    await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+    await page.evaluate((b) => { (window as any).__pad.buttons[b].pressed = false; }, i);
+    await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+  };
+  await toHangar(page);
+  await page.locator('.hangar-screen .btn.big').click();
+  await waitWorld(page);
+  const before = await page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length);
+  await page.evaluate(() => {
+    const r = (window as unknown as RV).reaver as any, s = r.session, w = s.world, p = w.player;
+    const it = s.save.stash.find((i: any) => i.slot === 'melee');
+    const seed = { ...it, rarity: 'rare', gs: it.gs + 2 }; delete seed.uid;
+    w.dropItem(seed, p.x + 6, p.y + 4);
+  });
+  await expect(page.locator('.h-offer.on')).toBeVisible({ timeout: 30_000 });
+  await page.locator('.h-offer.on').click();
+  await expect(page.locator('.compare')).toBeVisible();
+  // the find is a weapon: its damage lines stand in the card (lead note H4)
+  await expect(page.locator('.compare .drow.wl').first()).toBeVisible();
+  // pad: right moves the focus from "equip" to "take", A presses it
+  await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act)).toBe('equip');
+  await press(15);
+  await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act)).toBe('take');
+  await press(0);
+  await expect(page.locator('.compare')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length)).toBe(before + 1);
+  expect(errs).toEqual([]);
+});
+
+test('H6: jedes Einsatz-Ende meldet sich genau einmal bei der automatischen Qualitaet', async ({ page }) => {
+  const errs = watch(page);
+  await toHangar(page);
+  const seam = () => page.evaluate(() => ({ ...((window as unknown as RV).reaver as any).qualitySeam }));
+  const abort = async (): Promise<void> => {
+    await waitWorld(page);
+    await expect.poll(() => page.evaluate(() => !!((window as unknown as RV).reaver as any).app.runScene()?.sys.isActive())).toBe(true);
+    await page.evaluate(() => ((window as unknown as RV).reaver as any).app.runScene().abort());
+    await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
+  };
+  await page.locator('.hangar-screen .btn.big').click();
+  await abort();
+  expect(await seam()).toEqual({ starts: 1, ends: 1 });
+  await page.locator('.result-screen [data-act=again]').click();
+  await abort();
+  expect(await seam()).toEqual({ starts: 2, ends: 2 });
+  await page.locator('.result-screen [data-act=hangar]').click();
+  await expect(page.locator('.hangar-screen')).toBeVisible();
+  expect(await seam()).toEqual({ starts: 2, ends: 2 });
+  expect(errs).toEqual([]);
+});

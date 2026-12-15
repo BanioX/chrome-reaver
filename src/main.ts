@@ -14,7 +14,7 @@ import { audio } from './audio/audio';
 import { createGame } from './game/boot';
 import { missionRunConfig } from './game/mission';
 import { Session } from './core/session';
-import { renderQuality } from './render/quality';
+import { renderQuality, qualitySeam } from './render/quality';
 import { switches } from './game/switches';
 
 const splashBar = document.querySelector<HTMLElement>('#splash .bar i');
@@ -27,7 +27,7 @@ async function boot(): Promise<void> {
   const game = await createGame((p) => progress(0.1 + p * 0.85));
   // render quality: "low" under a software rasterizer (no camera filters), ?q=high|low forces it
   const gl = (game.renderer as { gl?: WebGLRenderingContext }).gl ?? null;
-  Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, quality: renderQuality(gl).q, renderer: renderQuality(gl).renderer });
+  Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, quality: renderQuality(gl).q, renderer: renderQuality(gl).renderer, qualitySeam });
   progress(1);
   const unlock = () => { audio.unlock(); };
   window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);

@@ -55,7 +55,18 @@ export interface RenderSettings {
 }
 export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: true, calm: false, chroma: true, dmgNumbers: true, lights: true });
 /** Aus den gespeicherten Einstellungen */
-export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm, chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
+export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm || osReducedMotion(), chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
+/** the system setting "reduce motion" counts as the game's own setting */
+function osReducedMotion(): boolean { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }
+
+/**
+ * "Bewegung reduzieren" (calm, D2 of the playtest decisions): no sparks at all. A thin filter over the particle pool,
+ * so every effect module that spawns sparks obeys it without knowing the setting.
+ */
+class CalmParticles extends Particles {
+  calm = false;
+  override spawn(o: Parameters<Particles['spawn']>[0]): void { if (this.calm && o.frame === 'fx/spark') return; super.spawn(o); }
+}
 
 export const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_FOG = 4e6, DEPTH_TEXT = 5e6;
 
@@ -142,7 +153,7 @@ export class Renderer {
   private gBlade!: Phaser.GameObjects.Graphics;
   private gFx!: Phaser.GameObjects.Graphics;
   private gTop!: Phaser.GameObjects.Graphics;
-  readonly parts: Particles;
+  readonly parts: CalmParticles;
   private debris: Debris;
   private slashes: Slash[] = [];
   private bolts: Bolt[] = [];
@@ -198,7 +209,8 @@ export class Renderer {
     this.gTop = scene.add.graphics().setDepth(DEPTH_TEXT - 1);
     // enemy telegraphs: above every effect, below texts (design: always readable)
     this.gTel = scene.add.graphics().setDepth(DEPTH_GLOW + 3);
-    this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
+    this.parts = new CalmParticles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
+    this.parts.calm = !!settings.calm;
     this.parts.limit = Math.min(this.parts.n, this.tier.particles);
     this.debris = new Debris(scene, 180);
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
@@ -423,8 +435,9 @@ export class Renderer {
 
   pan(x: number, y: number): number { return clamp(this.view.vx(x, y) / (this.halfW * 1.2), -1, 1); }
 
-  /** full-screen flash, at most FLASH_LIMIT.perSecond per second (epilepsy safety); calm halves it */
+  /** full-screen flash, at most FLASH_LIMIT.perSecond per second (epilepsy safety); none with "Bewegung reduzieren" */
   flash(c: number, a: number): void {
+    if (this.settings.calm) return;
     if (this.t - this.flashWin > 1) { this.flashWin = this.t; this.flashN = 0; }
     if (this.flashN >= FLASH_LIMIT.perSecond) return;
     this.flashN++;
@@ -661,6 +674,8 @@ export class Renderer {
       tx = (p.x + this.finX) / 2; ty = (p.y + this.finY) / 2;
       zt = this.baseZoom * (this.settings.calm ? 1.2 : CAMERA.finisherZoom);
     }
+    // "Bewegung reduzieren": no zoom punches and no close-ups (the boss framing may still widen the view)
+    if (this.settings.calm) zt = Math.min(zt, boss ? this.bossF.z : this.baseZoom);
     if (this.cine) { tx = this.cine.x; ty = this.cine.y; zt = this.baseZoom * this.cine.zoom; }
     // room bounds: the view stays inside the level (plus a small edge)
     const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
@@ -677,7 +692,7 @@ export class Renderer {
     cam.setZoom(this.zoom);
     // shake: world shake from the logic plus render kicks, smooth noise, scaled by the setting
     this.shakeV = Math.max(0, this.shakeV - dt * SHAKE.decay);
-    const sh = Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
+    const sh = this.settings.calm ? 0 : Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
     cam.centerOn(Math.sin(this.t * 71) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4, Math.cos(this.t * 63) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4);
     const hw = this.halfW / (this.zoom / this.baseZoom) + 40, hh = this.halfH / (this.zoom / this.baseZoom) + 40;
     // ---- Farbstimmung: Overclock entsättigt und färbt kühl

@@ -207,14 +207,18 @@ export function qualityFrame(ms: number, distorted: boolean): void {
   if (!auto || !isAuto()) return;
   changed(auto.frame(ms, distorted));
 }
+/** missions started and ended (lead note H6: every end exactly once per start; read by the browser tests) */
+export const qualitySeam = { starts: 0, ends: 0 };
 /** run scene: a room of `session` starts; a new session object = a new mission */
 export function qualityMission(session: object): void {
   if (session === mission) return;
   mission = session;
+  qualitySeam.starts++;
   auto?.missionStart();
 }
 /** run scene: the mission ended (result) */
 export function qualityMissionEnd(): void {
+  qualitySeam.ends++;
   mission = null;
   if (!auto || !isAuto()) return;
   changed(auto.missionEnd());
