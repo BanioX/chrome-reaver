@@ -61,7 +61,7 @@ const combat = (l: Lang): string[] => [
   `## ${x(l, 'Nahkampfwaffe', 'Melee weapon')}`, '', ...meleeTable(l), '',
   ...MELEE.flatMap((m) => [`### ${T(l, `melee.${m.id}.name`)}`, '', ...stepTable(l, m), '']),
   `## ${x(l, 'Bewegungen', 'Moves')}`, '',
-  pic('hero_moves', x(l, 'Bewegungen der Spielerfigur', 'Moves of the player figure')), '',
+  pic('hero_looks', x(l, 'Aussehen aus Funden: Starter, Ferrox, Nivex selten, legendär, Signatur', 'Looks from finds: starter, Ferrox, Nivex rare, legendary, signature')), '',
   x(l, '- **Kette:** Angriff wiederholt drücken, bis zu fünf Hiebe; der fünfte ist ein Wirbel.', '- **Chain:** press attack repeatedly, up to five strikes; the fifth is a whirl.'),
   x(l, '- **Schwerer Hieb:** Angriff halten und loslassen.', '- **Heavy strike:** hold attack and release.'),
   x(l, '- **Aufwärtsschlag:** schleudert Gegner hoch, in der Luft geht die Kette weiter. Der Stampfer schmettert sie zurück zu Boden.', '- **Launcher:** throws enemies up, the chain continues in the air. The slam smashes them back down.'),
@@ -75,7 +75,7 @@ const combat = (l: Lang): string[] => [
 const enemies = (l: Lang): string[] => [
   x(l, 'Alle Gegner der Fabrikhalle. Eliten tragen zusätzlich eine Eigenschaft und halten mehr aus.', 'All enemies of the factory hall. Elites carry an extra trait and take more punishment.'), '',
   `## ${x(l, 'Gegner', 'Enemies')}`, '', ...enemyTable(l), '',
-  ...ENEMIES.flatMap((e) => [`### ${T(l, `e.${e.id}.name`)}`, '', pic('e_' + e.id, T(l, `e.${e.id}.name`)), '', T(l, `e.${e.id}.desc`), '']),
+  ...ENEMIES.flatMap((e) => [`### ${T(l, `e.${e.id}.name`)}`, '', (PICS.has('e_' + e.id) ? pic('e_' + e.id, T(l, `e.${e.id}.name`)) : ''), '', T(l, `e.${e.id}.desc`), '']),
   `## ${x(l, 'Elite-Eigenschaften', 'Elite properties')}`, '', ...affixTable(l), '',
   `## ${x(l, 'Bosse', 'Bosses')}`, '', ...bossTable(l), '', ...bossAttackTable(l), '', ...bossPartTable(l), '',
   ...BOSSES.flatMap((b) => [`### ${T(l, `b.${b.id}.name`)}`, '', pic('b_' + b.id, T(l, `b.${b.id}.name`)), '', T(l, `b.${b.id}.desc`), '']),

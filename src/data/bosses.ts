@@ -55,6 +55,6 @@ export const BOSS_RADIO: Readonly<Record<string, { pre: readonly RadioLine[]; po
 export function bossEnemyDef(b: BossDef): FoeDef {
   return {
     id: b.id, body: 'mech', ttk: 'boss', layers: { ...MAHLWERK.layers }, posture: 0, wears: [], finisher: 'none',
-    ai: 'boss', role: 'boss', speed: 1, r: MAHLWERK.r, mass: MAHLWERK.mass, poise: 9999, attacks: [], art: 'boss_warden', xp: 200, credits: 0, boss: true,
+    ai: 'boss', role: 'boss', speed: 1, r: MAHLWERK.r, mass: MAHLWERK.mass, poise: 9999, attacks: [], art: b.id, xp: 200, credits: 0, boss: true,
   };
 }

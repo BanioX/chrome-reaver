@@ -34,7 +34,6 @@ describe('Texte', () => {
     }
     for (const d of DIFFICULTIES) need.push(`diff.${d.id}`, `diff.${d.id}.desc`);
     for (const a of ACTIONS) need.push(`ac.${a}`);
-    need.push('spk.hero', 'spk.system');
     expect(need.filter((k) => !has(k))).toEqual([]);
   });
   it('jeder feste Schlüssel t(…) im Code existiert', () => {

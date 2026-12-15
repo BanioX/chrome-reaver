@@ -41,6 +41,7 @@ export const worldDe: Record<string, string> = {
   'boss.atk.suction': 'Ansaugen', 'boss.atk.drones': 'Schrottdrohnen', 'boss.atk.wallCharge': 'Wandramme', 'boss.atk.shrapnel': 'Splitterfächer',
   'boss.atk.rush': 'Bandsturm', 'boss.atk.headbutt': 'Kopfstoss', 'boss.atk.fistSlam': 'Faustschlag',
   'radio.kiln': 'KILN', 'radio.null': 'Null',
+  'radio.who.kiln': 'KILN', 'radio.who.null': 'Null',
   'radio.mahlwerk.pre.0': 'Halle geräumt. Fremdmaterial zur Verwertung freigegeben.',
   'radio.mahlwerk.pre.1': 'Das Ding frisst alles, was aufs Band kommt. Bleib vom Schlund weg.',
   'radio.mahlwerk.pre.2': 'Verwertung beginnt.',

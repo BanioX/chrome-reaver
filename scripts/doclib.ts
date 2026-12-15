@@ -9,7 +9,6 @@ import { COMBAT_ENEMIES, ENEMIES, variantsOf } from '../src/data/enemies';
 import { ATK_NEEDS, BOSSES, bossEnemyDef, type BossAtkId } from '../src/data/bosses';
 import { MELEE } from '../src/data/melee';
 import { DIFFICULTIES } from '../src/core/world';
-import { ARENAS, ARENA_WAVES, TEST_RUN } from '../src/data/arenas';
 import { baseStats } from '../src/data/stats';
 import { RANKS, RANK_AT } from '../src/core/damage';
 import { FINISHER_RANGE, COMBO_KEEP, PERFECT_SLOWMO, MAHLWERK_ATK } from '../src/data/balance';
@@ -140,19 +139,3 @@ export function statsTable(lang: Lang): string[] {
   );
 }
 
-export function arenaTable(lang: Lang): string[] {
-  return table(
-    [x(lang, 'Arena', 'Arena'), x(lang, 'Grösse (Kacheln)', 'Size (tiles)'), x(lang, 'Deckungen', 'Cover'), x(lang, 'Säulen', 'Pillars'), x(lang, 'Spawn-Punkte', 'Spawn points')],
-    ARENAS.map((a) => [a.id, `${a.cols} × ${a.rows}`, a.coverCount, a.pillars ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no'), a.spawns]),
-  );
-}
-
-export function waveTable(lang: Lang): string[] {
-  return table(
-    [x(lang, 'Welle', 'Wave'), x(lang, 'Gegner', 'Enemies'), x(lang, 'Elite-Chance', 'Elite chance')],
-    [
-      ...ARENA_WAVES.map((w, i) => [i + 1, w.groups.map(([id, n]) => `${n} × ${T(lang, `e.${id}.name`)}`).join(', '), pct(w.elite ?? 0, lang)]),
-      [x(lang, 'Boss', 'Boss'), `1 × ${T(lang, `b.${TEST_RUN.boss}.name`)}`, '–'],
-    ],
-  );
-}

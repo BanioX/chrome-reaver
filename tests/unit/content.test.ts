@@ -3,7 +3,10 @@ import { MELEE } from '../../src/data/melee';
 import { ENEMIES, COMBAT_ENEMIES } from '../../src/data/enemies';
 import { BOSSES, bossEnemyDef } from '../../src/data/bosses';
 import { ARENAS, ARENA_WAVES, TEST_RUN } from '../../src/data/arenas';
-import { FIGURES, STACKS } from '../../src/art/models';
+import { STACKS } from '../../src/art/models';
+import { HUMANOIDS } from '../../src/art/cast/enemies';
+import { DRONES } from '../../src/art/cast/drones';
+import { BOSS_META } from '../../src/art/cast/boss';
 import { generateLevel } from '../../src/core/levelgen';
 import { T_WALL, TILE } from '../../src/core/level';
 
@@ -18,8 +21,9 @@ describe('Inhalte', () => {
     expect(real.length).toBeLessThanOrEqual(8);
     expect(new Set(ENEMIES.map((e) => e.id)).size).toBe(ENEMIES.length);
     expect(BOSSES.length).toBe(1);
-    for (const e of ENEMIES) expect(!!(FIGURES[e.art] || STACKS[e.art]), e.id).toBe(true);
-    for (const b of BOSSES) { const d = bossEnemyDef(b); expect(!!(FIGURES[d.art] || STACKS[d.art]), b.id).toBe(true); }
+    // art = the kind of the cast atlas (src/art/cast); the training dummy keeps an old stack
+    for (const e of ENEMIES) expect(e.id === 'dummy' ? !!STACKS[e.art] : e.art === e.id && !!(HUMANOIDS[e.id] || DRONES[e.id]), e.id).toBe(true);
+    for (const b of BOSSES) expect(bossEnemyDef(b).art).toBe(BOSS_META.id);
     expect(COMBAT_ENEMIES.some((e) => e.id === 'dummy')).toBe(false);
   });
   it('Wellen und Testlauf verweisen nur auf vorhandene Gegner, Boss und Arena', () => {

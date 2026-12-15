@@ -18,6 +18,7 @@ import { ATLAS, stackFrame } from './meta';
 import { CAST, castData } from './cast';
 import { DROP_POD } from '../data/balance';
 import { t } from '../i18n';
+import { lipSparks } from './bossfx';
 import { HallView } from './hallview';
 
 /** belt texture scroll speed (px/s) and spacing of the arrow lights (px) */
@@ -136,7 +137,7 @@ export class RoomView {
       if (sx < -hw || sx > hw || sy < -hh || sy > hh + 40) { if (q.img.visible) q.img.setVisible(false); continue; }
       q.img.setVisible(true).setPosition(sx, sy).setDepth(sy);
     }
-    this.hall?.update(dt, v);
+    if (this.hall) { this.hall.update(dt, v); const m = this.s.layout.hall!.mouth; lipSparks(this.r, m.x0, m.x1, m.y1, dt); }
     const g = this.gFloor, gg = this.gGlow;
     g.clear(); gg.clear();
     // conveyors: the belt scrolls, arrow lights run along it

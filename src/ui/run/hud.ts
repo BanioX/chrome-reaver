@@ -13,6 +13,7 @@ import type { Device } from '../../input/input';
 import { touch } from '../../input/touch';
 import { glyph, keyCap } from '../glyphs';
 import { AbilitySlot, ChargeRing } from './hudslots';
+import { BossBar, RadioStrip } from './bossbar';
 
 const el = (cls: string, parent: HTMLElement, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
 const AB: Action[] = ['ab1', 'ab2', 'ab3', 'ab4'];
@@ -31,7 +32,8 @@ export class Hud {
   private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement; private mixed: HTMLElement;
   private route!: HTMLElement;
   private obj: HTMLElement; private objT: HTMLElement; private waves: HTMLElement;
-  private boss: HTMLElement; private bossFill: HTMLElement; private bossName: HTMLElement;
+  private boss: BossBar;
+  readonly radio: RadioStrip;
   private banner: HTMLElement;
   private slots: AbilitySlot[] = [];
   private touchSlots: AbilitySlot[] = [];
@@ -74,7 +76,7 @@ export class Hud {
     this.mixed = el('mixed', this.comboBox); this.mixed.textContent = t('hud.mixed');
     // Ziel und Wellen, Boss
     this.obj = el('h-obj', r); this.route = el('h-route', this.obj); this.objT = el('t', this.obj); this.waves = el('pips', this.obj);
-    this.boss = el('h-boss', r); this.bossName = el('nm', this.boss); const bb = el('bb', this.boss); this.bossFill = el('bf', bb);
+    this.boss = new BossBar(r); this.radio = new RadioStrip(r);
     // Fähigkeiten (Tastatur, Gamepad)
     const abs = el('h-abs', r);
     for (let i = 0; i < 4; i++) this.slots.push(new AbilitySlot(el('', abs), i));
@@ -214,12 +216,8 @@ export class Hud {
     // Treffer-Richtung
     for (const d of this.dirs) if (d.t > 0) { d.t -= dt; if (d.t <= 0) d.e.classList.remove('on'); else d.e.style.opacity = String(Math.min(1, d.t / (DIR_T * 0.6))); }
     // Boss
-    let boss = null;
-    for (const e of w.enemies) if (e.alive && e.boss) { boss = e; break; }
-    this.set('boss', boss ? Math.round((boss.hp / boss.maxHp) * 400) + (boss.boss?.id ?? '') : -1, () => {
-      this.boss.style.display = boss ? 'block' : 'none';
-      if (boss) { this.bossFill.style.width = (boss.hp / boss.maxHp) * 100 + '%'; this.bossName.textContent = t('b.' + boss.boss!.id + '.name'); }
-    });
+    this.boss.update(w);
+    this.radio.update(dt);
   }
   /** Touch-Knöpfe bekommen Symbole, Abklingzeit und Ladungsring */
   private mountTouch(): void {

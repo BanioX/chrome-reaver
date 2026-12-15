@@ -21,6 +21,7 @@ export class StageView {
   private beam: Phaser.GameObjects.Image;
   private core: Phaser.GameObjects.Image;
   private crown: Phaser.GameObjects.Image;
+  private pendX: number | null = null; private pendY = 0;
   private t = 0; private dur = 0; private x = 0; private y = 0; private sig = false;
   /** text callback (DOM): kind 'legendary' | 'signature' */
   onText: (kind: 'legendary' | 'signature') => void = () => {};
@@ -35,6 +36,8 @@ export class StageView {
 
   /** fx hook: true when the event was a staging step */
   fx(e: FxEvent): boolean {
+    // a signature whose camera move had to wait (telegraph near): the camera goes to it after the clear
+    if (e.type === 'roomClear' && this.pendX !== null) { if (!this.r.settings.calm) { const w = this.w; w.focusT = Math.max(w.focusT, 1.1); w.focusX = this.pendX; w.focusY = this.pendY; } this.pendX = null; return false; }
     if (e.type !== 'stage') return false;
     const r = this.r, calm = r.settings.calm, k = e.k;
     const col = RARITY[RARITY_IDS[e.c] ?? 'rare']?.color ?? RED;
@@ -53,6 +56,7 @@ export class StageView {
         r.parts.spawn({ x: e.x, y: e.y, z: 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 120 + Math.random() * 160, life: 0.7 + Math.random() * 0.5, frame: 'fx/spark', color: i % 3 ? (sig ? GOLD : RED) : 0xffffff, orient: 1, stretch: 1.2, drag: 0.3 });
       }
       // signature: the camera drifts to the drop (the core allows it only without a telegraph near)
+      if (sig && e.x2 <= 0) { this.pendX = e.x; this.pendY = e.y; }
       if (sig && e.x2 > 0) { const w = this.w; w.focusT = Math.max(w.focusT, this.dur * 0.7); w.focusX = e.x; w.focusY = e.y; }
     }
     r.onSfx(sig ? 'signature' : 'legend', { vol: 1 });

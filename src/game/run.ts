@@ -42,6 +42,8 @@ const END_WAIT = 2400;
 
 export const STEP = 1 / 60;
 /** ?safe (tests): the player takes no damage, so layout and control tests do not depend on the fight */
+/** world px visible in height (normal / small screens below VIEW_SMALL_H css px) */
+const VIEW_H = 320, VIEW_SMALL = 260, VIEW_SMALL_H = 540;
 const SAFE = ((): boolean => { try { return new URLSearchParams(location.search).has('safe'); } catch { return false; } })();
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
@@ -179,7 +181,7 @@ export class RunScene extends Phaser.Scene {
     this.scale.on('resize', this.layout, this);
     window.addEventListener('resize', this.checkOrient);
     this.checkOrient();
-    audio.music(s.node.kind === 'boss' ? 'boss' : 'action');
+    audio.music('action');
     this.events.once('shutdown', () => this.cleanup());
     this.game.events.on('prestep', this.onPreStep); this.game.events.on('prerender', this.onPreRender); this.game.events.on('postrender', this.onPostRender);
     document.addEventListener('visibilitychange', this.onVis);
@@ -195,8 +197,9 @@ export class RunScene extends Phaser.Scene {
 
   private layout(): void {
     const w = this.scale.width, h = this.scale.height;
-    // Ziel: ca. 360 Weltpixel hoch sichtbar
-    const zoom = h / 320;
+    // about 320 world px high on screen; small screens (phones in landscape) see 260, so the figures stay big
+    // enough to read what they wear (lead rule: player at least 46 css px at 844x390, 54 at 1280x720)
+    const zoom = h / (window.innerHeight < VIEW_SMALL_H ? VIEW_SMALL : VIEW_H);
     this.rend.baseZoom = zoom;
     this.rend.resize(w / zoom, h / zoom);
     this.cameras.main.setSize(w, h);
@@ -231,8 +234,6 @@ export class RunScene extends Phaser.Scene {
     if (k === 'wave') { const r = this.session.room.view(); this.hud.showBanner(t('run.wave', { n: v }), r.total > 1 ? `${v} / ${r.total}` : '', 1400); }
     else if (k === 'bossPhase') { const b = this.world.enemies.find((e) => e.alive && e.boss); if (b) this.hud.showBanner(t('b.' + b.boss!.id + '.name'), t('b.' + b.boss!.id + '.p' + v), 1800); }
     else if (k === 'bossOpen') this.hud.showBanner('', t('run.bossOpen'), 700);
-    else if (k === 'bossShield') this.hud.showBanner('', t('run.bossShield'), 1400);
-    else if (k === 'bossShieldDown') this.hud.showBanner('', t('run.bossShieldDown'), 1200);
   }
 
   /** Logik schneller laufen lassen (Tests): s Sekunden sofort simulieren (stops at a door) */
@@ -262,6 +263,8 @@ export class RunScene extends Phaser.Scene {
       case 'equip': audio.sfx('pickup', { pitch: 1.3 }); break;
       case 'hintDone': this.hud.showHint('', 0); this.hintOn = null; break;
       case 'door': this.leave(); break;
+      case 'radio': this.hud.radio.push(e.who, e.key, e.at); break;
+      case 'music': if (e.layer === 'boss') { audio.music(e.on ? 'boss' : 'action'); audio.setIntensity(e.on ? 1 : 0.5); } break;
       case 'end': {
         if (e.win) { this.hud.showBanner(t('run.won'), '', END_WAIT); audio.sfx('victory'); this.world.player.state = 'victory'; }
         else { this.hud.showBanner(t('run.down'), t(this.abortT ? 'run.lose.abort' : 'run.lose.dead'), END_WAIT); audio.sfx('fail'); }

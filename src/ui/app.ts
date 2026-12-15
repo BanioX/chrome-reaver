@@ -11,7 +11,6 @@ import { missionRunConfig, sessionFor } from '../game/mission';
 import type { RunScene } from '../game/run';
 import type { Session } from '../core/session';
 import { nav, type NavScope } from './nav';
-import { closeRadio } from './radio';
 import { h } from './dom';
 import { t } from '../i18n';
 import { titleScreen } from './screens/title';
@@ -42,7 +41,6 @@ export class App {
   // ---------------------------------------------------------------- Bildschirme
   /** Bildschirm wechseln: altes Element raus, neues rein, Fokus-Bereich setzen */
   show(el: HTMLElement, scope: Omit<NavScope, 'root'> = {}, music?: Track): void {
-    closeRadio();
     this.screen?.remove();
     this.screen = el;
     el.classList.add('screen');
@@ -87,7 +85,6 @@ export class App {
   /** "Einsatz starten": continue the stored run at its room, else a new mission (first room in one tap) */
   play(opts: { bot?: boolean } = {}, next?: Session): void {
     const s = this.save!;
-    closeRadio();
     this.screen?.remove(); this.screen = null;
     nav.clear();
     document.body.classList.add('inrun');

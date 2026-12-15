@@ -41,6 +41,7 @@ export const worldEn: Record<string, string> = {
   'boss.atk.suction': 'Intake', 'boss.atk.drones': 'Scrap drones', 'boss.atk.wallCharge': 'Wall charge', 'boss.atk.shrapnel': 'Shrapnel fan',
   'boss.atk.rush': 'Belt rush', 'boss.atk.headbutt': 'Headbutt', 'boss.atk.fistSlam': 'Fist slam',
   'radio.kiln': 'KILN', 'radio.null': 'Null',
+  'radio.who.kiln': 'KILN', 'radio.who.null': 'Null',
   'radio.mahlwerk.pre.0': 'Hall cleared. Foreign material released for recycling.',
   'radio.mahlwerk.pre.1': 'That thing eats whatever rides the belt. Keep away from the mouth.',
   'radio.mahlwerk.pre.2': 'Recycling begins.',

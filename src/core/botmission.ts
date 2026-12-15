@@ -9,7 +9,9 @@ import type { Bot } from './bot';
 import type { Session } from './session';
 import type { Intent } from './intent';
 import type { FieldItem } from './entities';
-import { BOT_DOOR_PREF } from '../data/bot';
+import { BOT_DOOR_PREF, BOT_TRY_RARER } from '../data/bot';
+import { equippedIn } from './fieldswap';
+import { rarityRank } from './items';
 
 /** in the fight: items closer than this (px) are worth a detour when nothing threatens */
 const FIGHT_ITEM_R = 110;
@@ -44,7 +46,9 @@ export class MissionBot {
   private judge(s: Session, i: Intent): boolean {
     const o = s.offer;
     if (!o) return false;
-    if (o.score > 0 || o.seed.rarity === 'signature') { i.interact = true; this.equips++; return true; }
+    const worn = equippedIn(s.save, o.slot);
+    const rarer = (o.slot === 'melee' || o.slot === 'ranged') && rarityRank(o.seed.rarity) > rarityRank(worn?.rarity ?? 'normal') && o.score > -BOT_TRY_RARER;
+    if (o.score > 0 || rarer || o.seed.rarity === 'signature') { i.interact = true; this.equips++; return true; }
     this.judged.add(o.seed);
     return false;
   }

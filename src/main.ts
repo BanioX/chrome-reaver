@@ -35,7 +35,7 @@ async function boot(): Promise<void> {
   setTimeout(() => document.getElementById('splash')?.remove(), 700);
   const params = new URLSearchParams(location.search);
   // URL-Schalter: ?play (straight into a fight room of a mission), ?bot (the bot plays the mission), ?stress (many
-  // enemies), ?seed=
+  // enemies), ?seed=, ?room=<kind> (start in the first room of that kind)
   const start = async (): Promise<void> => {
     const seed = Number(params.get('seed') ?? 0) || (Date.now() % 100000);
     const stress = params.has('stress'), bot = params.has('bot');
@@ -54,7 +54,12 @@ async function boot(): Promise<void> {
       game.scene.start('run', cfg);
     };
     document.getElementById('title')?.remove();
-    run(Session.start(base, { seed }));
+    const first = Session.start(base, { seed });
+    // ?room=<kind> (tests, screenshots): straight into the first room of that kind, e.g. ?play&room=boss
+    const kind = params.get('room');
+    const node = kind ? first.graph.nodes.find((n) => n.kind === kind) : undefined;
+    if (node) { first.jump(node.id); first.takeEvents(); }
+    run(first);
   };
   if (params.has('play') || params.has('bot') || params.has('stress')) { await start(); return; }
   await loadAtlasFrames();
