@@ -14,20 +14,23 @@ import type { Enemy } from '../core/entities';
 import type { FxEvent } from '../core/fx';
 import { TILE } from '../core/level';
 import { TAU, clamp, damp } from '../core/math';
-import { P, RARITY } from '../art/palette';
+import { P } from '../art/palette';
 import { AFFIXES } from '../data/enemies';
 import { lookOf } from './theme';
 import { addChroma, type Chroma } from './chroma';
 import { View } from './view';
-import { ATLAS, figFrame, stackFrame, animLen, hasFig, ptsOf, getMeta } from './meta';
+import { ATLAS, figFrame, stackFrame, animLen, ptsOf } from './meta';
 import { Particles, Debris, DEPTH_GLOW } from './particles';
-import { groundPixels } from './ground';
+import { paintGround } from './roomground';
 import { combatFx } from './combatfx';
 import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
 import { drawStates, stateTint } from './statusfx';
 import { PlayerView } from './playerview';
 import { BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
+import { FoeView } from './foeview';
+import { CAST, castPart, castMeta, dirOf } from './cast';
+import { LootView } from './lootview';
 import type { Sfx, SfxOpts } from '../audio/api';
 
 export interface RenderSettings {
@@ -47,7 +50,7 @@ export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: t
 /** Aus den gespeicherten Einstellungen */
 export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm, chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
 
-const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_FOG = 4e6, DEPTH_TEXT = 5e6;
+export const DEPTH_GROUND = -1e7, DEPTH_DECAL = -4e5, DEPTH_LIGHT = -3e5, DEPTH_FOG = 4e6, DEPTH_TEXT = 5e6;
 
 interface Slash { on: boolean; x: number; y: number; z: number; a: number; r: number; arc: number; side: number; kind: number; t: number; life: number; color: number; core: number; w: number; }
 interface Bolt { on: boolean; x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; t: number; life: number; color: number; w: number; seed: number; beam?: boolean; }
@@ -70,6 +73,8 @@ export class Renderer {
   halfW = 320; halfH = 180;
   /** Wird für Töne aufgerufen */
   onSfx: (s: Sfx, o?: SfxOpts) => void = () => {};
+  /** room events (cover, press, pods, doors ...) go to the room view first; true = handled */
+  onRoomFx: (e: FxEvent) => boolean = () => false;
   onRumble: (strength: number, ms: number) => void = () => {};
   /** the player was hit; dir = world angle of the hit (attacker -> player) */
   onHurt: (dir: number) => void = () => {};
@@ -78,12 +83,10 @@ export class Renderer {
   private sc: Phaser.Scene;
   private w: World;
   private ground!: Phaser.GameObjects.Image;
-  private props: { img: Phaser.GameObjects.Image; x: number; y: number; rot: number; model: string; tall: boolean; h: number; glow: boolean }[] = [];
   private eImg: Phaser.GameObjects.Image[] = [];
   private eOver: Phaser.GameObjects.Image[] = [];
   private eShadow: Phaser.GameObjects.Image[] = [];
   private eGlow: Phaser.GameObjects.Image[] = [];
-  private ePhase: Float32Array;
   private pImg!: Phaser.GameObjects.Image;
   private pSil!: Phaser.GameObjects.Image;
   private pShadow!: Phaser.GameObjects.Image;
@@ -95,8 +98,14 @@ export class Renderer {
   private gImg: Phaser.GameObjects.Image[] = [];
   private prImg: Phaser.GameObjects.Image[] = [];
   private puImg: Phaser.GameObjects.Image[] = [];
-  private itImg: Phaser.GameObjects.Image[] = [];
-  private itBeam: Phaser.GameObjects.Image[] = [];
+  private loot!: LootView;
+  /** units of the cast atlas (body, weapon, elite overlay, wrecks, plates, beams) */
+  fv!: FoeView;
+  /** enemy index of the touch / assist target (its bar shows), -1 none */
+  aimTarget = -1;
+  /** the room view hides the player behind a tall prop: show the silhouette */
+  playerHidden = false;
+  private gTel!: Phaser.GameObjects.Graphics;
   private gGround!: Phaser.GameObjects.Graphics;
   private gBlade!: Phaser.GameObjects.Graphics;
   private gFx!: Phaser.GameObjects.Graphics;
@@ -124,15 +133,7 @@ export class Renderer {
 
   constructor(scene: Phaser.Scene, world: World, settings: RenderSettings) {
     this.sc = scene; this.w = world; this.settings = settings;
-    this.ePhase = new Float32Array(world.enemies.length);
     this.buildGround();
-    // Requisiten
-    const meta = getMeta();
-    for (const p of world.level.props) {
-      const img = scene.add.image(0, 0, ATLAS, stackFrame(p.model, p.rot)).setVisible(false);
-      const sz = meta.stackSize[p.model] ?? [16, 16, 16];
-      this.props.push({ img, x: p.x, y: p.y, rot: p.rot, model: p.model, tall: sz[2] > 30, h: sz[2], glow: false });
-    }
     this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
     for (let i = 0; i < world.enemies.length; i++) {
@@ -141,6 +142,7 @@ export class Renderer {
       this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     }
+    this.fv = new FoeView(scene, world, DEPTH_DECAL);
     this.pShadow = scene.add.image(0, 0, ATLAS, 'fx/shadow').setDepth(DEPTH_DECAL + 1);
     this.pRing = scene.add.image(0, 0, ATLAS, 'fx/ringS').setDepth(DEPTH_DECAL + 2).setTint(P.cyan).setBlendMode(Phaser.BlendModes.ADD);
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
@@ -148,14 +150,13 @@ export class Renderer {
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     for (let i = 0; i < world.projs.length; i++) this.prImg.push(scene.add.image(0, 0, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
-    for (let i = 0; i < world.fieldItems.length; i++) {
-      this.itImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
-      this.itBeam.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.5, 1));
-    }
+    this.loot = new LootView(scene, world);
     for (let i = 0; i < world.pickups.length; i++) this.puImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.gBlade = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.gFx = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW + 2);
     this.gTop = scene.add.graphics().setDepth(DEPTH_TEXT - 1);
+    // enemy telegraphs: above every effect, below texts (design: always readable)
+    this.gTel = scene.add.graphics().setDepth(DEPTH_GLOW + 3);
     this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
     this.debris = new Debris(scene, 180);
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
@@ -232,16 +233,9 @@ export class Renderer {
   }
 
   private buildGround(): void {
-    const lv = this.w.level;
-    const g = groundPixels(lv);
     const key = 'ground';
     if (this.sc.textures.exists(key)) this.sc.textures.remove(key);
-    const canvas = document.createElement('canvas');
-    canvas.width = g.w; canvas.height = g.h;
-    const ctx = canvas.getContext('2d')!;
-    const id = new ImageData(new Uint8ClampedArray(g.px.buffer), g.w, g.h);
-    ctx.putImageData(id, 0, 0);
-    this.sc.textures.addCanvas(key, canvas);
+    this.sc.textures.addCanvas(key, paintGround(this.sc, this.w.level));
     this.ground = this.sc.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH_GROUND);
   }
 
@@ -255,7 +249,7 @@ export class Renderer {
   handle(e: FxEvent): void {
     const w = this.w, p = w.player, calm = this.settings.calm;
     const kcol = P.cyan; void p;
-    if (abilityEvent(this, e) || combatFx(this, e)) return;
+    if (abilityEvent(this, e) || combatFx(this, e) || this.onRoomFx(e)) return;
     switch (e.type) {
       case 'slash': {
         if (e.id === -1 || e.k === 'enemy') { this.onSfx('whoosh', { pitch: 1.3, vol: 0.5 }); break; }
@@ -413,11 +407,17 @@ export class Renderer {
   finisherFocus(x: number, y: number, id: number): void { this.finX = x; this.finY = y; this.finT = 0.75; void id; }
   /** the torn part spins away: a crop of the enemy image (upper part) with a rarity glow */
   tornPart(x: number, y: number, z: number, a: number, col: number, id: number): void {
-    const img = this.eImg[id];
+    const img = this.eImg[id], en = this.w.enemies[id];
     const sp = TEAR.speed;
-    if (img && img.visible && img.texture.key === ATLAS) {
+    // cast units: the torn part as its own image (part index = tears done - 1)
+    const km = en && FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
+    const name = km && en ? castPart(en.def.id, en.variant, Math.max(0, en.tears - 1), dirOf(en.face + this.rot, km.dirs)) : null;
+    if (name) {
+      const f = this.sc.textures.getFrame(CAST, name);
+      this.debris.spawn(name, x, y, z + 10, [0, 0, f.width, f.height], Math.cos(a) * sp, Math.sin(a) * sp, 240, TEAR.life, TEAR.spin, 0xffffff, 0, CAST);
+    } else if (img && img.visible) {
       const f = img.frame, fw = f.width, fh = f.height;
-      this.debris.spawn(f.name, x, y, z, [0, 0, fw, Math.max(4, Math.round(fh * 0.45))], Math.cos(a) * sp, Math.sin(a) * sp, 220, TEAR.life, TEAR.spin, 0xffffff, 0);
+      this.debris.spawn(f.name, x, y, z, [0, 0, fw, Math.max(4, Math.round(fh * 0.45))], Math.cos(a) * sp, Math.sin(a) * sp, 220, TEAR.life, TEAR.spin, 0xffffff, 0, img.texture.key);
     }
     for (let i = 0; i < 6; i++) this.parts.spawn({ x, y, z: z + 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 200 - i * 15, life: 0.5 + i * 0.08, frame: 'fx/glowS', color: col, s0: 1 - i * 0.1, s1: 0.2, grav: 380, drag: 0.6 });
   }
@@ -472,7 +472,12 @@ export class Renderer {
   private killFx(e: FxEvent): void {
     const img = this.eImg[e.id];
     const col = foe(e.c);
-    if (img && img.visible) {
+    const en0 = this.w.enemies[e.id];
+    if (en0 && FoeView.has(en0)) {
+      // the unit falls (death anim) and its wreck stays; a few plates fly
+      this.fv.wreck(en0, this.rot);
+      for (let i = 0; i < 5; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, z: 14, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, vz: 120 + Math.random() * 90, life: 0.8, frame: 'fx/shard', color: i % 2 ? P.chromeL : P.steel, add: false, grav: 500, orient: 2, spin: 14 }); }
+    } else if (img && img.visible) {
       const f = img.frame, fw = f.width, fh = f.height;
       const en = this.w.enemies[e.id];
       const z = en ? en.z + (en.def.hover ?? 0) : 0;
@@ -558,20 +563,7 @@ export class Renderer {
     }
     // ---- Boden
     this.ground.setPosition(v.vx(0, 0), v.vy(0, 0)).setRotation(this.rot);
-    // ---- Requisiten
     const pvx = v.vx(p.x, p.y), pvy = v.vy(p.x, p.y);
-    for (const q of this.props) {
-      const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
-      if (sx < -hw - 90 || sx > hw + 90 || sy < -hh - 40 || sy - q.h > hh + 60) { if (q.img.visible) q.img.setVisible(false); continue; }
-      q.img.setVisible(true).setFrame(stackFrame(q.model, q.rot + this.rot)).setPosition(sx, sy).setDepth(sy);
-      // Hohe Requisiten vor der Spielerfigur durchsichtig
-      if (q.tall && sy > pvy + 2) {
-        const b = q.img.getBounds();
-        const over = pvx > b.x - 4 && pvx < b.right + 4 && pvy - 20 > b.y && pvy < b.bottom;
-        q.img.setAlpha(over ? 0.42 : 1);
-      } else if (!q.glow) q.img.setAlpha(1);
-      else q.img.setAlpha(0.6 + Math.sin(this.t * 7 + q.x) * 0.15 + (Math.random() < 0.03 ? -0.4 : 0));
-    }
     // ---- Gegner
     const g = this.gGround; g.clear();
     this.drawMarkers();
@@ -582,11 +574,12 @@ export class Renderer {
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
       const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
-      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); } continue; }
+      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
-      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); continue; }
+      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
+    this.fv.update(dt, v, this.rot, hw, hh, this.eImg, gf, gt);
     // ---- Spielerfigur
     this.drawPlayer(dt, pvx, pvy);
     // ---- Trugbilder
@@ -637,15 +630,10 @@ export class Renderer {
       im.setVisible(true).setFrame(q.kind === 'hp' ? 'fx/glowS' : 'fx/hex').setPosition(sx, sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5).setTint(col).setDepth(sy).setRotation(q.kind === 'scrap' ? this.t * 3 : 0).setScale(q.pull ? 0.9 : 1.15)
         .setAlpha(!q.pull && q.t > PICKUP_LIFE - 5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.25) : 1);
     }
-    // ---- Gegenstände im Feld: Sechseck und Lichtsäule in der Farbe der Seltenheit
-    for (let i = 0; i < w.fieldItems.length; i++) {
-      const q = w.fieldItems[i], im = this.itImg[i], be = this.itBeam[i];
-      if (!q.alive || !q.seed) { if (im.visible) { im.setVisible(false); be.setVisible(false); } continue; }
-      const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y), col = RARITY[q.seed.rarity]?.color ?? P.chromeL;
-      im.setVisible(true).setPosition(sx, sy - q.z - 5 - Math.sin(this.t * 4 + i) * 1.5).setTint(col).setDepth(sy).setRotation(this.t * 1.5).setScale(1.5);
-      be.setVisible(true).setPosition(sx, sy).setTint(col).setDepth(sy - 1).setScale(3, 40 + Math.sin(this.t * 3 + i) * 4).setAlpha(0.35);
-    }
+    // ---- Gegenstände im Feld: Bodenform in der Lichtsäule (design 3.8)
+    this.loot.update(dt, v, hw, hh);
     // ---- Flächen (Fähigkeiten, Warnungen)
+    this.gTel.clear();
     this.drawAreas(g, gf, dt);
     // ---- Hieb-Bögen und Blitze
     for (const s of this.slashes) if (s.on) this.drawSlash(gf, s, dt);
@@ -682,45 +670,37 @@ export class Renderer {
     const hover = d.hover ?? 0;
     const z = e.z + hover + (d.fly ? Math.sin(this.t * 4 + i) * 1.5 : 0);
     const ang = e.face + this.rot;
-    let frame: string;
-    const art = d.art;
-    if (d.humanoid && hasFig(art)) {
-      let an = 'idle', fr = 0;
-      const sp = Math.hypot(e.vx, e.vy);
-      if (e.state === 'windup') an = 'windup';
-      else if (e.state === 'active') { an = 'atk'; fr = Math.min(animLen(art, 'atk') - 1, Math.floor(e.st * 14)); }
-      else if (e.state === 'recover') { an = 'atk'; fr = animLen(art, 'atk') - 1; }
-      else if (e.state === 'air' || e.state === 'down' || e.flinch > 0 || e.staggerT > 0 || e.stun > 0) { an = 'hurt'; }
-      else if (sp > 6) { this.ePhase[i] = (this.ePhase[i] + sp * dt / 7) % 4; an = 'run'; fr = Math.floor(this.ePhase[i]); }
-      frame = figFrame(art, an, fr, ang);
-    } else frame = stackFrame(art, ang);
-    // staggered: the enemy slumps (squashed, tilted, sways)
-    const slump = e.staggerT > 0;
-    img.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1)
-      .setScale(1, slump ? 0.86 : 1).setRotation(slump ? Math.sin(this.t * 3 + i) * 0.12 : 0);
-    if (slump && Math.random() < 0.12) this.parts.spawn({ x: e.x, y: e.y, z: z + 14, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, vz: 60, life: 0.35, frame: 'fx/spark', color: Math.random() < 0.5 ? P.molten : 0xffffff, orient: 1, grav: 300 });
-    // Färbung: Treffer weiss, Ausholen rot pulsierend, langsam blau
+    // colour first (the weapon image copies it): hit white, windup a hot pulse, states, slow blue
     if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    else if (e.state === 'windup') img.setTint((Math.floor(this.t * 16) % 2) ? 0xff7a30 : 0xffffff).setTintMode(Phaser.TintModes.ADD);
+    else if (e.state === 'windup') img.setTint(Phaser.Display.Color.GetColor(255, 150 + Math.round(60 * Math.sin(this.t * 18)), 90)).setTintMode(Phaser.TintModes.ADD);
     else if (stateTint(e)) img.setTint(stateTint(e)).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (e.slow > 0 || w.freezeT > 0) img.setTint(0x9fb8ff).setTintMode(Phaser.TintModes.MULTIPLY);
     else img.setTint(0xffffff).setTintMode(Phaser.TintModes.MULTIPLY);
+    let head: number;
+    if (FoeView.has(e)) head = this.fv.draw(e, i, img, sx, sy, z, this.rot, dt);
+    else {
+      // units without cast frames (the boss until its own view): the old stack
+      if (img.texture.key !== ATLAS) img.setTexture(ATLAS);
+      img.setVisible(true).setFrame(stackFrame(d.art, ang)).setPosition(sx, sy - z).setDepth(sy).setScale(e.scale || 1).setRotation(0).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
+      head = Math.max(10, e.r * 1.6);
+    }
+    if (e.staggerT > 0 && Math.random() < 0.12) this.parts.spawn({ x: e.x, y: e.y, z: z + 14, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, vz: 60, life: 0.35, frame: 'fx/spark', color: Math.random() < 0.5 ? P.molten : 0xffffff, orient: 1, grav: 300 });
     // Schatten
     const r = Math.max(4, e.r);
     sh.setVisible(true).setPosition(sx, sy).setScale(r / 12, r / 14).setAlpha(z > 2 ? 0.5 : 0.8);
     // Elite-Schein
-    if (e.elite || e.boss) {
+    if (e.boss) {
       const col = e.affixes.length ? foe(AFFIXES[e.affixes[0]].color) : P.hostile;
       gl.setVisible(true).setPosition(sx, sy - 2).setTint(col).setScale(r / 14, r / 22).setAlpha(0.45);
     } else if (gl.visible) gl.setVisible(false);
     if (e.markT > 0 || e.overload > 0 || e.staggerT > 0) {
-      ov.setVisible(true).setFrame(frame).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
+      ov.setVisible(true).setTexture(img.texture.key, img.frame.name).setScale(img.scaleX).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
     const g = this.gFx, gt = this.gTop;
-    const top = sy - z - (d.humanoid ? 34 : Math.max(10, r * 1.6));
+    const top = sy - z - head - 4;
     // Lebensbalken für Elite und Schwere
-    if (!e.boss && (e.elite || (w.time - e.hitT < 2 && e.poolFrac < 1))) {
-      const bw = Math.max(16, r * 2.4), tot = e.shieldMax + e.armorMax + e.structureMax || 1;
+    if (!e.boss && (e.elite || this.aimTarget === i || this.finTarget === i || (w.time - e.hitT < 2 && e.poolFrac < 1))) {
+      const bw = Math.max(16, r * 2.4) * (e.scale || 1), tot = e.shieldMax + e.armorMax + e.structureMax || 1;
       gt.fillStyle(0x05060c, 0.8).fillRect(sx - bw / 2 - 1, top - 1, bw + 2, 5);
       let x0 = sx - bw / 2;
       gt.fillStyle(0xf0f4ff, 1).fillRect(x0, top, bw * (Math.max(0, e.structure) / tot), 2); x0 += bw * (Math.max(0, e.structure) / tot);
@@ -744,12 +724,8 @@ export class Renderer {
     if (e.shock > 0 && Math.random() < 0.5) { const a = Math.random() * TAU; this.jagLine(g, sx, sy - z - 6, sx + Math.cos(a) * (r + 6), sy - z - 6 + Math.sin(a) * (r + 6), 0x9fe8ff, 1, 3); }
     if (e.overload > 0) for (let k = 0; k < e.overload; k++) gt.fillStyle(P.violet, 1).fillRect(sx - 6 + k * 3, top - 6, 2, 2);
     if (e.markT > 0) { gt.lineStyle(1, P.red, 0.9); gt.strokeCircle(sx, sy - z - 6, r + 3 + Math.sin(this.t * 8)); }
-    if (e.guard && e.stun <= 0) this.arc(g, sx, sy - z - 6, r + 5, ang, 1.4, 0x3fa8ff, 2, 0.8);
-    // Laser-Visier der Scharfschützen
-    if (d.ai === 'sniper' && e.state === 'windup') {
-      const tx = this.view.vx(e.tx, e.ty), ty = this.view.vy(e.tx, e.ty);
-      g.lineStyle(1, P.red, 0.4 + (e.st / 1.25) * 0.6); g.lineBetween(sx, sy - z, tx, ty - 8);
-    }
+    // front shield of the shield guard: a bright arc where it blocks (flank it)
+    if (e.guard && e.stun <= 0) { this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0x3fa8ff, 3, 0.85); this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0xd8f0ff, 1, 0.9); }
   }
 
   private drawPlayer(dt: number, sx: number, sy: number): void {
@@ -759,8 +735,7 @@ export class Renderer {
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
     this.pRing.setPosition(sx, sy).setScale(0.95, 0.52).setAlpha(s === 'dead' ? 0 : 0.32 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
-    let hidden = false;
-    for (const q of this.props) if (q.tall && q.img.visible && q.img.alpha < 0.5) { hidden = true; break; }
+    const hidden = this.playerHidden;
     if (ok) {
       this.pImg.setVisible(false);
       const u = this.pv.body.upper;
@@ -987,7 +962,8 @@ export class Renderer {
       const col = a.color || P.cyan;
       switch (a.kind) {
         case 'telegraph': {
-          // Warnung: Umriss + füllende Fläche
+          // Warnung: Umriss + füllende Fläche, über allen Effekten (eigene Ebene)
+          const g = this.gTel;
           const cb = !!this.settings.colorblind;
           const c = a.team === 0 ? (cb ? 0xffa000 : foe(a.color, P.red)) : col;
           g.lineStyle(cb ? 2 : 1.5, c, 0.9);

@@ -23,6 +23,7 @@ import { Bot } from '../core/bot';
 import { fillStressEnemies, fillStressProjs } from '../core/stress';
 import { TouchAim } from './touchaim';
 import { BotWalk } from './botwalk';
+import { enemyAt } from '../core/actors';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
 /** room change: fade out and in (ms) */
@@ -79,7 +80,6 @@ export class RunScene extends Phaser.Scene {
   paused = false;
   /** Zeitraffer für Tests (Schritte pro Bild) */
   speed = 1;
-  private rotCd = 0;
   /** a door was taken: no more steps, fade out, then restart with the next room */
   private leaving = false;
   /** Zeitpunkt (performance.now) der Ergebnis-Meldung, vorher zeigt das Banner */
@@ -265,9 +265,8 @@ export class RunScene extends Phaser.Scene {
       this.endAt = -1;
       { const s = this.session; setTimeout(() => this.cfg.onEnd?.(s), 0); }
     }
-    this.rotCd -= dt;
-    const r = inp.rotate();
-    if (r && this.rotCd <= 0) { this.rend.turn(r); this.rotCd = 0.25; }
+    // the rooms are drawn from fixed-view cast pieces (walls, doors, props): the camera no longer turns
+    inp.rotate();
     inp.poll(this.rend.view, this.world.player.x, this.world.player.y, this.intent);
     const touchDev = inp.device === 'touch';
     if (touchDev && !this.bot) this.touchAim.apply(this.world, inp, this.intent, !!this.cfg.autoFire, dt);
@@ -295,6 +294,7 @@ export class RunScene extends Phaser.Scene {
     }
     this.lastNow = now;
     inp.endFrame();
+    { const te = touchDev && !this.bot ? enemyAt(this.world, this.touchAim.target) : null; this.rend.aimTarget = te ? te.idx : -1; }
     this.rend.update(dt);
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
     this.hud.update(this.world, dt);
