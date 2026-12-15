@@ -59,6 +59,8 @@ export function deltaStr(stat: StatId, from: number, to: number): string {
     case 'px': return sg + Math.round(a) + ' px';
   }
 }
+/** true when a formatted change reads as zero ('+0', '-0 %', '+0.0 s', '-0/s') */
+export const zeroDelta = (s: string): boolean => /^[+-]0(\.0+)?(\s|\/|$)/.test(s);
 /** Power change in percent of the current kit (kitPower score) */
 export function powerPct(c: ItemCompare): number {
   return c.from.score > 0 ? Math.round((c.scoreDelta / c.from.score) * 100) : 0;
@@ -73,6 +75,8 @@ export function deltaLine(pct: number, better: number, worse: number): HTMLEleme
 /** Stat rows with green / red arrows (compare card, hangar) */
 export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max = 99): HTMLElement {
   const box = h('div.deltas');
+  // rows that round to zero ("-0 %") say nothing: drop them (lead note H3a)
+  ds = ds.filter((d) => !zeroDelta(deltaStr(d.stat, d.from, d.to)));
   for (const d of ds.slice(0, max)) {
     box.append(h('div.drow' + (d.better ? '.up' : '.down'), h('span', t('stat.' + d.stat)), h('b', (d.better ? '▲ ' : '▼ ') + deltaStr(d.stat, d.from, d.to))));
   }
