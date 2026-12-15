@@ -33,8 +33,10 @@ test('Titel, neues Spiel, Hangar, Einsatz: Raum gesaeubert, Tuer, Abbruch, zurue
   }
   // the next room is on screen (scene restarted after the fade)
   await expect.poll(() => page.evaluate((id) => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.id !== id; }, room1.id), { timeout: 60_000 }).toBe(true);
-  // abort in the pause menu: the mission ends, the result line shows in the hangar
+  // abort in the pause menu: the mission ends, the result screen says nothing is lost, "Hangar" goes back
   await page.evaluate(() => (window as unknown as RV).reaver.scene.abort());
+  await expect(page.locator('.result-screen .res-keep')).toBeVisible({ timeout: 20_000 });
+  await page.locator('.result-screen [data-act=hangar]').click();
   await expect(page.locator('.hangar-screen .last-result:not(.dim)')).toBeVisible({ timeout: 20_000 });
   const runs = await page.evaluate(() => (window as unknown as RV).reaver.app.save.stats.runs);
   expect(runs).toBe(1);

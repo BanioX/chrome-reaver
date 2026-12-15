@@ -1,0 +1,85 @@
+import { test, expect, watch, fresh, waitWorld, newPage, type RV } from './helpers';
+import type { Page } from '@playwright/test';
+
+/**
+ * The loot loop as a player meets it (design 4.3, A§7, A§10): hangar -> mission in one tap, field swap with the
+ * compact card and the full compare card, result screen with "Nochmal", hangar equipping changes the look.
+ * No fixed waits: every check polls the game state; ?safe keeps the player alive.
+ */
+async function toHangar(page: Page, url = '/?safe'): Promise<void> {
+  await fresh(page, url);
+  await page.locator('.title-screen .btn.big').first().click();
+  await page.locator('.slot .btn').first().click();
+  await expect(page.locator('.hangar-screen')).toBeVisible();
+}
+
+test('Hangar: Einsatz in einem Tipp, Abbruch zeigt das Ergebnis, Nochmal startet denselben Einsatz', async ({ page }) => {
+  const errs = watch(page);
+  await toHangar(page);
+  // one tap from the hangar into room 1
+  await page.locator('.hangar-screen .btn.big').click();
+  await waitWorld(page);
+  const spec = await page.evaluate(() => JSON.stringify((window as unknown as RV).reaver.session.spec));
+  await page.evaluate(() => (window as unknown as RV).reaver.scene.abort());
+  await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.result-screen .res-keep')).toBeVisible();
+  await expect(page.locator('.result-screen [data-act=again]')).toBeFocused();
+  // "Nochmal": one tap, the same mission spec at room 1
+  await page.locator('.result-screen [data-act=again]').click();
+  await expect.poll(() => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; return !!r.session && r.world === r.session.world && r.session.node.id === r.session.graph.start; }), { timeout: 60_000 }).toBe(true);
+  expect(await page.evaluate(() => JSON.stringify((window as unknown as RV).reaver.session.spec))).toBe(spec);
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.app.save.stats.runs)).toBe(1);
+  expect(errs).toEqual([]);
+});
+
+test('Hangar: Ausruesten aendert das Aussehen der Puppe, Zerlegen bringt Schrott', async ({ page }) => {
+  const errs = watch(page);
+  await toHangar(page);
+  // two finds in the stash: a hammer (melee) and a spare blade
+  await page.evaluate(() => {
+    const app = (window as unknown as RV).reaver.app as any, s = app.save;
+    const blade = s.stash.find((i: any) => i.slot === 'melee');
+    s.stash.push({ ...blade, uid: s.nextUid++, base: 'hammer', rarity: 'rare' }, { ...blade, uid: s.nextUid++ });
+    app.hangar();
+  });
+  const look0 = await page.locator('canvas.doll').getAttribute('data-look');
+  await page.locator('[data-key="slot-melee"]').click();
+  await page.locator('.own-btn[data-r=rare]').click();
+  await page.locator('.item-card [data-act=equip]').click();
+  await expect.poll(() => page.locator('canvas.doll').getAttribute('data-look')).not.toBe(look0);
+  await expect(page.locator('.slot-btn[data-key=slot-melee] b')).toHaveText('Hammer');
+  // salvage all normal: the spare blade goes, scrap comes
+  const scrap0 = await page.evaluate(() => (window as unknown as RV).reaver.app.save.scrap);
+  await page.locator('[data-act=salvageNormal]').click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.app.save.scrap)).toBeGreaterThan(scrap0);
+  expect(errs).toEqual([]);
+});
+
+test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die Vergleichskarte', async ({ browser }) => {
+  const page = await newPage(browser, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const errs = watch(page);
+  await toHangar(page);
+  await page.locator('.hangar-screen .btn.big').tap();
+  await waitWorld(page);
+  // a rare blade lands at the feet of the player: the compact card shows at the top
+  await page.evaluate(() => {
+    const r = (window as unknown as RV).reaver as any, s = r.session, w = s.world, p = w.player;
+    const it = s.save.stash.find((i: any) => i.slot === 'melee');
+    const seed = { ...it, rarity: 'rare', gs: it.gs + 2 }; delete seed.uid;
+    w.dropItem(seed, p.x + 6, p.y + 4);
+  });
+  await expect(page.locator('.h-offer.on')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.h-offer .rtag')).toContainText('Selten');
+  // tap on the card: the full compare card pauses the room
+  await page.locator('.h-offer.on').tap();
+  await expect(page.locator('.compare')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.paused)).toBe(true);
+  const box = await page.locator('.cc-box').boundingBox();
+  expect(box && box.y >= 0 && box.y + box.height <= 390).toBe(true);
+  await page.locator('.compare [data-act=equip]').tap();
+  await expect(page.locator('.compare')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; const b = s.save.builds[s.save.activeBuild]; return s.save.stash.find((i: any) => i.uid === b.equip.melee)?.rarity; })).toBe('rare');
+  expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.paused)).toBe(false);
+  expect(errs).toEqual([]);
+  await page.context().close();
+});

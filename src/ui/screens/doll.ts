@@ -1,0 +1,70 @@
+/**
+ * Hangar doll (design 3.7, A§6): the body as it is equipped right now, rendered by the art code (dollImage, 32 angle
+ * steps, weapons included) on a turntable. Turns slowly by itself; dragging (touch, mouse), the right stick or the
+ * tab keys (Q/E, LB/RB) turn it. At most one new angle is rendered per frame (dollImage caches them).
+ * The canvas carries `data-look` (lookKey of the shown look) so tests can see the look change after equipping.
+ */
+import { dollImage, DOLL_STEPS, type DollImage } from '../../art/doll';
+import { lookKey, type BodyLook } from '../../art/look';
+import { firstPad } from '../../input/pads';
+import { h } from '../dom';
+
+/** angle kept across redraws of the hangar */
+let dollAng = 5;
+const AUTO = 0.35; // steps per second when idle
+const canvases = new WeakMap<DollImage, HTMLCanvasElement>();
+function toCanvas(d: DollImage): HTMLCanvasElement {
+  let c = canvases.get(d);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = d.img.w; c.height = d.img.h;
+    c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(d.img.px.buffer, d.img.px.byteOffset, d.img.w * d.img.h * 4), d.img.w, d.img.h), 0, 0);
+    canvases.set(d, c);
+  }
+  return c;
+}
+
+export interface Doll { el: HTMLCanvasElement; turn(d: number): void }
+
+export function doll(look: BodyLook): Doll {
+  const cv = h<'canvas'>('canvas.doll', { 'aria-hidden': 'true', 'data-look': lookKey(look) });
+  const ctx = cv.getContext('2d');
+  let ang = dollAng, idle = 0, drag: { x: number; a: number } | null = null, mounted = false, last = performance.now();
+  let shown = -1;
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: ang }; idle = 2; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (drag) { ang = drag.a - (e.clientX - drag.x) / 14; idle = 2; } });
+  const up = (): void => { drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const draw = (now: number): void => {
+    if (!cv.isConnected) { if (mounted) return; requestAnimationFrame(draw); return; }
+    mounted = true;
+    requestAnimationFrame(draw);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const pad = firstPad();
+    const rx = pad?.axes[2] ?? 0;
+    if (Math.abs(rx) > 0.3) { ang -= rx * dt * 10; idle = 2; }
+    if (idle > 0) idle -= dt; else if (!drag) ang += AUTO * dt;
+    dollAng = ang;
+    const step = ((Math.round(ang) % DOLL_STEPS) + DOLL_STEPS) % DOLL_STEPS;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+    if (!ctx || !W || !H) return;
+    const resized = cv.width !== W || cv.height !== H;
+    if (resized) { cv.width = W; cv.height = H; }
+    if (step === shown && !resized) return;
+    shown = step;
+    const d = dollImage(look, step);
+    const src = toCanvas(d);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, W, H);
+    const sc = Math.max(1, Math.floor(Math.min((H * 0.82) / src.height, (W * 0.8) / src.width)));
+    const cx = W / 2, by = H * 0.9;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.beginPath(); ctx.ellipse(cx, by, sc * 12, sc * 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(63,224,255,.55)'; ctx.lineWidth = Math.max(1, sc * 0.5);
+    ctx.beginPath(); ctx.ellipse(cx, by, sc * 16, sc * 5.8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.drawImage(src, Math.round(cx - d.ax * sc), Math.round(by - d.ay * sc), src.width * sc, src.height * sc);
+  };
+  requestAnimationFrame(draw);
+  return { el: cv, turn: (k) => { ang += k * 2; idle = 2; } };
+}
