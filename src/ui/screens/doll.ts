@@ -2,7 +2,7 @@
  * Hangar doll (design 3.7, A§6): the body as it is equipped right now, rendered by the art code (dollImage, 32 angle
  * steps, weapons included) on a turntable. Turns slowly by itself; dragging (touch, mouse), the right stick or the
  * tab keys (Q/E, LB/RB) turn it. At most one new angle is rendered per frame (dollImage caches them).
- * The canvas carries `data-look` (lookKey of the shown look) so tests can see the look change after equipping.
+ * The canvas carries `data-look` (lookKey of the shown look) and `data-melee` (model of the melee weapon) so tests can see the look change after equipping.
  */
 import { dollImage, DOLL_STEPS, type DollImage } from '../../art/doll';
 import { lookKey, type BodyLook } from '../../art/look';
@@ -27,7 +27,7 @@ function toCanvas(d: DollImage): HTMLCanvasElement {
 export interface Doll { el: HTMLCanvasElement; turn(d: number): void }
 
 export function doll(look: BodyLook): Doll {
-  const cv = h<'canvas'>('canvas.doll', { 'aria-hidden': 'true', 'data-look': lookKey(look) });
+  const cv = h<'canvas'>('canvas.doll', { 'aria-hidden': 'true', 'data-look': lookKey(look), 'data-melee': look.melee?.model ?? '' });
   const ctx = cv.getContext('2d');
   let ang = dollAng, idle = 0, drag: { x: number; a: number } | null = null, mounted = false, last = performance.now();
   let shown = -1;

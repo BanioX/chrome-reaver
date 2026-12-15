@@ -83,3 +83,27 @@ test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+test('Abnahme: Titel -> Kampf unter 60 s mit einem Tipp ab Hangar; der erste Bosssieg bringt die Signatur an den Koerper im Hangar', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 420_000 : 240_000);
+  const errs = watch(page);
+  const t0 = Date.now();
+  await toHangar(page);
+  // hangar -> combat: one tap (the acceptance allows two)
+  await page.locator('.hangar-screen .btn.big').click();
+  await waitWorld(page);
+  expect(Date.now() - t0).toBeLessThan(60_000);
+  // straight to the boss room of the first mission (as if through the doors) and let the bot fight
+  await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; const n = r.session.graph.nodes.find((x: any) => x.kind === 'boss'); r.session.jump(n.id); });
+  await expect.poll(() => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.kind === 'boss' && r.scene.sys.isActive(); }), { timeout: 60_000 }).toBe(true);
+  await page.evaluate(() => ((window as unknown as RV).reaver as any).scene.autoBot(true));
+  // game time in steps; the session ends after the kill (polls, no fixed waits)
+  await expect.poll(async () => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; if (r.session.state === 'room') r.fast(15); return r.session.state; }), { timeout: 200_000, intervals: [50] }).toBe('won');
+  expect(await page.evaluate(() => ((window as unknown as RV).reaver as any).session.save.kills['boss:mahlwerk'])).toBe(1);
+  await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
+  await page.locator('.result-screen [data-act=hangar]').click();
+  await expect(page.locator('.hangar-screen')).toBeVisible();
+  await expect(page.locator('canvas.doll')).toHaveAttribute('data-melee', 'shredder_fist');
+  await expect(page.locator('.slot-btn[data-key=slot-melee]')).toHaveAttribute('data-r', 'signature');
+  expect(errs).toEqual([]);
+});
