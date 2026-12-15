@@ -112,7 +112,7 @@ L.push(
   row('Ladung aus Perfekt-Ausweichen (Fernkampf)', 'unter 35 %', pct(avgRanged.charge[1], avgRanged.charge.reduce((a, b) => a + b, 0)), avgRanged.perfectShare < 0.35),
   row('Nahkampf ist die groesste Ladungsquelle (gemischt)', 'ja', pct(avgMixed.charge[0], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.charge[0] >= Math.max(...avgMixed.charge.slice(1))),
   row('Ladeschuesse und Fernkampf-Faehigkeiten im Schaden (gemischt)', '25 bis 40 %', `${Math.round(sh(avgMixed) * 100)} %`, within(sh(avgMixed), [0.25, 0.4])),
-  row('Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit)', `Faktor hoechstens ${PROFILE_TIME_RATIO}`, `Faktor ${n1(profRatio).replace('–', '0')}`, profRatio <= PROFILE_TIME_RATIO),
+  row('Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit)', `Faktor hoechstens ${n1(PROFILE_TIME_RATIO)}`, `Faktor ${n1(profRatio)}`, profRatio <= PROFILE_TIME_RATIO),
   '',
   '## Alle Stufen und Profile',
   '',

@@ -20,7 +20,7 @@ Laeufe je Stufe und Profil: 4, Einsaetze je Lauf: 2. Gleiche Parameter ergeben d
 | Ladung aus Perfekt-Ausweichen (Fernkampf) | unter 35 % | 50 % | nein |
 | Nahkampf ist die groesste Ladungsquelle (gemischt) | ja | 37 % | ja |
 | Ladeschuesse und Fernkampf-Faehigkeiten im Schaden (gemischt) | 25 bis 40 % | 38 % | ja |
-| Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit) | Faktor hoechstens 1.4 | Faktor 1,4 | ja |
+| Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit) | Faktor hoechstens 1,4 | Faktor 1,4 | ja |
 
 ## Alle Stufen und Profile
 
