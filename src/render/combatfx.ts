@@ -141,7 +141,7 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
       return true;
     }
     // Kamikaze-Piepen: x2 = 1 im Anflug (schneller), 0 beim Start
-    case 'beep': r.ring(e.x, e.y, 0.35, FOE.hot, 0.14); r.addLight(e.x, e.y, 26, FOE.hot, 0.5); r.onSfx('stateOn', { pitch: 2.2, vol: 0.25 }); return true;
+    case 'beep': r.fv.beep(e.id); r.ring(e.x, e.y, 0.35, FOE.hot, 0.14); r.addLight(e.x, e.y, 26, FOE.hot, 0.5); r.onSfx('stateOn', { pitch: 2.2, vol: 0.25 }); return true;
     // Explodierende Elite: Warnring ueber die Zuendzeit (v = Radius, x2 = Zeit)
     case 'eliteBlast': r.ring(e.x, e.y, e.v / 28, e.c || FOE.col, Math.max(0.2, e.x2), false); r.onSfx('charge', { pitch: 0.6, vol: 0.5 }); return true;
     // Rammer prallt gegen die Wand und ist betaeubt

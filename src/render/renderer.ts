@@ -966,7 +966,9 @@ export class Renderer {
           const g = this.gTel;
           const cb = !!this.settings.colorblind;
           const c = a.team === 0 ? (cb ? 0xffa000 : foe(a.color, P.red)) : col;
-          g.lineStyle(cb ? 2 : 1.5, c, 0.9);
+          // unblockable (area flag bit 1): thicker, flickering white edge
+          const unb = a.team === 0 && (a.flags & 1) !== 0;
+          g.lineStyle(cb || unb ? 2.5 : 1.5, unb && Math.floor(this.t * 8) % 2 ? 0xffffff : c, 0.95);
           if (cb) this.hatch(g, sx, sy, a, c);
           if (a.shape === 1) {
             const ang = a.a + this.rot, len = a.b;
