@@ -109,9 +109,23 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,
 
 ## Bosse
 
-| Boss | Leben | Panzer | Phasen | Angriffe | Credits | Schrott |
-|---|---|---|---|---|---|---|
-| Torwächter | 4200 | 35 % | 3 | charge, aimed, summon, slam, mines, dashChain, beam, lanes, shieldUp, spiral, laserGrid, nova, rain, teleport, sweep, ring, grab | 300 | 40 |
+| Boss | Schild / Panzer / Struktur | Phasen ab | Angriffe je Phase | Schwachpunkte | Signatur |
+|---|---|---|---|---|---|
+| Mahlwerk | 6 % / 14 % / 80 % | 100 % / 66 % / 33 % | P1: Klauenhieb, Schrottwurf, Bandstoss, Mahlstrom; P2: Ansaugen, Schrottdrohnen, Wandramme, Schrottwurf, Klauenhieb, Mahlstrom; P3: Splitterfächer, Bandsturm, Kopfstoss, Schrottwurf, Faustschlag | Klaue, Trichter, Schredderfaust | Schredderfaust |
+
+| Angriff | Warnzeit | Schaden | Braucht |
+|---|---|---|---|
+| Klauenhieb | 0.95 s | 20 | Klaue |
+| Schrottwurf | 1.15 s | 15 | – |
+| Bandstoss | 1 s | – | – |
+| Mahlstrom | 1.1 s | Wirbel | – |
+| Ansaugen | 1 s | 7 / 0.3 s | Trichter |
+| Schrottdrohnen | 0.9 s | – | Trichter |
+| Wandramme | 1.05 s | 26 | – |
+| Splitterfächer | 0.75 s | 8 | – |
+| Bandsturm | 1 s | – | – |
+| Kopfstoss | 0.8 s | 24 | – |
+| Faustschlag | 1 s | 26 | Schredderfaust |
 
 ## Schwierigkeit
 
@@ -133,7 +147,7 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 1,
 | 2 | 3 × Schlitzer, 2 × Brecher-Drohne, 2 × Kamikaze-Puppe | 0 % |
 | 3 | 3 × Schütze, 1 × Schildwache, 1 × Reparatur-Drohne | 10 % |
 | 4 | 1 × Schildwache, 4 × Schlitzer, 2 × Schütze, 2 × Kamikaze-Puppe, 1 × Reparatur-Drohne | 15 % |
-| Boss | 1 × Torwächter | – |
+| Boss | 1 × Mahlwerk | – |
 
 Richtzeit für die Wertung: 300 s.
 

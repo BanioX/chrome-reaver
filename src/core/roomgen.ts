@@ -11,7 +11,7 @@ import { Rng } from './rng';
 import { Level, M, TILE, T_DOOR, T_FREE, T_LOW, T_WALL } from './level';
 import { wallProps } from './levelgen';
 import type { MissionNode, RewardPreview, RoomKind } from './types';
-import { COVER_HP, DOOR_W, ROOM_GEN } from '../data/balance';
+import { COVER_HP, DOOR_W, HALL, ROOM_GEN } from '../data/balance';
 
 export type CoverKind = 'crate' | 'tank' | 'pillar';
 export type HazardKind = 'conveyor' | 'press';
@@ -62,6 +62,20 @@ export interface RoomLayout {
   gates: { x: number; y: number; a: number }[];
   /** cache room: the container (opened by interact) */
   container: { x: number; y: number; open: boolean } | null;
+  /** boss room (Schredderhalle): belt lanes and the grinder mouth (src/core/shredhall.ts runs them) */
+  hall: HallLayout | null;
+}
+/**
+ * One belt lane of the Schredderhalle (px rect). vy = current belt speed along y (negative = toward the grinder at
+ * the top wall); `next` = announced speed that takes over when `announce` (s) reaches 0.
+ */
+export interface BeltLane { id: number; x0: number; x1: number; y0: number; y1: number; vy: number; next: number; announce: number }
+export interface HallLayout {
+  lanes: BeltLane[];
+  /** grinder mouth: px rect along the back wall; the lip is the strip y0..y1 in front of it */
+  mouth: { x0: number; x1: number; y0: number; y1: number };
+  /** seconds the player has spent in the lip (grace GRINDER_GRACE_T, then damage), grinder tick timers */
+  grace: number; tickP: number; tickE: number;
 }
 
 /** Exit target of a door: node id plus what the door shows */
@@ -88,6 +102,7 @@ export function generateRoom(kind: RoomKind, zone: string, seed: number, exits: 
   lv.fillM(3, 3, W - 4, H - 4, M.hazard);
   lv.fillM(4, 4, W - 5, H - 5, M.plate);
   lv.fillT(0, 0, W - 1, 1, T_WALL); lv.fillT(0, H - 2, W - 1, H - 1, T_WALL); lv.fillT(0, 0, 1, H - 1, T_WALL); lv.fillT(W - 2, 0, W - 1, H - 1, T_WALL);
+  const hall = kind === 'boss' ? buildHall(lv, W, H) : null;
   // reserved tiles: no cover or hazard there (lanes, start, centre)
   const res = new Uint8Array(W * H);
   const reserve = (x0: number, y0: number, x1: number, y1: number): void => {
@@ -109,6 +124,7 @@ export function generateRoom(kind: RoomKind, zone: string, seed: number, exits: 
     reserve(dx - 2, 2, dx + DOOR_W + 1, 6);
   }
   reserve(midX - 3, midY - 3, midX + 2, midY + 2);
+  if (hall) reserve(0, 0, W - 1, H - 1);
   const props: RoomProp[] = [];
   const fits = (x: number, y: number, w: number, h: number, pad: number): boolean => {
     if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
@@ -187,7 +203,24 @@ export function generateRoom(kind: RoomKind, zone: string, seed: number, exits: 
   }
   const container = kind === 'cache' ? { x: midX * TILE, y: midY * TILE, open: false } : null;
   if (container) lv.props.push({ model: 'cache', x: container.x, y: container.y, rot: 0, solid: false, v: 0, id: 900 });
-  return { kind, zone, seed, level: lv, props, doors, pods, gates, container };
+  return { kind, zone, seed, level: lv, props, doors, pods, gates, container, hall };
+}
+
+/** Schredderhalle: HALL.lanes belt lanes from the back wall down to HALL.bottom tiles above the entry wall, the
+ * grinder mouth along the back wall over the whole lane block (floor: grating lanes, slag lip) */
+function buildHall(lv: Level, W: number, H: number): HallLayout {
+  const total = HALL.lanes * HALL.laneW + (HALL.lanes - 1) * HALL.gap;
+  const left = Math.floor((W - total) / 2);
+  const lanes: BeltLane[] = [];
+  for (let i = 0; i < HALL.lanes; i++) {
+    const x = left + i * (HALL.laneW + HALL.gap);
+    lv.fillM(x, 2, x + HALL.laneW - 1, H - HALL.bottom, M.grating);
+    const vy = HALL.speed[0] * HALL.pattern[0][i];
+    lanes.push({ id: i, x0: x * TILE, x1: (x + HALL.laneW) * TILE, y0: 2 * TILE, y1: (H - HALL.bottom + 1) * TILE, vy, next: vy, announce: 0 });
+  }
+  lv.fillM(left, 2, left + total - 1, 3, M.slag);
+  lv.markers.push({ kind: 'grinder', x: (left + total / 2) * TILE, y: 2 * TILE });
+  return { lanes, mouth: { x0: left * TILE, x1: (left + total) * TILE, y0: 2 * TILE, y1: 2 * TILE + HALL.grinder.lip }, grace: 0, tickP: 0, tickE: 0 };
 }
 
 /** Open or close an exit door (tiles, door props, level.version) */

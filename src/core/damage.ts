@@ -10,6 +10,7 @@ import type { Enemy, Player } from './entities';
 import { enemyAt } from './actors';
 import { ACTOR_PLAYER, HF, LAYER_MUL, STATUS_IDX, TAGS, type ActorRef, type DamageResult, type Hit } from './types';
 import { COMBO_KEEP, CRIT_DMG, COUNTER_MUL, FRONT_BLOCK, SHIELD_GUARD, HURT, LOW_STRUCTURE, STAGGER_DMG_TAKEN, STATUS, STYLE_BIG_MOVE, STYLE_GAIN, STYLE_REPEAT } from '../data/balance';
+import { bossPostureHit } from './boss';
 import { addPosture } from './combat/posture';
 import { killEnemy } from './combat/kill';
 import { mixMelee, mixShot, mixedStyle } from './combat/charge';
@@ -125,9 +126,10 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
   if (mine) w.dmgBy[h.from] += dealt;
   // posture
   let posture = 0, staggered = 0;
-  if (!(h.flags & HF.NO_POSTURE) && h.posture > 0 && e.postureMax > 0) {
+  if (!(h.flags & HF.NO_POSTURE) && h.posture > 0 && (e.postureMax > 0 || (e.bossRt && mine))) {
     posture = h.posture * (mine ? s.postureDmg : 1) * (e.stN[CONC] > 0 ? 1 + STATUS.concussion.postureTaken : 1);
-    staggered = addPosture(w, e, posture, h);
+    // bosses: weak point meters instead of a body meter
+    staggered = e.bossRt ? bossPostureHit(w, e, h, posture) : addPosture(w, e, posture, h);
   }
   const hdir = h.dir, hflags = h.flags;
   // state of the hit (own or the default of its damage type)

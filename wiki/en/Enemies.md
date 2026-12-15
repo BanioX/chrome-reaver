@@ -58,15 +58,29 @@ Stands still and takes a lot.
 
 ## Bosses
 
-| Boss | Health | Armor | Phases | Attacks | Credits | Scrap |
-|---|---|---|---|---|---|---|
-| Gate Warden | 4200 | 35% | 3 | charge, aimed, summon, slam, mines, dashChain, beam, lanes, shieldUp, spiral, laserGrid, nova, rain, teleport, sweep, ring, grab | 300 | 40 |
+| Boss | Shield / Armor / Structure | Phases from | Attacks per phase | Weak points | Signature |
+|---|---|---|---|---|---|
+| Mahlwerk | 6% / 14% / 80% | 100% / 66% / 33% | P1: Claw sweep, Scrap lob, Belt surge, Maelstrom; P2: Intake, Scrap drones, Wall charge, Scrap lob, Claw sweep, Maelstrom; P3: Shrapnel fan, Belt rush, Headbutt, Scrap lob, Fist slam | Claw, Hopper, Shredder Fist | Shredder Fist |
 
-### Gate Warden
+| Attack | Telegraph | Damage | Needs |
+|---|---|---|---|
+| Claw sweep | 0.95 s | 20 | Claw |
+| Scrap lob | 1.15 s | 15 | – |
+| Belt surge | 1 s | – | – |
+| Maelstrom | 1.1 s | Whirl | – |
+| Intake | 1 s | 7 / 0.3 s | Hopper |
+| Scrap drones | 0.9 s | – | Hopper |
+| Wall charge | 1.05 s | 26 | – |
+| Shrapnel fan | 0.75 s | 8 | – |
+| Belt rush | 1 s | – | – |
+| Headbutt | 0.8 s | 24 | – |
+| Fist slam | 1 s | 26 | Shredder Fist |
 
-<img src="../img/b_b_warden.png" alt="Gate Warden" width="224" height="264">
+### Mahlwerk
 
-Placeholder boss of the test arena. Uses every attack kind of the boss engine.
+<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="224" height="264">
+
+A KILN recycler on two treads with a grinder mouth in front. It waits in the Shredder Hall, where conveyor belts drag everything to the grinder at the back wall. Claw (left shoulder) and hopper (back) are free weak points: hits there fill their posture; when one breaks, it staggers and that part can be torn off. At one third you tear off its Shredder Fist, the signature, and finish it with it.
 
 ## Test arena
 
@@ -80,5 +94,5 @@ Placeholder boss of the test arena. Uses every attack kind of the boss engine.
 | 2 | 3 × Slasher, 2 × Breaker Drone, 2 × Kamikaze Puppet | 0% |
 | 3 | 3 × Gunner, 1 × Shield Guard, 1 × Repair Drone | 10% |
 | 4 | 1 × Shield Guard, 4 × Slasher, 2 × Gunner, 2 × Kamikaze Puppet, 1 × Repair Drone | 15% |
-| Boss | 1 × Gate Warden | – |
+| Boss | 1 × Mahlwerk | – |
 

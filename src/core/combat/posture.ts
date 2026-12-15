@@ -57,5 +57,7 @@ export function tickEnemyPools(w: World, e: Enemy, dt: number): void {
   if (e.flinch > 0) e.flinch -= dt;
 }
 
-/** Can the player tear this enemy now? Staggered and a finisher kind other than 'none' (bosses: weak points later) */
-export const finishable = (e: Enemy): boolean => e.alive && e.staggerT > 0 && e.prof.finisher !== 'none' && !e.boss && e.spawnT <= 0;
+/** Can the player tear this enemy now? Staggered and a finisher kind other than 'none'; bosses: staggered with a
+ * prompt on a weak point (Enemy.bossRt.prompt, src/core/boss.ts) */
+export const finishable = (e: Enemy): boolean =>
+  e.alive && e.staggerT > 0 && e.spawnT <= 0 && (e.bossRt ? e.bossRt.prompt >= 0 : e.prof.finisher !== 'none' && !e.boss);

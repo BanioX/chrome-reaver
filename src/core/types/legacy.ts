@@ -123,28 +123,3 @@ export interface LegacyEnemyDef {
 /** Elite-Eigenschaften (phase 2 pool, src/data/elites.ts) */
 export type AffixId = 'shielded' | 'exploding' | 'accelerated';
 
-export type BossAttackKind =
-  | 'sweep' | 'ring' | 'spiral' | 'aimed' | 'charge' | 'slam' | 'summon' | 'beam' | 'mines' | 'teleport' | 'rain'
-  | 'dashChain' | 'lanes' | 'grab' | 'nova' | 'laserGrid' | 'shieldUp';
-export interface BossAttack {
-  kind: BossAttackKind; windup: number; n?: number; dmg: number; r?: number; speed?: number; summon?: string;
-  /** Danach verwundbar (Sekunden ohne Panzerung) */
-  expose?: number;
-}
-export interface BossPhase { below: number; speed: number; attacks: BossAttack[]; pause: number; }
-export interface LegacyBossDef {
-  id: string;
-  hp: number;
-  r: number;
-  art: string;
-  phases: BossPhase[];
-  credits: number;
-  scrap: number;
-  music: 'boss';
-  /** Grundpanzerung (Schaden × (1 − armor)); verwundbar nach bestimmten Angriffen */
-  armor: number;
-  /** Bevorzugter Abstand zum Spieler (0 = steht still) */
-  range: number;
-  /** Darstellung als Figur (statt Stack) */
-  humanoid?: boolean;
-}
