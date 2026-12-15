@@ -18,6 +18,7 @@ import { ATLAS, stackFrame } from './meta';
 import { CAST, castData } from './cast';
 import { DROP_POD } from '../data/balance';
 import { t } from '../i18n';
+import { HallView } from './hallview';
 
 /** belt texture scroll speed (px/s) and spacing of the arrow lights (px) */
 const BELT_SPEED = 26, ARROW_GAP = 40;
@@ -38,6 +39,7 @@ export class RoomView {
   private gFloor: Phaser.GameObjects.Graphics;
   private gGlow: Phaser.GameObjects.Graphics;
   private t = 0;
+  private hall: HallView | null = null;
 
   constructor(private sc: Phaser.Scene, private r: Renderer, private s: Session) {
     const L = s.layout, lv = L.level;
@@ -78,6 +80,7 @@ export class RoomView {
       this.doors.push({ d, img, icon, label, was: d.open });
     }
     if (L.container) this.cache = sc.add.image(0, 0, CAST, 'p/cache/closed/0').setScale(1.3).setVisible(false);
+    if (L.hall) this.hall = new HallView(sc, L.hall);
     r.onRoomFx = (e) => this.fx(e);
   }
 
@@ -133,6 +136,7 @@ export class RoomView {
       if (sx < -hw || sx > hw || sy < -hh || sy > hh + 40) { if (q.img.visible) q.img.setVisible(false); continue; }
       q.img.setVisible(true).setPosition(sx, sy).setDepth(sy);
     }
+    this.hall?.update(dt, v);
     const g = this.gFloor, gg = this.gGlow;
     g.clear(); gg.clear();
     // conveyors: the belt scrolls, arrow lights run along it
@@ -239,6 +243,7 @@ export class RoomView {
     for (const c of this.covers) { c.img.destroy(); c.zone?.destroy(); }
     for (const d of this.doors) { d.img.destroy(); d.icon.destroy(); d.label.destroy(); }
     this.cache?.destroy();
+    this.hall?.destroy();
     this.gFloor.destroy(); this.gGlow.destroy();
     void this.sc;
   }
