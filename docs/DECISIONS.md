@@ -177,3 +177,8 @@ Begründung: „ae“ statt „ä“ liest sich wie ein Fehler; Bilder, die von 
 
 Wracks liegen dunkel versengt mit Brandfleck, Glut und Rauch für 6 s. Credits drehen sich als Goldchip, Schrott taumelt als Stahlsplitter mit Rostflocke (`PICKUP_LOOK` in `src/render/feel.ts`). Das Elite-Namensschild bleibt unter der Anzeige und innerhalb der Ränder. Eine Tür, die einen Gegenstand verspricht, zeigt die Bodenform des Platzes und seinen Namen.
 Begründung: Was am Boden liegt, muss man auf einen Blick unterscheiden: tot oder lebendig, Geld oder Teil, welcher Platz hinter der Tür.
+
+## E-036 CI lädt Desktop-Pakete nicht mehr bei jedem Push hoch (15.12.2026)
+
+Die Desktop-Versionen (Linux und Windows, rund 460 MB je Lauf) baut die CI nur noch auf `main`, für Versions-Tags und von Hand (`workflow_dispatch` mit `desktop = true`). Der Web-Build wird nur auf `main` und für Tags angehängt. Beide Downloads bleiben 7 Tage liegen, und ein voller Speicher lässt die Prüfung nicht mehr scheitern. Typen, Tests, Build, Wiki-Abgleich und Browser-Tests laufen weiter bei jedem Push.
+Begründung: Der Speicher für Build-Dateien gilt für das ganze GitHub-Konto. 19 Pushes der Phasen 1 und 2 hatten ihn mit rund 8,7 GB gefüllt, danach scheiterte jeder Lauf am Hochladen, auch in anderen Repos des Kontos. Vor einer Auslieferung wird der Desktop-Bau von Hand gestartet, damit das Packen geprüft bleibt.

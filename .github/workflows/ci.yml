@@ -3,6 +3,13 @@ name: ci
 on:
   push:
   pull_request:
+  # Von Hand starten (Reiter Actions, „Run workflow“): baut auf Wunsch auch die Desktop-Versionen eines Zweigs
+  workflow_dispatch:
+    inputs:
+      desktop:
+        description: Desktop-Versionen bauen und als Download anhängen
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -26,16 +33,23 @@ jobs:
       # Browser-Tests gegen den Build (Chromium mit Software-WebGL)
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Web-Build als Download: nur auf main und für Versions-Tags, kurz aufbewahrt (der Speicher für Build-Dateien
+      # gilt für das ganze Konto). Ein voller Speicher lässt die Prüfung nicht scheitern.
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        continue-on-error: true
         with:
           name: web
+          retention-days: 7
           path: |
             dist
             !dist/**/*.map
 
-  # Desktop-Versionen für Linux und Windows (unsigniert), als Download am CI-Lauf
+  # Desktop-Versionen für Linux und Windows (unsigniert), als Download am CI-Lauf. Ein Paket ist rund 460 MB gross:
+  # deshalb nur auf main, für Versions-Tags oder von Hand (workflow_dispatch mit desktop = true), nicht bei jedem Push.
   desktop:
     needs: check
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.desktop)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +63,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop
+          retention-days: 7
           path: |
             release/*.AppImage
             release/*.tar.gz
