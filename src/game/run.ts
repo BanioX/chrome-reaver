@@ -165,7 +165,7 @@ export class RunScene extends Phaser.Scene {
     if (cfg.keys) this.hud.keys = cfg.keys;
     setIconTextures(this.textures);
     { let last = 0; for (const n of s.graph.nodes) last = Math.max(last, n.layer); this.hud.setRoute(s.node.layer, last + 1, roomIcon(s.node.kind, 14), s.node.kind === 'boss'); }
-    this.offerCard = new OfferCard(this.hud.root, () => this.openCard());
+    this.offerCard = new OfferCard(ui, () => this.openCard());
     if (cfg.touch) touch.layout = { ...cfg.touch };
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
     if ((cfg.showFps || cfg.stress) && !this.debugEl) this.toggleDebug();
@@ -470,6 +470,7 @@ export class RunScene extends Phaser.Scene {
     this.input2.destroy();
     this.game.canvas.style.cursor = '';
     this.closeCard?.(); this.closeCard = null;
+    this.offerCard?.destroy(); this.offerCard = null;
     this.hud.destroy();
     this.debugEl?.remove(); this.debugEl = null;
     touch.unmount();

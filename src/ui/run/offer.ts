@@ -22,6 +22,7 @@ export class OfferCard {
     this.el = h('div.h-offer', { role: 'button', onclick: (e: Event) => { e.stopPropagation(); onOpen(); } });
     parent.appendChild(this.el);
   }
+  destroy(): void { this.el.remove(); }
   /** Show the offer (null hides); `keyEl` builds the interact prompt of the current device; `clear` = room cleared */
   update(o: Offer | null, keyLabel: string, keyEl: () => HTMLElement, clear: boolean, low: boolean): void {
     const k = keyLabel + (clear ? 'c' : 'f');

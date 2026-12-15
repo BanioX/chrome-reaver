@@ -17,7 +17,7 @@
 .drow span { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- offer card (non-blocking, top centre) */
-.h-offer { position: absolute; left: 50%; top: calc(40px + var(--sat)); transform: translate(-50%, -6px); display: flex; align-items: center; gap: 10px;
+.h-offer { position: fixed; z-index: 7; text-shadow: 0 1px 0 #000; left: 50%; top: calc(40px + var(--sat)); transform: translate(-50%, -6px); display: flex; align-items: center; gap: 10px;
   padding: 6px 10px; background: rgba(7,8,10,.86); border: 1px solid var(--rc, var(--line)); border-left-width: 4px; min-width: 280px; max-width: min(520px, 56vw);
   opacity: 0; transition: opacity .12s, transform .12s; pointer-events: none; cursor: pointer; }
 .h-offer.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
@@ -126,3 +126,5 @@ body.calm .h-stage.on { animation: stageCalm 1.2s linear forwards; }
 .own-btn.sel { border-color: var(--cyan); }
 .item-card .deltas { grid-template-columns: 1fr; }
 .drow b { white-space: nowrap; }
+#ui > .h-offer { pointer-events: none; }
+#ui > .h-offer.on { pointer-events: auto; }
