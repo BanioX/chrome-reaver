@@ -1,22 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, watch, fresh, waitWorld, frames, newPage, type RV } from './helpers';
 
-/** Browser-Tests gegen den gebauten Stand. Jeder Test sammelt Konsolenfehler und verlangt am Ende: keine. */
-
-type RV = { reaver: { app: any; world: any; scene: any } };
-
-function watch(page: Page): string[] {
-  const errs: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  return errs;
-}
-
-async function fresh(page: Page, url = '/'): Promise<void> {
-  await page.goto(url);
-  await page.evaluate(() => localStorage.clear());
-  await page.goto(url);
-}
-
+/**
+ * Browser-Tests gegen den gebauten Stand. Jeder Test sammelt Konsolenfehler und verlangt am Ende: keine.
+ * Kein Test wartet eine feste Zeit und prueft dann: er fragt den Spielstand ab (expect.poll, waitForFunction) und
+ * bewegt die Spielzeit mit window.reaver.fast. ?safe: die Spielerfigur nimmt keinen Schaden.
+ */
 test('Titel, neues Spiel, Hangar, Einsatz: Raum gesaeubert, Tuer, Abbruch, zurueck im Hangar', async ({ page }) => {
   const errs = watch(page);
   await fresh(page);
@@ -31,7 +19,7 @@ test('Titel, neues Spiel, Hangar, Einsatz: Raum gesaeubert, Tuer, Abbruch, zurue
   await expect(page.locator('.hangar-screen .btn.big')).toHaveText('Einsatz starten');
   await page.locator('.hangar-screen .btn.big').click();
   // Kampf läuft: Welt und Spielerfigur existieren
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await waitWorld(page);
   await page.evaluate(() => (window as unknown as RV).reaver.scene.fast(3));
   const hp = await page.evaluate(() => (window as unknown as RV).reaver.world.player.hp);
   expect(hp).toBeGreaterThan(0);
@@ -76,9 +64,8 @@ test('Einstellungen: öffnen, Sprache wechseln, Textgrösse, Tastenbelegung, sch
   expect(Number(ui)).toBeCloseTo(1.3, 2);
   await page.locator('[data-key="tab-controls"]').click();
   await page.locator('[data-key="k-dash-0"]').click();
-  await page.waitForTimeout(200);
-  await page.keyboard.press('KeyL');
-  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.app.settings.keys.dash[0])).toBe('KeyL');
+  // the key capture starts a moment after the click: press until it is taken
+  await expect.poll(async () => { await page.keyboard.press('KeyL'); return page.evaluate(() => (window as unknown as RV).reaver.app.settings.keys.dash[0]); }, { timeout: 15_000 }).toBe('KeyL');
   await page.locator('.settings-screen .btn.back').click();
   await expect(page.locator('.title-screen .btn.big').first()).toHaveText('Play');
   // Einstellungen bleiben nach dem Neuladen
@@ -90,7 +77,7 @@ test('Einstellungen: öffnen, Sprache wechseln, Textgrösse, Tastenbelegung, sch
 test('?play&bot: der Bot spielt die Arena ohne Fehler', async ({ page }) => {
   const errs = watch(page);
   await page.goto('/?play&bot&seed=3');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await waitWorld(page);
   await page.evaluate(() => (window as unknown as RV).reaver.scene.fast(40));
   const st = await page.evaluate(() => { const w = (window as unknown as RV).reaver.world; return { kills: w.kills, hp: w.player.hp }; });
   expect(st.kills).toBeGreaterThan(5);
@@ -100,13 +87,14 @@ test('?play&bot: der Bot spielt die Arena ohne Fehler', async ({ page }) => {
 test('?play&bot: Starter-Build aus buildKit, Beute faellt als Gegenstaende ins Feld', async ({ page }) => {
   const errs = watch(page);
   await page.goto('/?play&bot&seed=3');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await waitWorld(page);
   const kit = await page.evaluate(() => (window as unknown as RV).reaver.world.player.kit.abilities.map((a: { id: string } | null) => a?.id));
   expect(kit).toEqual(['whirl_cut', 'storm_thrust', 'burst_volley', 'stasis_mine']);
   // fast() stops at a door: step on room by room (items: rolled in this room plus the finds in the save)
   let st = { items: 0, tears: 0 };
   for (let k = 0; k < 30 && st.items === 0; k++) {
-    await page.waitForTimeout(300);
+    // after a door the scene restarts on the next room (fade): wait for it, then step on
+    await page.waitForFunction(() => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && !r.scene.leaving; }, null, { timeout: 30_000 });
     st = await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.scene.fast(5); return { items: r.session.loot.items + r.session.save.stash.length, tears: r.world.player.tears }; });
   }
   console.log(`Bot: ${st.items} Gegenstaende, ${st.tears} Abrisse`);
@@ -116,53 +104,49 @@ test('?play&bot: Starter-Build aus buildKit, Beute faellt als Gegenstaende ins F
 
 test('?play: rechte Maustaste feuert, linke schlaegt', async ({ page }) => {
   const errs = watch(page);
-  await page.goto('/?play&seed=5');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await page.goto('/?play&safe&seed=5');
+  await waitWorld(page);
   const c = page.locator('canvas').first();
   const box = (await c.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5);
   await page.mouse.down({ button: 'right' });
-  await page.waitForTimeout(600);
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.shots), { timeout: 30_000 }).toBeGreaterThan(0);
   await page.mouse.up({ button: 'right' });
+  // a click as short as the machine allows: the press reaches a tick even when the release follows at once
   await page.mouse.down({ button: 'left' });
-  await page.waitForTimeout(80);
   await page.mouse.up({ button: 'left' });
-  await page.waitForTimeout(300);
-  const st = await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; return { shots: p.shots, swings: p.swing }; });
-  expect(st.shots).toBeGreaterThan(0);
-  expect(st.swings).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.swing), { timeout: 30_000 }).toBeGreaterThan(0);
   expect(errs).toEqual([]);
 });
 
 test('?play: Q wirkt die erste Faehigkeit', async ({ page }) => {
   const errs = watch(page);
-  await page.goto('/?play&seed=5');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
-  await page.waitForTimeout(300);
-  await page.keyboard.down('KeyQ');
-  await page.waitForTimeout(120);
-  await page.keyboard.up('KeyQ');
-  await page.waitForTimeout(300);
-  const n = await page.evaluate(() => (window as unknown as RV).reaver.world.player.abilityCasts);
-  expect(n).toBeGreaterThan(0);
+  await page.goto('/?play&safe&seed=5');
+  await waitWorld(page);
+  await page.keyboard.press('KeyQ');
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.abilityCasts), { timeout: 30_000 }).toBe(1);
   expect(errs).toEqual([]);
 });
 
-test('Stresstest: viele Gegner, Bildrate wird protokolliert', async ({ page }) => {
+test('Stresstest: viele Gegner, gemessene Bildrate und Hauptthread-Zeit', async ({ page }) => {
   const errs = watch(page);
-  await page.goto('/?stress');
+  const vp = page.viewportSize()!;
+  await page.goto('/?stress&seed=5');
   await page.waitForFunction(() => ((window as unknown as RV).reaver?.world?.alive ?? 0) >= 110, null, { timeout: 60_000 });
-  // Die Bildrate hängt am Rechner (hier Software-Rendering), darum nur ausgeben, nicht prüfen.
-  await page.waitForTimeout(3000);
-  const m = await page.evaluate(() => {
-    const r = (window as unknown as RV).reaver, w = r.world;
-    const i = { mx: 0, my: 0, ax: 0, ay: 0 } as any;
-    const projs = w.projPool.n as number;
-    const t0 = performance.now();
-    for (let k = 0; k < 120; k++) w.step(1 / 60, i);
-    return { fps: r.scene.fps as number, alive: w.alive as number, projs, stepMs: (performance.now() - t0) / 120 };
-  });
-  console.log(`Stresstest: ${m.alive} Gegner, ${m.projs} Geschosse, ${Math.round(m.fps)} FPS (Software-Rendering), Logikschritt ${m.stepMs.toFixed(2)} ms`);
+  // measure real frames: reset the ring, then wait for 20 frames (the frame rate depends on the machine)
+  const t0 = await page.evaluate(() => { (window as unknown as RV).reaver.scene.perf.n = 0; return performance.now(); });
+  await page.waitForFunction(() => (window as unknown as RV).reaver.scene.perf.n >= 21, null, { timeout: 60_000 });
+  const m = await page.evaluate((start) => {
+    const r = (window as unknown as RV).reaver, s = r.scene, w = r.world, n = Math.min(600, s.perf.n) - 1;
+    const pct = (a: Float32Array, q: number): number => { const v = Array.from(a.slice(0, n)).sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.floor(q * v.length))]; };
+    return {
+      fps: n / ((performance.now() - start) / 1000), updP50: pct(s.perf.upd, 0.5), updP95: pct(s.perf.upd, 0.95), rndP50: pct(s.perf.rnd, 0.5), rndP95: pct(s.perf.rnd, 0.95),
+      step: pct(s.perf.step, 0.5), alive: w.alive as number, projs: w.projPool.n as number, quality: r.quality, renderer: r.renderer,
+    };
+  }, t0);
+  console.log(`Stresstest ${vp.width}x${vp.height}, Qualitaet ${m.quality}, Renderer ${m.renderer || '?'}${process.env.E2E_CPU ? ', CPU-Drossel ' + process.env.E2E_CPU + 'x' : ''}: ` +
+    `${m.alive} Gegner, ${m.projs} Geschosse, ${m.fps.toFixed(1)} echte Bilder/s, Hauptthread je Bild: Update p50 ${m.updP50.toFixed(1)} / p95 ${m.updP95.toFixed(1)} ms, ` +
+    `Render p50 ${m.rndP50.toFixed(1)} / p95 ${m.rndP95.toFixed(1)} ms, Logikschritte je Bild p50 ${m.step.toFixed(2)} ms`);
   expect(m.alive).toBeGreaterThanOrEqual(100);
   expect(m.projs).toBeGreaterThanOrEqual(400);
   expect(errs).toEqual([]);
@@ -172,13 +156,13 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test('HUD (844 x 390, Tastatur): drei Abwehr-Leisten, vier Faehigkeiten, nichts ueberlappt', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'de-DE' });
-  const page = await ctx.newPage();
+  const page = await newPage(browser, { viewport: { width: 844, height: 390 } });
   const errs = watch(page);
-  await page.goto('/?play&seed=4');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
-  await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; p.combo = 25; p.mixedT = 3; });
-  await page.waitForTimeout(300);
+  await page.goto('/?play&safe&seed=4');
+  await waitWorld(page);
+  // layout only: game time stands still (speed 0), the HUD keeps drawing
+  await page.evaluate(() => { const r = (window as unknown as RV).reaver; r.scene.speed = 0; const p = r.world.player; p.combo = 25; p.mixedT = 3; });
+  await expect(page.locator('.h-combo')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.h-ly')).toHaveCount(3);
   await expect(page.locator('.h-abs .abs')).toHaveCount(4);
   await expect(page.locator('.h-abs .abs .key .kc').first()).toHaveText('Q');
@@ -186,17 +170,18 @@ test('HUD (844 x 390, Tastatur): drei Abwehr-Leisten, vier Faehigkeiten, nichts 
   const boxes = await Promise.all(sel.map((q) => page.locator(q).boundingBox()));
   for (let a = 0; a < sel.length; a++) for (let b = a + 1; b < sel.length; b++) expect(overlap(boxes[a]!, boxes[b]!), `${sel[a]} / ${sel[b]}`).toBe(false);
   expect(errs).toEqual([]);
-  await ctx.close();
+  await page.context().close();
 });
 
 test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
-  const page = await ctx.newPage();
+  const page = await newPage(browser, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const errs = watch(page);
-  await page.goto('/?play&seed=4');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await page.goto('/?play&safe&seed=4');
+  await waitWorld(page);
   await expect(page.locator('.touch .tpad')).toBeVisible();
   await expect(page.locator('.rotate')).toHaveCount(0);
+  // layout first, with game time standing still
+  await page.evaluate(() => { (window as unknown as RV).reaver.scene.speed = 0; });
   const btns = ['atk', 'fire', 'dash', 'ab1', 'ab2', 'ab3', 'ab4'];
   const boxes: Box[] = [];
   for (const b of btns) {
@@ -213,43 +198,41 @@ test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger'
   await expect(page.locator('.touch .tbtn.ult')).toBeHidden();
   // combo counter and pause button do not overlap
   await page.evaluate(() => { (window as unknown as RV).reaver.world.player.combo = 30; });
-  await page.waitForTimeout(250);
+  await expect(page.locator('.h-combo')).toBeVisible({ timeout: 30_000 });
   expect(overlap((await page.locator('.h-combo').boundingBox())!, (await page.locator('.touch .pau').boundingBox())!)).toBe(false);
-  const cdp = await ctx.newCDPSession(page);
+  // controls: game time runs again
+  await page.evaluate(() => { (window as unknown as RV).reaver.scene.speed = 1; });
+  const cdp = await page.context().newCDPSession(page);
   const centre = async (q: string) => { const b = (await page.locator(q).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   // hold the fire control: shots at the assist target
   const f = await centre('.touch .tbtn.fire');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...f, id: 1 }] });
-  await page.waitForTimeout(700);
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.shots), { timeout: 30_000 }).toBeGreaterThan(0);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   // drag an ability: preview while dragging, cast on release
   const a = await centre('.touch .tbtn.ab1');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...a, id: 2 }] });
-  for (let k = 1; k <= 4; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - 14 * k, y: a.y - 8 * k, id: 2 }] }); await page.waitForTimeout(30); }
+  for (let k = 1; k <= 4; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - 14 * k, y: a.y - 8 * k, id: 2 }] });
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.scene.input2.tch.aimSlot), { timeout: 30_000 }).toBe(0);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(300);
-  const st = await page.evaluate(() => { const p = (window as unknown as RV).reaver.world.player; return { shots: p.shots, casts: p.abilityCasts }; });
-  expect(st.shots).toBeGreaterThan(0);
-  expect(st.casts).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.abilityCasts), { timeout: 30_000 }).toBe(1);
   expect(errs).toEqual([]);
-  await ctx.close();
+  await page.context().close();
 });
 
 test('Handy hochkant (390 x 844): Hinweis zum Drehen, der Kampf wartet', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
-  const page = await ctx.newPage();
+  const page = await newPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const errs = watch(page);
-  await page.goto('/?play&seed=4');
-  await page.waitForFunction(() => !!(window as unknown as RV).reaver?.world?.player, null, { timeout: 30_000 });
+  await page.goto('/?play&safe&seed=4');
+  await waitWorld(page);
   await expect(page.locator('.rotate')).toBeVisible();
   const t0 = await page.evaluate(() => (window as unknown as RV).reaver.world.time);
-  await page.waitForTimeout(500);
+  await frames(page, 10);
   expect(await page.evaluate(() => (window as unknown as RV).reaver.world.time)).toBe(t0);
   // turned to landscape: the overlay goes and the fight runs
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator('.rotate')).toHaveCount(0);
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => (window as unknown as RV).reaver.world.time)).toBeGreaterThan(t0);
+  await expect(page.locator('.rotate')).toHaveCount(0, { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.time), { timeout: 30_000 }).toBeGreaterThan(t0);
   expect(errs).toEqual([]);
-  await ctx.close();
+  await page.context().close();
 });

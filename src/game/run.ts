@@ -33,6 +33,8 @@ const FADE_OUT = 170, FADE_IN = 260;
 const END_WAIT = 2400;
 
 export const STEP = 1 / 60;
+/** ?safe (tests): the player takes no damage, so layout and control tests do not depend on the fight */
+const SAFE = ((): boolean => { try { return new URLSearchParams(location.search).has('safe'); } catch { return false; } })();
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
 
@@ -124,7 +126,7 @@ export class RunScene extends Phaser.Scene {
     const cfg = this.cfg, s = cfg.session;
     this.session = s;
     const w = this.world = s.world;
-    w.hitstopK = cfg.hitstop ?? 1; w.assistK = cfg.aimAssist ?? 1; w.autoCharged = cfg.autoCharged ?? true; w.immune = !!cfg.stress;
+    w.hitstopK = cfg.hitstop ?? 1; w.assistK = cfg.aimAssist ?? 1; w.autoCharged = cfg.autoCharged ?? true; w.immune = !!cfg.stress || SAFE;
     this.rend = new Renderer(this, w, cfg.render ?? defaultRenderSettings());
     this.room = new RoomView(this, this.rend, s);
     this.rend.onSfx = (sfx, o) => audio.sfx(sfx, o);
