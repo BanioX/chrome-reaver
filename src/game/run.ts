@@ -431,21 +431,29 @@ export class RunScene extends Phaser.Scene {
   }
 
   private hintDev = ''; private hintShowT = 0; private hintVisible = false;
+  /** the player has dodged once (kept across rooms and missions of this page): the dodge hint is done */
+  private dodged = false;
   /**
    * The context hint of the first mission (dismissed by doing it): shown for HINT_SHOW s, then it rests HINT_REST s
-   * and comes back (playtest finding 10); it always names the key of the device used last.
+   * and comes back (playtest finding 10); it names the key the player used last for that action (playtest 2, S3).
+   * Before that, in the elite room of the first missions the dodge hint stands until the player has dodged once
+   * (playtest 2, S4: a player who never dodges dies there).
    */
   private sessionHint(): void {
-    const h = this.session.hints.active, now = this.world.time, dev = this.hud.device;
+    const now = this.world.time, dev = this.hud.device, p = this.world.player;
+    if (p.state === 'dash') this.dodged = true;
+    const dodge = (!!this.cfg.hints || this.session.hints.enabled) && !this.dodged && this.session.state === 'room' && this.session.node.kind === 'elite' && p.state !== 'dead';
+    const h = dodge ? 'dodge' : this.session.hints.active;
     if (h !== this.hintOn) { this.hintOn = h; this.hintShowT = now; this.hintVisible = false; this.hintDev = ''; }
     if (!h) { if (this.hintVisible) { this.hud.showHint('', 0); this.hintVisible = false; } return; }
-    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = age < HINT_SHOW;
-    if (show === this.hintVisible && dev === this.hintDev) return;
-    this.hintVisible = show; this.hintDev = dev;
+    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = dodge || age < HINT_SHOW;
+    // the key of the current device in front (dodge: dash, hold and tear: melee, charge: fire); touch: text alone
+    const act = h === 'dodge' ? 'dash' : h === 'charge' ? 'fire' : 'attack';
+    const key = dev === 'touch' ? '' : `[${this.hud.keyName(act)}]  `;
+    if (show === this.hintVisible && dev + key === this.hintDev) return;
+    this.hintVisible = show; this.hintDev = dev + key;
     if (!show) { this.hud.showHint('', 0); return; }
-    // the key of the current device in front (hold and tear: melee, charge: fire); touch shows the text alone
-    const key = dev === 'touch' ? '' : `[${this.hud.keyName(h === 'charge' ? 'fire' : 'attack')}]  `;
-    this.hud.showHint(key + t('hint.' + h), 1e9);
+    this.hud.showHint(key + t('hint.' + h + (dodge && dev === 'touch' ? '.touch' : '')), 1e9);
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();

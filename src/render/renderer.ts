@@ -1249,13 +1249,15 @@ export class Renderer {
     const W = Math.ceil(hw * 2), H = Math.ceil(hh * 2);
     const sc = this.tier.lightScale;
     const tw = Math.ceil(W * sc), th = Math.ceil(H * sc);
-    if (tex.width !== tw || tex.height !== th) tex.setSize(tw, th);
+    // after a resize the images must take the new frame again, else the whole light map lands squeezed in the top
+    // left corner of the screen as a dark panel (playtest 2, S5)
+    if (tex.width !== tw || tex.height !== th) { tex.setSize(tw, th); img.setTexture(tex.key); }
     const look = lookOf(lv.theme);
     const amb = look.amb;
     tex.clear().fill(amb, 1);
     const gt = this.tier.glowMap ? this.glowTex : null, gi = this.glowImg;
     gi?.setVisible(!!gt);
-    if (gt && (gt.width !== tw || gt.height !== th)) gt.setSize(tw, th);
+    if (gt && gi && (gt.width !== tw || gt.height !== th)) { gt.setSize(tw, th); gi.setTexture(gt.key); }
     gt?.clear();
     const stamp = (x: number, y: number, r: number, c: number, a: number) => {
       const sx = (v.vx(x, y) + hw) * sc, sy = (v.vy(x, y) + hh) * sc;

@@ -14,6 +14,9 @@ import { AIM_ASSIST } from '../data/balance';
 import { angDiff } from '../core/math';
 import type { View } from '../render/view';
 
+/** colour of the touch target brackets: white (cyan belongs to the player, orange to enemy telegraphs) */
+export const TARGET_COL = 0xffffff;
+
 /** wide cone for touch without aim input: anything roughly ahead, then anything around */
 const WIDE = 1.2;
 const NEXT_CONE = 0.9;
@@ -77,8 +80,9 @@ export class TouchAim {
     const px = v.vx(p.x, p.y), py = v.vy(p.x, p.y);
     const e = showTarget ? enemyAt(w, this.target) : null;
     if (e && w.targetable(e)) {
+      // white brackets: cyan is the player's own colour, orange the enemy telegraph (playtest 2, S5; E-051)
       const s = e.r + 7 + Math.sin(time * 6) * 1.5, l = 5;
-      g.lineStyle(1.5, 0x3fe0ff, 0.9);
+      g.lineStyle(1.5, TARGET_COL, 0.95);
       for (let k = 0; k < 4; k++) {
         const sx = k & 1 ? 1 : -1, sy = k & 2 ? 1 : -1, cx = v.vx(e.x, e.y) + sx * s, cy = v.vy(e.x, e.y) - 8 + sy * s * 0.8;
         g.lineBetween(cx, cy, cx - sx * l, cy); g.lineBetween(cx, cy, cx, cy - sy * l);
