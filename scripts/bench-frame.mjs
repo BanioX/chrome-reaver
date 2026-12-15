@@ -3,7 +3,7 @@
  * Main-thread cost per frame of the stress scene (?stress: 120 enemies, 600 projectiles, player immune), measured in
  * real time. Needs a build (dist/); serves it with vite preview. Chromium with SwiftShader (software GL, like CI).
  *
- *   npm run build && npm run bench:frame [-- --port 5291 --frames 150 --q low --cases phone1,phone4,desk1,desk4]
+ *   npm run build && npm run bench:frame [-- --port 5291 --frames 150 --q low --cases phone1,phone4,desk1,desk4 --hidden --dist dir]
  *
  * Per case: update (Phaser prestep -> prerender: input, logic ticks, sprite updates), of it renderer.update (sprite
  * and effect updates) and the logic step, render (prerender -> postrender: Phaser's draw call), each p50 / p95 in ms,
@@ -14,6 +14,9 @@ import { chromium } from '@playwright/test';
 
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(k); return i > 0 ? argv[i + 1] : d; };
+const HIDE = argv.includes('--hidden');
+/** --dist <dir>: serve another build (compare two builds) */
+const DIST = opt('--dist', '');
 const PORT = Number(opt('--port', 5291)), FRAMES = Number(opt('--frames', 150)), Q = opt('--q', 'low');
 const ROOT = new URL('..', import.meta.url).pathname;
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
@@ -31,6 +34,9 @@ async function measure(browser, [size, ctxOpts, rate]) {
     if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     // warm-up: the stress scene is full
     await page.waitForFunction(() => window.reaver.world.alive >= 100 && window.reaver.world.projPool.n >= 400, null, { timeout: 180_000, polling: 250 }).catch(() => {});
+    // --hidden: the canvas is not shown, so the software GPU process does not rasterise and present it; what stays is
+    // the main thread's own cost without back-pressure from the GPU process (the number a real GPU would leave)
+    if (HIDE) await page.evaluate(() => { document.querySelector('canvas').style.visibility = 'hidden'; });
     const m = await page.evaluate((N) => new Promise((res) => {
       const r = window.reaver, s = r.scene, g = s.game;
       const upd = [], ren = [], rup = [], step = [], frame = [];
@@ -57,7 +63,7 @@ async function measure(browser, [size, ctxOpts, rate]) {
       };
       g.events.on('prestep', pre); g.events.on('prerender', prr); g.events.on('postrender', post);
     }), FRAMES);
-    return { size, throttle: rate + 'x', ...m };
+    return { size: size + (HIDE ? ' hidden' : ''), throttle: rate + 'x', ...m };
   } finally {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
     await ctx.close();
@@ -66,7 +72,7 @@ async function measure(browser, [size, ctxOpts, rate]) {
 
 async function main() {
   const { preview } = await import('vite');
-  const server = await preview({ root: ROOT, configFile: ROOT + 'vite.config.ts', logLevel: 'warn', preview: { port: PORT, strictPort: true } });
+  const server = await preview({ root: ROOT, configFile: ROOT + 'vite.config.ts', logLevel: 'warn', preview: { port: PORT, strictPort: true }, ...(DIST ? { build: { outDir: DIST } } : {}) });
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     for (const c of CASES) {

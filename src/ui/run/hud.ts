@@ -83,6 +83,14 @@ export class Hud {
     this.banner = el('h-banner', r);
     this.hint = el('h-hint', r);
   }
+  private popT = 0;
+  /** restart the combo pop; a restart forces a layout, so at most once per pop length (0.14 s; the stress scene adds hits every frame) */
+  private popCombo(): void {
+    const now = performance.now();
+    if (now - this.popT < 140) return;
+    this.popT = now;
+    this.comboN.classList.remove('pop'); void this.comboN.offsetWidth; this.comboN.classList.add('pop');
+  }
   private set(key: string, v: string | number | boolean, fn: () => void): void { if (this.cache[key] !== v) { this.cache[key] = v; fn(); } }
   showBanner(text: string, sub = '', ms = 1600): void {
     this.banner.innerHTML = `<b>${text}</b>${sub ? `<i>${sub}</i>` : ''}`;
@@ -167,7 +175,7 @@ export class Hud {
     this.set('lfr', w.scrapGot, () => { pop(this.lootFr, w.scrapGot); (this.lootFr.parentElement as HTMLElement).style.display = w.scrapGot ? '' : 'none'; });
     this.set('oc', p.overclock > 0, () => { this.ocBar.style.display = p.overclock > 0 ? '' : 'none'; this.ocBar.textContent = t('hud.overclock'); });
     // Kombo, Stil-Rang, gemischt
-    this.set('combo', p.combo, () => { this.comboN.textContent = String(p.combo); this.comboBox.classList.toggle('on', p.combo > 1); this.comboN.classList.remove('pop'); void this.comboN.offsetWidth; this.comboN.classList.add('pop'); });
+    this.set('combo', p.combo, () => { this.comboN.textContent = String(p.combo); this.comboBox.classList.toggle('on', p.combo > 1); this.popCombo(); });
     this.set('rank', p.rank, () => { this.rankL.textContent = RANKS[p.rank]; this.rankL.className = 'rank r' + p.rank; });
     const next = [40, 100, 180, 280, 400, 560, 800][p.rank] ?? 800, prev = [0, 40, 100, 180, 280, 400, 560][p.rank] ?? 0;
     this.set('rb', Math.round(((p.style - prev) / (next - prev)) * 40), () => { this.rankBar.style.width = Math.max(0, Math.min(1, (p.style - prev) / (next - prev))) * 100 + '%'; });

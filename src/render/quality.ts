@@ -30,12 +30,16 @@ export interface QualityTier {
   lightScale: number;
   /** pooled damage numbers in use */
   dmgTexts: number;
+  /** new damage numbers per frame (labels such as broken armour always show) */
+  numbersPerFrame: number;
+  /** spark trails behind projectiles */
+  trails: boolean;
 }
 
 export const TIERS: Record<Quality, QualityTier> = {
-  high: { filters: true, bloomRadius: 3, bloomSteps: 4, chroma: true, particles: 1400, projLights: 24, lightScale: 0.5, dmgTexts: 48 },
-  medium: { filters: true, bloomRadius: 2, bloomSteps: 2, chroma: false, particles: 700, projLights: 24, lightScale: 0.5, dmgTexts: 48 },
-  low: { filters: false, bloomRadius: 0, bloomSteps: 0, chroma: false, particles: 320, projLights: 8, lightScale: 0.25, dmgTexts: 24 },
+  high: { filters: true, bloomRadius: 3, bloomSteps: 4, chroma: true, particles: 1400, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true },
+  medium: { filters: true, bloomRadius: 2, bloomSteps: 2, chroma: false, particles: 700, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true },
+  low: { filters: false, bloomRadius: 0, bloomSteps: 0, chroma: false, particles: 320, projLights: 8, lightScale: 0.25, dmgTexts: 24, numbersPerFrame: 3, trails: false },
 };
 
 /** the automatic controller (numbers of the stage brief) */

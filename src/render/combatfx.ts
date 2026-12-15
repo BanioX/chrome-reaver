@@ -43,7 +43,7 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
     case 'hitShield': case 'hitArmor': case 'hitStructure': {
       const mine = e.k === 'player';
       const layer = e.type === 'hitShield' ? 'shield' : e.type === 'hitArmor' ? 'armor' : 'structure';
-      if (!mine && lastNum.id === e.id && e.v > lastNum.best && lastText) { lastNum.best = e.v; lastText.tx.setColor(LAYER_CSS[layer]); }
+      if (!mine && lastNum.id === e.id && e.v > lastNum.best && lastText) { lastNum.best = e.v; r.recolor(lastText, LAYER_CSS[layer]); }
       layerSparks(r, e, layer, mine);
       return true;
     }

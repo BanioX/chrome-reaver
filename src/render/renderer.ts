@@ -18,6 +18,8 @@ import { P } from '../art/palette';
 import { AFFIXES } from '../data/enemies';
 import { lookOf } from './theme';
 import { addChroma, type Chroma } from './chroma';
+import { BoltBatch } from './boltbatch';
+import { poolLayer, layerImage } from './layers';
 import { renderQuality, onQualityChange, TIERS, type Quality, type QualityTier } from './quality';
 import { View } from './view';
 import { ATLAS, figFrame, stackFrame, animLen, ptsOf } from './meta';
@@ -60,7 +62,14 @@ interface DynLight { x: number; y: number; r: number; color: number; t: number; 
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
-export interface DmgText { tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number; }
+export interface DmgText {
+  tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number;
+  /** wanted look; the canvas is redrawn once per frame when dirty (perf stage) */
+  str: string; color: string; stroke: string; size: string; dirty: boolean;
+}
+
+/** projectile kinds with their own look; every other enemy projectile is a plain bolt (BoltBatch) */
+const SHAPED = new Set(['wave', 'laser', 'bomb', 'ring', 'shot', 'charged', 'reflect']);
 
 export class Renderer {
   readonly view = new View();
@@ -140,9 +149,10 @@ export class Renderer {
     this.buildGround();
     this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
+    const shadowL = poolLayer(scene, DEPTH_DECAL + 1), glowL = poolLayer(scene, DEPTH_DECAL + 2);
     for (let i = 0; i < world.enemies.length; i++) {
-      this.eShadow.push(scene.add.image(0, 0, ATLAS, 'fx/shadow').setVisible(false).setDepth(DEPTH_DECAL + 1).setAlpha(0.8));
-      this.eGlow.push(scene.add.image(0, 0, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
+      this.eShadow.push(layerImage(shadowL, ATLAS, 'fx/shadow').setVisible(false).setDepth(DEPTH_DECAL + 1).setAlpha(0.8));
+      this.eGlow.push(layerImage(glowL, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
       this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     }
@@ -153,7 +163,9 @@ export class Renderer {
     this.pv = new PlayerView(this, scene);
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
-    for (let i = 0; i < world.projs.length; i++) this.prImg.push(scene.add.image(0, 0, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
+    this.boltBatch = new BoltBatch(scene, world.projs.length, DEPTH_GLOW, DEPTH_GLOW + 1.9, FOE.core, 0.9);
+    const projL = poolLayer(scene, DEPTH_GLOW);
+    for (let i = 0; i < world.projs.length; i++) this.prImg.push(layerImage(projL, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
     this.loot = new LootView(scene, world);
     for (let i = 0; i < world.pickups.length; i++) this.puImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.gBlade = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
@@ -167,9 +179,11 @@ export class Renderer {
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
     for (let i = 0; i < 64; i++) this.bolts.push({ on: false, x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0, t: 0, life: 0, color: 0, w: 1, seed: 0 });
     for (let i = 0; i < 40; i++) this.dyn.push({ x: 0, y: 0, r: 0, color: 0, t: 0, life: 0 });
+    const textL = poolLayer(scene, DEPTH_TEXT);
     for (let i = 0; i < BUDGET.dmgTexts; i++) {
-      const tx = scene.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
-      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75 });
+      const tx = new Phaser.GameObjects.Text(scene, 0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
+      textL.add(tx);
+      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false });
     }
     // Lichtkarte
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -216,6 +230,8 @@ export class Renderer {
     if (r) r.quality = q;
   }
   private offQuality: () => void;
+  /** plain enemy bolts, batched */
+  private boltBatch: BoltBatch;
   chroma: Chroma | null = null;
   /** render quality tier (src/render/quality.ts): high, medium (touch), low (software renderer, no camera filters) */
   quality: Quality;
@@ -444,6 +460,10 @@ export class Renderer {
     for (let i = 0; i < 6; i++) this.parts.spawn({ x, y, z: z + 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 200 - i * 15, life: 0.5 + i * 0.08, frame: 'fx/glowS', color: col, s0: 1 - i * 0.1, s1: 0.2, grav: 380, drag: 0.6 });
   }
   private shakeV = 0; private zoomK = 0;
+  /** damage numbers started this frame (tier cap) */
+  private numbersNow = 0;
+  /** recolour a damage number (layer events); drawn with the next frame */
+  recolor(d: DmgText, color: string): void { d.color = color; d.dirty = true; }
   private labT = -9; private labX = 0; private labY = 0; private labN = 0;
   private lightD = new Float32Array(BUDGET.projLights); private lightI = new Int32Array(BUDGET.projLights);
   /** projectile lights drawn in the last frame */
@@ -480,13 +500,17 @@ export class Renderer {
   /** pooled damage number or label (crits bigger with a pop); returns the slot so layer events can recolour it */
   dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = '', stroke = '#05060c', scale = 1): DmgText | null {
     if (!label && !this.settings.dmgNumbers) return null;
+    // quality tier: at most tier.numbersPerFrame new damage numbers per frame (labels always show)
+    if (!label && this.numbersNow >= this.tier.numbersPerFrame) return null;
+    if (!label) this.numbersNow++;
     let d = this.texts[0];
     let oldest = 0;
     for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
     // labels at the same spot stack upwards instead of overlapping
     if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
-    d.tx.setText(label || String(Math.round(v))).setColor(color).setStroke(stroke, 3).setFontSize(big ? 11 : 8).setVisible(true);
+    d.str = label || String(Math.round(v)); d.color = color; d.stroke = stroke; d.size = big ? '11px' : '8px'; d.dirty = true;
+    d.tx.setVisible(true);
     return d;
   }
 
@@ -621,34 +645,7 @@ export class Renderer {
         .setTint(q.clone ? 0x9fdcff : P.cyan).setAlpha((q.clone ? 0.75 : 0.5) * Math.min(1, q.life / 0.25) * (Math.random() < 0.1 ? 0.4 : 1));
     }
     // ---- Geschosse
-    for (let i = 0; i < w.projs.length; i++) {
-      const q = w.projs[i], im = this.prImg[i];
-      if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
-      const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
-      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { im.setVisible(false); continue; }
-      // own: cyan with white core (charged: white-cyan, bigger, streak); enemy: furnace orange, dark core, round
-      const own = q.team === 1, kind = q.kind;
-      const col = own ? (kind === 'charged' ? OWN.charged : kind === 'reflect' ? OWN.reflect : OWN.col) : foe(q.color, FOE.col);
-      const ang = Math.atan2(q.vy, q.vx) + this.rot;
-      im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
-      if (own && abilityProj(q, im, ang, this.t)) { /* ability look */ }
-      else switch (kind) {
-        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arc(gf, sx, sy - q.z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
-        case 'laser': im.setFrame('fx/beam').setScale(1.5, 1).setRotation(ang).setAlpha(1); break;
-        case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
-        case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
-        case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
-        case 'charged': im.setFrame('fx/spark').setScale(2.6, 1.3).setRotation(ang).setAlpha(1);
-          gf.lineStyle(2, OWN.charged, 0.5); gf.lineBetween(sx - Math.cos(ang) * 14, sy - q.z - Math.sin(ang) * 14, sx, sy - q.z); break;
-        case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
-        default:
-          // enemy bolt: orange glow with a dark core drawn on top (never confused with own shots)
-          im.setFrame('fx/glowS').setScale(own ? 0.9 : 1.15).setRotation(0).setAlpha(1);
-          if (!own) { gf.fillStyle(FOE.core, 0.9); gf.fillCircle(sx, sy - q.z, 1.3); }
-      }
-      if (own && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.12, frame: 'fx/dot', color: col, s0: kind === 'charged' ? 1.4 : 0.9, s1: 0.2 });
-      else if (!own && (this.seed & 7) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
-    }
+    this.drawProjs(gf, hw, hh);
     // ---- Beute
     for (let i = 0; i < w.pickups.length; i++) {
       const q = w.pickups[i], im = this.puImg[i];
@@ -669,8 +666,10 @@ export class Renderer {
     this.parts.update(dt, v);
     this.debris.update(dt, v);
     // ---- Schadenszahlen
+    this.numbersNow = 0;
     for (const d of this.texts) {
       if (!d.on) continue;
+      if (d.dirty) { d.dirty = false; setTextFast(d.tx, d.str, d.color, d.stroke, d.size); }
       d.t += dt; d.vz -= 140 * dt; d.z += d.vz * dt;
       if (d.t > d.life) { d.on = false; d.tx.setVisible(false); continue; }
       const fade = d.life - 0.25;
@@ -691,6 +690,48 @@ export class Renderer {
     // Rang-Aufstieg
     if (p.rank > this.lastRank && p.rank >= 2) this.onSfx('rankUp', { pitch: 1 + p.rank * 0.06 });
     this.lastRank = p.rank;
+  }
+
+  /** projectiles: one pooled image each; own cyan with a white core, enemy furnace orange with a dark core */
+  private drawProjs(gf: Phaser.GameObjects.Graphics, hw: number, hh: number): void {
+    const w = this.w, v = this.view;
+    this.boltBatch.begin();
+    for (let i = 0; i < w.projs.length; i++) {
+      const q = w.projs[i], im = this.prImg[i];
+      if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
+      const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
+      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { im.setVisible(false); continue; }
+      // own: cyan with white core (charged: white-cyan, bigger, streak); enemy: furnace orange, dark core, round
+      const own = q.team === 1, kind = q.kind;
+      const col = own ? (kind === 'charged' ? OWN.charged : kind === 'reflect' ? OWN.reflect : OWN.col) : foe(q.color, FOE.col);
+      // plain enemy bolt: batched glow + dark core (BoltBatch), no image of its own
+      if (!own && !SHAPED.has(kind)) {
+        if (im.visible) im.setVisible(false);
+        this.boltBatch.add(sx, sy - q.z, col);
+        if ((this.seed & 7) === 0 && this.tier.trails) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
+        continue;
+      }
+      const ang = Math.atan2(q.vy, q.vx) + this.rot;
+      im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
+      if (own && abilityProj(q, im, ang, this.t)) { /* ability look */ }
+      else switch (kind) {
+        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arc(gf, sx, sy - q.z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
+        case 'laser': im.setFrame('fx/beam').setScale(1.5, 1).setRotation(ang).setAlpha(1); break;
+        case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
+        case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
+        case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
+        case 'charged': im.setFrame('fx/spark').setScale(2.6, 1.3).setRotation(ang).setAlpha(1);
+          gf.lineStyle(2, OWN.charged, 0.5); gf.lineBetween(sx - Math.cos(ang) * 14, sy - q.z - Math.sin(ang) * 14, sx, sy - q.z); break;
+        case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
+        default:
+          // own plain shot (enemy bolts: BoltBatch, an orange glow with a dark core, never confused with own shots)
+          im.setFrame('fx/glowS').setScale(0.9).setRotation(0).setAlpha(1);
+      }
+      if (!this.tier.trails) continue;
+      if (own && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.12, frame: 'fx/dot', color: col, s0: kind === 'charged' ? 1.4 : 0.9, s1: 0.2 });
+      else if (!own && (this.seed & 7) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
+    }
+    this.boltBatch.end();
   }
 
   private drawEnemy(e: Enemy, i: number, sx: number, sy: number, dt: number): void {
@@ -1120,6 +1161,7 @@ export class Renderer {
 
   destroy(): void {
     this.offQuality();
+    this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
     this.pv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
@@ -1127,6 +1169,25 @@ export class Renderer {
     for (const f of this.fog) f.destroy();
     this.arrow?.destroy();
   }
+}
+
+type TextStyleInt = { color: string; stroke: string; strokeThickness: number; fontSize: string; fontStyle: string; fontFamily: string; _font: string; metrics: unknown };
+/** font metrics per font size of the pooled damage texts (measuring is the costly part of a Text update) */
+const textMetrics = new Map<string, unknown>();
+/**
+ * Damage text in ONE canvas update: Phaser's setText / setColor / setStroke / setFontSize each redraw the text canvas
+ * and upload it, and setFontSize measures the font again (perf stage: about 8 % of the main thread in the stress scene).
+ * Same picture as the chained setters.
+ */
+export function setTextFast(tx: Phaser.GameObjects.Text, str: string, color: string, stroke: string, fontSize: string): void {
+  const st = tx.style as unknown as TextStyleInt;
+  st.color = color; st.stroke = stroke; st.strokeThickness = 3;
+  if (st.fontSize !== fontSize) {
+    const m = textMetrics.get(fontSize);
+    if (m) { st.fontSize = fontSize; st._font = [st.fontStyle, st.fontSize, st.fontFamily].join(' ').trim(); st.metrics = m; }
+    else { tx.setFontSize(fontSize); textMetrics.set(fontSize, st.metrics); }
+  }
+  if (tx.text !== str) tx.setText(str); else tx.updateText();
 }
 
 function skillAnim(a: string): string {

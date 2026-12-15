@@ -91,8 +91,13 @@ export const platformName = (): string => {
 /** Vibration (Treffer, Perfekt-Ausweichen, Finisher): Capacitor Haptics in Apps, sonst navigator.vibrate */
 let hapticsOn = true;
 export function setHaptics(on: boolean): void { hapticsOn = on; }
+let hapticT = -1e9, hapticS = 0;
 export function haptic(strength: number, ms: number): void {
   if (!hapticsOn) return;
+  // one pulse per 50 ms is all a motor shows; a busy fight sends hundreds of hits per second (perf stage)
+  const now = performance.now();
+  if (now - hapticT < 50 && strength <= hapticS) return;
+  hapticT = now; hapticS = strength;
   if (native()) {
     void import('@capacitor/haptics').then(({ Haptics, ImpactStyle }) => Haptics.impact({ style: strength > 0.7 ? ImpactStyle.Heavy : strength > 0.4 ? ImpactStyle.Medium : ImpactStyle.Light })).catch(() => undefined);
     return;

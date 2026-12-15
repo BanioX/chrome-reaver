@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import type { View } from './view';
 import { ATLAS } from './meta';
+import { poolLayer, layerImage } from './layers';
 
 export const DEPTH_GLOW = 3e6;
 
@@ -32,6 +33,7 @@ export interface PSpawn {
 
 export class Particles {
   readonly n: number;
+  private groundL: Phaser.GameObjects.Layer; private airL: Phaser.GameObjects.Layer;
   /** slots in use (quality tier cap, at most n) */
   limit: number;
   private imgs: Phaser.GameObjects.Image[] = [];
@@ -52,7 +54,9 @@ export class Particles {
     this.x = f(); this.y = f(); this.z = f(); this.vx = f(); this.vy = f(); this.vz = f(); this.life = f(); this.max = f(); this.s0 = f(); this.s1 = f(); this.a0 = f();
     this.drag = f(); this.grav = f(); this.spin = f(); this.rot = f(); this.stretch = f();
     this.orient = new Uint8Array(n); this.ground = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { const im = scene.add.image(0, 0, ATLAS, 'fx/glowS').setVisible(false); this.imgs.push(im); }
+    // two pool layers (perf stage): ground particles below the figures, the others above
+    this.groundL = poolLayer(scene, -5e5); this.airL = poolLayer(scene, DEPTH_GLOW + 1);
+    for (let i = 0; i < n; i++) { const im = layerImage(this.airL, ATLAS, 'fx/glowS').setVisible(false); this.imgs.push(im); }
   }
   spawn(o: PSpawn): void {
     // freien Platz suchen (Ring), notfalls den ältesten überschreiben
@@ -69,6 +73,8 @@ export class Particles {
     this.drag[i] = o.drag ?? 0.05; this.grav[i] = o.grav ?? 0; this.orient[i] = o.orient ?? 0; this.spin[i] = o.spin ?? 0; this.rot[i] = 0;
     this.stretch[i] = o.stretch ?? 0; this.ground[i] = o.ground ? 1 : 0;
     const im = this.imgs[i];
+    const L = o.ground ? this.groundL : this.airL;
+    if (im.displayList !== L) L.add(im);
     im.setFrame(o.frame).setRotation(0).setTint(o.color ?? 0xffffff).setBlendMode(o.add === false ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setVisible(true);
   }
   private kill(k: number): void {
@@ -100,7 +106,6 @@ export class Particles {
         if (this.orient[i] === 2) { this.rot[i] += this.spin[i] * dt; im.setRotation(this.rot[i]); }
         im.setScale(s);
       }
-      im.setDepth(this.ground[i] ? -5e5 : DEPTH_GLOW + 1);
     }
   }
   clear(): void { for (let i = 0; i < this.n; i++) { this.life[i] = 0; this.pos[i] = -1; this.imgs[i].setVisible(false); } this.alive = 0; }
