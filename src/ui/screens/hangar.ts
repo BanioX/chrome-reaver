@@ -96,13 +96,14 @@ function view(app: App): HTMLElement {
     const isEq = eq.has(cur.uid);
     const c = compareCard(s, cur, getLang());
     const sv = salvageValue(cur);
-    return h('div.item-card', { 'data-r': cur.rarity },
+    // the stat rows scroll in the body, the actions stand in a fixed footer (always in view, also on a phone)
+    return h('div.item-card', { 'data-r': cur.rarity }, h('div.ic-body',
       h('div.cc-head', itemIcon(cur, 40), h('div', h('b.cc-name', itemName(cur)), h('div', rarityTag(cur.rarity)),
         h('small.dim', t('mk.' + cur.maker) + ' · ' + t('card.gs', { n: cur.gs }) + ' · ' + t('card.quality', { n: cur.quality })))),
       c.find.abilities.length ? h('div.cc-abs', ...c.find.abilities.map((a) => h('span.cc-ab', t('ab.' + a + '.name')))) : null,
       c.find.legend ? h('p.cc-legend', { 'data-r': cur.rarity }, c.find.legend) : null,
       isEq || c.find.legend ? null : edgeLine(cur, c.equipped?.item ?? null),
-      isEq ? null : deltaRows(c.deltas, 6, c.weapon),
+      isEq ? null : deltaRows(c.deltas, 6, c.weapon)),
       h('div.acts',
         isEq ? null : h('button.btn', { 'data-act': 'equip', onclick: () => set(equip(s, cur.uid)) }, glyph('check', 14), ' ', t('card.equip')),
         isEq || cur.locked ? null : h('button.btn', { 'data-act': 'salvage', onclick: () => { pick = 0; set(salvage(s, [cur.uid]), t('hangar.salvaged', { n: sv.scrap })); } }, glyph('scrap', 14), ' ', t('card.salvage', { n: sv.scrap })),
