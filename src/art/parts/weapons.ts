@@ -71,21 +71,34 @@ export function weaponPiece(model: string, s: PartStyle): Piece {
       v.box(2, 0, 4, 4, 0, 4, k.energy());
       return { vox: v, pivot: P3(0.5, 2.5, 2.5), sockets: { grip: P3(0.5, 2.5, 2.5), muzzle: P3(12, 2.5, 2.5) }, layer: LAYER.weapon };
     }
-    case 'shredder_fist': { // signature grinding fist: armoured sleeve, oversized fist ringed by grinder teeth
-      const v = new Vox(12, 7, 7);
-      v.box(0, 1, 1, 5, 5, 5, k.worn(pal.baseD, 81)); // sleeve
-      v.box(0, 2, 2, 0, 4, 4, C(pal.dark));
-      v.box(2, 1, 5, 4, 5, 5, k.trim(pal.stencil)); // red trim band
-      v.box(6, 0, 0, 10, 6, 6, C(pal.dark)); // fist block
-      v.box(11, 1, 1, 11, 5, 5, C(pal.baseL)); // knuckle face
-      for (let i = 0; i < 12; i++) { // grinder teeth around the fist
-        const a = (i / 12) * Math.PI * 2, y = Math.round(3 + Math.cos(a) * 3.4), z = Math.round(3 + Math.sin(a) * 3.4);
-        v.box(7 + (i % 2), Math.max(0, Math.min(6, y)), Math.max(0, Math.min(6, z)), 9, Math.max(0, Math.min(6, y)), Math.max(0, Math.min(6, z)), C(i % 2 ? 0xb0b5bb : pal.base));
+    case 'shredder_fist': { // signature grinding fist: armoured sleeve, then an oversized grinder drum twice as wide as the
+      // sleeve, two rims of bright steel teeth (staggered, so the outline is toothed from every side), the team energy
+      // glowing through a slot on top and vents at the sides, a crushing face in front. Rarity: thin ring and points only.
+      const v = new Vox(15, 11, 11);
+      const r = (y: number, z: number) => Math.hypot(y - 5, z - 5); // distance from the drum axis (voxel centres)
+      const steel = iron ? 0xc9ced4 : pal.baseL, steelD = iron ? 0x8a9099 : pal.base, drum = iron ? 0x33363d : pal.joint;
+      // sleeve over the forearm, elbow cap, side pistons that feed the drum
+      v.box(0, 3, 3, 5, 7, 7, k.worn(pal.baseD, 81));
+      v.box(0, 4, 4, 0, 6, 6, C(pal.dark));
+      v.box(3, 3, 3, 3, 7, 7, (_x, y, z) => (y === 3 || y === 7 || z === 3 || z === 7 ? k.trim(pal.stencil) : -1)); // thin trim ring
+      for (const y of [2, 8]) { v.box(1, y, 5, 5, y, 6, C(pal.joint)); v.set(5, y, 6, C(steelD)); }
+      // wrist collar: dark flange with four bolts (gold points on the signature)
+      v.box(6, 0, 0, 6, 10, 10, (_x, y, z) => (r(y, z) > 4.3 ? -1 : C(pal.dark)));
+      for (const [y, z] of [[2, 2], [2, 8], [8, 2], [8, 8]]) v.set(6, y, z, k.accent2(pal.baseL));
+      // grinder drum: soot-dark heavy steel, worn and rusty, a little narrower between the toothed rims
+      v.box(7, 0, 0, 13, 10, 10, (x, y, z) => (r(y, z) <= (x <= 8 || x >= 12 ? 4.1 : 3.8) ? k.worn(drum, 83, 0.12)(x, y, z) : -1));
+      // two rims of teeth, 10 each, the front rim turned half a tooth; two voxels deep, tips bright steel
+      for (const [x0, off] of [[7, 0], [12, 0.5]] as const) for (let i = 0; i < 10; i++) {
+        const a = ((i + off) / 10) * Math.PI * 2, y = Math.round(5 + Math.cos(a) * 5), z = Math.round(5 + Math.sin(a) * 5);
+        v.set(x0, y, z, C(x0 === 7 ? steelD : steel)).set(x0 + 1, y, z, C(x0 === 7 ? steel : steelD));
       }
-      v.box(8, 2, 2, 8, 4, 4, k.accent2(pal.accent)); // core
-      for (let x = 6; x <= 10; x += 2) v.set(x, 3, 6, k.accent2(pal.stencil)).set(x, 2, 6, k.accent2(pal.stencil)); // crown points on top (gold on the signature)
-      v.set(11, 3, 3, k.energy());
-      return { vox: v, pivot: P3(0.5, 3.5, 3.5), sockets: { grip: P3(0.5, 3.5, 3.5), tip: P3(12, 3.5, 3.5) }, layer: LAYER.weapon };
+      // energy: a slot along the top of the drum (the core seen from above) and small vents on both sides
+      v.box(9, 3, 8, 11, 7, 8, C(pal.dark));
+      v.box(9, 4, 9, 11, 6, 9, (x, y) => (y === 5 && x === 10 ? k.energyCore() : y === 5 || x === 10 ? k.energy() : C(pal.dark)));
+      for (const y of [1, 9]) v.box(10, y, 5, 10, y, 5, k.energy());
+      // crushing face: steel ring, dark plate, glowing centre
+      v.box(14, 0, 0, 14, 10, 10, (_x, y, z) => { const d = r(y, z); return d > 3.3 ? -1 : d > 2.2 ? C(steel) : d > 0.8 ? C(pal.dark) : k.energy(); });
+      return { vox: v, pivot: P3(0.5, 5.5, 5.5), sockets: { grip: P3(0.5, 5.5, 5.5), tip: P3(15, 5.5, 5.5) }, layer: LAYER.weapon };
     }
     case 'trophy': { // generic torn-off limb chunk for the finisher (stand-in for the enemy's part), long axis +x
       const v = new Vox(9, 4, 4);
