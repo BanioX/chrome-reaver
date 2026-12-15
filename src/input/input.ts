@@ -7,6 +7,8 @@ import type { Intent } from '../core/intent';
 import { emptyIntent } from '../core/intent';
 import type { View } from '../render/view';
 import { touch, isTouchDevice } from './touch';
+import { EdgeLatch } from './latch';
+import { firstPad } from './pads';
 
 import { ACTIONS, DEFAULT_KEYS, PAD, PAD_ULT, type Action } from './keys';
 export type { Action } from './keys';
@@ -18,12 +20,11 @@ export class Input {
   keys: Record<Action, string[]> = structuredClone(DEFAULT_KEYS);
   /** Auf Touch-Geräten gilt Touch von Anfang an, sonst stünde die Anzeige bis zur ersten Berührung auf Tastatur */
   device: Device = isTouchDevice() ? 'touch' : 'kb';
-  private down = new Set<string>();
-  private pressed = new Set<string>();
-  private released = new Set<string>();
+  /** keys and mouse buttons (codes); edges wait for a frame that ran a logic tick */
+  private kb = new EdgeLatch<string>();
+  /** gamepad buttons (index) */
+  private pad = new EdgeLatch<number>();
   private mouseX = 0; private mouseY = 0; mouseIn = false;
-  private padPrev: boolean[] = [];
-  private padNow: boolean[] = [];
   private padAx = [0, 0, 0, 0];
   private wheel = 0;
   /** right stick: last aim direction (screen), kept until the left stick moves alone for PAD_KEEP s */
@@ -44,17 +45,17 @@ export class Input {
   enabled = true;
   private onKey = (e: KeyboardEvent, d: boolean) => {
     if (e.repeat) { if (this.isBound(e.code)) e.preventDefault(); return; }
-    if (d) { this.down.add(e.code); this.pressed.add(e.code); } else { this.down.delete(e.code); this.released.add(e.code); }
+    if (d) this.kb.press(e.code); else this.kb.release(e.code);
     this.device = 'kb';
     if (this.isBound(e.code) && e.code !== 'F12') e.preventDefault();
   };
   private kd = (e: KeyboardEvent) => this.onKey(e, true);
   private ku = (e: KeyboardEvent) => this.onKey(e, false);
-  private md = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const c = 'Mouse' + e.button; this.down.add(c); this.pressed.add(c); this.device = 'kb'; };
-  private mu = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const c = 'Mouse' + e.button; this.down.delete(c); this.released.add(c); };
+  private md = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.kb.press('Mouse' + e.button); this.device = 'kb'; };
+  private mu = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.kb.release('Mouse' + e.button); };
   private mm = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.mouseX = e.clientX; this.mouseY = e.clientY; this.mouseIn = true; this.device = 'kb'; };
   private wh = (e: WheelEvent) => { this.wheel += Math.sign(e.deltaY); };
-  private blur = () => { this.down.clear(); };
+  private blur = () => { this.kb.releaseAll(); };
   private ctx = (e: Event) => e.preventDefault();
   constructor(private canvas: HTMLElement) {
     window.addEventListener('keydown', this.kd);
@@ -72,27 +73,36 @@ export class Input {
     this.canvas.removeEventListener('wheel', this.wh); this.canvas.removeEventListener('contextmenu', this.ctx); window.removeEventListener('blur', this.blur);
   }
   private isBound(code: string): boolean { for (const a of ACTIONS) if (this.keys[a].includes(code)) return true; return false; }
-  private held(a: Action): boolean { for (const k of this.keys[a]) if (this.down.has(k)) return true; return this.padHeld(a) || touch.held(a); }
-  private hit(a: Action): boolean { for (const k of this.keys[a]) if (this.pressed.has(k)) return true; return this.padHit(a) || touch.hit(a); }
-  private rel(a: Action): boolean { for (const k of this.keys[a]) if (this.released.has(k)) return true; return this.padRel(a) || touch.rel(a); }
-  private padHeld(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.padNow[i]) return true; return false; }
-  private padHit(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.padNow[i] && !this.padPrev[i]) return true; return false; }
-  private padUlt(): boolean { return this.padNow[PAD_ULT[0]] && this.padNow[PAD_ULT[1]] && !(this.padPrev[PAD_ULT[0]] && this.padPrev[PAD_ULT[1]]); }
+  private held(a: Action): boolean { for (const k of this.keys[a]) if (this.kb.held(k)) return true; return this.padHeld(a) || touch.held(a); }
+  private hit(a: Action): boolean { for (const k of this.keys[a]) if (this.kb.hit(k)) return true; return this.padHit(a) || touch.hit(a); }
+  private rel(a: Action): boolean { for (const k of this.keys[a]) if (this.kb.rel(k)) return true; return this.padRel(a) || touch.rel(a); }
+  /** once per press (pause, debug): acts on the frame, not in a tick */
+  private take(a: Action): boolean {
+    let r = false;
+    for (const k of this.keys[a]) if (this.kb.take(k)) r = true;
+    const b = PAD[a]; if (b) for (const i of b) if (this.pad.take(i)) r = true;
+    return touch.take(a) || r;
+  }
+  private padHeld(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.pad.held(i)) return true; return false; }
+  private padHit(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.pad.hit(i)) return true; return false; }
+  private padUlt(): boolean { const [l, r] = PAD_ULT; return this.pad.held(l) && this.pad.held(r) && (this.pad.hit(l) || this.pad.hit(r)); }
   /** mouse position in client pixels (null when the mouse is not over the page) */
   mouseClient(): [number, number] | null { return this.mouseIn ? [this.mouseX, this.mouseY] : null; }
   /** pad aim direction (screen, unit) or null */
   padAim(): [number, number] | null { return this.padAimX || this.padAimY ? [this.padAimX, this.padAimY] : null; }
-  private padRel(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (!this.padNow[i] && this.padPrev[i]) return true; return false; }
+  private padRel(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.pad.rel(i)) return true; return false; }
 
   private pollPad(): void {
-    this.padPrev = this.padNow.slice();
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    let gp: Gamepad | null = null;
-    for (const p of pads) if (p && p.connected) { gp = p; break; }
-    if (!gp) { this.padNow = []; this.padAx = [0, 0, 0, 0]; return; }
-    this.padNow = gp.buttons.map((b) => b.pressed || b.value > 0.5);
-    this.padAx = [gp.axes[0] ?? 0, gp.axes[1] ?? 0, gp.axes[2] ?? 0, gp.axes[3] ?? 0];
-    if (this.padNow.some((b, i) => b && !this.padPrev[i]) || Math.hypot(this.padAx[0], this.padAx[1]) > 0.4) this.device = 'pad';
+    const gp = firstPad(); // null when there is none or the browser refuses the API (embedded frame)
+    const ax = this.padAx;
+    if (!gp) { for (let k = 0; k < 16; k++) this.pad.release(k); ax[0] = ax[1] = ax[2] = ax[3] = 0; return; }
+    let edge = false;
+    for (let k = 0; k < gp.buttons.length; k++) {
+      const b = gp.buttons[k], on = b.pressed || b.value > 0.5;
+      if (on && !this.pad.held(k)) { this.pad.press(k); edge = true; } else if (!on) this.pad.release(k);
+    }
+    ax[0] = gp.axes[0] ?? 0; ax[1] = gp.axes[1] ?? 0; ax[2] = gp.axes[2] ?? 0; ax[3] = gp.axes[3] ?? 0;
+    if (edge || Math.hypot(ax[0], ax[1]) > 0.4) this.device = 'pad';
   }
 
   /** Menü-Abfragen (alle Geräte) */
@@ -134,7 +144,8 @@ export class Input {
       void px; void py;
     } else if (this.device === 'touch') {
       if (touch.fireAx || touch.fireAy) { toW(touch.fireAx, touch.fireAy, 'f'); toW(touch.fireAx, touch.fireAy, 'a'); }
-      if (touch.nextX || touch.nextY) toW(touch.nextX, touch.nextY, 'n');
+      // the target swipe acts on the frame (touch aim), so it is delivered once
+      if (touch.nextX || touch.nextY) { toW(touch.nextX, touch.nextY, 'n'); touch.nextX = touch.nextY = 0; }
       if (touch.castSlot >= 0 && touch.castM > 0) toW(touch.castX, touch.castY, 'c');
       if (touch.aimSlot >= 0 && touch.aimM > 0) toW(touch.aimX, touch.aimY, 'p');
     }
@@ -153,9 +164,12 @@ export class Input {
   }
   /** Sonder-Tasten (Kamera, Pause, Debug); einmal pro Bild abfragen, vor endFrame */
   rotate(): number { let r = 0; if (this.hit('rotL')) r -= 1; if (this.hit('rotR')) r += 1; if (this.wheel) { r += this.wheel > 0 ? 1 : -1; this.wheel = 0; } return r; }
-  pause(): boolean { return this.hit('pause'); }
-  debug(): boolean { return this.hit('debug'); }
-  /** Flanken zurücksetzen (nach dem Bild) */
-  endFrame(): void { this.pressed.clear(); this.released.clear(); touch.endFrame(); }
-  clear(): void { this.down.clear(); this.pressed.clear(); this.released.clear(); }
+  pause(): boolean { return this.take('pause'); }
+  debug(): boolean { return this.take('debug'); }
+  /**
+   * End of a frame. `consumed`: the frame ran at least one logic tick (or flushes, e.g. while paused); only then are
+   * the edges cleared, so a press polled on a frame without a tick reaches the next tick (lead fact F3).
+   */
+  endFrame(consumed = true): void { this.kb.endFrame(consumed); this.pad.endFrame(consumed); touch.endFrame(consumed); }
+  clear(): void { this.kb.reset(); this.pad.reset(); }
 }

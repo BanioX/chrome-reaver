@@ -49,7 +49,9 @@ async function main() {
       const name = `${s.id}-${z.id}`;
       page.on('pageerror', (e) => errs.push(`${name}: ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error') errs.push(`${name}: ${m.text()}`); });
-      await page.goto(BASE + (s.url ?? '/'));
+      // pictures for people: full render quality (the software renderer would start at "low")
+      const url = s.url ?? '/';
+      await page.goto(BASE + url + (url.includes('?') ? '&' : '?') + 'q=high');
       if (s.url) {
         await page.waitForFunction(() => !!window.reaver?.world?.player, null, { timeout: 60_000 });
         if (s.stress) await page.waitForFunction(() => (window.reaver.world.alive ?? 0) >= 110, null, { timeout: 60_000 });

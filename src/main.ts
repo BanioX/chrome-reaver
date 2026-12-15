@@ -13,6 +13,7 @@ import { audio } from './audio/audio';
 import { createGame } from './game/boot';
 import { missionRunConfig } from './game/mission';
 import { Session } from './core/session';
+import { renderQuality } from './render/quality';
 
 const splashBar = document.querySelector<HTMLElement>('#splash .bar i');
 const progress = (p: number) => { if (splashBar) splashBar.style.width = Math.round(p * 100) + '%'; };
@@ -22,6 +23,9 @@ async function boot(): Promise<void> {
   const settings = await loadSettings();
   applySettings(settings);
   const game = await createGame((p) => progress(0.1 + p * 0.85));
+  // render quality: "low" under a software rasterizer (no camera filters), ?q=high|low forces it
+  const gl = (game.renderer as { gl?: WebGLRenderingContext }).gl ?? null;
+  Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, quality: renderQuality(gl).q, renderer: renderQuality(gl).renderer });
   progress(1);
   const unlock = () => { audio.unlock(); };
   window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
@@ -56,8 +60,11 @@ async function boot(): Promise<void> {
   const app = new App(game, settings);
   Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, app });
   app.title();
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/Electron/.test(navigator.userAgent)) {
-    navigator.serviceWorker.register('sw.js').catch(() => undefined);
-  }
+  // an embedded (sandboxed) frame may throw on reading navigator.serviceWorker: never let that stop the boot
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !/Electron/.test(navigator.userAgent)) {
+      navigator.serviceWorker.register('sw.js').catch(() => undefined);
+    }
+  } catch { /* no offline cache in this frame */ }
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f66;position:fixed;inset:auto 0 0 0;z-index:99">${String(e)}</pre>`); });
