@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fresh } from '../../src/core/save';
 import { compareCard } from '../../src/core/fieldswap';
 import type { ItemSeed } from '../../src/core/types';
-import { CHARGED_MUL } from '../../src/data/balance';
+import { STRONG_ROUND } from '../../src/data/balance';
 
 const seed = (o: Partial<ItemSeed> & Pick<ItemSeed, 'base' | 'slot'>): ItemSeed =>
   ({ maker: 'ferrox', rarity: 'normal', gs: 1, quality: 50, props: [], ...o });
@@ -18,7 +18,7 @@ describe('compare card: weapon damage lines (lead note H4)', () => {
     const c = compareCard(fresh(), seed({ base: 'scatter', slot: 'ranged', gs: 6 }), 'de');
     expect(c.weapon.map((l) => l.key)).toEqual(['shot', 'dps', 'charged']);
     const shot = c.weapon[0], ch = c.weapon[2];
-    expect(ch.to).toBeCloseTo(shot.to * CHARGED_MUL, 5);
+    expect(ch.to).toBeCloseTo(shot.to * STRONG_ROUND.scatter.mul, 5);
   });
   it('a stronger copy of the equipped weapon never reads as no change', () => {
     const c = compareCard(fresh(), seed({ base: 'blade', slot: 'melee', gs: 8 }), 'de');

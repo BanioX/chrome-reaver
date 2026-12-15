@@ -13,7 +13,7 @@ import { emptyIntent } from '../src/core/intent';
 import { TEST_RUN } from '../src/data/arenas';
 import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
 import { BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
-import { TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
+import { CYCLE_TARGET, TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
@@ -23,7 +23,7 @@ const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
 const SKILL_DE: Record<BotSkillId, string> = { novice: 'Anfänger', average: 'Durchschnitt', good: 'Gut' };
-const PROF_DE: Record<BotProfileId, string> = { melee: 'Nahkampf', ranged: 'Fernkampf', mixed: 'Gemischt' };
+const PROF_DE: Record<BotProfileId, string> = { melee: 'Nahkampf', ranged: 'Fernkampf', mixed: 'Gemischt', both: 'Beide Tasten' };
 const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Fähigkeit'];
 
 const n0 = (v: number): string => (Number.isFinite(v) && v >= 0 ? String(Math.round(v)) : '–');
@@ -43,6 +43,8 @@ interface Cell {
   dmg: { melee: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
   charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
   dashes: number; firstElite: number; firstTears: number; firstFinds: number; sigFirstBoss: number;
+  /** charge cycle (E-048): share of fight time with the bar at 95 % or more, mean cycle (s), cues per cycle */
+  fullShare: number; cycle: number; cues: [number, number, number];
 }
 
 function cell(skill: BotSkillId, profile: BotProfileId): Cell {
@@ -79,6 +81,8 @@ function cell(skill: BotSkillId, profile: BotProfileId): Cell {
     firstTears: mean(runs.map((r) => r.missions[0].tears)), firstFinds: mean(runs.map((r) => r.missions[0].finds)),
     // the signature came out of the first boss kill: within the first mission, which was won
     sigFirstBoss: runs.filter((r) => r.missions[0].win && r.firstSig >= 0 && r.firstSig <= r.missions[0].time).length,
+    fullShare: sum((r) => r.fullT) / Math.max(1e-9, sum((r) => r.fightT)), cycle: mean(runs.flatMap((r) => r.cycles)),
+    cues: [sum((r) => r.cues[0]), sum((r) => r.cues[1]), sum((r) => r.cues[2])],
   };
 }
 
@@ -97,7 +101,7 @@ const L: string[] = [
   '',
   '| Ziel | Soll | Ist | Erfüllt |', '|---|---|---|---|',
 ];
-const avgMixed = at('average', 'mixed'), avgMelee = at('average', 'melee'), avgRanged = at('average', 'ranged');
+const avgMixed = at('average', 'mixed'), avgMelee = at('average', 'melee'), avgRanged = at('average', 'ranged'), avgBoth = at('average', 'both');
 const avgCells = [avgMelee, avgRanged, avgMixed];
 const row = (name: string, soll: string, ist: string, ok: boolean): string => `| ${name} | ${soll} | ${ist} | ${ok ? 'ja' : 'nein'} |`;
 const rangeOk = (v: number, r: readonly [number, number]): boolean => v >= 0 && within(v, r);
@@ -123,6 +127,12 @@ L.push(
   row('Nahkampf ist die grösste Ladungsquelle (gemischt)', 'ja', pct(avgMixed.charge[0], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.charge[0] >= Math.max(...avgMixed.charge.slice(1))),
   row('Ladeschüsse und Fernkampf-Fähigkeiten im Schaden (gemischt)', '25 bis 40 %', `${Math.round(sh(avgMixed) * 100)} %`, within(sh(avgMixed), [0.25, 0.4])),
   row('Nahkampf und Fernkampf beide tragfähig (Einsatzzeit)', `Faktor höchstens ${n1(PROFILE_TIME_RATIO)}`, `Faktor ${n1(profRatio)}`, profRatio <= PROFILE_TIME_RATIO),
+  row('Kampfzeit mit Ladung ab 95 % (gemischt)', `unter ${Math.round(CYCLE_TARGET.fullShare * 100)} %`, pct(avgMixed.fullShare, 1), avgMixed.fullShare < CYCLE_TARGET.fullShare),
+  row('Länge eines Lade-Zyklus, GELADEN bis GELADEN (Mittel, gemischt)', `${CYCLE_TARGET.cycle.join(' bis ')} s`, `${n1(avgMixed.cycle)} s`, rangeOk(avgMixed.cycle, CYCLE_TARGET.cycle)),
+  row('Gemischt schneller als reiner Nahkampf (Einsatzzeit)', `mindestens ${Math.round(CYCLE_TARGET.faster * 100)} %`, pct(1 - avgMixed.missionTime / avgMelee.missionTime, 1), avgMixed.missionTime <= (1 - CYCLE_TARGET.faster) * avgMelee.missionTime),
+  row('Gemischt schneller als reiner Fernkampf (Einsatzzeit)', `mindestens ${Math.round(CYCLE_TARGET.faster * 100)} %`, pct(1 - avgMixed.missionTime / avgRanged.missionTime, 1), avgMixed.missionTime <= (1 - CYCLE_TARGET.faster) * avgRanged.missionTime),
+  row('Beide Tasten halten ist langsamer als der Zyklus (Einsatzzeit)', 'ja', `${n0(avgBoth.missionTime)} s gegen ${n0(avgMixed.missionTime)} s`, avgBoth.missionTime > avgMixed.missionTime),
+  row('Anfänger gewinnt den ersten Einsatz (gemischt)', 'die meisten Seeds', `${at('novice', 'mixed').firstWins} von ${RUNS}`, at('novice', 'mixed').firstWins * 2 > RUNS),
   '',
   '## Alle Stufen und Profile',
   '',
@@ -140,6 +150,14 @@ L.push(
     const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
     return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dashes} | ${c.dodges} | ${c.perfects} |`;
   }),
+  '',
+  '## Lade-Zyklus (E-048)',
+  '',
+  '| Stufe | Profil | Kampfzeit mit Ladung ab 95 % | Zyklus (s) | GELADEN | ENTLADEN | LEER |',
+  '|---|---|---|---|---|---|---|',
+  ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.fullShare, 1)} | ${n1(c.cycle)} | ${c.cues[0]} | ${c.cues[1]} | ${c.cues[2]} |`),
+  '',
+  'Zyklus: Sekunden von einem GELADEN (Ladung voll) bis zum nächsten im selben Raum, solange der Raum kämpft. GELADEN, ENTLADEN (erste starke Kugel einer Entladung) und LEER (die Entladung findet die Ladung leer): Anzahl der Signale über alle Läufe. Beide Tasten: Nahkampfkette mit dauernd gehaltener Feuertaste, ohne je hinauszutreten.',
   '',
   'Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten. Dashes: alle Dashes der Spielerfigur. Ausweichversuche: Dashes, die der Bot gegen einen angekündigten Angriff plant. Perfekt: Perfekt-Ausweichen, höchstens eines je Dash (auch aus Dashes ohne Plan, etwa aus Bossflächen).',
   '',

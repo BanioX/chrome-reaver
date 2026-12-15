@@ -4,7 +4,7 @@
  * chance is used. The balance targets are judged with the AVERAGE skill (LEAD NOTES 2).
  */
 export type BotSkillId = 'novice' | 'average' | 'good';
-export type BotProfileId = 'melee' | 'ranged' | 'mixed';
+export type BotProfileId = 'melee' | 'ranged' | 'mixed' | 'both';
 
 export interface BotSkill {
   /** reaction time on a new telegraph (s, >= 0.22) */
@@ -43,15 +43,20 @@ export interface BotProfile {
   keep: number;
   /** mixed loop: back off to spend once the charge reaches this share of chargeMax; 0 = never backs off */
   spendAt: number;
-  /** and goes back to melee when the charge falls under this share */
+  /** and goes back to melee when the charge falls under this share (or no strong round is left: the bar is empty) */
   buildAt: number;
+  /** holds the fire button all the time, also during melee chains, and never steps out ("hold both buttons") */
+  both?: boolean;
 }
 export const BOT_PROFILES: Record<BotProfileId, BotProfile> = {
   melee: { melee: true, shoot: false, keep: 0, spendAt: 0, buildAt: 0 },
   ranged: { melee: false, shoot: true, keep: 120, spendAt: 0, buildAt: 0 },
-  mixed: { melee: true, shoot: true, keep: 95, spendAt: 0.9, buildAt: 0.15 },
+  /** the charge cycle (E-048): fill in melee, step out at a full bar, hold fire until it is empty, back in */
+  mixed: { melee: true, shoot: true, keep: 30, spendAt: 0.95, buildAt: 0 },
+  /** melee chain with the fire button held all the time: the comparison the cycle has to beat (E-048) */
+  both: { melee: true, shoot: true, keep: 0, spendAt: 0, buildAt: 0, both: true },
 };
-export const BOT_PROFILE_IDS: readonly BotProfileId[] = ['melee', 'ranged', 'mixed'];
+export const BOT_PROFILE_IDS: readonly BotProfileId[] = ['melee', 'ranged', 'mixed', 'both'];
 
 /** seconds an aim error is kept before a new one is rolled */
 export const BOT_AIM_HOLD = 0.4;

@@ -65,7 +65,7 @@ export interface MissionNode {
   reward: RewardPreview;
   /** room seed (world + room generation); drops use hash(runSeed, node id) */
   seed: number;
-  /** special rules of a fixed room (first mission: 'first_fight', 'first_elite', 'first_cache') */
+  /** special rules of a fixed room (first mission: 'first_fight', 'first_elite', 'first_light', 'first_cache', 'first_late') */
   script?: string;
 }
 export interface MissionGraph { nodes: MissionNode[]; start: number }
