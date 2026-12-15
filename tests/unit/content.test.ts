@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MELEE } from '../../src/data/melee';
 import { ENEMIES, COMBAT_ENEMIES } from '../../src/data/enemies';
-import { BOSSES } from '../../src/data/bosses';
+import { BOSSES, bossEnemyDef } from '../../src/data/bosses';
 import { ARENAS, ARENA_WAVES, TEST_RUN } from '../../src/data/arenas';
 import { FIGURES, STACKS } from '../../src/art/models';
 import { generateLevel } from '../../src/core/levelgen';
@@ -13,13 +13,13 @@ describe('Inhalte', () => {
     expect(MELEE[0].chain.length).toBeGreaterThan(0);
     expect(MELEE[0].heavy).toBeTruthy();
   });
-  it('höchstens 8 Gegner (plus Übungsziel) und ein Platzhalter-Boss, alle mit Grafik', () => {
+  it('höchstens 8 Gegner (plus Übungsziel) und ein Boss (Mahlwerk), alle mit Grafik', () => {
     const real = ENEMIES.filter((e) => e.id !== 'dummy');
     expect(real.length).toBeLessThanOrEqual(8);
     expect(new Set(ENEMIES.map((e) => e.id)).size).toBe(ENEMIES.length);
     expect(BOSSES.length).toBe(1);
     for (const e of ENEMIES) expect(!!(FIGURES[e.art] || STACKS[e.art]), e.id).toBe(true);
-    for (const b of BOSSES) expect(!!(FIGURES[b.art] || STACKS[b.art]), b.id).toBe(true);
+    for (const b of BOSSES) { const d = bossEnemyDef(b); expect(!!(FIGURES[d.art] || STACKS[d.art]), b.id).toBe(true); }
     expect(COMBAT_ENEMIES.some((e) => e.id === 'dummy')).toBe(false);
   });
   it('Wellen und Testlauf verweisen nur auf vorhandene Gegner, Boss und Arena', () => {

@@ -489,12 +489,71 @@ export const BOSS_P3_STAGGER = 5;
 export const BELT_ANNOUNCE_T = 1;
 export const GRINDER_GRACE_T = 1;
 export const BELT_TELEGRAPH_SAFE_T = 0.4;
+/**
+ * Mahlwerk body: pools as shares of enemyHp('boss') (TTK.boss), radius, turn rate (rad/s: slow enough to flank for
+ * the hopper), walk speed and preferred distance, pause between attacks per phase, phase change time, death time.
+ * Weak points (angle around the facing, rad: negative = left side; radius px; meter max; meter growth per stagger):
+ * hits whose impact point (the hull point facing the attacker) lies within `r` + WEAK_SLACK of a zone fill its meter.
+ * Meters drain after WEAK_DRAIN.delay s without hits. A full meter staggers the boss for `stagger` s with the finisher
+ * prompt on that part. Tear damage = tearDmg x max structure (never past a phase floor).
+ */
+export const MAHLWERK = {
+  layers: { shield: 0.06, armor: 0.14, structure: 0.8 },
+  r: 24, turn: 1.3, speed: 30, range: 60, mass: 99,
+  pause: [1.1, 0.95, 0.8] as readonly number[],
+  phaseT: 1.8, deathT: 1.6, enterT: 1.4,
+  stagger: 4, tearDmg: 0.05, exposeT: 3.2, exposeMeterMul: 1.5,
+  /** contact push so the player never stands inside the hull */
+  push: 120,
+} as const;
+export const WEAK_SLACK = 8;
+export const WEAK_DRAIN = { delay: 3, rate: 0.08 } as const;
+export const MAHLWERK_WEAK = {
+  claw: { ang: -1.25, r: 15, posture: 150, growth: 0.3 },
+  hopper: { ang: Math.PI, r: 17, posture: 190, growth: 0.3 },
+  fist: { ang: 1.25, r: 15, posture: 170, growth: 0.3 },
+} as const;
+/**
+ * Mahlwerk attacks (every one telegraphed, HF.TELE): windup = telegraph time (s), dmg = damage to the player (no
+ * variance), r = radius / length px, half = cone half angle (rad), w = line half width.
+ * sweep (claw cone), lob (n delayed blasts at the player, `gap` s apart), surge / rush (belt speed x `mul` for `dur`
+ * s, announced BELT_ANNOUNCE_T ahead), maelstrom (the signature whirl through the shared executor; ref = reference
+ * hit of the compile), suction (cone pull for `dur`, grind ticks in front of the mouth), drones (n ram drones from the
+ * hopper, at most `max` alive), wallCharge (line charge; a wall hit exposes it MAHLWERK.exposeT s), shrapnel (fan of
+ * n shots), headbutt (short line charge), fistSlam (P3 while the fist is still on: circle under the fist).
+ */
+export const MAHLWERK_ATK = {
+  sweep: { windup: 0.95, dmg: 20, r: 82, half: 1.05, reach: 110 },
+  lob: { windup: 1.15, dmg: 15, r: 26, n: 3, gap: 0.3, lead: 0.35 },
+  surge: { windup: 1, dur: 3, mul: 2.4 },
+  maelstrom: { windup: 1.1, ref: { dmg: 6, posture: 0 }, reach: 120 },
+  suction: { windup: 1, dur: 2.2, half: 0.6, r: 170, pull: 95, grindR: 44, grindDmg: 7, tick: 0.3, reach: 170 },
+  drones: { windup: 0.9, n: 2, max: 3 },
+  wallCharge: { windup: 1.05, speed: 300, dist: 420, dmg: 26, w: 26 },
+  shrapnel: { windup: 0.75, n: 9, spread: 1.1, speed: 210, dmg: 8 },
+  rush: { windup: 1, dur: 4, mul: 3 },
+  headbutt: { windup: 0.8, speed: 400, dist: 170, dmg: 24, w: 24 },
+  fistSlam: { windup: 1, dmg: 26, r: 46, reach: 120 },
+} as const;
+/**
+ * Schredderhalle (boss room): belt lanes pull toward the grinder mouth at the back (top) wall. Base belt speed per
+ * phase (px/s; negative = toward the grinder, positive = away) and per lane pattern; lanes, lane width and gaps in
+ * tiles; the grinder (mouth as wide as the lane block): lip depth (px), damage per tick to the player (after GRINDER_GRACE_T in
+ * the lip) and to enemies (at once), tick (s).
+ */
+export const HALL = {
+  lanes: 3, laneW: 7, gap: 3, top: 4, bottom: 6,
+  speed: [-34, -40, -48] as readonly number[],
+  /** per phase: lane sign pattern (1 = pulls to the grinder, -1 = pushes away) */
+  pattern: [[1, 1, 1], [1, -1, 1], [1, 1, 1]] as readonly (readonly number[])[],
+  grinder: { lip: 22, dmg: 12, enemyDmg: 60, tick: 0.4 },
+} as const;
 /** Room generation per kind (tiles of 16 px, walls included): size, cover, hazards, pod points */
 export const ROOM_GEN = {
   fight: { cols: [38, 44] as readonly [number, number], rows: [28, 32] as readonly [number, number], crates: [4, 7] as readonly [number, number], tanks: [1, 2] as readonly [number, number], pillars: [2, 4] as readonly [number, number], conveyors: [0, 2] as readonly [number, number], presses: [0, 2] as readonly [number, number], pods: 10 },
   elite: { cols: [34, 38] as readonly [number, number], rows: [26, 28] as readonly [number, number], crates: [3, 5] as readonly [number, number], tanks: [1, 2] as readonly [number, number], pillars: [2, 4] as readonly [number, number], conveyors: [0, 1] as readonly [number, number], presses: [1, 2] as readonly [number, number], pods: 8 },
   cache: { cols: [24, 24] as readonly [number, number], rows: [20, 20] as readonly [number, number], crates: [2, 4] as readonly [number, number], tanks: [0, 0] as readonly [number, number], pillars: [0, 2] as readonly [number, number], conveyors: [0, 0] as readonly [number, number], presses: [0, 0] as readonly [number, number], pods: 0 },
-  boss: { cols: [44, 44] as readonly [number, number], rows: [34, 34] as readonly [number, number], crates: [0, 0] as readonly [number, number], tanks: [0, 0] as readonly [number, number], pillars: [4, 4] as readonly [number, number], conveyors: [0, 0] as readonly [number, number], presses: [0, 0] as readonly [number, number], pods: 8 },
+  boss: { cols: [44, 44] as readonly [number, number], rows: [34, 34] as readonly [number, number], crates: [0, 0] as readonly [number, number], tanks: [0, 0] as readonly [number, number], pillars: [0, 0] as readonly [number, number], conveyors: [0, 0] as readonly [number, number], presses: [0, 0] as readonly [number, number], pods: 8 },
 } as const;
 /** Door width in tiles; exits per room come from the mission graph */
 export const DOOR_W = 3;

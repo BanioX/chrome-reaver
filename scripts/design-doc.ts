@@ -5,7 +5,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ROOT, enemyTable, bossTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, arenaTable, waveTable } from './doclib';
+import { ROOT, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, arenaTable, waveTable } from './doclib';
 import { MELEE } from '../src/data/melee';
 import { TEST_RUN } from '../src/data/arenas';
 import { SAVE_VERSION } from '../src/core/save';
@@ -44,7 +44,7 @@ const L: string[] = [
   '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
   '## Gegner', '', ...enemyTable('de'), '',
   '### Getragene Ausrüstung', '', ...wearTable(), '',
-  '## Bosse', '', ...bossTable('de'), '',
+  '## Bosse', '', ...bossTable('de'), '', ...bossAttackTable('de'), '',
   '## Schwierigkeit', '', ...difficultyTable('de'), '',
   '## Testarena', '', ...arenaTable('de'), '', ...waveTable('de'), '',
   `Richtzeit für die Wertung: ${TEST_RUN.par} s.`, '',

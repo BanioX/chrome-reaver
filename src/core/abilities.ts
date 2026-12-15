@@ -108,7 +108,7 @@ export function useAbility(w: World, slot: number): boolean {
  * An enemy uses an ability with a telegraph: it winds up for `windup` s (telegraph area at the target, aimed at
  * the player), then casts through the same executor. Stagger, hack or freeze cancel the windup.
  */
-export function enemyCast(w: World, caster: ActorRef, ability: CompiledAbility, tx: number, ty: number, windup = ABILITY_EXEC.enemyWindup): boolean {
+export function enemyCast(w: World, caster: ActorRef, ability: CompiledAbility, tx: number, ty: number, windup: number = ABILITY_EXEC.enemyWindup): boolean {
   const e = enemyAt(w, caster);
   if (!e || e.castAb) return false;
   e.castAb = ability; e.castWind = windup; e.castX = tx; e.castY = ty;

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { allKeys, has, setLang, t } from '../../src/i18n';
 import { ENEMIES } from '../../src/data/enemies';
-import { BOSSES } from '../../src/data/bosses';
+import { BOSSES, BOSS_RADIO } from '../../src/data/bosses';
 import { MELEE } from '../../src/data/melee';
 import { DIFFICULTIES } from '../../src/core/world';
 import { ACTIONS } from '../../src/input/keys';
@@ -27,7 +27,11 @@ describe('Texte', () => {
     const need: string[] = [];
     for (const m of MELEE) need.push(`melee.${m.id}.name`, `melee.${m.id}.desc`);
     for (const e of ENEMIES) need.push(`e.${e.id}.name`, `e.${e.id}.desc`);
-    for (const b of BOSSES) need.push(`b.${b.id}.name`, `b.${b.id}.desc`, ...b.phases.slice(1).map((_, i) => `b.${b.id}.p${i + 1}`));
+    for (const b of BOSSES) {
+      need.push(`b.${b.id}.name`, `b.${b.id}.desc`, ...b.phases.slice(1).map((_, i) => `b.${b.id}.p${i + 1}`), ...b.parts.map((p) => `boss.part.${p}`));
+      for (const p of b.phases) for (const a of [...p.attacks, ...(p.abilities ?? [])]) need.push(`boss.atk.${a}`);
+      for (const l of [...BOSS_RADIO[b.id].pre, ...BOSS_RADIO[b.id].post]) need.push(l.key);
+    }
     for (const d of DIFFICULTIES) need.push(`diff.${d.id}`, `diff.${d.id}.desc`);
     for (const a of ACTIONS) need.push(`ac.${a}`);
     need.push('spk.hero', 'spk.system');

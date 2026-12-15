@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import {
-  ROOT, x, T, enemyTable, bossTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, arenaTable, waveTable, type Lang,
+  ROOT, x, T, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, arenaTable, waveTable, type Lang,
 } from './doclib';
 import { wikiPictures } from './artshots';
 import { MELEE } from '../src/data/melee';
@@ -74,7 +74,7 @@ const enemies = (l: Lang): string[] => [
   x(l, 'Alle Gegner der Fabrikhalle. Eliten tragen zusätzlich eine Eigenschaft und halten mehr aus.', 'All enemies of the factory hall. Elites carry an extra trait and take more punishment.'), '',
   `## ${x(l, 'Gegner', 'Enemies')}`, '', ...enemyTable(l), '',
   ...ENEMIES.flatMap((e) => [`### ${T(l, `e.${e.id}.name`)}`, '', pic('e_' + e.id, T(l, `e.${e.id}.name`)), '', T(l, `e.${e.id}.desc`), '']),
-  `## ${x(l, 'Bosse', 'Bosses')}`, '', ...bossTable(l), '',
+  `## ${x(l, 'Bosse', 'Bosses')}`, '', ...bossTable(l), '', ...bossAttackTable(l), '',
   ...BOSSES.flatMap((b) => [`### ${T(l, `b.${b.id}.name`)}`, '', pic('b_' + b.id, T(l, `b.${b.id}.name`)), '', T(l, `b.${b.id}.desc`), '']),
   `## ${x(l, 'Testarena', 'Test arena')}`, '', ...arenaTable(l), '', ...waveTable(l), '',
 ];

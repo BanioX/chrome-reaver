@@ -9,7 +9,7 @@ import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
 import { FIGURES, STACKS } from '../src/art/models';
 import { P } from '../src/art/palette';
 import { ENEMIES } from '../src/data/enemies';
-import { BOSSES } from '../src/data/bosses';
+import { BOSSES, bossEnemyDef } from '../src/data/bosses';
 import { encodePng } from './png';
 
 /** w, h: Bildgrösse in Pixeln; scale: Vergrösserungsfaktor (nächster Nachbar) gegenüber dem Original */
@@ -91,6 +91,6 @@ export function wikiPictures(): Map<string, Pic> {
   // Gegner
   for (const e of ENEMIES) { const img = enemyImg(e.art, e.humanoid, e.r); add(finish('e_' + e.id, img, scaleFor(img, 128))); }
   // Bosse
-  for (const b of BOSSES) { const img = enemyImg(b.art, b.humanoid, b.r); add(finish('b_' + b.id, img, scaleFor(img, 256))); }
+  for (const b of BOSSES) { const d = bossEnemyDef(b); const img = enemyImg(d.art, d.humanoid, d.r); add(finish('b_' + b.id, img, scaleFor(img, 256))); }
   return out;
 }

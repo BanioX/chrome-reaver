@@ -13,6 +13,7 @@ import { applyDamage } from './damage';
 import { applyPlayerState, applyState } from './status';
 import { blast } from './affixes';
 import { moveBy } from './combat/player';
+import { updateHall } from './shredhall';
 import { angDiff } from './math';
 import { COOLANT_TANK, CONVEYOR_SPEED, CRATE_SCRAP, PRESS, PRESS_CRUSH_T, PRESS_ENEMY_MUL } from '../data/balance';
 
@@ -89,6 +90,7 @@ export function updateHazards(w: World, dt: number): void {
   const room = w.room;
   if (!room || dt <= 0) return;
   const pl = w.player;
+  if (room.hall) updateHall(w, room.hall, dt);
   for (let i = 0; i < room.props.length; i++) {
     const p = room.props[i];
     if (p.kind === 'conveyor') {

@@ -42,4 +42,4 @@ export const ARENA_WAVES: WaveSpec[] = [
 ];
 
 /** Der Einsatz der Testarena: Halle, Wellen, Boss danach, Richtzeit in Sekunden */
-export const TEST_RUN = { arena: 'test_hall', waves: ARENA_WAVES, boss: 'b_warden', par: 300 };
+export const TEST_RUN = { arena: 'test_hall', waves: ARENA_WAVES, boss: 'mahlwerk', par: 300 };

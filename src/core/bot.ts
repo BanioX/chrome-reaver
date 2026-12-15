@@ -140,7 +140,7 @@ export class Bot {
     // abilities: melee ones in the crowd, ranged ones spend the charge from mid range
     if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, d, threats);
     // Finisher, wenn möglich
-    if (finishable(best) && d < 40 + best.r) { i.attackP = true; i.attack = false; i.ab1 = i.ab2 = i.ab3 = i.ab4 = false; }
+    if (finishable(best) && d < 40 + best.r) { i.attackP = true; i.attack = false; i.launcher = i.slam = false; i.ab1 = i.ab2 = i.ab3 = i.ab4 = false; }
     return i;
   }
 }
