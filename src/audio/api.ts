@@ -7,7 +7,7 @@ export type Sfx =
   // phase 2: layers, counter, stagger, tear, guns, abilities, states, loot
   | 'hitShield' | 'hitArmor' | 'parry' | 'reflect' | 'stagger' | 'tear' | 'shot' | 'chargedShot' | 'chargeFull'
   | 'abBlade' | 'abHammer' | 'abGun' | 'abBeam' | 'abField' | 'abTrap' | 'abSummon' | 'abFire' | 'stateOn' | 'combo'
-  | 'equip' | 'itemDrop'
+  | 'equip' | 'itemDrop' | 'legend' | 'signature'
   // Wirkungen (Bausteine)
   | 'skillShock' | 'skillWind' | 'skillThunder' | 'skillPlasma' | 'skillStorm' | 'skillTime' | 'skillReboot'
   | 'chain' | 'zap' | 'explode' | 'explodeBig' | 'emp'

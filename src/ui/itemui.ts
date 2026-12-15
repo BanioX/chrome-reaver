@@ -1,0 +1,81 @@
+/**
+ * Shared item presentation for the DOM screens (offer card, compare card, result, hangar): name, rarity by colour AND
+ * shape, icon from the cast atlas (ground form, read through Phaser's texture manager as a data URL, cached),
+ * signed stat deltas, the power change in percent.
+ */
+import type Phaser from 'phaser';
+import type { ItemSeed, Rarity, StatId } from '../core/types';
+import type { ItemCompare, StatDelta } from '../core/power';
+import { statDef } from '../data/stats';
+import { RARITY } from '../art/palette';
+import { CAST, groundFrame } from '../render/cast';
+import { h } from './dom';
+import { t } from '../i18n';
+
+/** Display name of an item: base name (maker shown separately) */
+export const itemName = (it: { base: string }): string => t('w.' + it.base);
+export const rarityCss = (r: Rarity): string => `var(--r-${r})`;
+/** Rarity tag: shape sign + name, in the rarity colour (shape for colour-blind players, A§10) */
+export function rarityTag(r: Rarity): HTMLElement {
+  return h('span.rtag', { 'data-r': r }, h('i', RARITY[r]?.shape ?? ''), t('rar.' + r));
+}
+
+let tex: Phaser.Textures.TextureManager | null = null;
+const urls = new Map<string, string>();
+/** The texture manager the icons are read from (set once by the boot) */
+export function setIconTextures(m: Phaser.Textures.TextureManager): void { tex = m; }
+/** Data URL of a cast frame, or '' when the atlas is not there (tests without art) */
+export function castUrl(frame: string | null): string {
+  if (!frame || !tex) return '';
+  let u = urls.get(frame);
+  if (u === undefined) {
+    try { u = tex.exists(CAST) && tex.get(CAST).has(frame) ? tex.getBase64(CAST, frame) : ''; } catch { u = ''; }
+    urls.set(frame, u);
+  }
+  return u;
+}
+const groundKey = (it: { base: string; slot: string }): string => (it.slot === 'melee' || it.slot === 'ranged' ? it.base : it.slot);
+/** Item icon: its ground form in a frame of the rarity colour */
+export function itemIcon(it: ItemSeed, size = 40): HTMLElement {
+  const u = castUrl(groundFrame(groundKey(it), it.maker, 1));
+  const box = h('span.icon', { 'data-r': it.rarity, style: `width:${size}px;height:${size}px` });
+  if (u) box.append(h('img', { src: u, alt: '', draggable: 'false' }));
+  return box;
+}
+/** Icon of a room kind (door icon r/<kind>) */
+export function roomIcon(kind: string, size = 16): HTMLElement {
+  const u = castUrl('r/' + kind);
+  return u ? h('img.ricon', { src: u, alt: '', style: `width:${size}px;height:${size}px` }) : h('span.ricon', { style: `width:${size}px;height:${size}px` });
+}
+
+/** A stat value change as text: '+12', '+8 %', '-0.3 s' */
+export function deltaStr(stat: StatId, from: number, to: number): string {
+  const d = statDef(stat), v = to - from, sg = v >= 0 ? '+' : '-', a = Math.abs(v);
+  switch (d.fmt) {
+    case 'int': return sg + Math.round(a);
+    case 'pct': case 'mul': return sg + Math.round(a * 100) + ' %';
+    case 'sec': return sg + a.toFixed(1) + ' s';
+    case 'perSec': return sg + Math.round(a * 10) / 10 + '/s';
+    case 'px': return sg + Math.round(a) + ' px';
+  }
+}
+/** Power change in percent of the current kit (kitPower score) */
+export function powerPct(c: ItemCompare): number {
+  return c.from.score > 0 ? Math.round((c.scoreDelta / c.from.score) * 100) : 0;
+}
+/** One-line summary of a comparison: power change and the count of better / worse stats */
+export function deltaLine(pct: number, better: number, worse: number): HTMLElement {
+  const cls = pct > 0 ? '.up' : pct < 0 ? '.down' : '.same';
+  return h('span.dline',
+    h('b' + cls, (pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : '= ') + pct + ' % ' + t('card.power')),
+    better ? h('span.up', ' ▲' + better) : null, worse ? h('span.down', ' ▼' + worse) : null);
+}
+/** Stat rows with green / red arrows (compare card, hangar) */
+export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max = 99): HTMLElement {
+  const box = h('div.deltas');
+  for (const d of ds.slice(0, max)) {
+    box.append(h('div.drow' + (d.better ? '.up' : '.down'), h('span', t('stat.' + d.stat)), h('b', (d.better ? '▲ ' : '▼ ') + deltaStr(d.stat, d.from, d.to))));
+  }
+  if (ds.length === 0) box.append(h('div.drow.same', h('span', t('card.noChange'))));
+  return box;
+}

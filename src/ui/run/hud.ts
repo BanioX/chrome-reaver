@@ -29,6 +29,7 @@ export class Hud {
   private chg: HTMLElement; private chgFill: HTMLElement; private chgOver: HTMLElement; private chgFull = false;
   private lootCr: HTMLElement; private lootFr: HTMLElement;
   private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement; private mixed: HTMLElement;
+  private route!: HTMLElement;
   private obj: HTMLElement; private objT: HTMLElement; private waves: HTMLElement;
   private boss: HTMLElement; private bossFill: HTMLElement; private bossName: HTMLElement;
   private banner: HTMLElement;
@@ -41,6 +42,7 @@ export class Hud {
   private bannerT = 0;
   colorblind = false;
   private hint: HTMLElement; private hintT = 0;
+  private stage: HTMLElement;
   /** Tastenbelegung für die Hinweise */
   keys: Record<string, string[]> = DEFAULT_KEYS;
   device: Device = 'kb';
@@ -71,7 +73,7 @@ export class Hud {
     const rb = el('rbar', this.comboBox); this.rankBar = el('f', rb);
     this.mixed = el('mixed', this.comboBox); this.mixed.textContent = t('hud.mixed');
     // Ziel und Wellen, Boss
-    this.obj = el('h-obj', r); this.objT = el('t', this.obj); this.waves = el('pips', this.obj);
+    this.obj = el('h-obj', r); this.route = el('h-route', this.obj); this.objT = el('t', this.obj); this.waves = el('pips', this.obj);
     this.boss = el('h-boss', r); this.bossName = el('nm', this.boss); const bb = el('bb', this.boss); this.bossFill = el('bf', bb);
     // Fähigkeiten (Tastatur, Gamepad)
     const abs = el('h-abs', r);
@@ -82,6 +84,7 @@ export class Hud {
     this.fin = el('h-fin', r); this.finKey = el('k', this.fin); el('l', this.fin).textContent = t('hud.tear');
     this.banner = el('h-banner', r);
     this.hint = el('h-hint', r);
+    this.stage = el('h-stage', r);
   }
   private popT = 0;
   /** restart the combo pop; a restart forces a layout, so at most once per pop length (0.14 s; the stress scene adds hits every frame) */
@@ -97,11 +100,32 @@ export class Hud {
     this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on');
     this.bannerT = performance.now() + ms;
   }
+  /** Drop staging text: 'legendary' = LEGENDE, 'signature' = crown + SIGNATUR GEBORGEN (restarts the animation) */
+  showStage(kind: 'legendary' | 'signature'): void {
+    const st = this.stage;
+    st.dataset.k = kind;
+    st.innerHTML = kind === 'signature' ? `<i>♛</i><b>${t('stage.signature')}</b>` : `<b>${t('stage.legendary')}</b>`;
+    st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
+  }
   /** Steuerungshinweis (erste Runden) */
   showHint(text: string, ms = 6000): void {
     this.hint.textContent = text;
     this.hint.classList.add('on');
     this.hintT = performance.now() + ms;
+  }
+  /** Mission strip: one mark per step; done steps filled, the current one with its room icon (`icon`), boss last */
+  setRoute(step: number, total: number, icon: HTMLElement, boss: boolean): void {
+    const r = this.route;
+    r.replaceChildren();
+    r.title = t('run.room', { n: step + 1, m: total });
+    for (let i = 0; i < total; i++) {
+      if (i > 0) { const l = document.createElement('i'); if (i <= step) l.className = 'done'; r.appendChild(l); }
+      const d = document.createElement('span');
+      d.className = i < step ? 'done' : i === step ? 'on' : '';
+      if (i === total - 1 || (i === step && boss)) d.classList.add('boss');
+      if (i === step) d.appendChild(icon);
+      r.appendChild(d);
+    }
   }
   setObjective(text: string): void { this.set('obj', text, () => { this.objT.textContent = text; this.obj.style.display = text ? '' : 'none'; }); }
   /** Wellen-Punkte: n = aktuelle Welle (1..), total; 0 = keine */

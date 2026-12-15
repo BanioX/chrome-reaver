@@ -17,6 +17,8 @@ import { t } from '../i18n';
 import { titleScreen } from './screens/title';
 import { hangarScreen } from './screens/hangar';
 import { settingsScreen } from './screens/settings';
+import { setIconTextures } from './itemui';
+import { resultScreen } from './screens/result';
 
 export class App {
   root: HTMLElement;
@@ -28,6 +30,7 @@ export class App {
   constructor(public game: Phaser.Game, public settings: Settings) {
     this.root = document.getElementById('ui')!;
     nav.init();
+    setIconTextures(game.textures);
     // a mission in progress is written at once when the page goes away (the run restarts at its room entry)
     const keep = (): void => { if (this.session && this.session.state === 'room') { this.save = this.session.persist(); this.persist(); } };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
@@ -82,13 +85,13 @@ export class App {
 
   // ---------------------------------------------------------------- Einsatz
   /** "Einsatz starten": continue the stored run at its room, else a new mission (first room in one tap) */
-  play(opts: { bot?: boolean } = {}): void {
+  play(opts: { bot?: boolean } = {}, next?: Session): void {
     const s = this.save!;
     closeRadio();
     this.screen?.remove(); this.screen = null;
     nav.clear();
     document.body.classList.add('inrun');
-    const session = this.session = sessionFor(s);
+    const session = this.session = next ?? sessionFor(s);
     const cfg = missionRunConfig(session, this.settings, {
       bot: opts.bot,
       hints: s.stats.runs < 3,
@@ -108,8 +111,11 @@ export class App {
     this.session = null;
     this.save = ss.save;
     this.persist();
-    this.hangar();
+    this.last = () => this.hangar();
+    resultScreen(this, ss);
   }
+  /** "Nochmal": the same mission again from room 1, one tap */
+  again(ss: Session): void { const n = ss.again(); this.save = n.save; this.play({}, n); }
 
   // ---------------------------------------------------------------- Pause
   togglePause(): void { if (this.pauseEl) this.closePause(); else this.openPause(); }
