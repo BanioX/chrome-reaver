@@ -10,6 +10,7 @@ import type { SaveData } from '../core/save';
 import { emptyIntent, type Intent } from '../core/intent';
 import { Renderer, defaultRenderSettings, type RenderSettings } from '../render/renderer';
 import { RoomView } from '../render/roomview';
+import { qualityFrame, qualityMission, qualityMissionEnd, isAuto } from '../render/quality';
 import { Input } from '../input/input';
 import { gamepads } from '../input/pads';
 import { touch, isTouchDevice, type TouchLayout } from '../input/touch';
@@ -128,6 +129,7 @@ export class RunScene extends Phaser.Scene {
     const w = this.world = s.world;
     w.hitstopK = cfg.hitstop ?? 1; w.assistK = cfg.aimAssist ?? 1; w.autoCharged = cfg.autoCharged ?? true; w.immune = !!cfg.stress || SAFE;
     this.rend = new Renderer(this, w, cfg.render ?? defaultRenderSettings());
+    qualityMission(s);
     this.room = new RoomView(this, this.rend, s);
     this.rend.onSfx = (sfx, o) => audio.sfx(sfx, o);
     this.rend.onText = (k, v) => this.onText(k, v);
@@ -287,6 +289,9 @@ export class RunScene extends Phaser.Scene {
       this.fpsAcc += realMs / 1000; this.fpsN++;
       if (this.fpsAcc >= 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
       this.frameMs = this.frameMs * 0.9 + realMs * 0.1;
+      // automatic quality: frames distorted by a pause, a finisher, slow motion or a staging freeze do not count
+      const w = this.world;
+      qualityFrame(realMs, this.paused || this.portrait || this.leaving || this.endAt > 0 || this.speed !== 1 || w.hitstop > 0 || w.slow < 1 || w.freezeT > 0 || w.focusT > 0 || w.player.state === 'finisher' || !!this.rend.cine);
     }
     if (inp.pause()) { this.onPause?.(); }
     if (inp.debug()) this.toggleDebug();
@@ -294,6 +299,7 @@ export class RunScene extends Phaser.Scene {
     if (this.endAt > 0 && performance.now() >= this.endAt) {
       // ausserhalb des Phaser-Takts melden: der Empfänger darf die Szene beenden
       this.endAt = -1;
+      qualityMissionEnd();
       { const s = this.session; setTimeout(() => this.cfg.onEnd?.(s), 0); }
     }
     // the rooms are drawn from fixed-view cast pieces (walls, doors, props): the camera no longer turns
@@ -342,7 +348,7 @@ export class RunScene extends Phaser.Scene {
     audio.setIntensity(Math.min(1, w.alive / 40 + (w.player.combo > 10 ? 0.2 : 0)));
     audio.setRank(w.player.rank);
     audio.setOverclock(w.player.overclock > 0);
-    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Bild ${this.frameMs.toFixed(1)} ms  Update ${this.updMs.toFixed(1)} ms  Render ${this.rndMs.toFixed(1)} ms  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Qualitaet ${this.rend.quality}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
+    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Bild ${this.frameMs.toFixed(1)} ms  Update ${this.updMs.toFixed(1)} ms  Render ${this.rndMs.toFixed(1)} ms  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Qualitaet ${this.rend.quality}${isAuto() ? ' (auto)' : ''}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
   }
   /** The context hint of the first mission stays while it is active (dismissed by doing it) */
   private sessionHint(): void {

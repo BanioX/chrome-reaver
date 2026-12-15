@@ -32,6 +32,8 @@ export interface PSpawn {
 
 export class Particles {
   readonly n: number;
+  /** slots in use (quality tier cap, at most n) */
+  limit: number;
   private imgs: Phaser.GameObjects.Image[] = [];
   private x: Float32Array; private y: Float32Array; private z: Float32Array;
   private vx: Float32Array; private vy: Float32Array; private vz: Float32Array;
@@ -45,7 +47,7 @@ export class Particles {
   alive = 0;
   constructor(scene: Phaser.Scene, n = 1400) {
     this.act = new Int32Array(n); this.pos = new Int32Array(n).fill(-1);
-    this.n = n;
+    this.n = n; this.limit = n;
     const f = () => new Float32Array(n);
     this.x = f(); this.y = f(); this.z = f(); this.vx = f(); this.vy = f(); this.vz = f(); this.life = f(); this.max = f(); this.s0 = f(); this.s1 = f(); this.a0 = f();
     this.drag = f(); this.grav = f(); this.spin = f(); this.rot = f(); this.stretch = f();
@@ -55,8 +57,10 @@ export class Particles {
   spawn(o: PSpawn): void {
     // freien Platz suchen (Ring), notfalls den ältesten überschreiben
     let i = this.next;
-    for (let k = 0; k < 16; k++) { const j = (this.next + k) % this.n; if (this.life[j] <= 0) { i = j; break; } }
-    this.next = (i + 1) % this.n;
+    const lim = this.limit;
+    if (i >= lim) i = 0;
+    for (let k = 0; k < 16; k++) { const j = (i + k) % lim; if (this.life[j] <= 0) { i = j; break; } }
+    this.next = (i + 1) % lim;
     if (this.pos[i] < 0) { this.pos[i] = this.alive; this.act[this.alive++] = i; }
     this.x[i] = o.x; this.y[i] = o.y; this.z[i] = o.z ?? 0;
     this.vx[i] = o.vx ?? 0; this.vy[i] = o.vy ?? 0; this.vz[i] = o.vz ?? 0;

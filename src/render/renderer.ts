@@ -18,7 +18,7 @@ import { P } from '../art/palette';
 import { AFFIXES } from '../data/enemies';
 import { lookOf } from './theme';
 import { addChroma, type Chroma } from './chroma';
-import { renderQuality, type Quality } from './quality';
+import { renderQuality, onQualityChange, TIERS, type Quality, type QualityTier } from './quality';
 import { View } from './view';
 import { ATLAS, figFrame, stackFrame, animLen, ptsOf } from './meta';
 import { Particles, Debris, DEPTH_GLOW } from './particles';
@@ -135,6 +135,8 @@ export class Renderer {
   constructor(scene: Phaser.Scene, world: World, settings: RenderSettings) {
     this.sc = scene; this.w = world; this.settings = settings;
     this.quality = renderQuality(scene.renderer.type === Phaser.WEBGL ? (scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl : null).q;
+    this.tier = TIERS[this.quality];
+    this.offQuality = onQualityChange((q) => this.setQuality(q));
     this.buildGround();
     this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
@@ -160,6 +162,7 @@ export class Renderer {
     // enemy telegraphs: above every effect, below texts (design: always readable)
     this.gTel = scene.add.graphics().setDepth(DEPTH_GLOW + 3);
     this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
+    this.parts.limit = Math.min(this.parts.n, this.tier.particles);
     this.debris = new Debris(scene, 180);
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
     for (let i = 0; i < 64; i++) this.bolts.push({ on: false, x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0, t: 0, life: 0, color: 0, w: 1, seed: 0 });
@@ -180,7 +183,7 @@ export class Renderer {
       this.glowImg = scene.add.image(0, 0, 'glowmap').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_LIGHT + 1).setOrigin(0.5);
     }
     this.flashImg = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 1).setDepth(DEPTH_TEXT + 10).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
-    if (this.quality === 'low') this.gradeRect = scene.add.rectangle(0, 0, 4000, 4000, 0x000000, 1).setDepth(DEPTH_TEXT + 9).setAlpha(0);
+    this.gradeRect = scene.add.rectangle(0, 0, 4000, 4000, 0x000000, 1).setDepth(DEPTH_TEXT + 9).setAlpha(0).setVisible(false);
     this.applyFilters();
     this.camX = world.player.x; this.camY = world.player.y;
   }
@@ -191,24 +194,34 @@ export class Renderer {
     if (this.sc.renderer.type !== Phaser.WEBGL || !cam.filters) return;
     cam.filters.external.clear();
     this.bloom = null; this.grade = null; this.vignette = null; this.chroma = null;
-    // quality "low" (software renderer): no camera filters at all; the grade becomes a cheap tint rectangle
-    if (this.quality === 'low') return;
+    // tier without filters (low, software renderer): the grade becomes a cheap tint rectangle
+    if (!this.tier.filters) return;
     this.grade = cam.filters.external.addColorMatrix();
     if (this.settings.bloom) {
-      // quality tier on touch devices (design 8): bloom with 2 blur steps, no chroma
-      const [b] = Phaser.Actions.AddEffectBloom(cam, { threshold: 0.62, blurRadius: this.lowTier ? 2 : 3, blurSteps: this.lowTier ? 2 : 4, blendAmount: 0.85 }) as unknown as { parallelFilters: Phaser.Filters.ParallelFilters }[];
+      // blur radius and steps per tier (design 8: medium = the touch tier with 2 steps)
+      const [b] = Phaser.Actions.AddEffectBloom(cam, { threshold: 0.62, blurRadius: this.tier.bloomRadius, blurSteps: this.tier.bloomSteps, blendAmount: 0.85 }) as unknown as { parallelFilters: Phaser.Filters.ParallelFilters }[];
       this.bloom = b;
     }
     this.vignette = cam.filters.external.addVignette(0.5, 0.5, 0.9, 0.45, 0x05060c);
-    this.chroma = this.settings.chroma && !this.lowTier ? addChroma(this.sc, cam) : null;
+    this.chroma = this.settings.chroma && this.tier.chroma ? addChroma(this.sc, cam) : null;
   }
+  /** switch the tier live (automatic quality or the settings): filters, particle cap, light budget */
+  setQuality(q: Quality): void {
+    if (q === this.quality) return;
+    this.quality = q; this.tier = TIERS[q];
+    this.parts.limit = Math.min(this.parts.n, this.tier.particles);
+    if (this.tier.filters) this.gradeRect?.setAlpha(0).setVisible(false);
+    this.applyFilters();
+    const r = (globalThis as { reaver?: { quality?: string } }).reaver;
+    if (r) r.quality = q;
+  }
+  private offQuality: () => void;
   chroma: Chroma | null = null;
-  /** render quality: 'low' under a software rasterizer or with ?q=low (no camera filters) */
-  readonly quality: Quality;
+  /** render quality tier (src/render/quality.ts): high, medium (touch), low (software renderer, no camera filters) */
+  quality: Quality;
+  tier: QualityTier;
   /** quality low: overclock and low structure tint the screen through this rectangle instead of the colour matrix */
   private gradeRect: Phaser.GameObjects.Rectangle | null = null;
-  /** touch device: lower render tier */
-  readonly lowTier = isTouchDevice();
   private chromaT = 0;
   /** Farbsaum-Stoss (0..1) */
   aberrate(v: number): void { if (!this.settings.calm) this.chromaT = Math.max(this.chromaT, v); }
@@ -469,7 +482,7 @@ export class Renderer {
     if (!label && !this.settings.dmgNumbers) return null;
     let d = this.texts[0];
     let oldest = 0;
-    for (const q of this.texts) { if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
+    for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
     // labels at the same spot stack upwards instead of overlapping
     if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
@@ -569,11 +582,12 @@ export class Renderer {
       this.grade.colorMatrix.reset();
       if (oc) { this.grade.colorMatrix.saturate(-0.35, true); this.grade.colorMatrix.brightness(1.03, true); }
       if (p.hp < p.maxHp * 0.25 && p.state !== 'dead') this.grade.colorMatrix.saturate(-0.3, true);
-    } else if (this.gradeRect) {
+    } else if (this.gradeRect && !this.tier.filters) {
       const low = p.hp < p.maxHp * 0.25 && p.state !== 'dead';
       if (low) this.gradeRect.setFillStyle(0x2a0608, 1).setAlpha(0.22);
       else if (p.overclock > 0) this.gradeRect.setFillStyle(0x1c3a52, 1).setAlpha(0.16);
       else this.gradeRect.setAlpha(0);
+      this.gradeRect.setVisible(this.gradeRect.alpha > 0);
     }
     // ---- Boden
     this.ground.setPosition(v.vx(0, 0), v.vy(0, 0)).setRotation(this.rot);
@@ -1044,7 +1058,7 @@ export class Renderer {
     if (!this.settings.lights) return;
     // Lichtkarte in halber Auflösung des Sichtfelds
     const W = Math.ceil(hw * 2), H = Math.ceil(hh * 2);
-    const sc = 0.5;
+    const sc = this.tier.lightScale;
     const tw = Math.ceil(W * sc), th = Math.ceil(H * sc);
     if (tex.width !== tw || tex.height !== th) tex.setSize(tw, th);
     const look = lookOf(lv.theme);
@@ -1068,13 +1082,13 @@ export class Renderer {
     }
     for (const d of this.dyn) if (d.t < d.life) { d.t += dt; stamp(d.x, d.y, d.r, d.color, 1 - d.t / d.life); }
     // projectile lights: at most BUDGET.projLights, the nearest to the player (design 8)
-    const L = this.lightD, LI = this.lightI, px = w.player.x, py = w.player.y;
+    const L = this.lightD, LI = this.lightI, px = w.player.x, py = w.player.y, nl = Math.min(L.length, this.tier.projLights);
     let n = 0;
     for (let i = 0; i < w.projs.length; i++) {
       const q = w.projs[i];
       if (!q.alive) continue;
       const d = (q.x - px) * (q.x - px) + (q.y - py) * (q.y - py);
-      if (n < L.length) { L[n] = d; LI[n] = i; n++; continue; }
+      if (n < nl) { L[n] = d; LI[n] = i; n++; continue; }
       let m = 0;
       for (let j = 1; j < n; j++) if (L[j] > L[m]) m = j;
       if (d < L[m]) { L[m] = d; LI[m] = i; }
@@ -1105,6 +1119,7 @@ export class Renderer {
   }
 
   destroy(): void {
+    this.offQuality();
     this.parts.clear(); this.debris.clear();
     this.pv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
