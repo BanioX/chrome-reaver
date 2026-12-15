@@ -1,4 +1,4 @@
-/** Ausruestung (Deutsch): Waffen, Teile, Kerne, Hersteller, Faehigkeiten, Legenden, Rahmen, Bausteine von describeMod. */
+/** Ausrüstung (Deutsch): Waffen, Teile, Kerne, Hersteller, Fähigkeiten, Legenden, Rahmen, Bausteine von describeMod. */
 export const itemsDe: Record<string, string> = {
   // Waffen
   'w.blade': 'Klinge', 'w.blade.desc': 'Schnelle Energieklinge. Fünf Hiebe in kaum mehr als einer Sekunde.',
@@ -21,7 +21,7 @@ export const itemsDe: Record<string, string> = {
   // Hersteller
   'mk.ferrox': 'Ferrox', 'mk.ferrox.desc': 'Genietetes Industrieeisen, Rost und helle Schablonenschrift. Viel Panzer und Struktur.',
   'mk.nivex': 'Nivex', 'mk.nivex.desc': 'Glatte weiss-blaue Keramik mit feinen Lichtlinien. Starke Schilde, hohes Tempo.',
-  // Faehigkeiten
+  // Fähigkeiten
   'ab.whirl_cut.name': 'Wirbelschnitt', 'ab.whirl_cut.desc': 'Dreht sich mit der Klinge und trifft alles ringsum mehrfach.',
   'ab.storm_thrust.name': 'Sturmstich', 'ab.storm_thrust.desc': 'Schiesst nach vorn und durchbohrt jede Reihe.',
   'ab.leap_strike.name': 'Sprunghieb', 'ab.leap_strike.desc': 'Springt zum Ziel und schlägt mit einer Druckwelle auf.',

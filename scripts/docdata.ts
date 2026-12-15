@@ -27,7 +27,7 @@ const weapons = (): BaseDef[] => BASES.filter((b) => b.slot === 'melee' || b.slo
 /** Weapons: slot, hit numbers, ability pool (or the fixed signature abilities) */
 export function weaponTable(lang: Lang): string[] {
   return table(
-    [x(lang, 'Waffe', 'Weapon'), x(lang, 'Platz', 'Slot'), x(lang, 'Werte', 'Stats'), x(lang, 'Faehigkeiten', 'Abilities'), x(lang, 'Beschreibung', 'Description')],
+    [x(lang, 'Waffe', 'Weapon'), x(lang, 'Platz', 'Slot'), x(lang, 'Werte', 'Stats'), x(lang, 'Fähigkeiten', 'Abilities'), x(lang, 'Beschreibung', 'Description')],
     weapons().map((b) => [T(lang, `w.${b.id}`), T(lang, `slot.${b.slot}`), stats(lang, b.stats),
       (b.sig ? b.sig.abilities : b.abilityPool ?? []).map((a) => abName(lang, a)).join(', ') + (b.sig ? x(lang, ' (fest, Signatur)', ' (fixed, signature)') : ''),
       T(lang, `w.${b.id}.desc`)]),
@@ -39,7 +39,7 @@ export function abilityTable(lang: Lang): string[] {
   const src = (f: string): string => (f === 'melee' ? x(lang, 'Nahkampf', 'Melee') : f === 'ranged' ? x(lang, 'Fernkampf', 'Ranged') : x(lang, 'Kern', 'Core'));
   const used = new Set(weapons().flatMap((b) => (b.sig ? b.sig.abilities : b.abilityPool ?? [])));
   return table(
-    [x(lang, 'Faehigkeit', 'Ability'), x(lang, 'Quelle', 'Source'), x(lang, 'Merkmale', 'Traits'), x(lang, 'Abklingzeit (s)', 'Cooldown (s)'), x(lang, 'Ladung', 'Charge'), x(lang, 'Beschreibung', 'Description')],
+    [x(lang, 'Fähigkeit', 'Ability'), x(lang, 'Quelle', 'Source'), x(lang, 'Merkmale', 'Traits'), x(lang, 'Abklingzeit (s)', 'Cooldown (s)'), x(lang, 'Ladung', 'Charge'), x(lang, 'Beschreibung', 'Description')],
     ABILITIES.filter((a) => used.has(a.id)).map((a) => [abName(lang, a.id), src(a.from), a.tags.map((g) => T(lang, `tag.${g}`)).join(', '), num(a.cd, lang, 1), a.cost || '–', T(lang, `ab.${a.id}.desc`)]),
   );
 }
@@ -60,7 +60,7 @@ export function partTable(lang: Lang): string[] {
 export function propTable(lang: Lang): string[] {
   const v = (id: string, a: number): string => (STAT_PCT.has(id) ? pct(a, lang) : num(a, lang, 1));
   return [
-    ...table([x(lang, 'Eigenschaft', 'Property'), x(lang, 'Spanne (GS 1)', 'Range (IL 1)'), x(lang, 'waechst mit GS', 'grows with IL'), x(lang, 'Plaetze', 'Slots')],
+    ...table([x(lang, 'Eigenschaft', 'Property'), x(lang, 'Spanne (GS 1)', 'Range (IL 1)'), x(lang, 'wächst mit GS', 'grows with IL'), x(lang, 'Plätze', 'Slots')],
       PROPS.map((p) => [T(lang, `stat.${p.stat}`), `${v(p.stat, p.range[0])} – ${v(p.stat, p.range[1])}`, p.scales ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no'), p.slots.map((s) => T(lang, `slot.${s}`)).join(', ')])),
     '',
     x(lang, 'Eigenschaften je Seltenheit: ', 'Properties per rarity: ') + (Object.entries(PROP_COUNT) as [Rarity, number][]).map(([r, n]) => `${rar(lang, r)} ${n}`).join(', ') + '.',
@@ -77,7 +77,7 @@ export function legendTable(lang: Lang): string[] {
 /** Signature bases: where they come from, fixed abilities, passive */
 export function signatureTable(lang: Lang): string[] {
   return table(
-    [x(lang, 'Signatur', 'Signature'), x(lang, 'Quelle', 'Source'), x(lang, 'Faehigkeiten', 'Abilities'), x(lang, 'Passiv', 'Passive')],
+    [x(lang, 'Signatur', 'Signature'), x(lang, 'Quelle', 'Source'), x(lang, 'Fähigkeiten', 'Abilities'), x(lang, 'Passiv', 'Passive')],
     BASES.filter((b) => b.sig).map((b) => {
       const mod = b.sig!.mod ? findMod(b.sig!.mod) : undefined;
       return [T(lang, `w.${b.id}`), T(lang, `b.${b.sig!.from}.name`), b.sig!.abilities.map((a) => (findAbility(a) ? abName(lang, a) : a)).join(', '), mod ? describeMod(mod, 1, lang) : '–'];
@@ -102,9 +102,9 @@ export function dropTable(lang: Lang): string[] {
       rar(lang, d.minRarity), d.kind === 'enemy' ? pct(DROP.normalItemChance, lang) : String(d.items), d.worn ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no')];
   });
   return [
-    ...table([x(lang, 'Quelle', 'Source'), x(lang, 'Seltenheiten', 'Rarities'), x(lang, 'Mindestens', 'At least'), x(lang, 'Gegenstaende', 'Items'), x(lang, 'Was er trug', 'What it wore')], rows),
+    ...table([x(lang, 'Quelle', 'Source'), x(lang, 'Seltenheiten', 'Rarities'), x(lang, 'Mindestens', 'At least'), x(lang, 'Gegenstände', 'Items'), x(lang, 'Was er trug', 'What it wore')], rows),
     '',
-    x(lang, `Ein Abriss laesst immer das abgerissene Teil fallen. Garantie: spaetestens nach ${LEGEND_PITY} seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses faellt beim ersten Sieg sicher, danach mit Garantie nach ${DROP.sigPity} Fehlversuchen.`,
+    x(lang, `Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach ${LEGEND_PITY} seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach ${DROP.sigPity} Fehlversuchen.`,
       `A tear always drops the torn part. Guarantee: at the latest after ${LEGEND_PITY} rare or better finds without a legendary, a legendary drops. The boss signature drops for sure on the first win, later guaranteed after ${DROP.sigPity} misses.`),
   ];
 }
@@ -115,7 +115,7 @@ export function bossPartTable(lang: Lang): string[] {
   return [
     ...table([x(lang, 'Schwachpunkt', 'Weak point'), x(lang, 'Haltung', 'Posture'), x(lang, 'mehr je Taumel', 'more per stagger')], parts),
     '',
-    x(lang, `Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel ${MAHLWERK.stagger} s. Phase 1: ${T(lang, 'b.mahlwerk.p1')} Phase 2: ${T(lang, 'b.mahlwerk.p2')}`,
+    x(lang, `Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel ${MAHLWERK.stagger} s. Phase 1: ${T(lang, 'b.mahlwerk.p1')} Phase 2: ${T(lang, 'b.mahlwerk.p2')}`,
       `Phases at 100, 66 and 33 % structure, none is skipped. Stagger ${MAHLWERK.stagger} s. Phase 1: ${T(lang, 'b.mahlwerk.p1')} Phase 2: ${T(lang, 'b.mahlwerk.p2')}`),
   ];
 }
@@ -129,7 +129,7 @@ export function roomTable(lang: Lang): string[] {
     return '–';
   };
   return [
-    ...table([x(lang, 'Raum', 'Room'), x(lang, 'Groesse (Kacheln)', 'Size (tiles)'), x(lang, 'Wellen', 'Waves'), x(lang, 'Kisten', 'Crates'), x(lang, 'Kuehltanks', 'Coolant tanks'), x(lang, 'Baender', 'Conveyors'), x(lang, 'Pressen', 'Presses'), x(lang, 'Gewicht', 'Weight')],
+    ...table([x(lang, 'Raum', 'Room'), x(lang, 'Grösse (Kacheln)', 'Size (tiles)'), x(lang, 'Wellen', 'Waves'), x(lang, 'Kisten', 'Crates'), x(lang, 'Kühltanks', 'Coolant tanks'), x(lang, 'Bänder', 'Conveyors'), x(lang, 'Pressen', 'Presses'), x(lang, 'Gewicht', 'Weight')],
       (Object.keys(ROOM_GEN) as (keyof typeof ROOM_GEN)[]).map((k) => { const g = ROOM_GEN[k]; return [T(lang, `room.${k}`), `${rng(g.cols)} × ${rng(g.rows)}`, waves(k), rng(g.crates), rng(g.tanks), rng(g.conveyors), rng(g.presses), KIND_WEIGHTS[k] ?? '–']; })),
     '',
     x(lang, 'Gegner in den Wellen (Gewicht): ', 'Enemies in the waves (weight): ') + Object.entries(WAVE_MIX).map(([id, w]) => `${T(lang, `e.${id}.name`)} ${w}`).join(', ') + '. ' +

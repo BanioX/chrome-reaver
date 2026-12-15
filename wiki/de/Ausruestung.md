@@ -1,11 +1,11 @@
 <!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
-# Ausruestung
+# Ausrüstung
 
-Was ein Gegner traegt, kannst du haben: Waffen und Koerperteile fallen beim Abriss immer, und zwar genau das Teil, das der Gegner trug. Ein Fund laesst sich im Feld sofort anlegen.
+Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abriss immer, und zwar genau das Teil, das der Gegner trug. Ein Fund lässt sich im Feld sofort anlegen.
 
 ## Waffen
 
-| Waffe | Platz | Werte | Faehigkeiten | Beschreibung |
+| Waffe | Platz | Werte | Fähigkeiten | Beschreibung |
 |---|---|---|---|---|
 | Klinge | Nahkampfwaffe | Kritische Trefferchance 3 %, Angriffstempo 5 % | Wirbelschnitt, Sturmstich, Sprunghieb, Klingenwelle | Schnelle Energieklinge. Fünf Hiebe in kaum mehr als einer Sekunde. |
 | Hammer | Nahkampfwaffe | Haltungsschaden 10 %, Struktur 10 | Beben, Hammerwirbel, Sprungschmetterer, Schockfeld | Schwerer Zweihänder. Langsam, breite Bögen, bricht Haltung doppelt. |
@@ -13,9 +13,9 @@ Was ein Gegner traegt, kannst du haben: Waffen und Koerperteile fallen beim Abri
 | Pulsgewehr | Fernkampfwaffe | Fernkampfschaden 3 % | Fächersalve, Überlaststrahl, Wachdrohne, Stasismine | Schnelle Energiesalven mit enger Streuung, die im Dauerfeuer wächst. |
 | Schrotarm | Fernkampfwaffe | Haltungsschaden 5 %, Panzer 5 | Wuchtschuss, Rückstosssprung, Splittermine, Glutatem | Am Unterarm montiert. Breiter Kegel, harter Rückstoss. |
 
-## Faehigkeiten
+## Fähigkeiten
 
-| Faehigkeit | Quelle | Merkmale | Abklingzeit (s) | Ladung | Beschreibung |
+| Fähigkeit | Quelle | Merkmale | Abklingzeit (s) | Ladung | Beschreibung |
 |---|---|---|---|---|---|
 | Wirbelschnitt | Nahkampf | Wirbel | 8 | – | Dreht sich mit der Klinge und trifft alles ringsum mehrfach. |
 | Sturmstich | Nahkampf | Stoss | 7 | – | Schiesst nach vorn und durchbohrt jede Reihe. |
@@ -36,7 +36,7 @@ Was ein Gegner traegt, kannst du haben: Waffen und Koerperteile fallen beim Abri
 | Mahlstrom | Nahkampf | Wirbel, Fläche | 12 | – | Ein Sog aus Schrott: zieht Gegner heran und zermahlt sie. |
 | Schrottschuss | Nahkampf | Geschoss | 7 | – | Spuckt eine Ladung Schrott. Kostet keine Ladung. |
 
-## Hersteller und Koerperteile
+## Hersteller und Körperteile
 
 | Hersteller | Beschreibung |
 |---|---|
@@ -59,7 +59,7 @@ Was ein Gegner traegt, kannst du haben: Waffen und Koerperteile fallen beim Abri
 
 ## Eigenschaften
 
-| Eigenschaft | Spanne (GS 1) | waechst mit GS | Plaetze |
+| Eigenschaft | Spanne (GS 1) | wächst mit GS | Plätze |
 |---|---|---|---|
 | Struktur | 8 – 16 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
 | Schild | 6 – 12 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
@@ -80,7 +80,7 @@ Was ein Gegner traegt, kannst du haben: Waffen und Koerperteile fallen beim Abri
 
 Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Signatur 2, Satzteil 3, Uralt 4.
 
-## Legendaere Eigenschaften
+## Legendäre Eigenschaften
 
 | Legende | Platz | Wirkstufe 1 | Wirkstufe 5 |
 |---|---|---|---|
@@ -91,13 +91,13 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 
 ## Signaturen
 
-| Signatur | Quelle | Faehigkeiten | Passiv |
+| Signatur | Quelle | Fähigkeiten | Passiv |
 |---|---|---|---|
 | Schredderfaust | Mahlwerk | Mahlstrom, Schrottschuss | Fähigkeiten mit Wirbel: Abschüsse lassen doppelten Schrott fallen. |
 
 ## Beute
 
-| Quelle | Seltenheiten | Mindestens | Gegenstaende | Was er trug |
+| Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
 |---|---|---|---|---|
 | Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 12 % | ja |
 | Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
@@ -106,5 +106,5 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 | Abriss am Boss | Selten 70 %, Legendär 30 % | Selten | 1 | ja |
 | Boss besiegt | Selten 70 %, Legendär 30 % | Selten | 3 | nein |
 
-Ein Abriss laesst immer das abgerissene Teil fallen. Garantie: spaetestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses faellt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
+Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
 

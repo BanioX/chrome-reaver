@@ -90,7 +90,7 @@ Steht still und hält viel aus.
 | Trichter | 190 | 30 % |
 | Schredderfaust | 170 | 30 % |
 
-Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
+Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
 
 ### Mahlwerk
 

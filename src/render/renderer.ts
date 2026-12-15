@@ -29,7 +29,7 @@ import { combatFx } from './combatfx';
 import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
 import { drawStates, stateTint } from './statusfx';
 import { PlayerView } from './playerview';
-import { BOSS_CAM, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
+import { BOSS_CAM, PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
 import { BossView, bossTornFrame } from './bossview';
@@ -664,9 +664,22 @@ export class Renderer {
       const q = w.pickups[i], im = this.puImg[i];
       if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
-      const col = q.kind === 'credits' ? P.chromeL : q.kind === 'scrap' ? P.steel : P.green;
-      im.setVisible(true).setFrame(q.kind === 'hp' ? 'fx/glowS' : 'fx/hex').setPosition(sx, sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5).setTint(col).setDepth(sy).setRotation(q.kind === 'scrap' ? this.t * 3 : 0).setScale(q.pull ? 0.9 : 1.15)
-        .setAlpha(!q.pull && q.t > PICKUP_LIFE - 5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.25) : 1);
+      // own looks: health a green glow, credits a spinning gold chip, scrap tumbling steel shards
+      const py = sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5;
+      const blink = !q.pull && q.t > PICKUP_LIFE - 5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.25) : 1;
+      if (q.kind === 'credits') {
+        im.setVisible(true).setFrame('fx/glowS').setPosition(sx, py).setTint(PICKUP_LOOK.gold).setDepth(sy).setRotation(0).setScale(0.75).setAlpha(0.45 * blink);
+        const wdt = Math.max(0.8, Math.abs(Math.cos(this.t * 4 + i)) * 4);
+        gf.fillStyle(PICKUP_LOOK.goldD, blink).fillEllipse(sx, py + 0.6, wdt * 2, 8);
+        gf.fillStyle(PICKUP_LOOK.gold, blink).fillEllipse(sx, py, wdt * 2 - 1, 7);
+        if (wdt > 2) gf.fillStyle(0xfff3c4, 0.9 * blink).fillRect(sx - 0.5, py - 2, 1, 4);
+      } else if (q.kind === 'scrap') {
+        im.setVisible(true).setFrame('fx/shard').setPosition(sx, py).setTint(PICKUP_LOOK.steel).setDepth(sy).setRotation(this.t * 3 + i).setScale(q.pull ? 1.8 : 2.4).setAlpha(blink);
+        const a = -this.t * 2.2 + i;
+        gf.fillStyle(PICKUP_LOOK.rust, blink).fillRect(sx + Math.cos(a) * 4 - 1.5, py + Math.sin(a) * 2 - 1, 3, 2);
+      } else {
+        im.setVisible(true).setFrame(q.kind === 'hp' ? 'fx/glowS' : 'fx/hex').setPosition(sx, py).setTint(P.green).setDepth(sy).setRotation(0).setScale(q.pull ? 0.9 : 1.15).setAlpha(blink);
+      }
     }
     // ---- Gegenstände im Feld: Bodenform in der Lichtsäule (design 3.8)
     this.loot.update(dt, v, hw, hh);

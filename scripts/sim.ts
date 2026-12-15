@@ -22,9 +22,9 @@ const RUNS = Number(arg('runs', '4'));
 const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
-const SKILL_DE: Record<BotSkillId, string> = { novice: 'Anfaenger', average: 'Durchschnitt', good: 'Gut' };
+const SKILL_DE: Record<BotSkillId, string> = { novice: 'Anfänger', average: 'Durchschnitt', good: 'Gut' };
 const PROF_DE: Record<BotProfileId, string> = { melee: 'Nahkampf', ranged: 'Fernkampf', mixed: 'Gemischt' };
-const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Faehigkeit'];
+const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Fähigkeit'];
 
 const n0 = (v: number): string => (Number.isFinite(v) && v >= 0 ? String(Math.round(v)) : '–');
 const n1 = (v: number): string => (Number.isFinite(v) && v >= 0 ? (Math.round(v * 10) / 10).toString().replace('.', ',') : '–');
@@ -85,12 +85,12 @@ const L: string[] = [
   '<!-- Automatisch erzeugt (npm run sim -- --out docs/BALANCE.md). Nicht von Hand bearbeiten. -->',
   '# Balance: Simulation',
   '',
-  'Der Bot spielt ganze Einsaetze ueber die Einsatz-Sitzung mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung. Jeder Lauf ist ein neuer Spielstand: zuerst der feste erste Einsatz, dann geseedete Einsaetze. Der Bot spielt wie ein Mensch der jeweiligen Stufe: Reaktionszeit auf Warnungen (nie unter 0,22 s), Zeitfehler beim Ausweichen und Parieren, Zielfehler, verpasste Gelegenheiten. Er liest nur, was ein Spieler sieht.',
-  `Laeufe je Stufe und Profil: ${RUNS}, Einsaetze je Lauf: ${MISSIONS}. Gleiche Parameter ergeben dasselbe Ergebnis. Zeiten sind Spielzeit.`,
+  'Der Bot spielt ganze Einsätze über die Einsatz-Sitzung mit der echten Spiellogik (fester Tick, Seed-Zufall), ohne Darstellung. Jeder Lauf ist ein neuer Spielstand: zuerst der feste erste Einsatz, dann geseedete Einsätze. Der Bot spielt wie ein Mensch der jeweiligen Stufe: Reaktionszeit auf Warnungen (nie unter 0,22 s), Zeitfehler beim Ausweichen und Parieren, Zielfehler, verpasste Gelegenheiten. Er liest nur, was ein Spieler sieht.',
+  `Läufe je Stufe und Profil: ${RUNS}, Einsätze je Lauf: ${MISSIONS}. Gleiche Parameter ergeben dasselbe Ergebnis. Zeiten sind Spielzeit.`,
   '',
   '## Ziele (Stufe Durchschnitt)',
   '',
-  '| Ziel | Soll | Ist | Erfuellt |', '|---|---|---|---|',
+  '| Ziel | Soll | Ist | Erfüllt |', '|---|---|---|---|',
 ];
 const avgMixed = at('average', 'mixed'), avgMelee = at('average', 'melee'), avgRanged = at('average', 'ranged');
 const avgCells = [avgMelee, avgRanged, avgMixed];
@@ -100,38 +100,38 @@ const sh = (c: Cell): number => (c.dmg.charged + c.dmg.rangedAb) / (c.dmg.all ||
 const ratio = (a: number, b: number): number => Math.max(a, b) / Math.max(1e-9, Math.min(a, b));
 const profRatio = ratio(avgMelee.missionTime, avgRanged.missionTime);
 L.push(
-  row('Toetungszeit normaler Gegner (Median, gemischt)', `${TTK_TARGET.normal.join(' bis ')} s`, `${n1(avgMixed.kills.normal)} s`, rangeOk(avgMixed.kills.normal, TTK_TARGET.normal)),
-  row('Toetungszeit Elite (Median, gemischt)', `${TTK_TARGET.elite.join(' bis ')} s`, `${n1(avgMixed.kills.elite)} s`, rangeOk(avgMixed.kills.elite, TTK_TARGET.elite)),
+  row('Tötungszeit normaler Gegner (Median, gemischt)', `${TTK_TARGET.normal.join(' bis ')} s`, `${n1(avgMixed.kills.normal)} s`, rangeOk(avgMixed.kills.normal, TTK_TARGET.normal)),
+  row('Tötungszeit Elite (Median, gemischt)', `${TTK_TARGET.elite.join(' bis ')} s`, `${n1(avgMixed.kills.elite)} s`, rangeOk(avgMixed.kills.elite, TTK_TARGET.elite)),
   row('Bosskampf (Median, gemischt)', `${TTK_TARGET.boss.join(' bis ')} s`, `${n0(avgMixed.boss)} s`, rangeOk(avgMixed.boss, TTK_TARGET.boss)),
   row('Raumzeit Kampf und Elite (Median, gemischt)', `${ROOM_TIME_TARGET.join(' bis ')} s`, `${n0(avgMixed.roomAll)} s`, rangeOk(avgMixed.roomAll, ROOM_TIME_TARGET)),
-  row('Sekunden zwischen Belohnungen (Median, gemischt)', `hoechstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
-  row('Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median)', `hoechstens ${FIRST_TEAR_TARGET} s`, `${n0(Math.max(...avgCells.map((c) => Math.max(c.firstTear, c.firstEquip))))} s`, avgCells.every((c) => c.firstTear >= 0 && c.firstEquip >= 0 && Math.max(c.firstTear, c.firstEquip) <= FIRST_TEAR_TARGET)),
-  row('Erste Legende (alle Profile, schlechtester Median)', `hoechstens ${FIRST_LEGEND_TARGET / 60} min`, `${n0(Math.max(...avgCells.map((c) => c.firstLegend)))} s`, avgCells.every((c) => c.firstLegend >= 0 && c.firstLegend <= FIRST_LEGEND_TARGET)),
+  row('Sekunden zwischen Belohnungen (Median, gemischt)', `höchstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
+  row('Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median)', `höchstens ${FIRST_TEAR_TARGET} s`, `${n0(Math.max(...avgCells.map((c) => Math.max(c.firstTear, c.firstEquip))))} s`, avgCells.every((c) => c.firstTear >= 0 && c.firstEquip >= 0 && Math.max(c.firstTear, c.firstEquip) <= FIRST_TEAR_TARGET)),
+  row('Erste Legende (alle Profile, schlechtester Median)', `höchstens ${FIRST_LEGEND_TARGET / 60} min`, `${n0(Math.max(...avgCells.map((c) => c.firstLegend)))} s`, avgCells.every((c) => c.firstLegend >= 0 && c.firstLegend <= FIRST_LEGEND_TARGET)),
   row('Gemischt gewinnt den ersten Einsatz', 'die meisten Seeds', `${avgMixed.firstWins} von ${RUNS}`, avgMixed.firstWins * 2 > RUNS),
   row('Ladung aus Perfekt-Ausweichen (gemischt)', 'unter 35 %', pct(avgMixed.charge[1], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.perfectShare < 0.35),
   row('Ladung aus Perfekt-Ausweichen (Fernkampf)', 'unter 35 %', pct(avgRanged.charge[1], avgRanged.charge.reduce((a, b) => a + b, 0)), avgRanged.perfectShare < 0.35),
-  row('Nahkampf ist die groesste Ladungsquelle (gemischt)', 'ja', pct(avgMixed.charge[0], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.charge[0] >= Math.max(...avgMixed.charge.slice(1))),
-  row('Ladeschuesse und Fernkampf-Faehigkeiten im Schaden (gemischt)', '25 bis 40 %', `${Math.round(sh(avgMixed) * 100)} %`, within(sh(avgMixed), [0.25, 0.4])),
-  row('Nahkampf und Fernkampf beide tragfaehig (Einsatzzeit)', `Faktor hoechstens ${n1(PROFILE_TIME_RATIO)}`, `Faktor ${n1(profRatio)}`, profRatio <= PROFILE_TIME_RATIO),
+  row('Nahkampf ist die grösste Ladungsquelle (gemischt)', 'ja', pct(avgMixed.charge[0], avgMixed.charge.reduce((a, b) => a + b, 0)), avgMixed.charge[0] >= Math.max(...avgMixed.charge.slice(1))),
+  row('Ladeschüsse und Fernkampf-Fähigkeiten im Schaden (gemischt)', '25 bis 40 %', `${Math.round(sh(avgMixed) * 100)} %`, within(sh(avgMixed), [0.25, 0.4])),
+  row('Nahkampf und Fernkampf beide tragfähig (Einsatzzeit)', `Faktor höchstens ${n1(PROFILE_TIME_RATIO)}`, `Faktor ${n1(profRatio)}`, profRatio <= PROFILE_TIME_RATIO),
   '',
   '## Alle Stufen und Profile',
   '',
-  `| Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zaeh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |`,
+  `| Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zäh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |`,
   '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstLegend)} | ${n0(c.firstSig)} |`),
   '',
-  'Toetungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskaempfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geoeffnete Kisten.',
+  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
   '',
   '## Schaden und Ladung nach Quelle',
   '',
-  '| Stufe | Profil | Nahkampf | Schuesse | Ladeschuesse | Nahkampf-Faehigkeiten | Fernkampf-Faehigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Ausweichversuche | Perfekt |',
+  '| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Ausweichversuche | Perfekt |',
   '|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => {
     const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
     return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dodges} | ${c.perfects} |`;
   }),
   '',
-  'Sonstiges: Beschwoerungen, Zustaende, reflektierte Geschosse, Umgebung. Faehigkeiten des Rahmens und des Kerns zaehlen zu den Nahkampf-Faehigkeiten.',
+  'Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten.',
   '',
 );
 
@@ -153,8 +153,8 @@ function duel(id: string, heavy: boolean, elite: boolean): { t: number; staggers
   return { t, staggers: e.staggers };
 }
 L.push(
-  '## Toetungszeiten je Gegnerart im Stand (Starter-Build, Ziel wehrt sich nicht)', '',
-  `Ziele: normal ${TTK_TARGET.normal.join(' bis ')} s, zaeh ${TTK_TARGET.tough.join(' bis ')} s, Elite ${TTK_TARGET.elite.join(' bis ')} s. Reine Klingenkette gegen schwere Hiebe.`, '',
+  '## Tötungszeiten je Gegnerart im Stand (Starter-Build, Ziel wehrt sich nicht)', '',
+  `Ziele: normal ${TTK_TARGET.normal.join(' bis ')} s, zäh ${TTK_TARGET.tough.join(' bis ')} s, Elite ${TTK_TARGET.elite.join(' bis ')} s. Reine Klingenkette gegen schwere Hiebe.`, '',
   '| Gegner | Klasse | Klinge (s) | Taumel | Schwere Hiebe (s) | Taumel | Elite, Klinge (s) | Taumel |', '|---|---|---|---|---|---|---|---|',
   ...ENEMY_IDS.map((id) => {
     const d = enemyById(id), b = duel(id, false, false), h = duel(id, true, false), el = canBeElite(d) ? duel(id, false, true) : null;

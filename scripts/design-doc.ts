@@ -1,6 +1,6 @@
 /**
  * Design-Dokument aus den Spieldaten: docs/DESIGN.md (Deutsch). Zahlen aus src/data und src/core, Namen aus src/i18n.
- * Keine Zeitstempel. Stand Phase 2: Waffen, Faehigkeiten, Teile, Eigenschaften, Legenden, Gegner, Eliten, Boss, Raeume, Beute.
+ * Keine Zeitstempel. Stand Phase 2: Waffen, Fähigkeiten, Teile, Eigenschaften, Legenden, Gegner, Eliten, Boss, Räume, Beute.
  *   npm run docs [-- --out datei.md]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -42,11 +42,11 @@ const L: string[] = [
   '## Nahkampfwaffen', '', ...meleeTable('de'), '',
   ...MELEE.flatMap((m) => [`### Hiebe: ${m.id}`, '', ...stepTable('de', m), '']),
   '## Waffen', '', ...weaponTable('de'), '',
-  '### Faehigkeiten', '', ...abilityTable('de'), '',
+  '### Fähigkeiten', '', ...abilityTable('de'), '',
   '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
-  '## Koerperteile und Hersteller', '', ...makerTable('de'), '', ...partTable('de'), '',
+  '## Körperteile und Hersteller', '', ...makerTable('de'), '', ...partTable('de'), '',
   '## Eigenschaften', '', ...propTable('de'), '',
-  '## Legendaere Eigenschaften', '', ...legendTable('de'), '',
+  '## Legendäre Eigenschaften', '', ...legendTable('de'), '',
   '## Signaturen', '', ...signatureTable('de'), '',
   '## Gegner', '', ...enemyTable('de'), '',
   '### Getragene Ausrüstung', '', ...wearTable(), '',
@@ -54,7 +54,7 @@ const L: string[] = [
   '## Bosse', '', ...bossTable('de'), '', ...bossAttackTable('de'), '', ...bossPartTable('de'), '',
   '## Beute', '', ...dropTable('de'), '',
   '## Schwierigkeit', '', ...difficultyTable('de'), '',
-  '## Raeume', '', ...roomTable('de'), '',
+  '## Räume', '', ...roomTable('de'), '',
   '## Erster Einsatz', '', ...firstMissionTable('de'), '',
   '## Spielstand', '', `- Version ${SAVE_VERSION}, 3 Plätze`, '',
 ];

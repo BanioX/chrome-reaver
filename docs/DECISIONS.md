@@ -122,18 +122,58 @@ Die Sitzung (`src/core/session.ts`) besitzt den Laufstand. Gespeichert wird voll
 
 ## E-025 Bot spielt wie ein Mensch, Abstimmung mit der Stufe Durchschnitt (15.12.2026)
 
-Der Bot (`src/core/bot.ts`, Einsatz-Bot `src/core/botmission.ts`) hat drei Stufen (Anfaenger, Durchschnitt, Gut in `src/data/bot.ts`) mit Reaktionszeit ab 0,22 s, Zeitfehler beim Ausweichen und Parieren, Zielfehler und verpassten Gelegenheiten, und drei Profile (Nahkampf, Fernkampf, Gemischt). Er liest nur, was ein Spieler sieht. Die Simulation spielt ganze Einsaetze ueber die Sitzung, die Ziele gelten fuer die Stufe Durchschnitt.
-Begruendung: Ein Bot, der fast perfekt ausweicht, verfaelscht die Ladung (74 % aus Perfekt-Ausweichen) und alle Zeiten.
+Der Bot (`src/core/bot.ts`, Einsatz-Bot `src/core/botmission.ts`) hat drei Stufen (Anfänger, Durchschnitt, Gut in `src/data/bot.ts`) mit Reaktionszeit ab 0,22 s, Zeitfehler beim Ausweichen und Parieren, Zielfehler und verpassten Gelegenheiten, und drei Profile (Nahkampf, Fernkampf, Gemischt). Er liest nur, was ein Spieler sieht. Die Simulation spielt ganze Einsätze über die Sitzung, die Ziele gelten für die Stufe Durchschnitt.
+Begründung: Ein Bot, der fast perfekt ausweicht, verfälscht die Ladung (74 % aus Perfekt-Ausweichen) und alle Zeiten.
 
 ## E-026 Abstimmung der Scheibe nach der Simulation (15.12.2026)
 
-- Perfekt-Ausweichen fuellt die Ladung auf 35 % des Maximums (x perfectChargeMul, beim Rahmen shade also 70 %) statt aufs Maximum, interne Abklingzeit 20 s statt 8 s, darin +5 statt +20. Der Ueberlauf des Rahmens shade greift damit nur noch, wenn schon Ladung da ist.
-- Normaler Schuss 0,9 von REF_DPS (Pulsgewehr 2,7, Schrotarm 2,8 je Treffer), sonst ist reiner Fernkampf nicht tragfaehig.
-- Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Raeume dauern sonst 25 bis 30 s statt 45 bis 90 s.
-- Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausruestung aus dem ersten Einsatz bekaempft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
-Begruendung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.
+- Perfekt-Ausweichen füllt die Ladung auf 35 % des Maximums (x perfectChargeMul, beim Rahmen shade also 70 %) statt aufs Maximum, interne Abklingzeit 20 s statt 8 s, darin +5 statt +20. Der Überlauf des Rahmens shade greift damit nur noch, wenn schon Ladung da ist.
+- Normaler Schuss 0,9 von REF_DPS (Pulsgewehr 2,7, Schrotarm 2,8 je Treffer), sonst ist reiner Fernkampf nicht tragfähig.
+- Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Räume dauern sonst 25 bis 30 s statt 45 bis 90 s.
+- Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausrüstung aus dem ersten Einsatz bekämpft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
+Begründung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.
 
-## E-027 Bildqualitaet in drei Stufen, automatisch nach Bildrate (15.12.2026)
+## E-027 Bildqualität in drei Stufen, automatisch nach Bildrate (15.12.2026)
 
-Stufen hoch, mittel, niedrig als Daten in `src/render/quality.ts`. Start nach Geraet (Desktop hoch, Touch mittel, Software-Rendering niedrig); automatisch eine Stufe tiefer, wenn der Median der echten Bildzeiten der letzten 3 s ueber 20 ms liegt (hoechstens alle 5 s, nie bei Pause, Finisher, Zeitlupe oder Inszenierung), hoeher erst nach einem ganzen Einsatz deutlich ueber 58 Bildern/s, hoechstens bis zur Geraetestufe. Die erreichte Stufe gilt je Geraet (localStorage `reaver-quality`). Eine feste Wahl in den Einstellungen oder `?q=` schaltet die Automatik ab. Der Bloom auf halber Aufloesung ist mit Phasers Filtern nicht moeglich: mittel nutzt 2 Weichzeichner-Schritte.
-Begruendung: Die GPU eines echten Handys laesst sich hier nicht messen (Fakt F1); die Stufe muss sich auf dem Geraet selbst finden. Hauptthread im Stresstest: Feindgeschosse gebuendelt, feste Tiefen in eigenen Ebenen, Schadenszahlen einmal je Bild gezeichnet.
+Stufen hoch, mittel, niedrig als Daten in `src/render/quality.ts`. Start nach Gerät (Desktop hoch, Touch mittel, Software-Rendering niedrig); automatisch eine Stufe tiefer, wenn der Median der echten Bildzeiten der letzten 3 s über 20 ms liegt (höchstens alle 5 s, nie bei Pause, Finisher, Zeitlupe oder Inszenierung), höher erst nach einem ganzen Einsatz deutlich über 58 Bildern/s, höchstens bis zur Gerätestufe. Die erreichte Stufe gilt je Gerät (localStorage `reaver-quality`). Eine feste Wahl in den Einstellungen oder `?q=` schaltet die Automatik ab. Der Bloom auf halber Auflösung ist mit Phasers Filtern nicht möglich: mittel nutzt 2 Weichzeichner-Schritte.
+Begründung: Die GPU eines echten Handys lässt sich hier nicht messen (Fakt F1); die Stufe muss sich auf dem Gerät selbst finden. Hauptthread im Stresstest: Feindgeschosse gebündelt, feste Tiefen in eigenen Ebenen, Schadenszahlen einmal je Bild gezeichnet.
+
+## E-028 Boss Mahlwerk auf dem Bildschirm (15.12.2026)
+
+Das Mahlwerk kommt aus dem Cast-Atlas (`src/render/bossview.ts`): Rumpf und drei Teile (Klaue, Trichter, Faust) als eigene Bilder, abgerissene Teile verschwinden, Schwachstellen pulsieren mit Messring und Aufforderung. Der Boss steht 1,3-fach, die Kamera rahmt Spieler und Boss gemeinsam (`BOSS_CAM` 0,33 in `src/render/feel.ts`), steht der Spieler hinter dem Boss, zeigt eine Silhouette ihn. Treffer tönen den Boss additiv warm statt einer weissen Fläche. Eine breite Boss-Leiste zeigt die Schichten, Kerben bei 66 % und 33 % und je Teil ein Bild mit Messleiste. Funksprüche (KILN orange, Null cyan) laufen als Zeile über der Fähigkeitenleiste, auf kleinen Bildschirmen oben links; die Boss-Musik ist eine eigene Ebene.
+Begründung: Der Boss soll sich wie ein Gegner aus Teilen lesen, die man abreissen kann (Leitsatz). Eine weisse Fläche bei jedem Treffer liess ihn zum hellen Fleck werden und kam der Blitz-Grenze nahe.
+
+## E-029 Signatur-Inszenierung wartet auf eine ruhige Lage (15.12.2026)
+
+Der Abriss der Faust zeigt „SIGNATUR GEBORGEN“, Lichtsäule und Krone. Die Kamera fährt nur zum Fund, wenn keine Angriffs-Ankündigung näher als 200 px ist; sonst fährt sie nach dem Säubern des Raums hin. Bei „Bewegung reduzieren“ fährt sie nie.
+Begründung: Eine Kamerafahrt mitten in einer Ankündigung nimmt dem Spieler die Sicht auf den Treffer, der ihn gleich trifft.
+
+## E-030 Sichtfeld nach Fensterhöhe (15.12.2026)
+
+Die Spielfläche zeigt 320 Welt-Pixel in der Höhe, bei Fenstern unter 540 css px Höhe 260 (`VIEW_H`, `VIEW_SMALL`, `VIEW_SMALL_H` in `src/game/run.ts`). Massgebend ist die Fensterhöhe, weil die interne Höhe immer 720 ist. Die Spielerfigur ist damit bei 844x390 etwa 50 css px gross (Ziel mindestens 46), bei 1280x720 mindestens 54.
+Begründung: Auf dem Handy quer war die Figur zu klein, um Teile am Körper zu erkennen.
+
+## E-031 Bot probiert seltenere Waffen (15.12.2026)
+
+Der Einsatz-Bot legt eine Nah- oder Fernkampfwaffe höherer Seltenheit auch dann an, wenn seine Bewertung bis zu `BOT_TRY_RARER` (5) schlechter ist (`src/data/bot.ts`). Gemessen mit `npm run sim -- --runs 4 --missions 2`: erster Abriss und erstes Anlegen (schlechtester Median) 91 s vorher, 55 s nachher; Elite-Tötungszeit 16,5 s auf 20,6 s, Bosskampf 122 s auf 114 s, alle Ziele bleiben erfüllt (Fernkampf-Ladung aus Perfekt-Ausweichen bleibt mit 48 % über dem Ziel, wie vorher mit 50 %).
+Begründung: Ein Spieler legt den frisch abgerissenen Schrotarm an, auch wenn eine Zahl knapp dagegen spricht. Ohne die Regel liess der Bot ihn bei einem Startwert liegen, und die Abnahme „abreissen und anlegen in 300 s“ war nicht prüfbar.
+
+## E-032 Abnahme als Prüfungen (15.12.2026)
+
+Die Abnahme der Scheibe ist automatisch: `tests/unit/slice.test.ts` spielt den ersten Einsatz mit dem Bot der Stufe Durchschnitt (Abriss und Anlegen des Schrotarms unter 300 s, erste Legende unter 15 min, Signatur aus dem ersten Bosssieg, angelegt und am Körper). Der Browser-Test in `tests/e2e/flow.spec.ts` prüft Titel bis Kampf unter 60 s mit einem Tipp ab dem Hangar und die Signatur an der Figur im Hangar. `?room=<art>` startet im ersten Raum dieser Art (Tests und Bilder).
+Begründung: Die Ziele aus Design 0 sollen bei jeder Änderung gelten, nicht nur einmal.
+
+## E-033 Altlasten der alten Code-Basis entfernt (15.12.2026)
+
+Testarena, Funk-Fenster mit Porträts, Wellen- und Arenatabellen, alte Stapel- und Figurenmodelle, nicht mehr genutzte Texte und Stile sind weg. Gegner und Boss zeigen ihr Bild aus dem Cast-Atlas, die Bild-Prüfung im Inhalt-Test kennt nur noch diese.
+Begründung: Toter Code führt Mitarbeitende und Werkzeuge in die Irre.
+
+## E-034 Echte Umlaute, Galerie über Spielzeit (15.12.2026)
+
+Deutscher Text in Anzeige, Wiki und Doku schreibt ä, ö, ü; verboten bleibt nur das scharfe s. Dateinamen im Wiki bleiben ASCII (`Ausruestung.md`), damit Links überall gehen. `tests/unit/umlauts.test.ts` sucht umschriebene Umlaute über eine Stammliste (echte Wörter wie Feuer, neue, Dauer, Steuerung, Quelle, aktuell bleiben frei). Einträge vor E-021 bleiben als Geschichte stehen. Die Galerie (`npm run shots`) zeigt Titel, Hangar nach dem ersten Einsatz, Kampf, Abriss, legendären Fund und Boss in zwei Grössen mit `q=high` und bewegt dafür die Spielzeit, statt zu warten.
+Begründung: „ae“ statt „ä“ liest sich wie ein Fehler; Bilder, die von der Rechenzeit abhängen, sind nicht wiederholbar.
+
+## E-035 Wracks, lose Beute und Türen lesbar (15.12.2026)
+
+Wracks liegen dunkel versengt mit Brandfleck, Glut und Rauch für 6 s. Credits drehen sich als Goldchip, Schrott taumelt als Stahlsplitter mit Rostflocke (`PICKUP_LOOK` in `src/render/feel.ts`). Das Elite-Namensschild bleibt unter der Anzeige und innerhalb der Ränder. Eine Tür, die einen Gegenstand verspricht, zeigt die Bodenform des Platzes und seinen Namen.
+Begründung: Was am Boden liegt, muss man auf einen Blick unterscheiden: tot oder lebendig, Geld oder Teil, welcher Platz hinter der Tür.

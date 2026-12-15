@@ -15,7 +15,7 @@ import { TILE } from '../core/level';
 import { TAU } from '../core/math';
 import { P } from '../art/palette';
 import { ATLAS, stackFrame } from './meta';
-import { CAST, castData } from './cast';
+import { CAST, castData, groundFrame } from './cast';
 import { DROP_POD } from '../data/balance';
 import { t } from '../i18n';
 import { lipSparks } from './bossfx';
@@ -29,7 +29,9 @@ const REWARD_COL: Record<string, number> = { items: P.chromeL, elite: P.hostileL
 interface Piece { img: Phaser.GameObjects.Image; x: number; y: number; tall: boolean }
 interface Belt { p: RoomProp; tile: Phaser.GameObjects.TileSprite; arrows: Phaser.GameObjects.Image[] }
 interface Cover { p: RoomProp; img: Phaser.GameObjects.Image; hitT: number; zone: Phaser.GameObjects.Image | null }
-interface DoorView { d: Door; img: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text; was: boolean }
+interface DoorView { d: Door; img: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image; slot: Phaser.GameObjects.Image | null; label: Phaser.GameObjects.Text; was: boolean }
+/** ground form shown for a door that promises an item of a slot (weapons: the starter bases) */
+const SLOT_BASE: Record<string, string> = { melee: 'blade', ranged: 'pulse' };
 
 export class RoomView {
   private walls: Piece[] = [];
@@ -78,7 +80,9 @@ export class RoomView {
       const img = sc.add.image(0, 0, CAST, 'p/door/locked/0').setScale(DOOR_SCALE).setVisible(false);
       const icon = sc.add.image(0, 0, CAST, `r/${d.kind === 'boss' || d.kind === 'elite' || d.kind === 'cache' ? d.kind : 'fight'}`).setVisible(false);
       const label = sc.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#e8ecf4', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5, 0).setDepth(DEPTH_TEXT - 3).setVisible(false);
-      this.doors.push({ d, img, icon, label, was: d.open });
+      const sf = d.reward?.slot ? groundFrame(SLOT_BASE[d.reward.slot] ?? d.reward.slot, 'ferrox', 1) : null;
+      const slot = sf ? sc.add.image(0, 0, CAST, sf).setVisible(false) : null;
+      this.doors.push({ d, img, icon, slot, label, was: d.open });
     }
     if (L.container) this.cache = sc.add.image(0, 0, CAST, 'p/cache/closed/0').setScale(1.3).setVisible(false);
     if (L.hall) this.hall = new HallView(sc, L.hall);
@@ -187,14 +191,19 @@ export class RoomView {
     const clear = s.room.phase === 'clear';
     for (const dv of this.doors) {
       const d = dv.d, sx = v.vx(d.x, d.y), sy = v.vy(d.x, d.y) + 6;
-      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 80) { dv.img.setVisible(false); dv.icon.setVisible(false); dv.label.setVisible(false); continue; }
+      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 80) { dv.img.setVisible(false); dv.icon.setVisible(false); dv.slot?.setVisible(false); dv.label.setVisible(false); continue; }
       const st = d.open ? 'open' : clear ? 'closed' : 'locked';
       dv.img.setVisible(true).setFrame(`p/door/${st}/0`).setPosition(sx, sy).setDepth(sy);
       const ic = castData(`p/door/${st}/0`)?.pt?.icon ?? [0.5, -26.5];
       const iy = sy + ic[1] * DOOR_SCALE, bob = d.open ? Math.sin(this.t * 3) * 1.5 : 0;
       dv.icon.setVisible(true).setPosition(sx + ic[0] * DOOR_SCALE, iy + bob).setDepth(sy + 1).setAlpha(d.open ? 1 : 0.45);
       const rw = d.reward;
-      const label = rw ? t('reward.' + rw.kind) + (rw.n && rw.n > 1 ? ' x' + rw.n : '') : '';
+      // an item door shows the slot it promises: its ground form beside the icon, the slot name as label
+      if (dv.slot) {
+        const sh = Math.max(1, dv.slot.height), k = 18 / sh;
+        dv.slot.setVisible(true).setScale(k).setPosition(sx + ic[0] * DOOR_SCALE + 15, iy + bob + 2).setDepth(sy + 1).setAlpha(d.open ? 1 : 0.5);
+      }
+      const label = rw ? (rw.kind === 'items' && rw.slot ? t('slot.' + rw.slot) : t('reward.' + rw.kind)) + (rw.n && rw.n > 1 ? ' x' + rw.n : '') : '';
       if (dv.label.text !== label) dv.label.setText(label);
       dv.label.setVisible(!!label).setPosition(sx, sy + 4).setAlpha(d.open ? 1 : 0.55).setColor(d.open ? '#' + (REWARD_COL[rw?.kind ?? 'items'] ?? 0xe8ecf4).toString(16).padStart(6, '0') : '#9aa2b4');
       if (d.open) {
@@ -242,7 +251,7 @@ export class RoomView {
     for (const q of this.walls) q.img.destroy();
     for (const b of this.belts) { b.tile.destroy(); for (const a of b.arrows) a.destroy(); }
     for (const c of this.covers) { c.img.destroy(); c.zone?.destroy(); }
-    for (const d of this.doors) { d.img.destroy(); d.icon.destroy(); d.label.destroy(); }
+    for (const d of this.doors) { d.img.destroy(); d.icon.destroy(); d.slot?.destroy(); d.label.destroy(); }
     this.cache?.destroy();
     this.hall?.destroy();
     this.gFloor.destroy(); this.gGlow.destroy();

@@ -42,3 +42,5 @@ export const FLASH_LIMIT = { perSecond: 3 } as const;
 export const BOSS_FX = { scale: 1.3, weak: 0xffd23a, lipSparks: 18 } as const;
 /** share of the way from the player to the boss the camera looks (boss fights) */
 export const BOSS_CAM = 0.33;
+/** loose pickups: credits a gold chip, scrap steel shards with a rust flake */
+export const PICKUP_LOOK = { gold: 0xffc83a, goldD: 0x9a6a12, steel: 0xb8c2d0, rust: 0xb0562a };

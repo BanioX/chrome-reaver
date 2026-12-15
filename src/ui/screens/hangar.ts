@@ -46,7 +46,7 @@ function view(app: App): HTMLElement {
   const last = s.last;
   const result = last
     ? h('p.last-result', glyph(last.win ? 'check' : 'cross', 16), ' ',
-      t(last.win ? 'hangar.lastWin' : 'hangar.lastLose', { r: last.rank, k: last.kills, t: fmtTime(last.time) }))
+      t(last.win ? 'hangar.lastWin' : 'hangar.lastLose', { k: last.kills, t: fmtTime(last.time) }))
     : h('p.last-result.dim', t('hangar.noRun'));
 
   const dl = doll(kitOf(s).look);
