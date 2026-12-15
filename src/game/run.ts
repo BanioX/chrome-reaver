@@ -49,6 +49,8 @@ const VIEW_H = 320, VIEW_SMALL = 260, VIEW_SMALL_H = 540;
 /** css px the HUD covers in a boss fight: top band (boss bar; slim below HUD_SMALL_H, see hud.css) and bottom band */
 const HUD_TOP = 112, HUD_TOP_SMALL = 58, HUD_SMALL_H = 460, HUD_BOTTOM = 72, HUD_BOTTOM_TOUCH = 24;
 const SAFE = switches().safe;
+/** context hints of the first mission: seconds on screen, then seconds of rest before they come back */
+const HINT_SHOW = 10, HINT_REST = 30;
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
 
@@ -210,6 +212,8 @@ export class RunScene extends Phaser.Scene {
     const small = window.innerHeight < HUD_SMALL_H, k = h / zoom / Math.max(1, window.innerHeight);
     this.rend.hudTop = (small ? HUD_TOP_SMALL : HUD_TOP) * k;
     this.rend.hudBottom = (isTouchDevice() ? HUD_BOTTOM_TOUCH : HUD_BOTTOM) * k;
+    // combo box at the top right (hud.css: right 16 px, on touch 62 px, about 130 x 100 px, 80 px tall when small)
+    this.rend.comboW = ((isTouchDevice() ? 62 : 16) + 130) * k; this.rend.comboH = (small ? 84 : 104) * k;
     this.cameras.main.setSize(w, h);
   }
 
@@ -426,14 +430,22 @@ export class RunScene extends Phaser.Scene {
       s.room.phase === 'clear', this.world.enemies.some((e) => e.alive && !!e.boss));
   }
 
-  /** The context hint of the first mission stays while it is active (dismissed by doing it) */
+  private hintDev = ''; private hintShowT = 0; private hintVisible = false;
+  /**
+   * The context hint of the first mission (dismissed by doing it): shown for HINT_SHOW s, then it rests HINT_REST s
+   * and comes back (playtest finding 10); it always names the key of the device used last.
+   */
   private sessionHint(): void {
-    const h = this.session.hints.active;
-    if (h === this.hintOn) return;
-    this.hintOn = h;
+    const h = this.session.hints.active, now = this.world.time, dev = this.hud.device;
+    if (h !== this.hintOn) { this.hintOn = h; this.hintShowT = now; this.hintVisible = false; this.hintDev = ''; }
+    if (!h) { if (this.hintVisible) { this.hud.showHint('', 0); this.hintVisible = false; } return; }
+    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = age < HINT_SHOW;
+    if (show === this.hintVisible && dev === this.hintDev) return;
+    this.hintVisible = show; this.hintDev = dev;
+    if (!show) { this.hud.showHint('', 0); return; }
     // the key of the current device in front (hold and tear: melee, charge: fire); touch shows the text alone
-    const key = !h || this.hud.device === 'touch' ? '' : `[${this.hud.keyName(h === 'charge' ? 'fire' : 'attack')}]  `;
-    this.hud.showHint(h ? key + t('hint.' + h) : '', h ? 1e9 : 0);
+    const key = dev === 'touch' ? '' : `[${this.hud.keyName(h === 'charge' ? 'fire' : 'attack')}]  `;
+    this.hud.showHint(key + t('hint.' + h), 1e9);
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();

@@ -67,6 +67,10 @@ interface DynLight { x: number; y: number; r: number; color: number; t: number; 
  *  room below the player's feet, margin under the HUD, pull toward the midpoint (1 = exactly the midpoint), side margin,
  *  and how far the view may zoom out so the pair fits */
 const BOSS_VIEW = { top: 86, below: 14, margin: 6, mid: 1, side: 30, minZoom: 0.8 } as const;
+/** telegraph fill: start alpha and growth to the hit (at most 0.25 together, drawn below the figures) */
+const TEL_FILL0 = 0.07, TEL_FILL = 0.18;
+/** floating labels: merge window (s), "same spot" distance (world px, manhattan), labels per spot */
+const LABEL_MERGE = 0.4, LABEL_NEAR = 26, LABEL_MAX = 3;
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
@@ -74,6 +78,8 @@ export interface DmgText {
   tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number;
   /** wanted look; the canvas is redrawn once per frame when dirty (perf stage) */
   str: string; color: string; stroke: string; size: string; dirty: boolean;
+  /** label without the repeat count, and how often it came (merged labels read "PANZER WEG x2") */
+  base: string; n: number;
 }
 
 /** projectile kinds with their own look; every other enemy projectile is a plain bolt (BoltBatch) */
@@ -92,6 +98,8 @@ export class Renderer {
   /** world px (at base zoom) that the HUD covers at the top and the touch pad at the bottom: the boss camera keeps the
    *  boss below the top band and the player above the bottom band (run scene sets them on layout) */
   hudTop = 0; hudBottom = 0;
+  /** world px (at base zoom) of the combo box at the top right: elite plates keep clear of it */
+  comboW = 0; comboH = 0;
   /** Wird für Töne aufgerufen */
   onSfx: (s: Sfx, o?: SfxOpts) => void = () => {};
   /** room events (cover, press, pods, doors ...) go to the room view first; true = handled */
@@ -200,7 +208,7 @@ export class Renderer {
     for (let i = 0; i < BUDGET.dmgTexts; i++) {
       const tx = new Phaser.GameObjects.Text(scene, 0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
       textL.add(tx);
-      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false });
+      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false, base: '', n: 0 });
     }
     // Lichtkarte
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -524,9 +532,26 @@ export class Renderer {
     // quality tier: at most tier.numbersPerFrame new damage numbers per frame (labels always show)
     if (!label && this.numbersNow >= this.tier.numbersPerFrame) return null;
     if (!label) this.numbersNow++;
+    // labels (playtest finding 8): the same label on the same spot within LABEL_MERGE s merges into one with a count,
+    // and one spot carries at most LABEL_MAX labels (the oldest makes room)
+    let near = 0, nearOld: DmgText | null = null;
+    if (label) {
+      for (let k = 0; k < this.texts.length; k++) {
+        const q = this.texts[k];
+        if (!q.on || !q.base || Math.abs(x - q.x) + Math.abs(y - q.y) > LABEL_NEAR) continue;
+        if (q.base === label && q.t < LABEL_MERGE) {
+          q.n++; q.str = label + ' x' + q.n; q.t = Math.min(q.t, 0.1); q.color = color; q.dirty = true;
+          return q;
+        }
+        near++;
+        if (!nearOld || q.t > nearOld.t) nearOld = q;
+      }
+    }
     let d = this.texts[0];
     let oldest = 0;
-    for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
+    if (nearOld && near >= LABEL_MAX) d = nearOld;
+    else for (let k = 0, n = Math.min(this.texts.length, this.tier.dmgTexts); k < n; k++) { const q = this.texts[k]; if (!q.on) { d = q; break; } if (q.t > oldest) { oldest = q.t; d = q; } }
+    d.base = label; d.n = 1;
     // labels at the same spot stack upwards instead of overlapping
     if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
@@ -686,7 +711,10 @@ export class Renderer {
       if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
-    this.fv.update(dt, v, this.rot, hw, hh, this.eImg, gf, gt);
+    // plates: the real screen half sizes (hw, hh carry a 40 px culling margin) and the combo box at the top right
+    const zk = this.baseZoom / this.zoom;
+    this.fv.combo.w = this.comboW * zk; this.fv.combo.h = this.comboH * zk;
+    this.fv.update(dt, v, this.rot, hw - 40, hh - 40, this.eImg, gf, gt);
     this.bv.update(dt, v);
     // ---- Spielerfigur
     this.drawPlayer(dt, pvx, pvy);
@@ -1130,7 +1158,9 @@ export class Renderer {
       switch (a.kind) {
         case 'telegraph': {
           // Warnung: Umriss + füllende Fläche, über allen Effekten (eigene Ebene)
-          const g = this.gTel;
+          // (playtest finding 7) the outline stays above everything, the fill goes to the ground below the figures and
+          // stays light (at most 25 %), so the enemies inside the warning remain readable
+          const g = this.gTel, gfill = this.gGround;
           const cb = !!this.settings.colorblind;
           const c = a.team === 0 ? (cb ? 0xffa000 : foe(a.color, P.red)) : col;
           // unblockable (area flag bit 1): thicker, flickering white edge
@@ -1141,16 +1171,16 @@ export class Renderer {
             const ang = a.a + this.rot, len = a.b;
             const x2 = sx + Math.cos(ang) * len, y2 = sy + Math.sin(ang) * len, nx = -Math.sin(ang) * a.r, ny = Math.cos(ang) * a.r;
             g.beginPath(); g.moveTo(sx + nx, sy + ny); g.lineTo(x2 + nx, y2 + ny); g.lineTo(x2 - nx, y2 - ny); g.lineTo(sx - nx, sy - ny); g.closePath(); g.strokePath();
-            g.fillStyle(c, 0.12 + t01 * 0.25);
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL);
             const fx2 = sx + Math.cos(ang) * len * t01, fy2 = sy + Math.sin(ang) * len * t01;
-            g.beginPath(); g.moveTo(sx + nx, sy + ny); g.lineTo(fx2 + nx, fy2 + ny); g.lineTo(fx2 - nx, fy2 - ny); g.lineTo(sx - nx, sy - ny); g.closePath(); g.fillPath();
+            gfill.beginPath(); gfill.moveTo(sx + nx, sy + ny); gfill.lineTo(fx2 + nx, fy2 + ny); gfill.lineTo(fx2 - nx, fy2 - ny); gfill.lineTo(sx - nx, sy - ny); gfill.closePath(); gfill.fillPath();
           } else if (a.shape === 2) {
             const ang = a.a + this.rot, half = a.b / 2;
             g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, a.r, ang - half, ang + half); g.closePath(); g.strokePath();
-            g.fillStyle(c, 0.1 + t01 * 0.25); g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, a.r * t01, ang - half, ang + half); g.closePath(); g.fillPath();
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL); gfill.beginPath(); gfill.moveTo(sx, sy); gfill.arc(sx, sy, a.r * t01, ang - half, ang + half); gfill.closePath(); gfill.fillPath();
           } else {
             g.strokeCircle(sx, sy, a.r);
-            g.fillStyle(c, 0.1 + t01 * 0.3); g.fillCircle(sx, sy, a.r * t01);
+            gfill.fillStyle(c, TEL_FILL0 + t01 * TEL_FILL); gfill.fillCircle(sx, sy, a.r * t01);
           }
           break;
         }

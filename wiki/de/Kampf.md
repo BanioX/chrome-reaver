@@ -30,7 +30,7 @@ Der Kampf lebt von Fluss: Hiebe verketten, im richtigen Moment ausweichen, taume
 - **Kette:** Angriff wiederholt drücken, bis zu fünf Hiebe; der fünfte ist ein Wirbel.
 - **Schwerer Hieb:** Angriff halten und loslassen.
 - **Aufwärtsschlag:** schleudert Gegner hoch, in der Luft geht die Kette weiter. Der Stampfer schmettert sie zurück zu Boden.
-- **Dash und Perfekt-Ausweichen:** Wer kurz vor einem Treffer ausweicht, löst Overclock aus: Zeitlupe für die Gegner und doppelter Schaden beim Konter.
+- **Dash und Perfekt-Ausweichen:** Wer kurz vor einem Treffer ausweicht, weicht perfekt aus: Zeitlupe für die Gegner und doppelter Schaden beim Konter.
 - **Abriss-Finisher:** Ist die Haltung eines Gegners gebrochen, taumelt er. Ein Nahkampf-Druck auf ihn reisst ihm ein Teil ab, und dieses Teil fällt immer. Eliten haben bis zu drei Teile, der Boss freie Schwachpunkte.
 - **Ladung:** Nahkampf lädt, Fernkampf entlädt. Mit Ladung werden Schüsse zu Ladeschüssen (doppelter Schaden und doppelte Haltung), und Fernkampf-Fähigkeiten kosten Ladung. Perfektes Ausweichen gibt einen Schub.
 - **Stil:** Kombo und Vielfalt füllen den Stil-Rang; höhere Ränge geben Schadensbonus.

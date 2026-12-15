@@ -205,6 +205,8 @@ export class Hud {
       const full = ck >= 0.999;
       if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
+      // a full charge pulls to the gun: the fire button pulses while it is full (playtest finding 6)
+      touch.btns.fire?.classList.toggle('full', full);
     });
     this.retRing.update(p.charge, cmax);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
