@@ -15,6 +15,7 @@ import { createGame } from './game/boot';
 import { missionRunConfig } from './game/mission';
 import { Session } from './core/session';
 import { renderQuality } from './render/quality';
+import { switches } from './game/switches';
 
 const splashBar = document.querySelector<HTMLElement>('#splash .bar i');
 const progress = (p: number) => { if (splashBar) splashBar.style.width = Math.round(p * 100) + '%'; };
@@ -33,15 +34,15 @@ async function boot(): Promise<void> {
   document.body.classList.remove('booting');
   document.getElementById('splash')?.classList.add('gone');
   setTimeout(() => document.getElementById('splash')?.remove(), 700);
-  const params = new URLSearchParams(location.search);
-  // URL-Schalter: ?play (straight into a fight room of a mission), ?bot (the bot plays the mission), ?stress (many
+  const sw = switches();
+  // URL-Schalter (also as #play, #bot, #stress, #stress-low|medium|high for hosts that pass only a hash): ?play (straight into a fight room of a mission), ?bot (the bot plays the mission), ?stress (many
   // enemies), ?seed=, ?room=<kind> (start in the first room of that kind)
   const start = async (): Promise<void> => {
-    const seed = Number(params.get('seed') ?? 0) || (Date.now() % 100000);
-    const stress = params.has('stress'), bot = params.has('bot');
+    const seed = sw.seed || (Date.now() % 100000);
+    const stress = sw.stress, bot = sw.bot;
     // ?play plays the build of save slot ?slot= (default 1st) and writes its finds back; without a save (and for the
     // bot and the stress test) a fresh save that is never written. The bot plays the fixed first mission.
-    const slot = stress || bot ? null : await loadSlot(Math.max(0, Number(params.get('slot') ?? 1) - 1));
+    const slot = stress || bot ? null : await loadSlot(Math.max(0, (sw.slot ?? 1) - 1));
     const base: SaveData = slot ?? fresh();
     if (!bot && !slot) base.flags.firstMission = 1;
     const run = (session: Session): void => {
@@ -56,12 +57,12 @@ async function boot(): Promise<void> {
     document.getElementById('title')?.remove();
     const first = Session.start(base, { seed });
     // ?room=<kind> (tests, screenshots): straight into the first room of that kind, e.g. ?play&room=boss
-    const kind = params.get('room');
+    const kind = sw.room;
     const node = kind ? first.graph.nodes.find((n) => n.kind === kind) : undefined;
     if (node) { first.jump(node.id); first.takeEvents(); }
     run(first);
   };
-  if (params.has('play') || params.has('bot') || params.has('stress')) { await start(); return; }
+  if (sw.play || sw.bot || sw.stress) { await start(); return; }
   await loadAtlasFrames();
   const app = new App(game, settings);
   Object.assign(((window as unknown as { reaver?: object }).reaver ??= {}), { game, app });

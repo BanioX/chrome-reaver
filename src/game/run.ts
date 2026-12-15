@@ -14,6 +14,8 @@ import { qualityFrame, qualityMission, qualityMissionEnd, isAuto } from '../rend
 import { StageView } from '../render/stageview';
 import { Input } from '../input/input';
 import { gamepads } from '../input/pads';
+import { switches } from './switches';
+import { shortRenderer } from '../render/quality';
 import { touch, isTouchDevice, type TouchLayout } from '../input/touch';
 import type { Device } from '../input/input';
 import { Hud } from '../ui/run/hud';
@@ -46,7 +48,7 @@ export const STEP = 1 / 60;
 const VIEW_H = 320, VIEW_SMALL = 260, VIEW_SMALL_H = 540;
 /** css px the HUD covers in a boss fight: top band (boss bar; slim below HUD_SMALL_H, see hud.css) and bottom band */
 const HUD_TOP = 112, HUD_TOP_SMALL = 58, HUD_SMALL_H = 460, HUD_BOTTOM = 72, HUD_BOTTOM_TOUCH = 24;
-const SAFE = ((): boolean => { try { return new URLSearchParams(location.search).has('safe'); } catch { return false; } })();
+const SAFE = switches().safe;
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
 
@@ -380,7 +382,7 @@ export class RunScene extends Phaser.Scene {
     audio.setIntensity(Math.min(1, w.alive / 40 + (w.player.combo > 10 ? 0.2 : 0)));
     audio.setRank(w.player.rank);
     audio.setOverclock(w.player.overclock > 0);
-    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Bild ${this.frameMs.toFixed(1)} ms  Update ${this.updMs.toFixed(1)} ms  Render ${this.rndMs.toFixed(1)} ms  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Qualitaet ${this.rend.quality}${isAuto() ? ' (auto)' : ''}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
+    if (this.debugEl) this.debugText(w, ov.wave);
   }
   // ---------------------------------------------------------------- field swap (design 4.3)
   /**
@@ -474,6 +476,27 @@ export class RunScene extends Phaser.Scene {
     return this.toClient(e.x, e.y, e.z + e.r * 2 + 44);
   }
 
+  private dbgT = 0; private dbgMed = 0; private readonly dbgBuf = new Float32Array(600);
+  /**
+   * Debug display (lead note H1, readable on a phone): real frames per second (requestAnimationFrame over real
+   * time), frame ms as the median of the last 3 s, quality tier, short renderer name, enemies and projectiles; the
+   * rest in a second line. Rebuilt twice a second, so its text costs nothing per frame.
+   */
+  private debugText(w: World, wave: number): void {
+    const now = performance.now();
+    if (now < this.dbgT) return;
+    this.dbgT = now + 500;
+    // median of the frames of the last 3 s (the ring holds 600 frames; walk back until 3000 ms are summed)
+    const P = this.perf, buf = this.dbgBuf;
+    let n = 0, sum = 0;
+    for (let i = 1; i <= Math.min(600, P.n) && sum < 3000; i++) { const v = P.frame[(P.n - i + 600) % 600]; buf[n++] = v; sum += v; }
+    const sorted = buf.subarray(0, n).sort();
+    this.dbgMed = n ? sorted[n >> 1] : 0;
+    const r = shortRenderer(((window as unknown as { reaver?: { renderer?: string } }).reaver?.renderer) ?? '');
+    this.debugEl!.innerHTML = `<b>${this.fps.toFixed(0)} FPS</b> · ${this.dbgMed.toFixed(1)} ms · ${this.rend.quality}${isAuto() ? ' (auto)' : ''} · ${r}<br>`
+      + `Gegner ${w.alive} · Geschosse ${w.projPool.n} · Partikel ${this.rend.parts.alive}<br>`
+      + `<small>Update ${this.updMs.toFixed(1)} · Render ${this.rndMs.toFixed(1)} · Schritt ${this.stepMs.toFixed(2)} ms · Ticks ${this.ticksLast} · Raum ${this.session.node.id} W${wave}</small>`;
+  }
   toggleDebug(): void {
     if (this.debugEl) { this.debugEl.remove(); this.debugEl = null; return; }
     this.debugEl = document.createElement('div'); this.debugEl.className = 'debug';

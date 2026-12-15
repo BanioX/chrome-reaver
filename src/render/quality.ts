@@ -10,6 +10,7 @@
  * never up during a mission; after a whole mission well above 58 fps it tries one tier up (at most to the device
  * tier). The reached tier is remembered per device (localStorage) and the next start begins there.
  */
+import { switches } from '../game/switches';
 export type Quality = 'high' | 'medium' | 'low';
 export type QualityPref = 'auto' | Quality;
 export const QUALITIES: readonly Quality[] = ['high', 'medium', 'low'];
@@ -163,8 +164,7 @@ function isTouch(): boolean {
 /** Active tier and the renderer string; the first call with a context reads the renderer and the URL switch */
 export function renderQuality(gl?: WebGLRenderingContext | WebGL2RenderingContext | null): { q: Quality; renderer: string; auto: boolean } {
   if (device === null) {
-    let f: string | null = null;
-    try { f = new URLSearchParams(location.search).get('q'); } catch { /* no location */ }
+    const f = switches().q;
     forced = isQuality(f) ? f : null;
     renderer = rendererOf(gl);
     device = qualityFor(renderer, null, isTouch());
@@ -218,4 +218,11 @@ export function qualityMissionEnd(): void {
   mission = null;
   if (!auto || !isAuto()) return;
   changed(auto.missionEnd());
+}
+
+/** short renderer name for the debug display: 'SwiftShader', 'Adreno 650', 'Apple GPU' ... */
+export function shortRenderer(s: string): string {
+  s = s.replace(/\((TM|R)\)/gi, "");
+  const m = /(SwiftShader|llvmpipe|Adreno[^,()]*|Mali[^,()]*|PowerVR[^,()]*|Apple [A-Z0-9]+[^,()]*|Apple GPU|Intel[^,()]*|NVIDIA [^,()]*|GeForce[^,()]*|Radeon[^,()]*)/i.exec(s);
+  return (m ? m[1] : s).replace(/\s+/g, ' ').trim().slice(0, 28) || '?';
 }
