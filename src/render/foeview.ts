@@ -18,6 +18,10 @@ import { FOE } from './feel';
 
 /** wrecks kept on the floor (oldest is reused) */
 const WRECKS = 28;
+/** look of a wreck: dark scorched tint, embers and smoke for a few seconds */
+const WRECK = { tint: 0x4a4440, ember: 0xff7a2a, smoke: 6 };
+/** internal px under the top edge kept free for the HUD (elite plates are clamped below) */
+const PLATE_TOP = 56;
 /** seconds the death animation plays before the wreck frame */
 const DEATH_T = 0.42;
 /** the kamikaze lamp stays lit this long after a beep (s) */
@@ -152,7 +156,9 @@ export class FoeView {
       const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
       if (!name) continue;
       // wrecks lie under the living (depth of the floor decals), the dying fall at their own depth
-      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(k.t < DEATH_T ? 1 : 0.88).setTint(k.t < DEATH_T ? 0xffffff : 0x5c616c);
+      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(1).setTint(k.t < DEATH_T ? 0xffffff : WRECK.tint);
+      // a wreck reads as a wreck: scorch under it, embers and a thin smoke trail for a while
+      if (k.t >= DEATH_T) this.smoke(gFx, k, sx, sy);
     }
     void rot;
     const w = this.w, es = w.enemies, tmp = this.tmp;
@@ -177,11 +183,14 @@ export class FoeView {
         const tx = this.plate[plates++];
         const [ka, kb] = eliteNameKeys(e.nameA, e.nameB);
         const label = `${t(ka)} ${t(kb)}`;
-        const top = img.y - img.displayHeight * img.originY - 10;
         if (tx.text !== label) tx.setText(label);
-        tx.setVisible(true).setPosition(img.x, top);
+        // the plate stays on screen (clamped under the HUD and inside the edges)
+        const half = tx.width / 2 + 4;
+        const px = Math.max(-hw + half, Math.min(hw - half, img.x));
+        const top = Math.max(-hh + PLATE_TOP, Math.min(hh - 14, img.y - img.displayHeight * img.originY - 10));
+        tx.setVisible(true).setPosition(px, top);
         const km = castMeta()!.enemies[e.def.id], n = km.tear.length;
-        const iy = top + 3, x0 = img.x - (n * 7) / 2 - 6;
+        const iy = top + 3, x0 = px - (n * 7) / 2 - 6;
         for (let k = 0; k < n; k++) {
           const torn = k < e.tears, x = x0 + k * 7;
           gTop.fillStyle(0x05060c, 0.9).fillRect(x - 1, iy - 1, 6, 6);
@@ -194,6 +203,23 @@ export class FoeView {
     for (let i = plates; i < this.plate.length; i++) if (this.plate[i].visible) this.plate[i].setVisible(false);
   }
   private tmp = [0, 0];
+
+  /** Scorch, embers and smoke of a fresh wreck (fades out after WRECK.smoke s) */
+  private smoke(g: Phaser.GameObjects.Graphics, k: Wreck, sx: number, sy: number): void {
+    const s = k.scale;
+    g.fillStyle(0x07080a, 0.45).fillEllipse(sx, sy + 2, 30 * s, 11 * s);
+    const age = k.t - DEATH_T;
+    if (age > WRECK.smoke) return;
+    const fade = 1 - age / WRECK.smoke, seed = k.x * 0.37 + k.y * 0.71;
+    for (let j = 0; j < 3; j++) {
+      const ph = (this.t * 0.6 + j / 3 + seed) % 1;
+      const r = (3 + ph * 7) * s;
+      g.fillStyle(0x2a2d33, 0.35 * (1 - ph) * fade).fillCircle(sx + Math.sin(ph * 5 + seed + j) * 4 * s, sy - (10 + ph * 30) * s, r);
+    }
+    const fl = 0.6 + 0.4 * Math.sin(this.t * 13 + seed);
+    g.fillStyle(WRECK.ember, 0.9 * fade * fl).fillCircle(sx + Math.sin(seed) * 5 * s, sy - 6 * s, 1.6 * s);
+    g.fillStyle(WRECK.ember, 0.6 * fade).fillCircle(sx - Math.cos(seed) * 6 * s, sy - 3 * s, 1.1 * s);
+  }
 
   /** Small shape per Elite-Eigenschaft (shape, not only colour) */
   private affixIcon(g: Phaser.GameObjects.Graphics, x: number, y: number, id: string, col: number): void {
