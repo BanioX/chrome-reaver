@@ -119,3 +119,16 @@ Begründung: Ziele aus Design 1.9: reine Kette tötet vor dem Taumel, Taumel kom
 ## E-024 Einsatz-Sitzung: Speicherpunkt am Raumeingang, Funde als Angebot (14.12.2026)
 
 Die Sitzung (`src/core/session.ts`) besitzt den Laufstand. Gespeichert wird voll am Raumeingang (Zähler der Beute 0), dazu entprellt nach Aufheben und Anlegen und sofort beim Verlassen der Seite. Ein Neuladen beginnt den Raum am Eingang; nach einem Speichern mitten im Raum läuft der Beute-Zähler weiter, damit nichts doppelt fällt. Im Einsatz hebt Darüberlaufen nichts mehr auf: der nächste Fund ist ein Angebot (Anlegen, Einpacken, Zerlegen), was liegen bleibt, wandert beim Verlassen in die Tasche. Deckung bricht unter Hieben, Schüssen und Explosionen; die Vorschau einer Kampf-Tür ist ein Versprechen (Gegenstand des Platzes, Credits oder Schrott beim Säubern).
+
+## E-025 Bot spielt wie ein Mensch, Abstimmung mit der Stufe Durchschnitt (15.12.2026)
+
+Der Bot (`src/core/bot.ts`, Einsatz-Bot `src/core/botmission.ts`) hat drei Stufen (Anfaenger, Durchschnitt, Gut in `src/data/bot.ts`) mit Reaktionszeit ab 0,22 s, Zeitfehler beim Ausweichen und Parieren, Zielfehler und verpassten Gelegenheiten, und drei Profile (Nahkampf, Fernkampf, Gemischt). Er liest nur, was ein Spieler sieht. Die Simulation spielt ganze Einsaetze ueber die Sitzung, die Ziele gelten fuer die Stufe Durchschnitt.
+Begruendung: Ein Bot, der fast perfekt ausweicht, verfaelscht die Ladung (74 % aus Perfekt-Ausweichen) und alle Zeiten.
+
+## E-026 Abstimmung der Scheibe nach der Simulation (15.12.2026)
+
+- Perfekt-Ausweichen fuellt die Ladung auf 35 % des Maximums (x perfectChargeMul, beim Rahmen shade also 70 %) statt aufs Maximum, interne Abklingzeit 20 s statt 8 s, darin +5 statt +20. Der Ueberlauf des Rahmens shade greift damit nur noch, wenn schon Ladung da ist.
+- Normaler Schuss 0,9 von REF_DPS (Pulsgewehr 2,7, Schrotarm 2,8 je Treffer), sonst ist reiner Fernkampf nicht tragfaehig.
+- Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Raeume dauern sonst 25 bis 30 s statt 45 bis 90 s.
+- Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausruestung aus dem ersten Einsatz bekaempft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
+Begruendung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.

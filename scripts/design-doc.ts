@@ -1,13 +1,13 @@
 /**
  * Design-Dokument aus den Spieldaten: docs/DESIGN.md (Deutsch). Zahlen aus src/data und src/core, Namen aus src/i18n.
- * Keine Zeitstempel. Stand Phase 1: Nahkampfwaffe, Gegner, Boss, Testarena, Kampf-Konstanten; wächst mit den Inhalten.
+ * Keine Zeitstempel. Stand Phase 2: Waffen, Faehigkeiten, Teile, Eigenschaften, Legenden, Gegner, Eliten, Boss, Raeume, Beute.
  *   npm run docs [-- --out datei.md]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ROOT, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, arenaTable, waveTable } from './doclib';
+import { ROOT, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable } from './doclib';
+import { weaponTable, abilityTable, makerTable, partTable, propTable, legendTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
 import { MELEE } from '../src/data/melee';
-import { TEST_RUN } from '../src/data/arenas';
 import { SAVE_VERSION } from '../src/core/save';
 import { starterKit } from '../src/core/starter';
 import { COMBAT_ENEMIES } from '../src/data/enemies';
@@ -35,19 +35,27 @@ const OUT = oi >= 0 ? args[oi + 1] : join(ROOT, 'docs', 'DESIGN.md');
 const L: string[] = [
   '<!-- Automatisch erzeugt aus den Spieldaten (npm run docs). Nicht von Hand bearbeiten. -->',
   '# Chrome Reaver: Werte (Stand Phase 2)', '',
-  'Alle Zahlen stammen aus `src/data` und `src/core`. Rahmen, Teile, Beute und Fernkampf kommen in späteren Phasen dazu.', '',
+  'Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot steht in `docs/BALANCE.md`.', '',
   '## Spielerfigur', '', ...statsTable('de'), '',
   '## Stil-Ränge', '', ...rankTable('de'), '',
   '## Steuerung', '', ...controlsTable('de'), '',
   '## Nahkampfwaffen', '', ...meleeTable('de'), '',
   ...MELEE.flatMap((m) => [`### Hiebe: ${m.id}`, '', ...stepTable('de', m), '']),
+  '## Waffen', '', ...weaponTable('de'), '',
+  '### Faehigkeiten', '', ...abilityTable('de'), '',
   '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
+  '## Koerperteile und Hersteller', '', ...makerTable('de'), '', ...partTable('de'), '',
+  '## Eigenschaften', '', ...propTable('de'), '',
+  '## Legendaere Eigenschaften', '', ...legendTable('de'), '',
+  '## Signaturen', '', ...signatureTable('de'), '',
   '## Gegner', '', ...enemyTable('de'), '',
   '### Getragene Ausrüstung', '', ...wearTable(), '',
-  '## Bosse', '', ...bossTable('de'), '', ...bossAttackTable('de'), '',
+  '### Elite-Eigenschaften', '', ...affixTable('de'), '',
+  '## Bosse', '', ...bossTable('de'), '', ...bossAttackTable('de'), '', ...bossPartTable('de'), '',
+  '## Beute', '', ...dropTable('de'), '',
   '## Schwierigkeit', '', ...difficultyTable('de'), '',
-  '## Testarena', '', ...arenaTable('de'), '', ...waveTable('de'), '',
-  `Richtzeit für die Wertung: ${TEST_RUN.par} s.`, '',
+  '## Raeume', '', ...roomTable('de'), '',
+  '## Erster Einsatz', '', ...firstMissionTable('de'), '',
   '## Spielstand', '', `- Version ${SAVE_VERSION}, 3 Plätze`, '',
 ];
 const out = L.join('\n');
