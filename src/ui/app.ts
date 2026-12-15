@@ -1,15 +1,15 @@
 /**
- * Ablauf ausserhalb des Kampfs: Titel → Spielstände → Hangar → Arena → Hangar.
+ * Ablauf ausserhalb des Kampfs: Titel → Spielstände → Hangar → Einsatz (Räume) → Hangar.
  * Hält Spielstand und Einstellungen, speichert nach jeder Änderung, startet die RunScene mit der passenden RunConfig.
  */
-import { applyRun } from '../core/arena';
 import type Phaser from 'phaser';
 import type { SaveData, Settings } from '../core/save';
 import { writeSlot, writeSettings } from '../platform/storage';
 import { audio } from '../audio/audio';
 import type { Track } from '../audio/api';
-import { arenaRunConfig } from '../game/arena';
-import type { RunScene, RunResult } from '../game/run';
+import { missionRunConfig, sessionFor } from '../game/mission';
+import type { RunScene } from '../game/run';
+import type { Session } from '../core/session';
 import { nav, type NavScope } from './nav';
 import { closeRadio } from './radio';
 import { h } from './dom';
@@ -28,7 +28,13 @@ export class App {
   constructor(public game: Phaser.Game, public settings: Settings) {
     this.root = document.getElementById('ui')!;
     nav.init();
+    // a mission in progress is written at once when the page goes away (the run restarts at its room entry)
+    const keep = (): void => { if (this.session && this.session.state === 'room') { this.save = this.session.persist(); this.persist(); } };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });
+    window.addEventListener('pagehide', keep);
   }
+  /** the running mission (null in the menus) */
+  session: Session | null = null;
 
   // ---------------------------------------------------------------- Bildschirme
   /** Bildschirm wechseln: altes Element raus, neues rein, Fokus-Bereich setzen */
@@ -74,18 +80,20 @@ export class App {
   hangar(): void { this.last = () => this.hangar(); hangarScreen(this); }
   openSettings(): void { const lang = this.settings.lang; settingsScreen(this, () => { if (this.settings.lang !== lang) this.last(); }); }
 
-  // ---------------------------------------------------------------- Arena
+  // ---------------------------------------------------------------- Einsatz
+  /** "Einsatz starten": continue the stored run at its room, else a new mission (first room in one tap) */
   play(opts: { bot?: boolean } = {}): void {
     const s = this.save!;
     closeRadio();
     this.screen?.remove(); this.screen = null;
     nav.clear();
     document.body.classList.add('inrun');
-    const started = performance.now();
-    const cfg = arenaRunConfig(s, this.settings, {
+    const session = this.session = sessionFor(s);
+    const cfg = missionRunConfig(session, this.settings, {
       bot: opts.bot,
       hints: s.stats.runs < 3,
-      onEnd: (r) => this.endRun(r, (performance.now() - started) / 1000),
+      onSave: (sv) => { this.save = sv; this.persist(); },
+      onEnd: (ss) => this.endRun(ss),
     });
     this.game.scene.start('run', cfg);
     const sc = this.runScene();
@@ -93,11 +101,12 @@ export class App {
   }
   runScene(): RunScene | null { return (this.game.scene.getScene('run') as RunScene) ?? null; }
 
-  private endRun(r: RunResult, real: number): void {
+  private endRun(ss: Session): void {
     this.closePause();
     this.game.scene.stop('run');
     document.body.classList.remove('inrun');
-    this.save = applyRun(this.save!, r, real);
+    this.session = null;
+    this.save = ss.save;
     this.persist();
     this.hangar();
   }

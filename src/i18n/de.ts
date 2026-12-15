@@ -71,6 +71,8 @@ export const de: Record<string, string> = {
   'run.rank': "Wertung {r}",
   'run.relay': "Relais zerstört",
   'run.wave': "Welle {n}",
+  'run.room': "Raum {n} / {m}",
+  'run.won': "Einsatz erfüllt",
   'set.accessInfo': "Funksprüche sind immer als Text zu lesen und lassen sich jederzeit überspringen. Die Schwierigkeit „Leicht“ macht Kämpfe deutlich einfacher.",
   'set.aimAssist': "Zielhilfe",
   'set.aimAssist.hint': "Schläge drehen sich zum nächsten Gegner.",

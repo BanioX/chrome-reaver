@@ -142,7 +142,7 @@ export class Hud {
       this.set('lg' + k, Math.round(b.lagV * 300), () => { b.lag.style.width = b.lagV * 100 + '%'; });
     }
     const sf = p.structure / Math.max(1, p.structureMax);
-    this.set('hp', Math.ceil(p.structure) * 10000 + p.structureMax, () => { this.hpText.textContent = `${Math.ceil(Math.max(0, p.structure))} / ${p.structureMax}`; });
+    this.set('hp', Math.ceil(p.structure) * 10000 + Math.round(p.structureMax), () => { this.hpText.textContent = `${Math.ceil(Math.max(0, p.structure))} / ${Math.round(p.structureMax)}`; });
     this.set('low', sf < LOW && p.state !== 'dead', () => this.root.classList.toggle('low', sf < LOW && p.state !== 'dead'));
     // Dash-Ladungen
     const dk = `${p.dashCharges}/${p.stats.dashCharges}/${Math.round((p.dashRecharge / p.stats.dashCd) * 10)}`;

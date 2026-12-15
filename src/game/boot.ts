@@ -5,12 +5,15 @@ import Phaser from 'phaser';
 import { RunScene } from './run';
 import { setMeta, ATLAS, type ArtMeta } from '../render/meta';
 import { preloadStarter, initLookAtlas } from '../render/body';
+import { setCast, CAST } from '../render/cast';
+import type { CastManifest } from '../art/cast';
 
 class BootScene extends Phaser.Scene {
   constructor(private done: () => void, private progress: (p: number) => void) { super('boot'); }
   preload(): void {
     this.load.on('progress', (p: number) => this.progress(p));
     this.load.multiatlas(ATLAS, 'assets/gen/atlas.json', 'assets/gen/');
+    this.load.multiatlas(CAST, 'assets/gen/cast.json', 'assets/gen/');
     preloadStarter(this.load);
   }
   create(): void { initLookAtlas(this.game); this.done(); }
@@ -24,8 +27,12 @@ export function gameSize(): { w: number; h: number } {
 }
 
 export async function createGame(progress: (p: number) => void): Promise<Phaser.Game> {
-  const meta = (await (await fetch('assets/gen/meta.json')).json()) as ArtMeta;
+  const [meta, cast] = await Promise.all([
+    fetch('assets/gen/meta.json').then((r) => r.json() as Promise<ArtMeta>),
+    fetch('assets/gen/castmeta.json').then((r) => r.json() as Promise<CastManifest>),
+  ]);
   setMeta(meta);
+  setCast(cast);
   const { w, h } = gameSize();
   return new Promise((res) => {
     const game: Phaser.Game = new Phaser.Game({

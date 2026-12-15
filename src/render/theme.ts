@@ -4,6 +4,6 @@
  */
 export interface ThemeLook { amb: number; accent: number; fog: number; glow: number }
 export const LOOKS: Record<string, ThemeLook> = {
-  factory: { amb: 0x6c7484, accent: 0xff6a1f, fog: 0x1a1612, glow: 0.34 },
+  factory: { amb: 0x9c968c, accent: 0xff6a1f, fog: 0x2a2016, glow: 0.3 },
 };
 export const lookOf = (theme: string): ThemeLook => LOOKS[theme] ?? LOOKS.factory;
