@@ -3,15 +3,15 @@
 
 Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear parts off enemies, build your own body from them. What an enemy wears, you can have.
 
-**State: phase 1.** There is one test arena with the blade, eight enemy types and one boss. Ranged combat, body parts and loot are still to come.
+**State: phase 2.** One mission in the factory zone with fight, elite and cache rooms and the boss Mahlwerk. Blade, hammer, pulse rifle and scatter arm, body parts of two makers, legendaries and one signature.
 
 <img src="../img/hero.png" alt="Null" width="100" height="180">
 
 ## Flow
 
 1. Press Play on the title screen and pick one of the three slots (new game, load, export, import, delete).
-2. In the hangar you see your frame and the result of the last mission. "Start mission" takes you to the test arena.
-3. The arena sends waves of enemies, then the boss. Whether you win or fall, you return to the hangar; credits and scrap are banked either way.
+2. In the hangar you start a mission. The first one is fixed and walks you through the essentials, later ones are rolled.
+3. A mission is a chain of rooms. Once a room is clear, the doors open; each shows the reward behind it. The boss waits at the end. If you fall, all finds and credits stay.
 
 ## Controls
 

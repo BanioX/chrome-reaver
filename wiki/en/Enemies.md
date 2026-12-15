@@ -56,6 +56,14 @@ Repairs allies with a visible beam and keeps its distance. Take it out first.
 
 Stands still and takes a lot.
 
+## Elite properties
+
+| Elite property | Effect |
+|---|---|
+| Shielded | Extra shield that recharges quickly. |
+| Exploding | Explodes on death after a short warning inside the marked radius. |
+| Accelerated | Winds up faster and moves faster. |
+
 ## Bosses
 
 | Boss | Shield / Armor / Structure | Phases from | Attacks per phase | Weak points | Signature |
@@ -76,23 +84,17 @@ Stands still and takes a lot.
 | Headbutt | 0.8 s | 24 | – |
 | Fist slam | 1 s | 26 | Shredder Fist |
 
+| Weak point | Posture | more per stagger |
+|---|---|---|
+| Claw | 150 | 30% |
+| Hopper | 190 | 30% |
+| Shredder Fist | 170 | 30% |
+
+Phases at 100, 66 and 33 % structure, none is skipped. Stagger 4 s. Phase 1: Hopper open. The belts turn. Phase 2: Emergency mode. The fist is exposed.
+
 ### Mahlwerk
 
 <img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="224" height="264">
 
 A KILN recycler on two treads with a grinder mouth in front. It waits in the Shredder Hall, where conveyor belts drag everything to the grinder at the back wall. Claw (left shoulder) and hopper (back) are free weak points: hits there fill their posture; when one breaks, it staggers and that part can be torn off. At one third you tear off its Shredder Fist, the signature, and finish it with it.
-
-## Test arena
-
-| Arena | Size (tiles) | Cover | Pillars | Spawn points |
-|---|---|---|---|---|
-| test_hall | 40 × 32 | 9 | yes | 10 |
-
-| Wave | Enemies | Elite chance |
-|---|---|---|
-| 1 | 3 × Slasher, 2 × Gunner | 0% |
-| 2 | 3 × Slasher, 2 × Breaker Drone, 2 × Kamikaze Puppet | 0% |
-| 3 | 3 × Gunner, 1 × Shield Guard, 1 × Repair Drone | 10% |
-| 4 | 1 × Shield Guard, 4 × Slasher, 2 × Gunner, 2 × Kamikaze Puppet, 1 × Repair Drone | 15% |
-| Boss | 1 × Mahlwerk | – |
 

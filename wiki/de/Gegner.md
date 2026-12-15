@@ -56,6 +56,14 @@ Repariert Verbündete mit einem sichtbaren Strahl und hält Abstand. Zuerst auss
 
 Steht still und hält viel aus.
 
+## Elite-Eigenschaften
+
+| Elite-Eigenschaft | Wirkung |
+|---|---|
+| Geschirmt | Zusätzlicher Schild, der sich schnell wieder auflädt. |
+| Explosiv | Explodiert beim Tod nach kurzer Warnung im markierten Umkreis. |
+| Beschleunigt | Holt schneller aus und bewegt sich schneller. |
+
 ## Bosse
 
 | Boss | Schild / Panzer / Struktur | Phasen ab | Angriffe je Phase | Schwachpunkte | Signatur |
@@ -76,23 +84,17 @@ Steht still und hält viel aus.
 | Kopfstoss | 0.8 s | 24 | – |
 | Faustschlag | 1 s | 26 | Schredderfaust |
 
+| Schwachpunkt | Haltung | mehr je Taumel |
+|---|---|---|
+| Klaue | 150 | 30 % |
+| Trichter | 190 | 30 % |
+| Schredderfaust | 170 | 30 % |
+
+Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
+
 ### Mahlwerk
 
 <img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="224" height="264">
 
 Recycler von KILN auf zwei Ketten, mit Mahlmaul vorn. Steht in der Schredderhalle, wo Förderbänder alles zum Mahlschlund an der Rückwand ziehen. Klaue (linke Schulter) und Trichter (hinten) sind freie Schwachpunkte: Treffer dort füllen ihre Haltung, voll taumelt er und das Teil lässt sich abreissen. Bei einem Drittel reisst du ihm die Schredderfaust ab, die Signatur, und erledigst ihn damit.
-
-## Testarena
-
-| Arena | Grösse (Kacheln) | Deckungen | Säulen | Spawn-Punkte |
-|---|---|---|---|---|
-| test_hall | 40 × 32 | 9 | ja | 10 |
-
-| Welle | Gegner | Elite-Chance |
-|---|---|---|
-| 1 | 3 × Schlitzer, 2 × Schütze | 0 % |
-| 2 | 3 × Schlitzer, 2 × Brecher-Drohne, 2 × Kamikaze-Puppe | 0 % |
-| 3 | 3 × Schütze, 1 × Schildwache, 1 × Reparatur-Drohne | 10 % |
-| 4 | 1 × Schildwache, 4 × Schlitzer, 2 × Schütze, 2 × Kamikaze-Puppe, 1 × Reparatur-Drohne | 15 % |
-| Boss | 1 × Mahlwerk | – |
 

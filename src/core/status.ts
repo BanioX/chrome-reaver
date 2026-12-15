@@ -166,7 +166,7 @@ function tickStates(w: World, e: Enemy, dt: number): void {
   if (e.stTick < DOT_TICK) return;
   e.stTick -= DOT_TICK;
   if (e.stN[BURN] > 0) stateHit(w, e, STATUS.burn.dps * DOT_TICK * e.stV[BURN] * e.stN[BURN], T_THERMAL, HF.DOT | HF.NO_POSTURE, ACTOR_PLAYER, 'burn');
-  if (e.alive && e.stN[LEAK] > 0) stateHit(w, e, STATUS.leak.structurePct * DOT_TICK * e.structureMax, T_KINETIC, HF.DOT | HF.TEAR | HF.NO_POSTURE, ACTOR_PLAYER, 'leak');
+  if (e.alive && e.stN[LEAK] > 0) stateHit(w, e, (e.boss ? STATUS.leak.bossPct : STATUS.leak.structurePct) * DOT_TICK * e.structureMax, T_KINETIC, HF.DOT | HF.TEAR | HF.NO_POSTURE, ACTOR_PLAYER, 'leak');
   if (e.alive && e.stN[SHOCK] > 0) {
     stateHit(w, e, STATUS.shock.dmg * e.stV[SHOCK], T_ELECTRIC, HF.DOT | HF.NO_POSTURE, ACTOR_PLAYER, 'shock');
     if (e.alive) {

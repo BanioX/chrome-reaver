@@ -4,6 +4,7 @@ import { fresh } from '../../src/core/save';
 import { emptyIntent, type Intent } from '../../src/core/intent';
 import { worldHash, type World } from '../../src/core/world';
 import { Bot } from '../../src/core/bot';
+import { MissionBot } from '../../src/core/botmission';
 import { weakPoint } from '../../src/core/boss';
 import { beltCarriesPlayer, setBelts } from '../../src/core/shredhall';
 import { finishable } from '../../src/core/combat/posture';
@@ -317,15 +318,14 @@ describe('Mahlwerk: whole fight', () => {
     expect(hash()).toBe(hash());
   });
 
-  it('a bot with the starter kit wins in the target window, with radio lines and the music layer', () => {
-    const sv = save();
-    const s = Session.start(sv, { seed: 2 });
-    s.jump(s.graph.nodes.find((n) => n.kind === 'boss')!.id);
-    const bot = new Bot(0.8, 2);
+  it('an average bot that played the first mission up to the boss wins in the target window, with radio lines and the music layer', () => {
+    // the realistic arrival (C2b): the boss is tuned for the kit a player brings out of the first mission's rooms
+    const s = Session.start(fresh(1, 'normal'), { seed: 2 });
+    const mb = new MissionBot(new Bot('average', 2, 'mixed'), 9);
     const ev: string[] = [];
-    let t = 0, fought = 0;
-    for (; t < 300 && s.state === 'room'; t += STEP) {
-      s.step(STEP, bot.think(s.world, STEP));
+    let fought = 0;
+    for (let t = 0; t < 1200 && s.state === 'room'; t += STEP) {
+      s.step(STEP, mb.think(s, STEP));
       if (bossOf(s.world)) fought += STEP;
       for (const e of s.takeEvents()) if (e.type === 'radio') ev.push(e.who + ':' + e.key); else if (e.type === 'music') ev.push('music:' + e.on);
     }

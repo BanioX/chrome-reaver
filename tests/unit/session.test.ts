@@ -92,11 +92,11 @@ describe('session: mission flow', () => {
     expect(s.interact()).not.toBe('container');
   });
 
-  it('room budget: a fight room has 3 waves of 5 to 7, the next wave when at most 2 are alive', () => {
+  it('room budget: a fight room has the waves of ROOM_BUDGET.fight, the next wave after nextAfter at the latest', () => {
     const s = Session.start(later(), { seed: 99 });
     expect(s.node.kind).toBe('fight');
     expect(s.room.waves).toHaveLength(ROOM_BUDGET.fight.waves);
-    for (const wv of s.room.waves) { expect(wv.units.length).toBeGreaterThanOrEqual(5); expect(wv.units.length).toBeLessThanOrEqual(7); }
+    for (const wv of s.room.waves) { expect(wv.units.length).toBeGreaterThanOrEqual(ROOM_BUDGET.fight.perWave[0]); expect(wv.units.length).toBeLessThanOrEqual(ROOM_BUDGET.fight.perWave[1]); }
     steps(s, 1, false);
     expect(s.room.wave).toBe(0);
     expect(s.room.pending).toBe(s.room.waves[0].units.length);
@@ -237,7 +237,7 @@ describe('hints of the first mission', () => {
     expect(s.hints.update(s.world, STEP)).toBe('tear');
     expect(s.hints.active).toBeNull();
   });
-  it('later missions show no hints; the elite room has 1 elite and 2 waves of 3', () => {
+  it('later missions show no hints; the elite room has 1 elite and the waves of ROOM_BUDGET.elite', () => {
     let s: Session | null = null;
     for (let sd = 1; sd < 50 && !s; sd++) { const x = Session.start(later(), { seed: sd }); if (x.graph.nodes.some((n) => n.kind === 'elite')) s = x; }
     const g = s!.graph, el = g.nodes.find((n) => n.kind === 'elite')!;
@@ -250,6 +250,7 @@ describe('hints of the first mission', () => {
     expect(s!.node.kind).toBe('elite');
     expect(s!.room.waves[0].units).toHaveLength(1);
     expect(s!.room.waves[0].units[0].elite).toBe(true);
-    expect(s!.room.waves.slice(1).map((w) => w.units.length)).toEqual([3, 3]);
+    expect(s!.room.waves).toHaveLength(1 + ROOM_BUDGET.elite.waves);
+    for (const w of s!.room.waves.slice(1)) { expect(w.units.length).toBeGreaterThanOrEqual(ROOM_BUDGET.elite.perWave[0]); expect(w.units.length).toBeLessThanOrEqual(ROOM_BUDGET.elite.perWave[1]); }
   });
 });

@@ -30,14 +30,24 @@ export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.m
  * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
 export const REF_DPS = 24;
 /** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
-export const SHOT_DPS_SHARE = 0.6;
+export const SHOT_DPS_SHARE = 0.9;
 export const CHARGED_MUL = 2;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
-export const TTK: Record<TtkClass, number> = { normal: 2, tough: 4, elite: 20, guardian: 57, boss: 120 };
+export const TTK: Record<TtkClass, number> = { normal: 2, tough: 4, elite: 20, guardian: 57, boss: 200 };
 export const TTK_TARGET: Record<TtkClass, readonly [number, number]> = {
   normal: [1, 3], tough: [3, 5], elite: [15, 25], guardian: [45, 70], boss: [90, 150],
 };
+/** Targets of the slice the simulation checks (A section 9, A section 14; design 9) */
+export const ROOM_TIME_TARGET: readonly [number, number] = [45, 90];
+/** median seconds between reward events at most */
+export const REWARD_GAP_TARGET = 30;
+/** first tear and first equip within this much game time (s) */
+export const FIRST_TEAR_TARGET = 300;
+/** first legendary within this much game time (s) */
+export const FIRST_LEGEND_TARGET = 900;
+/** melee and ranged both viable: neither profile needs more than this factor of the other's mission time */
+export const PROFILE_TIME_RATIO = 1.4;
 /** Total HP budget (all layers) of an enemy: REF_DPS * TTK[class] * ENEMY_HP_GROWTH^(gs-1) * threatMul */
 export const enemyHp = (cls: TtkClass, gs: number, threat = 1): number =>
   REF_DPS * TTK[cls] * Math.pow(ENEMY_HP_GROWTH, gs - 1) * threatMul(threat);
@@ -56,8 +66,8 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  pulse: { dmg: 1.8, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
-  scatter: { dmg: 1.9, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
+  pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
+  scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
@@ -99,9 +109,14 @@ export const CHARGE_GAIN = {
   chainFirst: 5, chainExtra: 2, chainSwingMax: 9, heavy: 12, launcher: 8, air: 4, slam: 10, parry: 20,
   reflect: 10, reflectSwingMax: 20, tearoff: 25, abilityPerTarget: 3, abilityCastMax: 12,
 } as const;
-/** perfect dodge: charge to max (x perfectChargeMul), then this internal cooldown; inside it only a flat gain */
-export const PERFECT_CHARGE_ICD = 8;
-export const PERFECT_CHARGE_INSIDE_ICD = 20;
+/**
+ * perfect dodge: charge up to PERFECT_CHARGE_FILL x max (x perfectChargeMul), then this internal cooldown; inside it
+ * only a flat gain. Tuned with the average-skill bot (C2b): a fill to the full max made perfect dodges 70 to 80 % of
+ * all charge, so melee stopped being the source (design 2.2 target: under 35 %).
+ */
+export const PERFECT_CHARGE_FILL = 0.35;
+export const PERFECT_CHARGE_ICD = 20;
+export const PERFECT_CHARGE_INSIDE_ICD = 5;
 /** overflow above chargeMax (shade passive) decays at this rate per s */
 export const CHARGE_OVERFLOW_DECAY = 10;
 /** frame passive of `shade`: perfect dodge fills charge to this multiple of max */
@@ -204,7 +219,8 @@ export const STATUS = {
   corrosion: { t: 5, armorDrain: 0.08, dmgTaken: 0.1 },
   concussion: { t: 4, postureTaken: 0.3 },
   hack: { t: 5, eliteDisable: 1.2 },
-  leak: { t: 5, structurePct: 0.02 },
+  /** bossPct: leak on a boss (a share of its huge structure would melt it: C2b sim, leak was 60 % of a boss kill) */
+  leak: { t: 5, structurePct: 0.02, bossPct: 0.002 },
 } as const;
 /** combination damage relative to the hit that triggered it, thermal shock staggers instantly */
 export const COMBO_DMG_MUL = 1.5;
@@ -466,8 +482,8 @@ export const MISSION_ROOMS = 6;
 export const DOORS_PER_STEP: readonly [number, number] = [2, 3];
 /** Room budget (4.2) and target room time (s) */
 export const ROOM_BUDGET = {
-  fight: { waves: 3, perWave: [5, 7] as readonly [number, number], nextAtAlive: 2, nextAfter: 12 },
-  elite: { elites: 1, waves: 2, perWave: [3, 3] as readonly [number, number], nextAtAlive: 2, nextAfter: 12 },
+  fight: { waves: 4, perWave: [8, 10] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
+  elite: { elites: 1, waves: 3, perWave: [5, 6] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
   /** first room of a new save: short fight */
   first: { waves: 2, perWave: [3, 4] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
 } as const;

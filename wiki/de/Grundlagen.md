@@ -3,15 +3,15 @@
 
 Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreissen, den eigenen Körper daraus bauen. Was ein Gegner trägt, kannst du haben.
 
-**Stand: Phase 1.** Es gibt eine Testarena mit der Klinge, acht Gegnerarten und einem Boss. Fernkampf, Körperteile und Beute folgen.
+**Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Lagerraeumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Koerperteile zweier Hersteller, Legenden und eine Signatur.
 
 <img src="../img/hero.png" alt="Null" width="100" height="180">
 
 ## Ablauf
 
-1. Im Titel auf Spielen drücken und einen der drei Plätze wählen (neues Spiel, laden, exportieren, importieren, löschen).
-2. Im Hangar siehst du deinen Rahmen und das Ergebnis des letzten Einsatzes. „Einsatz starten“ führt in die Testarena.
-3. Die Arena schickt Wellen von Gegnern, danach den Boss. Gewinnst du oder fällst du, kehrst du in den Hangar zurück; Credits und Schrott werden in beiden Fällen gebucht.
+1. Im Titel auf Spielen druecken und einen der drei Plaetze waehlen (neues Spiel, laden, exportieren, importieren, loeschen).
+2. Im Hangar startest du einen Einsatz. Der erste ist fest und fuehrt dich durch alles Wichtige, die spaeteren werden ausgewuerfelt.
+3. Ein Einsatz ist eine Folge von Raeumen. Ist ein Raum gesaeubert, oeffnen sich die Tueren; jede zeigt, welche Belohnung dahinter wartet. Am Ende steht der Boss. Faellst du, bleiben alle Funde und Credits.
 
 ## Steuerung
 

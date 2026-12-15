@@ -157,6 +157,8 @@ export class World {
   kills = 0; creditsGot = 0; scrapGot = 0; xpGot = 0;
   /** Schaden der Spielerseite nach Quelle (FROMS) */
   readonly dmgBy = new Float64Array(FROMS.length);
+  /** part of dmgBy: charged shots (HF.CHARGED) and ranged abilities (simulation, design 9) */
+  dmgCharged = 0; dmgRangedAb = 0;
   /** Wer die Spielerfigur zuletzt traf: Akteur, Gegnerart, Angriff ("Zerstoert durch") */
   lastHitBy: ActorRef = ACTOR_NONE; lastHitDef = ''; lastHitMove = '';
   /** Vorbelegter Treffer und Ergebnis (applyDamage); nie über einen Aufruf hinaus festhalten */

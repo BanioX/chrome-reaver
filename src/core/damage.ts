@@ -11,6 +11,7 @@ import { enemyAt } from './actors';
 import { ACTOR_PLAYER, HF, LAYER_MUL, STATUS_IDX, TAGS, type ActorRef, type DamageResult, type Hit } from './types';
 import { COMBO_KEEP, CRIT_DMG, COUNTER_MUL, FRONT_BLOCK, SHIELD_GUARD, HURT, LOW_STRUCTURE, STAGGER_DMG_TAKEN, STATUS, STYLE_BIG_MOVE, STYLE_GAIN, STYLE_REPEAT } from '../data/balance';
 import { bossPostureHit } from './boss';
+import { ABILITIES } from '../data/abilities';
 import { addPosture } from './combat/posture';
 import { killEnemy } from './combat/kill';
 import { mixMelee, mixShot, mixedStyle } from './combat/charge';
@@ -123,7 +124,11 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
   const dealt = r.dealt, crit = r.crit, blocked = r.blocked, shieldBroke = r.shieldBroke, armorBroke = r.armorBroke;
   const rS = r.shield, rA = r.armor, rT = r.structure;
   e.flash = 0.09; e.hitT = w.time; e.lastAtt = h.attacker; e.dmgT = 0;
-  if (mine) w.dmgBy[h.from] += dealt;
+  if (mine) {
+    w.dmgBy[h.from] += dealt;
+    if (h.flags & HF.CHARGED) w.dmgCharged += dealt;
+    if (h.ability >= 0 && ABILITIES[h.ability]?.from === 'ranged') w.dmgRangedAb += dealt;
+  }
   // posture
   let posture = 0, staggered = 0;
   if (!(h.flags & HF.NO_POSTURE) && h.posture > 0 && (e.postureMax > 0 || (e.bossRt && mine))) {
