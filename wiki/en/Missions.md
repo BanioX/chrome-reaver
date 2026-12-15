@@ -7,8 +7,8 @@ A mission has six steps with two or three rooms to choose from per step; the las
 
 | Room | Size (tiles) | Waves | Crates | Coolant tanks | Conveyors | Presses | Weight |
 |---|---|---|---|---|---|---|---|
-| Fight | 38–44 × 28–32 | 4 × 8–10 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
-| Elite | 34–38 × 26–28 | 1 Elite + 3 × 5–6 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
+| Fight | 38–44 × 28–32 | 4 × 9–11 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
+| Elite | 34–38 × 26–28 | 1 Elite + 3 × 6–7 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
 | Cache | 24 × 20 | – | 2–4 | 0 | 0 | 0 | 15 |
 | Boss | 44 × 34 | – | 0 | 0 | 0 | 0 | – |
 

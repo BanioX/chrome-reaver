@@ -28,6 +28,8 @@ export interface MissionStats {
   eliteTears: number[];
   /** boss fight seconds (boss alive), -1 none */
   boss: number;
+  /** tear-offs of the player (all enemy classes) and finds that entered the stash in this mission */
+  tears: number; finds: number;
 }
 export interface CampaignStats {
   skill: BotSkillId; profile: BotProfileId; seed: number;
@@ -40,6 +42,8 @@ export interface CampaignStats {
   rewards: number[];
   firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
   dodges: number; parries: number; perfects: number; deaths: number; equips: number;
+  /** dashes of the player (every dash, also those not meant as a dodge) */
+  dashes: number;
   /** total game time (s) */
   time: number;
 }
@@ -62,6 +66,8 @@ class Tracker {
     const p = w.player;
     for (let k = 0; k < c.chargeBy.length; k++) c.chargeBy[k] += p.chargeBy[k] ?? 0;
     c.perfects += p.perfects;
+    c.dashes += p.dashes;
+    this.m.tears += p.tears;
   }
   tick(s: Session): void {
     const w = s.world, now = this.base + s.time;
@@ -111,7 +117,7 @@ class Tracker {
 /** One mission with the bot on `save`; returns the save after it */
 function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBot): SaveDataV2 {
   const s = Session.start(save, { seed });
-  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1 };
+  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1, tears: 0, finds: 0 };
   const tr = new Tracker(c, m, c.time);
   while (s.state === 'room' && s.time < SIM_MISSION_CAP) {
     s.step(SIM_STEP, mb.think(s, SIM_STEP));
@@ -123,6 +129,7 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
   }
   tr.end();
   m.win = s.state === 'won'; m.time = s.time;
+  m.finds = s.result?.finds.length ?? 0;
   if (!m.win) c.deaths++;
   c.time += s.time;
   c.missions.push(m);
@@ -133,7 +140,7 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
 export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number, missions = 2): CampaignStats {
   const c: CampaignStats = {
     skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, chargeBy: [0, 0, 0, 0, 0],
-    rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, time: 0,
+    rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
   };
   let save = fresh(1, 'normal');
   const bot = new Bot(skill, hash2(seed, 0xb07) || 1, profile);

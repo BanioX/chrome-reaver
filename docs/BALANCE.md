@@ -9,50 +9,54 @@ Läufe je Stufe und Profil: 4, Einsätze je Lauf: 2. Gleiche Parameter ergeben d
 | Ziel | Soll | Ist | Erfüllt |
 |---|---|---|---|
 | Tötungszeit normaler Gegner (Median, gemischt) | 1 bis 3 s | 1,2 s | ja |
-| Tötungszeit Elite (Median, gemischt) | 15 bis 25 s | 20,6 s | ja |
-| Bosskampf (Median, gemischt) | 90 bis 150 s | 114 s | ja |
+| Tötungszeit Elite (Median, gemischt) | 15 bis 25 s | 15,2 s | ja |
+| Bosskampf (Median, gemischt) | 90 bis 150 s | 125 s | ja |
 | Raumzeit Kampf und Elite (Median, gemischt) | 45 bis 90 s | 48 s | ja |
 | Sekunden zwischen Belohnungen (Median, gemischt) | höchstens 30 s | 2,3 s | ja |
-| Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median) | höchstens 300 s | 55 s | ja |
-| Erste Legende (alle Profile, schlechtester Median) | höchstens 15 min | 209 s | ja |
+| Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median) | höchstens 300 s | 56 s | ja |
+| Erste Legende (alle Profile, schlechtester Median) | höchstens 15 min | 541 s | ja |
+| Abrisse im ersten Einsatz (Mittel, gemischt) | 8 bis 14 | 10,5 | ja |
+| Funde im Lager nach dem ersten Einsatz (Mittel, gemischt) | 12 bis 22 | 21,5 | ja |
+| Signatur aus dem ersten Bosssieg (gemischt) | jeder Lauf | 4 von 4 | ja |
+| Perfekt-Ausweichen je Ausweichversuch (gemischt) | höchstens 75 % | 48 % | ja |
 | Gemischt gewinnt den ersten Einsatz | die meisten Seeds | 4 von 4 | ja |
-| Ladung aus Perfekt-Ausweichen (gemischt) | unter 35 % | 32 % | ja |
-| Ladung aus Perfekt-Ausweichen (Fernkampf) | unter 35 % | 48 % | nein |
-| Nahkampf ist die grösste Ladungsquelle (gemischt) | ja | 38 % | ja |
+| Ladung aus Perfekt-Ausweichen (gemischt) | unter 35 % | 23 % | ja |
+| Ladung aus Perfekt-Ausweichen (Fernkampf) | unter 35 % | 37 % | nein |
+| Nahkampf ist die grösste Ladungsquelle (gemischt) | ja | 45 % | ja |
 | Ladeschüsse und Fernkampf-Fähigkeiten im Schaden (gemischt) | 25 bis 40 % | 35 % | ja |
-| Nahkampf und Fernkampf beide tragfähig (Einsatzzeit) | Faktor höchstens 1,4 | Faktor 1,3 | ja |
+| Nahkampf und Fernkampf beide tragfähig (Einsatzzeit) | Faktor höchstens 1,4 | Faktor 1,4 | ja |
 
 ## Alle Stufen und Profile
 
 | Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zäh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Anfänger | Nahkampf | 8 von 8 | 0 | 383 | 1 | 2,4 | 14,5 | 149 | 50 | 44 | 2 | 2,5 | 2,8 | 22 | 23 | 149 | 342 |
-| Anfänger | Fernkampf | 8 von 8 | 0 | 529 | 3,4 | 7,5 | 65,6 | 185 | 69 | 74 | 1,5 | 1,5 | 4,3 | 75 | 24 | 220 | 469 |
-| Anfänger | Gemischt | 8 von 8 | 0 | 336 | 1,2 | 3,5 | 16,6 | 129 | 46 | 41 | 1,6 | 1,2 | 2,8 | 32 | 19 | 32 | 313 |
-| Durchschnitt | Nahkampf | 8 von 8 | 0 | 381 | 0,7 | 2,5 | 16,9 | 147 | 50 | 47 | 2 | 2,3 | 2,8 | 28 | 24 | 104 | 349 |
-| Durchschnitt | Fernkampf | 8 von 8 | 0 | 513 | 2,5 | 6,7 | 74,1 | 189 | 63 | 79 | 1,3 | 1,2 | 2,8 | 55 | 26 | 209 | 469 |
-| Durchschnitt | Gemischt | 8 von 8 | 0 | 346 | 1,2 | 3,8 | 20,6 | 114 | 48 | 44 | 1,5 | 1,8 | 2,3 | 19 | 20 | 138 | 307 |
-| Gut | Nahkampf | 8 von 8 | 0 | 395 | 1 | 2,9 | 15,1 | 152 | 51 | 42 | 1,8 | 2,5 | 3,1 | 37 | 27 | 152 | 374 |
-| Gut | Fernkampf | 8 von 8 | 0 | 539 | 2,7 | 7,6 | 54,1 | 173 | 71 | 63 | 1,5 | 1,3 | 3,9 | 63 | 25 | 227 | 453 |
-| Gut | Gemischt | 8 von 8 | 0 | 359 | 1,3 | 4,4 | 14,4 | 129 | 53 | 45 | 1,7 | 2 | 3 | 34 | 21 | 145 | 333 |
+| Anfänger | Nahkampf | 8 von 8 | 0 | 371 | 0,8 | 2,2 | 12,7 | 159 | 50 | 44 | 2,1 | 2,7 | 3,6 | 21 | 22 | 132 | 333 |
+| Anfänger | Fernkampf | 7 von 8 | 1 | 520 | 3,5 | 6,9 | 47,4 | 223 | 69 | 76 | 1,6 | 2,2 | 1,8 | 51 | 24 | 223 | 464 |
+| Anfänger | Gemischt | 8 von 8 | 0 | 327 | 1,2 | 3,4 | 15,5 | 118 | 46 | 49 | 1,8 | 2,5 | 2,7 | 29 | 19 | 125 | 292 |
+| Durchschnitt | Nahkampf | 8 von 8 | 0 | 385 | 0,7 | 2 | 13,2 | 163 | 47 | 53 | 1,9 | 2,8 | 2,9 | 33 | 25 | 137 | 339 |
+| Durchschnitt | Fernkampf | 6 von 8 | 2 | 538 | 3,8 | 10,6 | 50,2 | 212 | 82 | 66 | 1,9 | 2,3 | 2 | 56 | 26 | 541 | 673 |
+| Durchschnitt | Gemischt | 8 von 8 | 0 | 335 | 1,2 | 3,7 | 15,2 | 125 | 47 | 48 | 2 | 2,7 | 2,3 | 29 | 20 | 128 | 297 |
+| Gut | Nahkampf | 8 von 8 | 0 | 370 | 0,8 | 2,9 | 10 | 142 | 46 | 44 | 1,9 | 2,8 | 1,6 | 37 | 29 | 137 | 347 |
+| Gut | Fernkampf | 8 von 8 | 0 | 536 | 2,4 | 7,9 | 25,8 | 191 | 72 | 61 | 1,7 | 1,8 | 2,4 | 45 | 25 | 150 | 396 |
+| Gut | Gemischt | 8 von 8 | 0 | 339 | 1,1 | 3 | 11,9 | 121 | 44 | 49 | 2 | 2,5 | 2,3 | 27 | 20 | 85 | 308 |
 
 Tötungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.
 
 ## Schaden und Ladung nach Quelle
 
-| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: Nahkampf / Perfekt-Ausweichen / Konter / Finisher / Fähigkeit | Ausweichversuche | Perfekt |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Anfänger | Nahkampf | 37 % | 0 % | 0 % | 35 % | 12 % | 6 % | 9 % | 61 % / 14 % / 10 % / 3 % / 12 % | 254 | 408 |
-| Anfänger | Fernkampf | 16 % | 25 % | 19 % | 18 % | 9 % | 5 % | 8 % | 31 % / 43 % / 8 % / 11 % / 8 % | 237 | 296 |
-| Anfänger | Gemischt | 18 % | 1 % | 28 % | 29 % | 11 % | 5 % | 8 % | 44 % / 26 % / 11 % / 10 % / 9 % | 208 | 295 |
-| Durchschnitt | Nahkampf | 33 % | 0 % | 0 % | 41 % | 12 % | 6 % | 7 % | 55 % / 17 % / 8 % / 6 % / 14 % | 364 | 464 |
-| Durchschnitt | Fernkampf | 14 % | 28 % | 17 % | 19 % | 10 % | 5 % | 8 % | 28 % / 48 % / 6 % / 10 % / 9 % | 311 | 303 |
-| Durchschnitt | Gemischt | 17 % | 0 % | 26 % | 35 % | 9 % | 5 % | 7 % | 38 % / 32 % / 9 % / 10 % / 12 % | 357 | 342 |
-| Gut | Nahkampf | 33 % | 0 % | 0 % | 38 % | 15 % | 6 % | 8 % | 57 % / 15 % / 9 % / 3 % / 16 % | 461 | 491 |
-| Gut | Fernkampf | 12 % | 27 % | 16 % | 20 % | 11 % | 5 % | 9 % | 23 % / 50 % / 6 % / 12 % / 10 % | 410 | 317 |
-| Gut | Gemischt | 15 % | 1 % | 24 % | 33 % | 14 % | 5 % | 8 % | 37 % / 34 % / 7 % / 10 % / 12 % | 410 | 401 |
+| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: Nahkampf / Perfekt-Ausweichen / Konter / Finisher / Fähigkeit | Dashes | Ausweichversuche | Perfekt |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Anfänger | Nahkampf | 41 % | 0 % | 0 % | 40 % | 8 % | 7 % | 5 % | 63 % / 9 % / 11 % / 4 % / 13 % | 1185 | 288 | 274 |
+| Anfänger | Fernkampf | 14 % | 30 % | 17 % | 18 % | 8 % | 5 % | 8 % | 35 % / 38 % / 7 % / 10 % / 9 % | 1018 | 265 | 173 |
+| Anfänger | Gemischt | 20 % | 1 % | 28 % | 33 % | 8 % | 6 % | 4 % | 47 % / 22 % / 10 % / 11 % / 11 % | 935 | 234 | 206 |
+| Durchschnitt | Nahkampf | 35 % | 0 % | 0 % | 43 % | 11 % | 6 % | 5 % | 62 % / 7 % / 12 % / 6 % / 13 % | 1310 | 402 | 207 |
+| Durchschnitt | Fernkampf | 11 % | 28 % | 15 % | 20 % | 8 % | 5 % | 13 % | 31 % / 37 % / 9 % / 14 % / 10 % | 1006 | 396 | 123 |
+| Durchschnitt | Gemischt | 18 % | 0 % | 26 % | 36 % | 9 % | 6 % | 5 % | 45 % / 23 % / 8 % / 13 % / 11 % | 1027 | 362 | 172 |
+| Gut | Nahkampf | 32 % | 0 % | 0 % | 44 % | 13 % | 6 % | 5 % | 61 % / 6 % / 10 % / 6 % / 17 % | 1255 | 469 | 192 |
+| Gut | Fernkampf | 10 % | 26 % | 13 % | 25 % | 8 % | 5 % | 12 % | 27 % / 42 % / 5 % / 15 % / 12 % | 1072 | 465 | 134 |
+| Gut | Gemischt | 19 % | 0 % | 25 % | 37 % | 8 % | 6 % | 5 % | 52 % / 16 % / 7 % / 13 % / 12 % | 988 | 432 | 150 |
 
-Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten.
+Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten. Dashes: alle Dashes der Spielerfigur. Ausweichversuche: Dashes, die der Bot gegen einen angekündigten Angriff plant. Perfekt: Perfekt-Ausweichen, höchstens eines je Dash (auch aus Dashes ohne Plan, etwa aus Bossflächen).
 
 ## Tötungszeiten je Gegnerart im Stand (Starter-Build, Ziel wehrt sich nicht)
 

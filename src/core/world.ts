@@ -32,7 +32,7 @@ import { updateAbilities, useAbility } from './abilities';
 import { beginEffectTick, tickBuffs } from './effects';
 import { tickPlayerStates } from './status';
 import { trig, T } from './combat/triggers';
-import { FIELD_ITEM, ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, POOL, SLOWMO_SLOTS, SPAWN_GRACE, SPAWN_GRACE_JITTER } from '../data/balance';
+import { FIELD_ITEM, ABILITY_EXEC, DIFFICULTY, GRAVITY, LEGACY_POSTURE, PERFECT_SLOWMO, PERFECT_WARN, POOL, SLOWMO_SLOTS, SPAWN_GRACE, SPAWN_GRACE_JITTER } from '../data/balance';
 
 export { GRAVITY };
 export const MAX_ENEMIES = POOL.enemies;
@@ -524,7 +524,9 @@ export class World {
   /** Die Spielerfigur wurde gewarnt: ein angekündigter Angriff kommt gleich (Perfekt-Ausweichen beim Dash-Start) */
   warn(e: Enemy, t: number): void {
     const p = this.player;
-    if (t <= 0.2 && dist2(p.x, p.y, e.x, e.y) < 120 * 120) { p.threat = Math.max(p.threat, 0.2); p.threatRef = e.ref; }
+    if (t <= PERFECT_WARN.before && dist2(p.x, p.y, e.x, e.y) < PERFECT_WARN.range * PERFECT_WARN.range) {
+      p.threat = Math.max(p.threat, t + PERFECT_WARN.after); p.threatRef = e.ref;
+    }
   }
 
   addShake(v: number): void { this.shake = Math.min(12, Math.max(this.shake, v)); }

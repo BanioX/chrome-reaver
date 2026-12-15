@@ -96,12 +96,12 @@ describe('Perfekt-Ausweichen', () => {
     tickCharge(w, 100);
     expect(p.charge).toBe(max);
     // inside the ICD: only a flat gain
-    p.charge = 0; p.perfectLock = 0;
+    p.charge = 0; p.perfectLock = 0; p.dashes++;
     perfectDodge(w, ACTOR_NONE);
     expect(p.perfects).toBe(2);
     expect(p.charge).toBeCloseTo(PERFECT_CHARGE_INSIDE_ICD * p.stats.chargeGain);
     // after the ICD: full again
-    w.time += PERFECT_CHARGE_ICD + 0.1; p.charge = 0; p.perfectLock = 0;
+    w.time += PERFECT_CHARGE_ICD + 0.1; p.charge = 0; p.perfectLock = 0; p.dashes++;
     perfectDodge(w, ACTOR_NONE);
     expect(p.charge).toBeCloseTo(max * SHADE_PERFECT_CHARGE_MUL * PERFECT_CHARGE_FILL);
   });

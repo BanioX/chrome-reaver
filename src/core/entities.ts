@@ -61,6 +61,8 @@ export class Player {
   overclock = 0;
   /** Sperre gegen doppeltes Perfekt-Ausweichen (Echtzeit) und interne Abklingzeit der vollen Ladung (Weltzeit) */
   perfectLock = 0;
+  /** dash number (dashes) of the last perfect dodge: one perfect dodge per dash at most */
+  perfectDash = -1;
   perfectIcdUntil = -99;
   /** Konter bereit (Restzeit) und gegen wen */
   counter = 0;
