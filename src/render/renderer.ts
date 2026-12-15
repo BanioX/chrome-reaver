@@ -22,7 +22,7 @@ import { BoltBatch } from './boltbatch';
 import { poolLayer, layerImage } from './layers';
 import { renderQuality, onQualityChange, TIERS, type Quality, type QualityTier } from './quality';
 import { View } from './view';
-import { ATLAS, figFrame, stackFrame, animLen, ptsOf } from './meta';
+import { ATLAS, figFrame, stackFrame, animLen, ptsOf, hasStack } from './meta';
 import { Particles, Debris, DEPTH_GLOW } from './particles';
 import { paintGround } from './roomground';
 import { combatFx } from './combatfx';
@@ -764,9 +764,9 @@ export class Renderer {
     if (BossView.has(e)) head = this.bv.draw(e, img, sx, sy, z, this.rot, dt);
     else if (FoeView.has(e)) head = this.fv.draw(e, i, img, sx, sy, z, this.rot, dt);
     else {
-      // units without cast frames (the boss until its own view): the old stack
+      // units without cast frames (only the training dummy of the tests): an old stack
       if (img.texture.key !== ATLAS) img.setTexture(ATLAS);
-      img.setVisible(true).setFrame(stackFrame(d.art, ang)).setPosition(sx, sy - z).setDepth(sy).setScale(e.scale || 1).setRotation(0).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
+      img.setVisible(hasStack(d.art)).setFrame(stackFrame(hasStack(d.art) ? d.art : 'crate', ang)).setPosition(sx, sy - z).setDepth(sy).setScale(e.scale || 1).setRotation(0).setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
       head = Math.max(10, e.r * 1.6);
     }
     if (e.staggerT > 0 && Math.random() < 0.12) this.parts.spawn({ x: e.x, y: e.y, z: z + 14, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, vz: 60, life: 0.35, frame: 'fx/spark', color: Math.random() < 0.5 ? P.molten : 0xffffff, orient: 1, grav: 300 });

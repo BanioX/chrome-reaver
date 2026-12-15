@@ -234,8 +234,6 @@ export class RunScene extends Phaser.Scene {
     if (k === 'wave') { const r = this.session.room.view(); this.hud.showBanner(t('run.wave', { n: v }), r.total > 1 ? `${v} / ${r.total}` : '', 1400); }
     else if (k === 'bossPhase') { const b = this.world.enemies.find((e) => e.alive && e.boss); if (b) this.hud.showBanner(t('b.' + b.boss!.id + '.name'), t('b.' + b.boss!.id + '.p' + v), 1800); }
     else if (k === 'bossOpen') this.hud.showBanner('', t('run.bossOpen'), 700);
-    else if (k === 'bossShield') this.hud.showBanner('', t('run.bossShield'), 1400);
-    else if (k === 'bossShieldDown') this.hud.showBanner('', t('run.bossShieldDown'), 1200);
   }
 
   /** Logik schneller laufen lassen (Tests): s Sekunden sofort simulieren (stops at a door) */

@@ -5,7 +5,7 @@ Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen,
 
 **Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Lagerraeumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Koerperteile zweier Hersteller, Legenden und eine Signatur.
 
-<img src="../img/hero.png" alt="Null" width="100" height="180">
+<img src="../img/hero.png" alt="Null" width="135" height="150">
 
 ## Ablauf
 

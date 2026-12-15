@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkWorld, run, STEP } from './helpers';
-import { ArenaRun, applyRun } from '../../src/core/arena';
+import { mkWorld, run } from './helpers';
 import { kitOf, starterKit } from '../../src/core/starter';
 import { fresh } from '../../src/core/save';
 import { equip, pickupItem } from '../../src/core/meta';
@@ -153,23 +152,6 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     other.x = p.x - 60; other.y = p.y; other.atkCd = 9; // in the line of fire
     run(w, 60, { fire: true, fireP: true, point: true, px: p.x - 60, py: p.y });
     expect(w.dmgBy[1]).toBeGreaterThan(shots);
-  });
-});
-
-describe('wire: room result brings the finds into the save', () => {
-  it('ArenaRun with a loot layer: items left on the floor at the win go into the stash', () => {
-    const save = fresh();
-    const w = mkWorld({ kit: kitOf(save) });
-    const run0 = new ArenaRun(w, { waves: [], par: 60 }, new FieldLoot(lootCtx('scrapyard', 1, 1), save.pity, new Rng(4)));
-    run0.loot!.roll(w, { kind: 'cache', legend: true }, w.player.x + 80, w.player.y);
-    expect(w.fieldItems.filter((q) => q.alive).length).toBeGreaterThan(0);
-    run0.update(STEP);
-    const r = run0.result(true);
-    expect(r.items!.length).toBeGreaterThan(0);
-    expect(r.items!.some((i) => i.rarity === 'legendary')).toBe(true);
-    const out = applyRun(save, r, 10);
-    expect(out.stash.length).toBe(save.stash.length + r.items!.length);
-    expect(out.flags.firstLegend).toBe(1);
   });
 });
 

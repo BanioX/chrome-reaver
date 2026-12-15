@@ -16,43 +16,43 @@ Alle Gegner der Fabrikhalle. Eliten tragen zusätzlich eine Eigenschaft und halt
 
 ### Schlitzer
 
-<img src="../img/e_slasher.png" alt="Schlitzer" width="81" height="135">
+<img src="../img/e_slasher.png" alt="Schlitzer" width="68" height="136">
 
 Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren.
 
 ### Schütze
 
-<img src="../img/e_gunner.png" alt="Schütze" width="112" height="164">
+<img src="../img/e_gunner.png" alt="Schütze" width="114" height="150">
 
 Hält Abstand und weicht seitlich aus. Ein Laserstrahl kündigt die Pulssalve an, der Schrotarm feuert einen breiten Kegel.
 
 ### Brecher-Drohne
 
-<img src="../img/e_ram_drone.png" alt="Brecher-Drohne" width="84" height="84">
+<img src="../img/e_ram_drone.png" alt="Brecher-Drohne" width="164" height="152">
 
 Rammt in gerader Linie, angekündigt durch eine Warnlinie. Prallt sie gegen eine Wand, ist sie kurz betäubt.
 
 ### Schildwache
 
-<img src="../img/e_shield_guard.png" alt="Schildwache" width="112" height="164">
+<img src="../img/e_shield_guard.png" alt="Schildwache" width="82" height="136">
 
 Blockt von vorn und dreht sich langsam. Von hinten angreifen, mit Haltungsschaden zum Taumeln bringen oder Schüsse in den Schild zurückwerfen.
 
 ### Kamikaze-Puppe
 
-<img src="../img/e_kamikaze.png" alt="Kamikaze-Puppe" width="84" height="100">
+<img src="../img/e_kamikaze.png" alt="Kamikaze-Puppe" width="90" height="150">
 
 Rennt heran, piept immer schneller und explodiert. Früh zerstört, trifft ihre Ladung nur die eigenen Leute.
 
 ### Reparatur-Drohne
 
-<img src="../img/e_repair_drone.png" alt="Reparatur-Drohne" width="57" height="162">
+<img src="../img/e_repair_drone.png" alt="Reparatur-Drohne" width="144" height="148">
 
 Repariert Verbündete mit einem sichtbaren Strahl und hält Abstand. Zuerst ausschalten.
 
 ### Übungsziel
 
-<img src="../img/e_dummy.png" alt="Übungsziel" width="100" height="136">
+
 
 Steht still und hält viel aus.
 
@@ -94,7 +94,7 @@ Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel 4 s. Phas
 
 ### Mahlwerk
 
-<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="224" height="264">
+<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="297" height="324">
 
 Recycler von KILN auf zwei Ketten, mit Mahlmaul vorn. Steht in der Schredderhalle, wo Förderbänder alles zum Mahlschlund an der Rückwand ziehen. Klaue (linke Schulter) und Trichter (hinten) sind freie Schwachpunkte: Treffer dort füllen ihre Haltung, voll taumelt er und das Teil lässt sich abreissen. Bei einem Drittel reisst du ihm die Schredderfaust ab, die Signatur, und erledigst ihn damit.
 

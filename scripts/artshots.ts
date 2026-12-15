@@ -1,37 +1,24 @@
 /**
- * Bilder für das Wiki aus der echten Grafik-Pipeline (src/art), ohne Browser: dieselben Voxel-Modelle, Posen und
- * dieselbe Sprite-Stacking-Projektion (renderStack) wie scripts/build-art.ts. Vergrössert mit nächstem Nachbarn.
- * Alles deterministisch (keine Zeit, kein Zufall).
+ * Bilder für das Wiki aus der echten Grafik-Pipeline (src/art), ohne Browser: die Spielerfigur aus dem Körper-Atlas
+ * (dollImage, dieselben Teile wie im Spiel), Gegner und Boss aus dem Cast-Atlas (bakeCast, gezeichnet wie der Renderer).
+ * Vergrössert mit nächstem Nachbarn. Alles deterministisch (keine Zeit, kein Zufall).
  */
-import { Canvas2, Img, pose, type Vox } from '../src/art/voxel';
-import { renderStack } from '../src/art/raster';
-import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
-import { FIGURES, STACKS } from '../src/art/models';
-import { P } from '../src/art/palette';
+import { Canvas2, Img } from '../src/art/voxel';
+import { dollImage } from '../src/art/doll';
+import { STARTER_LOOK, SAMPLE_LOOKS } from '../src/art/looks';
+import type { BodyLook } from '../src/core/types';
 import { ENEMIES } from '../src/data/enemies';
-import { BOSSES, bossEnemyDef } from '../src/data/bosses';
+import { BOSSES } from '../src/data/bosses';
 import { encodePng } from './png';
+import { cast, enemy, boss } from './art-cast';
 
 /** w, h: Bildgrösse in Pixeln; scale: Vergrösserungsfaktor (nächster Nachbar) gegenüber dem Original */
 export interface Pic { name: string; w: number; h: number; scale: number; png: Buffer }
 
-/** Blickwinkel der Figuren: leicht seitlich zur Kamera (wie Logo und Icons in scripts/brand.ts) */
-const FIG_ANGLE = Math.PI * 0.62;
-const STACK_ANGLE = Math.PI * 0.62;
 const BG = 0x2a3048;
+/** Puppen-Schritt (von 32) leicht seitlich zur Kamera; Blickrichtung der Gegner (von 8 bzw. 16) */
+const DOLL_STEP = 10, ENEMY_DIR = 1, BOSS_DIR = 3;
 
-/** Bild mit Schatten am Bodenpunkt, auf transparentem Grund, zugeschnitten */
-function withShadow(img: Img, ax: number, ay: number, shadow: number): Img {
-  const pad = Math.ceil(shadow) + 2;
-  const c = new Canvas2(img.w + pad * 2, img.h + pad * 2);
-  const rx = shadow, ry = Math.max(1, shadow * 0.5);
-  if (shadow > 0) for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) for (let x = -Math.ceil(rx); x <= Math.ceil(rx); x++) {
-    const d = (x / rx) ** 2 + (y / ry) ** 2;
-    if (d < 1) c.blend(Math.round(ax) + pad + x, Math.round(ay) + pad + y, P.ink, Math.round(130 * (1 - d)));
-  }
-  c.stamp(img, pad, pad);
-  return c.trim(1).img;
-}
 /** Auf dunklen Grund setzen, Rand lassen, vergrössern, als PNG kodieren */
 function finish(name: string, img: Img, scale: number, pad = 3): Pic {
   const w = (img.w + pad * 2) * scale, h = (img.h + pad * 2) * scale;
@@ -48,18 +35,11 @@ function finish(name: string, img: Img, scale: number, pad = 3): Pic {
 }
 const scaleFor = (img: Img, target: number): number => Math.max(1, Math.min(4, Math.round(target / Math.max(img.w, img.h))));
 
-function figure(id: string, anim = 'idle', frame = 0, angle = FIG_ANGLE): Img {
-  const fig = FIGURES[id];
-  if (!fig) throw new Error('Figur fehlt: ' + id);
-  const set = fig.anims === 'hero' ? HUMAN_ANIMS : ENEMY_ANIMS;
-  const keys = set[anim] ?? set.idle;
-  const { vox } = pose(fig.rig(), keys[Math.min(frame, keys.length - 1)]);
-  const r = renderStack(vox, angle, { outline: P.ink, ao: 0.3 });
-  return withShadow(r.img, r.ax, r.ay, 6);
-}
-function stack(build: () => Vox, outline: boolean, shadow: number, angle = STACK_ANGLE): Img {
-  const r = renderStack(build(), angle, { outline: outline ? P.ink : 0, ao: 0.4 });
-  return withShadow(r.img, r.ax, r.ay, shadow);
+/** Die Spielerfigur in einem Aussehen, zugeschnitten */
+function body(look: BodyLook, step = DOLL_STEP, stance: 'melee' | 'ranged' = 'melee'): Img {
+  const d = dollImage(look, step, stance).img;
+  const c = new Canvas2(d.w, d.h); c.stamp(d, 0, 0);
+  return c.trim(1).img;
 }
 /** Mehrere Bilder nebeneinander, unten bündig */
 function strip(imgs: Img[], gap = 3): Img {
@@ -69,28 +49,29 @@ function strip(imgs: Img[], gap = 3): Img {
   for (const i of imgs) { c.stamp(i, x, h - i.h); x += i.w + gap; }
   return c;
 }
-
-/** Bild eines Gegners (Figur oder Stack), wie es im Spiel erscheint */
-function enemyImg(art: string, humanoid: boolean | undefined, r: number): Img {
-  if (humanoid && FIGURES[art]) return figure(art);
-  const m = STACKS[art];
-  if (!m) throw new Error('Modell fehlt: ' + art);
-  return stack(m.build, !!m.outline, m.shadow ?? Math.max(3, r));
+/** Zeichnet mit Ankerpunkt in eine grosse Fläche und schneidet zu */
+function framed(w: number, h: number, draw: (dst: Img, x: number, y: number) => void): Img {
+  const c = new Canvas2(w, h); draw(c, w / 2, h * 0.8);
+  return c.trim(1).img;
 }
 
 /** Alle Wiki-Bilder. Namen ohne Endung; Datei: wiki/img/<name>.png */
 export function wikiPictures(): Map<string, Pic> {
   const out = new Map<string, Pic>();
   const add = (p: Pic) => { if (out.has(p.name)) throw new Error('Bild doppelt: ' + p.name); out.set(p.name, p); };
-  // Spielerfigur
-  const hero = figure('hero');
-  add(finish('hero', hero, 4));
-  add(finish('hero_turn', strip(Array.from({ length: 8 }, (_, d) => figure('hero', 'idle', 0, (d / 8) * Math.PI * 2))), 3));
-  const moves: [string, number][] = [['idle', 0], ['run', 2], ['atk1', 1], ['atk3', 1], ['heavy', 1], ['launch', 2], ['air', 1], ['slam', 0], ['dash', 0], ['finisher', 0]];
-  add(finish('hero_moves', strip(moves.map(([a, f]) => figure('hero', a, f, Math.PI * 0.4))), 3));
-  // Gegner
-  for (const e of ENEMIES) { const img = enemyImg(e.art, e.humanoid, e.r); add(finish('e_' + e.id, img, scaleFor(img, 128))); }
+  // Spielerfigur: Starter-Aussehen, Drehung, Aussehen aus Funden
+  add(finish('hero', body(STARTER_LOOK), 3));
+  add(finish('hero_turn', strip(Array.from({ length: 8 }, (_, i) => body(STARTER_LOOK, i * 4))), 2));
+  const looks = ['starter', 'ferrox', 'nivexRare', 'ferroxLegendary', 'signature'];
+  add(finish('hero_looks', strip(looks.map((k) => body(SAMPLE_LOOKS[k]))), 2));
+  // Gegner (das Übungsziel hat kein Bild)
+  const m = cast().m;
+  for (const e of ENEMIES) {
+    if (!m.enemies[e.id]) continue;
+    const img = framed(120, 120, (dst, x, y) => enemy(dst, e.id, 0, 0, 'idle', 0, ENEMY_DIR, x, y));
+    add(finish('e_' + e.id, img, scaleFor(img, 128)));
+  }
   // Bosse
-  for (const b of BOSSES) { const d = bossEnemyDef(b); const img = enemyImg(d.art, d.humanoid, d.r); add(finish('b_' + b.id, img, scaleFor(img, 256))); }
+  for (const b of BOSSES) { const img = framed(220, 220, (dst, x, y) => boss(dst, 'idle', 0, BOSS_DIR, x, y)); add(finish('b_' + b.id, img, scaleFor(img, 256))); }
   return out;
 }
