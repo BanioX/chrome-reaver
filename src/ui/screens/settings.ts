@@ -13,6 +13,7 @@ import { nav, type NavScope } from '../nav';
 import { t } from '../../i18n';
 import { audio } from '../../audio/audio';
 import { applySettings } from '../settings-apply';
+import { QUALITY_PREFS } from '../../render/quality';
 
 export type SetTab = 'audio' | 'video' | 'controls' | 'touch' | 'access' | 'game';
 const TABS: SetTab[] = ['audio', 'video', 'controls', 'touch', 'access', 'game'];
@@ -112,6 +113,7 @@ export function settingsScreen(app: App, back?: () => void): void {
         slider('music', 0, 1, 0.05, pct), slider('sfx', 0, 1, 0.05, pct, () => audio.sfx('hit', { vol: 0.8 })), slider('voice', 0, 1, 0.05, pct, () => audio.voice('Null', 'hero')),
       ];
       case 'video': return [
+        cycle('set.quality', QUALITY_PREFS, s.quality, (v) => t('set.quality.' + v), (v) => { s.quality = v; }, t('set.quality.hint')),
         toggle('bloom'), toggle('scanlines'), toggle('chroma'), toggle('lights'), toggle('dmgNumbers'),
         slider('shake', 0, 1, 0.1, pct), toggle('showFps'),
       ];

@@ -30,6 +30,8 @@ export interface Settings {
   keys: Record<Action, string[]>;
   touch: { size: number; opacity: number; left: boolean; offX: number; offY: number };
   vibration: boolean; showFps: boolean; lights: boolean;
+  /** Bildqualitaet: automatisch (nach Geraet und Bildrate) oder fest (src/render/quality.ts) */
+  quality: 'auto' | 'high' | 'medium' | 'low';
   /** Bevorzugte Steuerungshilfe (automatisch, Tastatur, Gamepad, Touch) */
   prompts: 'auto' | 'kb' | 'pad' | 'touch';
   /** Zielhilfe-Stärke 0..1 */
@@ -56,7 +58,7 @@ export function freshSettings(): Settings {
     version: SETTINGS_VERSION, music: 0.7, sfx: 0.85, voice: 0.8, shake: 1, hitstop: 1,
     bloom: true, scanlines: true, chroma: true, calm: false, colorblind: false, dmgNumbers: true, textSize: 1, lang: 'auto',
     keys: structuredClone(DEFAULT_KEYS), touch: { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 },
-    vibration: true, showFps: false, lights: true, prompts: 'auto', aimAssist: 1,
+    vibration: true, showFps: false, lights: true, quality: 'auto', prompts: 'auto', aimAssist: 1,
     autoCharged: true, autoFire: false, rumble: true,
   };
 }

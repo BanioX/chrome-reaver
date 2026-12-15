@@ -3,6 +3,7 @@
  * own image at the exported grip, tear states as prebaked masks, elites at their scale with ring and glow, a name
  * plate with part icons and the icon of the Elite-Eigenschaft, the kamikaze lamp, the repair beam, wrecks that stay.
  */
+import { poolLayer, layerImage } from './layers';
 import Phaser from 'phaser';
 import type { World } from '../core/world';
 import type { Enemy } from '../core/entities';
@@ -43,10 +44,11 @@ export class FoeView {
     const n = w.enemies.length;
     this.beepAt = new Float32Array(n).fill(-9);
     this.phase = new Float32Array(n);
+    const ringL = poolLayer(sc, depthDecal + 3);
     for (let i = 0; i < n; i++) {
       this.wpn.push(sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false));
       this.glow.push(sc.add.image(0, 0, CAST, 'fx/elite_glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.col));
-      this.ring.push(sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false).setDepth(depthDecal + 3).setTint(FOE.col));
+      this.ring.push(layerImage(ringL, CAST, 'fx/elite_ring').setVisible(false).setDepth(depthDecal + 3).setTint(FOE.col));
       this.lamp.push(sc.add.image(0, 0, 'atlas', 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.hot));
     }
     for (let i = 0; i < 4; i++) this.plate.push(sc.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#ffb36b', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5, 1).setDepth(5e6 - 2).setVisible(false));

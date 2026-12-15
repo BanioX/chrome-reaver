@@ -132,3 +132,8 @@ Begruendung: Ein Bot, der fast perfekt ausweicht, verfaelscht die Ladung (74 % a
 - Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Raeume dauern sonst 25 bis 30 s statt 45 bis 90 s.
 - Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausruestung aus dem ersten Einsatz bekaempft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
 Begruendung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.
+
+## E-027 Bildqualitaet in drei Stufen, automatisch nach Bildrate (15.12.2026)
+
+Stufen hoch, mittel, niedrig als Daten in `src/render/quality.ts`. Start nach Geraet (Desktop hoch, Touch mittel, Software-Rendering niedrig); automatisch eine Stufe tiefer, wenn der Median der echten Bildzeiten der letzten 3 s ueber 20 ms liegt (hoechstens alle 5 s, nie bei Pause, Finisher, Zeitlupe oder Inszenierung), hoeher erst nach einem ganzen Einsatz deutlich ueber 58 Bildern/s, hoechstens bis zur Geraetestufe. Die erreichte Stufe gilt je Geraet (localStorage `reaver-quality`). Eine feste Wahl in den Einstellungen oder `?q=` schaltet die Automatik ab. Der Bloom auf halber Aufloesung ist mit Phasers Filtern nicht moeglich: mittel nutzt 2 Weichzeichner-Schritte.
+Begruendung: Die GPU eines echten Handys laesst sich hier nicht messen (Fakt F1); die Stufe muss sich auf dem Geraet selbst finden. Hauptthread im Stresstest: Feindgeschosse gebuendelt, feste Tiefen in eigenen Ebenen, Schadenszahlen einmal je Bild gezeichnet.
