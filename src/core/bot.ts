@@ -4,14 +4,16 @@
  * projectiles, its own bars and cooldowns. Reaction delay on every new telegraph, timing error on dodges and parries,
  * aim error, missed chances.
  *
- * Play loop (profile 'mixed'): melee chains build charge, at `spendAt` it backs off to `keep` px and spends it
- * (charged shots, ranged abilities), then goes back in. 'melee' never shoots; 'ranged' keeps its distance and only
- * strikes what stands in its face or is staggered. Heavies to stagger, finishers taken on staggered enemies.
+ * Play loop (profile 'mixed', the charge cycle of E-048): melee chains fill the bar, at `spendAt` it backs off to
+ * `keep` px and holds fire until the bar is empty (strong rounds, ranged abilities), then goes back in. 'melee' never
+ * shoots; 'ranged' keeps its distance and only strikes what stands in its face or is staggered; 'both' chains with
+ * the fire button held all the time and never steps out. Heavies to stagger, finishers taken on staggered enemies.
  * Boss: works the free weak points (stands outside the zone and strikes inward), takes the prompted tear.
  *
  * Constructor: new Bot(skill = 0.8 | 'novice' | 'average' | 'good', seed = 1, profile = 'mixed').
  */
 import { abilityCost } from './abilities';
+import { strongCost } from './combat/charge';
 import type { World } from './world';
 import type { Intent } from './intent';
 import { emptyIntent } from './intent';
@@ -57,6 +59,8 @@ export class Bot {
   private presses = 0;
   /** mixed loop: true while spending the charge at range */
   private spending = false;
+  /** mixed: release the fire button for one tick when the discharge starts (a fresh press arms strong rounds) */
+  private release = false;
   /** aim error: current offset and when to roll the next */
   private aimOff = 0;
   private aimT = 0;
@@ -174,7 +178,8 @@ export class Bot {
       if (!a || p.abCd[k] > 0) continue;
       const ranged = a.src === 1;
       let want: boolean;
-      if (ranged) want = (spend || !this.prof.melee || p.charge >= p.stats.chargeMax * 0.95) && d > 40 && d < Math.max(140, a.range + 60) && (p.charge >= abilityCost(w, a) || p.freeRanged);
+      if (ranged) want = (spend ? p.freeRanged || !this.prof.shoot || !p.kit.gun || p.charge >= p.stats.chargeMax * 0.6 : !this.prof.melee || p.charge >= p.stats.chargeMax * 0.95) && d > 40 && d < Math.max(140, a.range + 60) && (p.charge >= abilityCost(w, a) || p.freeRanged);
+      else if (spend && this.prof.melee && p.kit.gun && !p.freeRanged) want = false; // discharging: the gun, no melee skill
       else want = this.prof.melee ? d < 70 && (crowd >= 2 || t.elite || !!t.boss || this.rnd() < 0.3) : d < 45 && crowd >= 2;
       if (!want) continue;
       i.point = true; i.px = t.x; i.py = t.y;
@@ -191,6 +196,9 @@ export class Bot {
     i.point = false; i.ax = i.ay = 0; i.mx = i.my = 0;
     this.grow(w.enemies.length);
     this.watchAreas(w);
+    // 'both': the fire button is held all the time, whatever else happens; mixed: held while building (shots from
+    // the shoulder and normal shots on the way in), released for one tick when the discharge starts
+    if ((this.prof.both || (this.prof.spendAt > 0 && !this.spending)) && p.kit.gun) i.fire = true;
     if ((this.aimT -= dt) <= 0) { this.aimT = BOT_AIM_HOLD; this.aimOff = this.noise(sk.aim); }
 
     // --- look at the enemies: target, crowd, windups (reaction clock per windup)
@@ -298,8 +306,9 @@ export class Bot {
     // --- mixed loop: spend at range once charged, back in when empty
     const cmax = p.stats.chargeMax, g = p.kit.gun;
     if (pr.spendAt > 0) {
-      if (!this.spending && (p.charge >= cmax * pr.spendAt || p.freeRanged)) this.spending = true;
-      else if (this.spending && p.charge < cmax * pr.buildAt && !p.freeRanged) this.spending = false;
+      const empty = p.charge < Math.max(cmax * pr.buildAt, strongCost(w) || cmax * 0.15);
+      if (!this.spending && (p.charge >= cmax * pr.spendAt || p.freeRanged)) { this.spending = true; this.release = true; }
+      else if (this.spending && empty && !p.freeRanged) this.spending = false;
     }
     const ranged = !pr.melee || this.spending;
     const counterReady = p.counter > 0;
@@ -312,7 +321,9 @@ export class Bot {
       i.mx += (-dy / d) * side; i.my += (dx / d) * side;
       if (this.sideT > 0) { i.mx = this.sideX; i.my = this.sideY; }
       if (stand >= 0) { const an = Math.atan2(gy - p.y, gx - p.x) + this.aimOff; i.ax = Math.cos(an); i.ay = Math.sin(an); }
-      if (g && pr.shoot && los && d < 260) i.fire = true;
+      // a fresh press arms strong rounds after melee (the trigger, E-048): let go for one tick, then hold
+      if (g && pr.shoot && los && d < 260) i.fire = !this.release && (p.trigger || !p.fireWas);
+      this.release = false;
       if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, t, dEdge, crowd, dt, true);
       return i;
     }
@@ -326,8 +337,8 @@ export class Bot {
       if (md > 50) { const st = this.steer(w, mx, my); i.mx = st[0]; i.my = st[1]; } else { i.mx = (mx - p.x) / md; i.my = (my - p.y) / md; }
       if (md > 110 && p.dashCharges > 1 && this.rnd() < 0.01) i.dash = true;
       if (this.sideT > 0) { i.mx = this.sideX * 0.8 + i.mx * 0.2; i.my = this.sideY * 0.8 + i.my * 0.2; }
-      // pulse while closing in (mixed): only charged shots, so the charge is spent and melee stays the builder
-      if (g && pr.shoot && los && d < 200 && d > 60 && p.charge >= g.def.chargeCost * 3) i.fire = true;
+      // closing in with an empty bar (mixed): normal shots on the way; 'both' fires all the time
+      if (g && pr.shoot && los && d < 200 && d > 60 && p.charge < strongCost(w)) i.fire = true;
     } else {
       i.ax = dx / d; i.ay = dy / d;
       i.mx = (dx / d) * 0.1; i.my = (dy / d) * 0.1;
@@ -340,6 +351,8 @@ export class Bot {
         else if (p.chainIdx >= 1 && p.chainIdx <= 3 && this.presses % 23 === 0 && !t.boss) { this.holdT = HOLD_T + 0.05; i.attack = true; }
       } else if (p.state === 'airAttack' || p.state === 'air') { i.attackP = true; if (this.presses++ % 5 === 4) i.slam = true; }
     }
+    // mixed: shots from the shoulder during the chain (free, normal shots, they keep the combo going)
+    if (g && pr.shoot && los && pr.spendAt > 0 && inReach) i.fire = true;
     if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, t, dEdge, crowd, dt, false);
     return i;
   }

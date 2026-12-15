@@ -1,15 +1,16 @@
 /**
  * Sounds of the stage POLISH (D1, D3): tearSnap = the short tear of a normal enemy (a dry metal snap with a click and
  * a small sub, about 0.15 s); tearLand = the torn part lands as the pickup (a short clink); switchMelee = drawing the
- * blade after shots (a rising steel ring with a hiss); switchRanged = raising the gun after melee hits (a servo
- * chirp and a click); chargedShot2 = the layer under a charged shot that makes it clearly heavier than a plain one.
+ * blade after shots (a rising steel ring with a hiss); switchRanged = ENTLADEN, the first strong round of a discharge
+ * (a servo chirp and a click); chargedShot2 = the layer under a strong round that makes it clearly heavier than a
+ * plain one (a deep thump and a falling saw); chargeEmpty = LEER, the magazine runs dry (two dry clicks, no tone).
  * Same synth building blocks and level range as sfx2.
  */
 import type { Sfx } from './api';
 import type { Def } from './sfx';
 import { shards, thump } from './sfx';
 
-export const SFX_P4: Pick<Record<Sfx, Def>, 'tearSnap' | 'tearLand' | 'switchMelee' | 'switchRanged' | 'chargedShot2'> = {
+export const SFX_P4: Pick<Record<Sfx, Def>, 'tearSnap' | 'tearLand' | 'switchMelee' | 'switchRanged' | 'chargedShot2' | 'chargeEmpty'> = {
   tearSnap: { gap: 60, max: 3, vip: true, vr: 0.05, play(s, o, t, p, v) {
     s.tone(o, t, { type: 'square', f: 1500 * p, f2: 420 * p, dur: 0.09, vol: 0.045 * v, fl: 'bandpass', fq: 2000, Q: 4 });
     s.noise(o, t, { dur: 0.12, vol: 0.11 * v, a: 0.002, fl: 'bandpass', fq: 3800, fq2: 900, Q: 1.1 });
@@ -36,8 +37,15 @@ export const SFX_P4: Pick<Record<Sfx, Def>, 'tearSnap' | 'tearLand' | 'switchMel
     return 0.14;
   } },
   chargedShot2: { gap: 90, max: 2, vr: 0.03, play(s, o, t, p, v) {
-    thump(s, o, t, 70 * p, 0.22 * v, 0.18);
-    s.tone(o, t, { type: 'sawtooth', f: 260 * p, f2: 90 * p, dur: 0.18, vol: 0.04 * v, fl: 'lowpass', fq: 900 });
-    return 0.19;
+    thump(s, o, t, 62 * p, 0.3 * v, 0.22);
+    s.tone(o, t, { type: 'sawtooth', f: 300 * p, f2: 70 * p, dur: 0.22, vol: 0.055 * v, fl: 'lowpass', fq: 1100 });
+    s.noise(o, t, { dur: 0.1, vol: 0.06 * v, fl: 'bandpass', fq: 900, Q: 1.2 });
+    return 0.23;
+  } },
+  chargeEmpty: { gap: 300, max: 1, vr: 0.02, play(s, o, t, p, v) {
+    s.noise(o, t, { dur: 0.018, vol: 0.09 * v, fl: 'highpass', fq: 3500 });
+    s.tone(o, t, { type: 'square', f: 1900 * p, dur: 0.012, vol: 0.03 * v, fl: 'bandpass', fq: 2600, Q: 5 });
+    s.noise(o, t + 0.07, { dur: 0.014, vol: 0.06 * v, fl: 'highpass', fq: 4200 });
+    return 0.1;
   } },
 };

@@ -14,7 +14,7 @@ import { kitOf } from './starter';
 import { effectiveLegend, itemAbilities, sigMod } from './items';
 import { describeMod } from './mods';
 import type { Lang } from '../i18n';
-import { FIELD_SWAP_IFRAMES, OFFER_REACH, REF_DPS, WEAPON_BASE, CHARGED_MUL } from '../data/balance';
+import { FIELD_SWAP_IFRAMES, OFFER_REACH, REF_DPS, WEAPON_BASE } from '../data/balance';
 import { buildKit } from './kit';
 import type { Kit } from './types';
 
@@ -123,13 +123,13 @@ export interface CompareCard {
 export interface WeaponLine { key: 'hit' | 'dps' | 'shot' | 'charged'; from: number; to: number; better: boolean }
 
 /** damage numbers of the kit's weapons (stats applied, against no particular enemy type) */
-function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: number } {
+function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: number; strong: number } {
   const s = k.stats, m = k.melee, g = k.gun;
   const hit = m ? m.dmg * s.meleeDmg : 0;
   const dps = m ? m.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / m.speed * s.attackSpeed * s.meleeDmg : 0;
   const shot = g ? g.dmg * g.def.pellets * s.rangedDmg : 0;
   const shotDps = g ? shot * g.def.rate * s.fireRate : 0;
-  return { hit, dps, shot, shotDps };
+  return { hit, dps, shot, shotDps, strong: g ? shot * g.def.chargedMul : 0 };
 }
 /** the weapon lines of a find for the melee or ranged slot (rounded lines that do not change are dropped) */
 function weaponLines(save: SaveDataV2, seed: ItemSeed): WeaponLine[] {
@@ -138,7 +138,7 @@ function weaponLines(save: SaveDataV2, seed: ItemSeed): WeaponLine[] {
   const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [seed.slot]: { ...seed, uid: 0 } } }));
   const rows: [WeaponLine['key'], number, number][] = seed.slot === 'melee'
     ? [['hit', a.hit, b.hit], ['dps', a.dps, b.dps]]
-    : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.shot * CHARGED_MUL, b.shot * CHARGED_MUL]];
+    : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.strong, b.strong]];
   const out: WeaponLine[] = [];
   for (const [key, from, to] of rows) if (Math.round(from * 10) !== Math.round(to * 10)) out.push({ key, from, to, better: to > from });
   return out;

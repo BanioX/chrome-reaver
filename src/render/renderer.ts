@@ -837,8 +837,10 @@ export class Renderer {
         case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
         case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
         case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
-        case 'charged': im.setFrame('fx/spark').setScale(2.6, 1.3).setRotation(ang).setAlpha(1);
-          gf.lineStyle(2, OWN.charged, 0.5); gf.lineBetween(sx - Math.cos(ang) * 14, sy - q.z - Math.sin(ang) * 14, sx, sy - q.z); break;
+        // strong round (E-048): a big white-cyan bolt with a long bright tail, clearly heavier than the plain shot
+        case 'charged': im.setFrame('fx/spark').setScale(3.8, 1.9).setRotation(ang).setAlpha(1);
+          gf.lineStyle(4, OWN.charged, 0.35); gf.lineBetween(sx - Math.cos(ang) * 26, sy - q.z - Math.sin(ang) * 26, sx, sy - q.z);
+          gf.lineStyle(1.5, 0xffffff, 0.8); gf.lineBetween(sx - Math.cos(ang) * 16, sy - q.z - Math.sin(ang) * 16, sx, sy - q.z); break;
         case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
         default:
           // own plain shot (enemy bolts: BoltBatch, an orange glow with a dark core, never confused with own shots)

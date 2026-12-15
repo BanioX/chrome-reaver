@@ -8,7 +8,7 @@
 import { Rng } from './rng';
 import { FxBuffer } from './fx';
 import { Grid } from './spatial';
-import { Level } from './level';
+import { Level, T_FREE } from './level';
 import type { RoomLayout } from './roomgen';
 import { updateHazards } from './hazards';
 import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
@@ -430,9 +430,20 @@ export class World {
   dropItem(seed: ItemSeed, x: number, y: number): FieldItem | null {
     const q = this.itemPool.alloc();
     if (!q) { this.found.push(seed); this.fx.emit('pickup', x, y, 0, 1, 'item'); return null; }
+    // never leave an item inside a wall: nudge it to the nearest free spot (fixed ring search, no rng)
+    if (!this.freeSpot(x, y)) {
+      search: for (let r = 8; r <= 64; r += 8) for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU, nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+        if (this.freeSpot(nx, ny)) { x = nx; y = ny; break search; }
+      }
+    }
     q.alive = true; q.seed = seed; q.x = x; q.y = y; q.z = 2; q.vz = 120; q.t = 0;
     this.fx.emit('itemDrop', x, y, 0, 0, seed.rarity);
     return q;
+  }
+  private freeSpot(x: number, y: number): boolean {
+    const l = this.level;
+    return l.tileAt(x, y) === T_FREE && l.tileAt(x + 6, y) === T_FREE && l.tileAt(x - 6, y) === T_FREE && l.tileAt(x, y + 6) === T_FREE && l.tileAt(x, y - 6) === T_FREE;
   }
   private updateItems(dt: number): void {
     const p = this.player, pool = this.itemPool, r2 = FIELD_ITEM.reach * FIELD_ITEM.reach;
