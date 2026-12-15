@@ -6,6 +6,7 @@
  * Alle Richtungen hier sind Bildschirm-Richtungen; die Eingabe rechnet sie in Weltrichtungen um.
  */
 import type { Action } from './keys';
+import { EdgeLatch } from './latch';
 
 export interface TouchLayout { size: number; opacity: number; left: boolean; offX: number; offY: number; }
 
@@ -28,20 +29,28 @@ class TouchState {
   aimSlot = -1; aimX = 0; aimY = 0; aimM = 0;
   /** Fähigkeit beim Loslassen: Platz (-1 = keine), Richtung und Stärke (0 = getippt: Hilfsziel) */
   castSlot = -1; castX = 0; castY = 0; castM = 0;
-  private heldSet = new Set<Action>();
-  private hitSet = new Set<Action>();
-  private relSet = new Set<Action>();
+  /** buttons; edges wait for a frame that ran a logic tick */
+  private btn = new EdgeLatch<Action>();
+  /** abilities act on release: held while dragged, their edge comes with the release (cleared like the latch) */
+  private abDown = new Set<Action>();
+  private castHit = new Set<Action>();
   private root: HTMLElement | null = null;
   private stick: { id: number; x: number; y: number; el: HTMLElement; knob: HTMLElement } | null = null;
   /** Knöpfe nach Aktion (für Anzeige: Abklingzeit, Ladung, Ziel) */
   readonly btns: Partial<Record<Action, HTMLElement>> = {};
   layout: TouchLayout = { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 };
-  held(a: Action): boolean { return this.heldSet.has(a); }
-  hit(a: Action): boolean { return this.hitSet.has(a); }
-  rel(a: Action): boolean { return this.relSet.has(a); }
-  endFrame(): void { this.hitSet.clear(); this.relSet.clear(); this.swipe = ''; this.nextX = this.nextY = 0; this.castSlot = -1; }
-  press(a: Action): void { this.heldSet.add(a); this.hitSet.add(a); }
-  release(a: Action): void { if (!this.heldSet.has(a)) return; this.heldSet.delete(a); this.relSet.add(a); }
+  held(a: Action): boolean { return this.btn.held(a) || this.abDown.has(a); }
+  hit(a: Action): boolean { return this.btn.hit(a) || this.castHit.has(a); }
+  rel(a: Action): boolean { return this.btn.rel(a); }
+  take(a: Action): boolean { return this.btn.take(a); }
+  /** end of a frame: one-shot results (hits, swipe, released cast) stay until a frame consumed them */
+  endFrame(consumed = true): void {
+    this.btn.endFrame(consumed);
+    if (!consumed) return;
+    this.castHit.clear(); this.swipe = ''; this.nextX = this.nextY = 0; this.castSlot = -1;
+  }
+  press(a: Action): void { this.btn.press(a); }
+  release(a: Action): void { this.btn.release(a); }
   get mounted(): boolean { return !!this.root; }
 
   /** Steuerung einblenden (nur auf Touch-Geräten oder auf Wunsch) */
@@ -82,16 +91,16 @@ class TouchState {
     this.button(pad, 'dash', 'dash', { down: () => this.press('dash'), up: () => this.release('dash') });
     // Fähigkeiten: Loslassen wirkt
     (['ab1', 'ab2', 'ab3', 'ab4'] as const).forEach((a, slot) => this.button(pad, a, 'ab ' + a, {
-      down: () => { this.aimSlot = slot; this.aimM = 0; this.heldSet.add(a); },
+      down: () => { this.aimSlot = slot; this.aimM = 0; this.abDown.add(a); },
       move: (dx, dy) => {
         const l = Math.hypot(dx, dy), R = 70 * this.layout.size;
         if (l > DRAG * this.layout.size) { this.aimX = dx / l; this.aimY = dy / l; this.aimM = Math.min(1, l / R); } else this.aimM = 0;
         return false;
       },
       up: (_dx, _dy, _dt, cancel) => {
-        if (!cancel) { this.castSlot = slot; this.castX = this.aimX; this.castY = this.aimY; this.castM = this.aimM; this.hitSet.add(a); }
         this.aimSlot = -1; this.aimM = 0;
-        this.release(a);
+        this.abDown.delete(a);
+        if (!cancel) { this.castSlot = slot; this.castX = this.aimX; this.castY = this.aimY; this.castM = this.aimM; this.castHit.add(a); }
       },
     }));
     this.button(pad, 'interact', 'int', { down: () => this.press('interact'), up: () => this.release('interact') });
@@ -182,7 +191,7 @@ class TouchState {
   }
   show(on: boolean): void { if (this.root) this.root.style.display = on ? '' : 'none'; }
   unmount(): void {
-    this.root?.remove(); this.root = null; this.stick = null; this.heldSet.clear(); this.mx = this.my = 0;
+    this.root?.remove(); this.root = null; this.stick = null; this.btn.reset(); this.castHit.clear(); this.abDown.clear(); this.mx = this.my = 0;
     for (const k of Object.keys(this.btns)) delete this.btns[k as Action];
     this.aimSlot = -1; this.castSlot = -1; this.fireAx = this.fireAy = 0;
   }

@@ -18,6 +18,7 @@ import { P } from '../art/palette';
 import { AFFIXES } from '../data/enemies';
 import { lookOf } from './theme';
 import { addChroma, type Chroma } from './chroma';
+import { renderQuality, type Quality } from './quality';
 import { View } from './view';
 import { ATLAS, figFrame, stackFrame, animLen, ptsOf } from './meta';
 import { Particles, Debris, DEPTH_GLOW } from './particles';
@@ -133,6 +134,7 @@ export class Renderer {
 
   constructor(scene: Phaser.Scene, world: World, settings: RenderSettings) {
     this.sc = scene; this.w = world; this.settings = settings;
+    this.quality = renderQuality(scene.renderer.type === Phaser.WEBGL ? (scene.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl : null).q;
     this.buildGround();
     this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
@@ -178,6 +180,7 @@ export class Renderer {
       this.glowImg = scene.add.image(0, 0, 'glowmap').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_LIGHT + 1).setOrigin(0.5);
     }
     this.flashImg = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 1).setDepth(DEPTH_TEXT + 10).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+    if (this.quality === 'low') this.gradeRect = scene.add.rectangle(0, 0, 4000, 4000, 0x000000, 1).setDepth(DEPTH_TEXT + 9).setAlpha(0);
     this.applyFilters();
     this.camX = world.player.x; this.camY = world.player.y;
   }
@@ -187,7 +190,9 @@ export class Renderer {
     const cam = this.sc.cameras.main;
     if (this.sc.renderer.type !== Phaser.WEBGL || !cam.filters) return;
     cam.filters.external.clear();
-    this.bloom = null; this.grade = null; this.vignette = null;
+    this.bloom = null; this.grade = null; this.vignette = null; this.chroma = null;
+    // quality "low" (software renderer): no camera filters at all; the grade becomes a cheap tint rectangle
+    if (this.quality === 'low') return;
     this.grade = cam.filters.external.addColorMatrix();
     if (this.settings.bloom) {
       // quality tier on touch devices (design 8): bloom with 2 blur steps, no chroma
@@ -198,6 +203,10 @@ export class Renderer {
     this.chroma = this.settings.chroma && !this.lowTier ? addChroma(this.sc, cam) : null;
   }
   chroma: Chroma | null = null;
+  /** render quality: 'low' under a software rasterizer or with ?q=low (no camera filters) */
+  readonly quality: Quality;
+  /** quality low: overclock and low structure tint the screen through this rectangle instead of the colour matrix */
+  private gradeRect: Phaser.GameObjects.Rectangle | null = null;
   /** touch device: lower render tier */
   readonly lowTier = isTouchDevice();
   private chromaT = 0;
@@ -560,6 +569,11 @@ export class Renderer {
       this.grade.colorMatrix.reset();
       if (oc) { this.grade.colorMatrix.saturate(-0.35, true); this.grade.colorMatrix.brightness(1.03, true); }
       if (p.hp < p.maxHp * 0.25 && p.state !== 'dead') this.grade.colorMatrix.saturate(-0.3, true);
+    } else if (this.gradeRect) {
+      const low = p.hp < p.maxHp * 0.25 && p.state !== 'dead';
+      if (low) this.gradeRect.setFillStyle(0x2a0608, 1).setAlpha(0.22);
+      else if (p.overclock > 0) this.gradeRect.setFillStyle(0x1c3a52, 1).setAlpha(0.16);
+      else this.gradeRect.setAlpha(0);
     }
     // ---- Boden
     this.ground.setPosition(v.vx(0, 0), v.vy(0, 0)).setRotation(this.rot);

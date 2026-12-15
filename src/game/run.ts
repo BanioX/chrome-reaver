@@ -11,6 +11,7 @@ import { emptyIntent, type Intent } from '../core/intent';
 import { Renderer, defaultRenderSettings, type RenderSettings } from '../render/renderer';
 import { RoomView } from '../render/roomview';
 import { Input } from '../input/input';
+import { gamepads } from '../input/pads';
 import { touch, isTouchDevice, type TouchLayout } from '../input/touch';
 import type { Device } from '../input/input';
 import { Hud } from '../ui/run/hud';
@@ -85,13 +86,26 @@ export class RunScene extends Phaser.Scene {
   /** Zeitpunkt (performance.now) der Ergebnis-Meldung, vorher zeigt das Banner */
   private endAt = -1;
   private debugEl: HTMLElement | null = null;
-  private fpsAcc = 0; private fpsN = 0; private fps = 60;
+  private fpsAcc = 0; private fpsN = 0;
+  /** real frames per second (frames counted over real time, not Phaser's smoothed delta) */
+  fps = 0;
   /** Logik-Schritt in ms (gleitend), Schritte im letzten Bild (Stresstest, Debug) */
   stepMs = 0; ticksLast = 0;
-  /** frame time (ms, smoothed) and a ring of the last 600 frames: frame ms, step ms per frame (stress report) */
-  frameMs = 16.7;
-  readonly perf = { frame: new Float32Array(600), step: new Float32Array(600), n: 0 };
-  private lastNow = 0;
+  /** real frame time (ms, smoothed) and main-thread ms per frame (update = prestep..prerender, render = prerender..postrender) */
+  frameMs = 16.7; updMs = 0; rndMs = 0;
+  /** ring of the last 600 frames: real frame ms, step ms, update ms, render ms (stress report, tests) */
+  readonly perf = { frame: new Float32Array(600), step: new Float32Array(600), upd: new Float32Array(600), rnd: new Float32Array(600), n: 0 };
+  /** frame clock (ms, the frame's timestamp) of the previous frame; -1 = start again without a time jump */
+  private lastT = -1;
+  private tPre = 0; private tRnd = 0;
+  private onPreStep = (): void => { this.tPre = performance.now(); };
+  private onPreRender = (): void => { this.tRnd = performance.now(); this.updMs = this.tRnd - this.tPre; };
+  private onPostRender = (): void => {
+    this.rndMs = performance.now() - this.tRnd;
+    const k = (this.perf.n + 599) % 600; this.perf.upd[k] = this.updMs; this.perf.rnd[k] = this.rndMs;
+  };
+  /** a hidden tab stops the frames: no time may pile up meanwhile */
+  private onVis = (): void => { this.lastT = -1; };
   onPause: (() => void) | null = null;
   /** touch aiming (assist target, swipe target, dragged casts) and its overlay */
   readonly touchAim = new TouchAim();
@@ -103,7 +117,7 @@ export class RunScene extends Phaser.Scene {
   constructor() { super('run'); }
 
   init(cfg: RunConfig): void {
-    this.hintsShown ??= new Set(); this.hintNext = 0; this.cfg = cfg; this.endAt = -1; this.acc = 0; this.paused = false; this.leaving = false; this.hintOn = null;
+    this.hintsShown ??= new Set(); this.hintNext = 0; this.cfg = cfg; this.endAt = -1; this.acc = 0; this.lastT = -1; this.paused = false; this.leaving = false; this.hintOn = null;
   }
 
   create(): void {
@@ -143,10 +157,12 @@ export class RunScene extends Phaser.Scene {
     this.checkOrient();
     audio.music(s.node.kind === 'boss' ? 'boss' : 'action');
     this.events.once('shutdown', () => this.cleanup());
+    this.game.events.on('prestep', this.onPreStep); this.game.events.on('prerender', this.onPreRender); this.game.events.on('postrender', this.onPostRender);
+    document.addEventListener('visibilitychange', this.onVis);
     this.cameras.main.fadeIn(FADE_IN, 0, 0, 0);
     // events of the room entry (roomStart) are already queued
     this.drainEvents();
-    (window as unknown as { reaver: Record<string, unknown> }).reaver = Object.assign((window as unknown as { reaver?: Record<string, unknown> }).reaver ?? {}, { scene: this, world: w, session: s, fast: (sec: number) => this.fast(sec) });
+    (window as unknown as { reaver: Record<string, unknown> }).reaver = Object.assign((window as unknown as { reaver?: Record<string, unknown> }).reaver ?? {}, { scene: this, world: w, session: s, fast: (sec: number) => this.fast(sec), quality: this.rend.quality });
   }
   private botOf: Session | null = null;
 
@@ -178,8 +194,9 @@ export class RunScene extends Phaser.Scene {
 
   private rumble(s: number, ms: number): void {
     try {
-      const pads = navigator.getGamepads?.() ?? [];
-      for (const p of pads) {
+      const pads = gamepads();
+      for (let k = 0; k < pads.length; k++) {
+        const p = pads[k];
         const act = (p as Gamepad & { vibrationActuator?: { playEffect: (t: string, o: object) => Promise<unknown> } } | null)?.vibrationActuator;
         if (act) void act.playEffect('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: Math.min(1, s * 1.3) }).catch(() => undefined);
       }
@@ -253,13 +270,25 @@ export class RunScene extends Phaser.Scene {
     this.tick(emptyIntent());
   }
 
-  update(_time: number, delta: number): void {
-    const dt = Math.min(delta / 1000, 0.1);
+  /**
+   * One frame. Time comes from the frame clock (the requestAnimationFrame timestamp Phaser passes, the clock of
+   * performance.now), not from Phaser's smoothed delta, which freezes at 16.7 ms on slow frames (lead fact F1).
+   * Clamped to 0.1 s per frame; at most MAX_TICKS_PER_FRAME ticks (below that the game slows down instead of
+   * spiralling). Paused, behind the portrait overlay and across a hidden tab no time piles up.
+   */
+  update(time: number, _delta: number): void {
+    const realMs = this.lastT < 0 ? 0 : Math.max(0, time - this.lastT);
+    this.lastT = time;
+    const dt = Math.min(realMs / 1000, 0.1);
     const inp = this.input2;
-    this.fpsAcc += dt; this.fpsN++; if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+    if (realMs > 0) {
+      this.fpsAcc += realMs / 1000; this.fpsN++;
+      if (this.fpsAcc >= 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+      this.frameMs = this.frameMs * 0.9 + realMs * 0.1;
+    }
     if (inp.pause()) { this.onPause?.(); }
     if (inp.debug()) this.toggleDebug();
-    if (this.paused || this.portrait) { inp.endFrame(); return; }
+    if (this.paused || this.portrait) { inp.endFrame(true); return; }
     if (this.endAt > 0 && performance.now() >= this.endAt) {
       // ausserhalb des Phaser-Takts melden: der Empfänger darf die Szene beenden
       this.endAt = -1;
@@ -286,14 +315,9 @@ export class RunScene extends Phaser.Scene {
     // at most MAX_TICKS_PER_FRAME per frame: the leftover is dropped (the game slows instead of spiralling)
     if (ticks >= cap) this.acc = 0;
     this.ticksLast = ticks;
-    const now = performance.now();
-    if (this.lastNow > 0) {
-      const fm = now - this.lastNow, k = this.perf.n % 600;
-      this.frameMs = this.frameMs * 0.9 + fm * 0.1;
-      this.perf.frame[k] = fm; this.perf.step[k] = stepSum; this.perf.n++;
-    }
-    this.lastNow = now;
-    inp.endFrame();
+    { const k = this.perf.n % 600; this.perf.frame[k] = realMs; this.perf.step[k] = stepSum; this.perf.n++; }
+    // edges (presses, releases, swipes, released casts) wait for a frame that ran a tick (lead fact F3)
+    inp.endFrame(ticks > 0);
     { const te = touchDev && !this.bot ? enemyAt(this.world, this.touchAim.target) : null; this.rend.aimTarget = te ? te.idx : -1; }
     this.rend.update(dt);
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
@@ -316,7 +340,7 @@ export class RunScene extends Phaser.Scene {
     audio.setIntensity(Math.min(1, w.alive / 40 + (w.player.combo > 10 ? 0.2 : 0)));
     audio.setRank(w.player.rank);
     audio.setOverclock(w.player.overclock > 0);
-    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Bild ${this.frameMs.toFixed(1)} ms  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
+    if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Bild ${this.frameMs.toFixed(1)} ms  Update ${this.updMs.toFixed(1)} ms  Render ${this.rndMs.toFixed(1)} ms  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Qualitaet ${this.rend.quality}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
   }
   /** The context hint of the first mission stays while it is active (dismissed by doing it) */
   private sessionHint(): void {
@@ -373,6 +397,8 @@ export class RunScene extends Phaser.Scene {
   }
   private cleanup(): void {
     this.scale.off('resize', this.layout, this);
+    this.game.events.off('prestep', this.onPreStep); this.game.events.off('prerender', this.onPreRender); this.game.events.off('postrender', this.onPostRender);
+    document.removeEventListener('visibilitychange', this.onVis);
     window.removeEventListener('resize', this.checkOrient);
     this.input2.destroy();
     this.game.canvas.style.cursor = '';

@@ -4,6 +4,7 @@
  * Maus und Touch klicken direkt. Jeder Bildschirm meldet sich als Bereich (Scope) an.
  */
 import { audio } from '../audio/audio';
+import { firstPad } from '../input/pads';
 
 const SEL = 'button:not([disabled]), [data-nav], input[type=range], select';
 
@@ -113,9 +114,7 @@ class Nav {
     }
   }
   private pollPad(): void {
-    const pads = navigator.getGamepads?.() ?? [];
-    let gp: Gamepad | null = null;
-    for (const p of pads) if (p && p.connected) { gp = p; break; }
+    const gp = firstPad();
     if (!gp) return;
     const now = gp.buttons.map((b) => b.pressed || b.value > 0.5);
     const hit = (i: number) => now[i] && !this.padPrev[i];
