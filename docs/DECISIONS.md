@@ -122,18 +122,18 @@ Die Sitzung (`src/core/session.ts`) besitzt den Laufstand. Gespeichert wird voll
 
 ## E-025 Bot spielt wie ein Mensch, Abstimmung mit der Stufe Durchschnitt (15.12.2026)
 
-Der Bot (`src/core/bot.ts`, Einsatz-Bot `src/core/botmission.ts`) hat drei Stufen (Anfaenger, Durchschnitt, Gut in `src/data/bot.ts`) mit Reaktionszeit ab 0,22 s, Zeitfehler beim Ausweichen und Parieren, Zielfehler und verpassten Gelegenheiten, und drei Profile (Nahkampf, Fernkampf, Gemischt). Er liest nur, was ein Spieler sieht. Die Simulation spielt ganze Einsaetze ueber die Sitzung, die Ziele gelten fuer die Stufe Durchschnitt.
-Begruendung: Ein Bot, der fast perfekt ausweicht, verfaelscht die Ladung (74 % aus Perfekt-Ausweichen) und alle Zeiten.
+Der Bot (`src/core/bot.ts`, Einsatz-Bot `src/core/botmission.ts`) hat drei Stufen (Anfänger, Durchschnitt, Gut in `src/data/bot.ts`) mit Reaktionszeit ab 0,22 s, Zeitfehler beim Ausweichen und Parieren, Zielfehler und verpassten Gelegenheiten, und drei Profile (Nahkampf, Fernkampf, Gemischt). Er liest nur, was ein Spieler sieht. Die Simulation spielt ganze Einsätze über die Sitzung, die Ziele gelten für die Stufe Durchschnitt.
+Begründung: Ein Bot, der fast perfekt ausweicht, verfälscht die Ladung (74 % aus Perfekt-Ausweichen) und alle Zeiten.
 
 ## E-026 Abstimmung der Scheibe nach der Simulation (15.12.2026)
 
-- Perfekt-Ausweichen fuellt die Ladung auf 35 % des Maximums (x perfectChargeMul, beim Rahmen shade also 70 %) statt aufs Maximum, interne Abklingzeit 20 s statt 8 s, darin +5 statt +20. Der Ueberlauf des Rahmens shade greift damit nur noch, wenn schon Ladung da ist.
-- Normaler Schuss 0,9 von REF_DPS (Pulsgewehr 2,7, Schrotarm 2,8 je Treffer), sonst ist reiner Fernkampf nicht tragfaehig.
-- Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Raeume dauern sonst 25 bis 30 s statt 45 bis 90 s.
-- Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausruestung aus dem ersten Einsatz bekaempft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
-Begruendung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.
+- Perfekt-Ausweichen füllt die Ladung auf 35 % des Maximums (x perfectChargeMul, beim Rahmen shade also 70 %) statt aufs Maximum, interne Abklingzeit 20 s statt 8 s, darin +5 statt +20. Der Überlauf des Rahmens shade greift damit nur noch, wenn schon Ladung da ist.
+- Normaler Schuss 0,9 von REF_DPS (Pulsgewehr 2,7, Schrotarm 2,8 je Treffer), sonst ist reiner Fernkampf nicht tragfähig.
+- Kampfraum 4 Wellen zu 8 bis 10, Eliteraum Elite plus 3 Wellen zu 5 bis 6: Räume dauern sonst 25 bis 30 s statt 45 bis 90 s.
+- Boss-TTK 200 s statt 120 s: der Boss wird mit der Ausrüstung aus dem ersten Einsatz bekämpft, nicht mit dem Starter-Build. Leck trifft Bosse mit 0,2 % statt 2 % der Struktur je Sekunde (Leck war 60 % eines Boss-Siegs).
+Begründung: Ziele aus A Abschnitt 9 und 14 und Design 9, gemessen in `docs/BALANCE.md`.
 
-## E-027 Bildqualitaet in drei Stufen, automatisch nach Bildrate (15.12.2026)
+## E-027 Bildqualität in drei Stufen, automatisch nach Bildrate (15.12.2026)
 
-Stufen hoch, mittel, niedrig als Daten in `src/render/quality.ts`. Start nach Geraet (Desktop hoch, Touch mittel, Software-Rendering niedrig); automatisch eine Stufe tiefer, wenn der Median der echten Bildzeiten der letzten 3 s ueber 20 ms liegt (hoechstens alle 5 s, nie bei Pause, Finisher, Zeitlupe oder Inszenierung), hoeher erst nach einem ganzen Einsatz deutlich ueber 58 Bildern/s, hoechstens bis zur Geraetestufe. Die erreichte Stufe gilt je Geraet (localStorage `reaver-quality`). Eine feste Wahl in den Einstellungen oder `?q=` schaltet die Automatik ab. Der Bloom auf halber Aufloesung ist mit Phasers Filtern nicht moeglich: mittel nutzt 2 Weichzeichner-Schritte.
-Begruendung: Die GPU eines echten Handys laesst sich hier nicht messen (Fakt F1); die Stufe muss sich auf dem Geraet selbst finden. Hauptthread im Stresstest: Feindgeschosse gebuendelt, feste Tiefen in eigenen Ebenen, Schadenszahlen einmal je Bild gezeichnet.
+Stufen hoch, mittel, niedrig als Daten in `src/render/quality.ts`. Start nach Gerät (Desktop hoch, Touch mittel, Software-Rendering niedrig); automatisch eine Stufe tiefer, wenn der Median der echten Bildzeiten der letzten 3 s über 20 ms liegt (höchstens alle 5 s, nie bei Pause, Finisher, Zeitlupe oder Inszenierung), höher erst nach einem ganzen Einsatz deutlich über 58 Bildern/s, höchstens bis zur Gerätestufe. Die erreichte Stufe gilt je Gerät (localStorage `reaver-quality`). Eine feste Wahl in den Einstellungen oder `?q=` schaltet die Automatik ab. Der Bloom auf halber Auflösung ist mit Phasers Filtern nicht möglich: mittel nutzt 2 Weichzeichner-Schritte.
+Begründung: Die GPU eines echten Handys lässt sich hier nicht messen (Fakt F1); die Stufe muss sich auf dem Gerät selbst finden. Hauptthread im Stresstest: Feindgeschosse gebündelt, feste Tiefen in eigenen Ebenen, Schadenszahlen einmal je Bild gezeichnet.

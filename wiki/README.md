@@ -7,9 +7,9 @@ Was ein Gegner trägt, kannst du haben. / What an enemy wears, you can have.
 
 - [Grundlagen](de/Grundlagen.md)
 - [Kampf](de/Kampf.md)
-- [Ausruestung](de/Ausruestung.md)
+- [Ausrüstung](de/Ausruestung.md)
 - [Gegner](de/Gegner.md)
-- [Einsaetze](de/Einsaetze.md)
+- [Einsätze](de/Einsaetze.md)
 
 ## English
 

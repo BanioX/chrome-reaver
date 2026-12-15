@@ -1,4 +1,4 @@
-/** Feste Begriffe (Deutsch): Schadensarten, Schichten, Zustaende, Merkmale, Seltenheiten, Plaetze, Werte, Text-Vorlagen der Modifikatoren (mod.a.<aktion>, Platzhalter = Feldnamen aus ACTION_LAYOUT). */
+/** Feste Begriffe (Deutsch): Schadensarten, Schichten, Zustände, Merkmale, Seltenheiten, Plätze, Werte, Text-Vorlagen der Modifikatoren (mod.a.<aktion>, Platzhalter = Feldnamen aus ACTION_LAYOUT). */
 export const termsDe: Record<string, string> = {
   "combo.creeping_current": "Kriechstrom",
   "combo.deflagration": "Verpuffung",

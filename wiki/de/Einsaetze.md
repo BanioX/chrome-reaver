@@ -1,11 +1,11 @@
 <!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
-# Einsaetze
+# Einsätze
 
-Ein Einsatz besteht aus sechs Schritten mit zwei bis drei Raeumen zur Wahl je Schritt; der letzte ist der Boss.
+Ein Einsatz besteht aus sechs Schritten mit zwei bis drei Räumen zur Wahl je Schritt; der letzte ist der Boss.
 
-## Raeume
+## Räume
 
-| Raum | Groesse (Kacheln) | Wellen | Kisten | Kuehltanks | Baender | Pressen | Gewicht |
+| Raum | Grösse (Kacheln) | Wellen | Kisten | Kühltanks | Bänder | Pressen | Gewicht |
 |---|---|---|---|---|---|---|---|
 | Kampf | 38–44 × 28–32 | 4 × 8–10 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
 | Elite | 34–38 × 26–28 | 1 Elite + 3 × 5–6 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |

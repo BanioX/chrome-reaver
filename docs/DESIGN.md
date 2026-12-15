@@ -78,7 +78,7 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot st
 
 ## Waffen
 
-| Waffe | Platz | Werte | Faehigkeiten | Beschreibung |
+| Waffe | Platz | Werte | Fähigkeiten | Beschreibung |
 |---|---|---|---|---|
 | Klinge | Nahkampfwaffe | Kritische Trefferchance 3 %, Angriffstempo 5 % | Wirbelschnitt, Sturmstich, Sprunghieb, Klingenwelle | Schnelle Energieklinge. Fünf Hiebe in kaum mehr als einer Sekunde. |
 | Hammer | Nahkampfwaffe | Haltungsschaden 10 %, Struktur 10 | Beben, Hammerwirbel, Sprungschmetterer, Schockfeld | Schwerer Zweihänder. Langsam, breite Bögen, bricht Haltung doppelt. |
@@ -86,9 +86,9 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot st
 | Pulsgewehr | Fernkampfwaffe | Fernkampfschaden 3 % | Fächersalve, Überlaststrahl, Wachdrohne, Stasismine | Schnelle Energiesalven mit enger Streuung, die im Dauerfeuer wächst. |
 | Schrotarm | Fernkampfwaffe | Haltungsschaden 5 %, Panzer 5 | Wuchtschuss, Rückstosssprung, Splittermine, Glutatem | Am Unterarm montiert. Breiter Kegel, harter Rückstoss. |
 
-### Faehigkeiten
+### Fähigkeiten
 
-| Faehigkeit | Quelle | Merkmale | Abklingzeit (s) | Ladung | Beschreibung |
+| Fähigkeit | Quelle | Merkmale | Abklingzeit (s) | Ladung | Beschreibung |
 |---|---|---|---|---|---|
 | Wirbelschnitt | Nahkampf | Wirbel | 8 | – | Dreht sich mit der Klinge und trifft alles ringsum mehrfach. |
 | Sturmstich | Nahkampf | Stoss | 7 | – | Schiesst nach vorn und durchbohrt jede Reihe. |
@@ -120,7 +120,7 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,
 | 3 | burst_volley | 6 | 4 | 4 | 30 |
 | 4 | stasis_mine | 20 | 15 | 6 | 35 |
 
-## Koerperteile und Hersteller
+## Körperteile und Hersteller
 
 | Hersteller | Beschreibung |
 |---|---|
@@ -143,7 +143,7 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,
 
 ## Eigenschaften
 
-| Eigenschaft | Spanne (GS 1) | waechst mit GS | Plaetze |
+| Eigenschaft | Spanne (GS 1) | wächst mit GS | Plätze |
 |---|---|---|---|
 | Struktur | 8 – 16 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
 | Schild | 6 – 12 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
@@ -164,7 +164,7 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,
 
 Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Signatur 2, Satzteil 3, Uralt 4.
 
-## Legendaere Eigenschaften
+## Legendäre Eigenschaften
 
 | Legende | Platz | Wirkstufe 1 | Wirkstufe 5 |
 |---|---|---|---|
@@ -175,7 +175,7 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 
 ## Signaturen
 
-| Signatur | Quelle | Faehigkeiten | Passiv |
+| Signatur | Quelle | Fähigkeiten | Passiv |
 |---|---|---|---|
 | Schredderfaust | Mahlwerk | Mahlstrom, Schrottschuss | Fähigkeiten mit Wirbel: Abschüsse lassen doppelten Schrott fallen. |
 
@@ -233,11 +233,11 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 | Trichter | 190 | 30 % |
 | Schredderfaust | 170 | 30 % |
 
-Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
+Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
 
 ## Beute
 
-| Quelle | Seltenheiten | Mindestens | Gegenstaende | Was er trug |
+| Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
 |---|---|---|---|---|
 | Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 12 % | ja |
 | Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
@@ -246,7 +246,7 @@ Phasen bei 100, 66 und 33 % Struktur, keine wird uebersprungen. Taumel 4 s. Phas
 | Abriss am Boss | Selten 70 %, Legendär 30 % | Selten | 1 | ja |
 | Boss besiegt | Selten 70 %, Legendär 30 % | Selten | 3 | nein |
 
-Ein Abriss laesst immer das abgerissene Teil fallen. Garantie: spaetestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses faellt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
+Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
 
 ## Schwierigkeit
 
@@ -256,9 +256,9 @@ Ein Abriss laesst immer das abgerissene Teil fallen. Garantie: spaetestens nach 
 | Normal | ×1 | ×1 | ×1 |
 | Hart | ×1,35 | ×1,4 | ×0,95 |
 
-## Raeume
+## Räume
 
-| Raum | Groesse (Kacheln) | Wellen | Kisten | Kuehltanks | Baender | Pressen | Gewicht |
+| Raum | Grösse (Kacheln) | Wellen | Kisten | Kühltanks | Bänder | Pressen | Gewicht |
 |---|---|---|---|---|---|---|---|
 | Kampf | 38–44 × 28–32 | 4 × 8–10 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
 | Elite | 34–38 × 26–28 | 1 Elite + 3 × 5–6 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
