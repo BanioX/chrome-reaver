@@ -37,6 +37,7 @@ import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
 import { CAST, castPart, castMeta, dirOf } from './cast';
 import { LootView } from './lootview';
+import { TearFx } from './tearfx';
 import type { Sfx, SfxOpts } from '../audio/api';
 
 export interface RenderSettings {
@@ -125,6 +126,8 @@ export class Renderer {
   private gFx!: Phaser.GameObjects.Graphics;
   private gTop!: Phaser.GameObjects.Graphics;
   readonly parts: Particles;
+  /** the tear-off: lit part, its flight into the pickup (tearfx.ts) */
+  readonly tearFx: TearFx;
   private debris: Debris;
   private slashes: Slash[] = [];
   private bolts: Bolt[] = [];
@@ -181,6 +184,7 @@ export class Renderer {
     this.parts = new Particles(scene, isTouchDevice() ? BUDGET.particlesTouch : BUDGET.particlesDesktop);
     this.parts.limit = Math.min(this.parts.n, this.tier.particles);
     this.debris = new Debris(scene, 180);
+    this.tearFx = new TearFx(scene, this, world);
     for (let i = 0; i < 28; i++) this.slashes.push({ on: false, x: 0, y: 0, z: 0, a: 0, r: 0, arc: 0, side: 1, kind: 0, t: 0, life: 0, color: 0, core: 0, w: 0 });
     for (let i = 0; i < 64; i++) this.bolts.push({ on: false, x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0, t: 0, life: 0, color: 0, w: 1, seed: 0 });
     for (let i = 0; i < 40; i++) this.dyn.push({ x: 0, y: 0, r: 0, color: 0, t: 0, life: 0 });
@@ -691,6 +695,7 @@ export class Renderer {
     for (const b of this.bolts) if (b.on) this.drawBolt(gf, b, dt);
     this.parts.update(dt, v);
     this.debris.update(dt, v);
+    this.tearFx.update(dt);
     // ---- Schadenszahlen
     this.numbersNow = 0;
     for (const d of this.texts) {
@@ -1212,6 +1217,7 @@ export class Renderer {
     this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
     this.pv.destroy();
+    this.tearFx.destroy();
     this.bv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
     if (this.glowTex) this.sc.textures.remove('glowmap');

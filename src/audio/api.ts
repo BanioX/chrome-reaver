@@ -8,6 +8,8 @@ export type Sfx =
   | 'hitShield' | 'hitArmor' | 'parry' | 'reflect' | 'stagger' | 'tear' | 'shot' | 'chargedShot' | 'chargeFull'
   | 'abBlade' | 'abHammer' | 'abGun' | 'abBeam' | 'abField' | 'abTrap' | 'abSummon' | 'abFire' | 'stateOn' | 'combo'
   | 'equip' | 'itemDrop' | 'legend' | 'signature'
+  // POLISH: short tear, part landing, weapon switch, heavy layer of a charged shot
+  | 'tearSnap' | 'tearLand' | 'switchMelee' | 'switchRanged' | 'chargedShot2'
   // Wirkungen (Bausteine)
   | 'skillShock' | 'skillWind' | 'skillThunder' | 'skillPlasma' | 'skillStorm' | 'skillTime' | 'skillReboot'
   | 'chain' | 'zap' | 'explode' | 'explodeBig' | 'emp'

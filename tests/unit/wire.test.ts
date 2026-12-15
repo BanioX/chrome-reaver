@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEAR_LAND } from '../../src/data/balance';
 import { mkWorld, run } from './helpers';
 import { kitOf, starterKit } from '../../src/core/starter';
 import { fresh } from '../../src/core/save';
@@ -100,6 +101,8 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     addPosture(w, e, e.postureMax, null);
     startFinisher(w, e);
     tear(w, e);
+    expect(loot.pump(w)).toBe(0); // the torn part is still in flight (TEAR_LAND.delay)
+    w.time += TEAR_LAND.delay.full;
     expect(loot.pump(w)).toBe(1);
     const items = w.fieldItems.filter((q) => q.alive);
     expect(items.length).toBe(1);
@@ -127,6 +130,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     addPosture(w, e, e.postureMax, null);
     startFinisher(w, e);
     tear(w, e);
+    w.time += TEAR_LAND.delay.short;
     loot.pump(w);
     run(w, 90);
     w.sweepItems();

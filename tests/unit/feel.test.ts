@@ -213,7 +213,7 @@ describe('Abriss-Finisher', () => {
     }
     expect(e.alive).toBe(false);
     expect(p.finishers).toBe(0);
-    expect(w.takeDrop()?.kind).toBe('enemy');
+    expect(w.takeDrop(Infinity)?.kind).toBe('enemy');
   });
   it('ein taumelnder Gegner, der nicht das Ziel ist, stiehlt den Druck nicht', () => {
     const w = mkWorld(), p = w.player;
@@ -234,7 +234,7 @@ describe('Abriss-Finisher', () => {
     expect(p.state).toBe('finisher');
     run(w, Math.ceil(FINISHER_T / STEP) + 30);
     expect(e.alive).toBe(false);
-    const d = w.takeDrop();
+    const d = w.takeDrop(Infinity);
     expect(d?.kind).toBe('enemy');
   });
   it('Finisher geht auch mit Zielhilfe 0 (assist slider off)', () => {
@@ -257,12 +257,12 @@ describe('Abriss-Finisher', () => {
     run(w, Math.ceil(FINISHER_T / STEP) + 30);
     expect(p.finishers).toBe(1);
     expect(e.alive).toBe(false);
-    const d = w.takeDrop()!;
+    const d = w.takeDrop(Infinity)!;
     expect(d.kind).toBe('tear');
     expect(d.gear[d.gearIdx].base).toBe(worn.base);
     expect(d.gear[d.gearIdx].maker).toBe(worn.maker);
     expect(d.minRarity).toBe(worn.rarity);
-    expect(w.takeDrop()).toBeNull();
+    expect(w.takeDrop(Infinity)).toBeNull();
   });
   it('Elite: drei Teile, je TEAR_DMG der Struktur, mindestens selten, der dritte Abriss toetet', () => {
     const w = mkWorld();
@@ -281,18 +281,18 @@ describe('Abriss-Finisher', () => {
     expect(e.structure).toBeCloseTo(s0 - TEAR_DMG * e.structureMax, 0);
     expect(e.staggerT).toBe(0);
     expect(e.disabled).not.toBe(0); // weapon arm: shot attacks gone
-    const d1 = w.takeDrop()!;
+    const d1 = w.takeDrop(Infinity)!;
     expect(d1.kind).toBe('tear');
     expect(['rare', 'legendary', 'signature', 'set', 'ancient']).toContain(d1.minRarity);
     expect(d1.gear[d1.gearIdx].base).toBe(e.gear[0].base);
     tear(w, e);
     expect(e.partMask & 2).toBe(2);
-    expect(w.takeDrop()?.gearIdx).toBe(1);
+    expect(w.takeDrop(Infinity)?.gearIdx).toBe(1);
     tear(w, e);
     expect(e.alive).toBe(false);
     expect(e.partMask & 4).toBe(4);
-    expect(w.takeDrop()?.gearIdx).toBe(2);
-    expect(w.takeDrop()).toBeNull(); // the finisher kill adds no chance drop
+    expect(w.takeDrop(Infinity)?.gearIdx).toBe(2);
+    expect(w.takeDrop(Infinity)).toBeNull(); // the finisher kill adds no chance drop
   });
 });
 

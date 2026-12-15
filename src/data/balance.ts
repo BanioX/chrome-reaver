@@ -336,8 +336,12 @@ export const FINISHER_FX = { iframes: 0.7, focus: 0.75, hitstop: 0.16, shake: 6 
  */
 export const SWITCH = { window: 4 } as const;
 export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, iframes: 0.4 } as const;
-/** the torn part flies this far from the enemy (px, away from the player, stopped by walls) and lands as the pickup */
-export const TEAR_LAND = { dist: 28 } as const;
+/**
+ * the torn part flies this far from the enemy (px, away from the player, stopped by walls) and lands as the pickup
+ * after `delay` s of world time (short tear; full: the world runs in slow motion meanwhile), so the pillar rises
+ * when the part lands (render: tearfx.ts)
+ */
+export const TEAR_LAND = { dist: 40, delay: { short: 0.4, full: 0.3 } } as const;
 /** An enemy whose every attack was torn off falls back to weak punches */
 export const WEAK_PUNCH = { windup: 0.5, range: 14, cd: 1.4, dmg: 3 } as const;
 /** Projectile origin: muzzle (ranged stance) or shoulder (melee step, full-body animation), px along aim and height */

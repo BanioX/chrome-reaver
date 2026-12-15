@@ -373,6 +373,8 @@ export class DropReq {
   /** abgerissene Teile beim Tod (eliteDeath: nur Übriges fällt) */
   partMask = 0;
   minRarity: Rarity = 'normal';
+  /** world time from which the loot layer may roll it (a torn part lands after its flight, TEAR_LAND.delay) */
+  at = 0;
   /** bossTear: torn part id and whether it is the signature tear */
   part = '';
   sig = false;

@@ -9,13 +9,14 @@ import { RoomRun, tuneFirstElite } from '../../src/core/room';
 import { Session } from '../../src/core/session';
 import { fresh } from '../../src/core/save';
 import { ACTOR_NONE } from '../../src/core/types';
-import { FINISHER_SHORT, FIRST_ELITE_TUNE, PERFECT_WARN, ROOM_BUDGET, SWITCH } from '../../src/data/balance';
+import { FINISHER_SHORT, FIRST_ELITE_TUNE, PERFECT_WARN, ROOM_BUDGET, SWITCH, TEAR_LAND } from '../../src/data/balance';
 import { fullTear, startFinisher } from '../../src/core/combat/finisher';
 import { StagingQueue } from '../../src/core/staging';
 import { switchMode } from '../../src/core/combat/charge';
 import { fireShot } from '../../src/core/combat/gun';
 import { emptyIntent } from '../../src/core/intent';
 import { FIRST_ELITE, FIRST_MISSION } from '../../src/data/missions';
+import { pillarCovers } from '../../src/render/feel';
 
 const STEP_T = 1 / 60;
 
@@ -123,7 +124,11 @@ describe('tear-off in two sizes (D1b, E-037)', () => {
   });
   it('the torn part always drops and lands away from the player (TEAR_LAND)', () => {
     const { w } = tearOn(false);
-    const d = w.takeDrop();
+    // the pickup appears once the flying part lands (TEAR_LAND.delay), not before
+    const at = w.dropQ[w.dropTail % w.dropQ.length].at;
+    expect(at).toBeGreaterThanOrEqual(TEAR_LAND.delay.short);
+    expect(w.takeDrop(at - 0.01)).toBeNull();
+    const d = w.takeDrop(at);
     expect(d && d.kind).toBe('tear');
     const p = w.player, e = w.enemies[0];
     expect(Math.hypot(d!.x - p.x, d!.y - p.y)).toBeGreaterThan(Math.hypot(e.x - p.x, e.y - p.y));
@@ -162,5 +167,15 @@ describe('hint order (D3)', () => {
     s.world.player.charge = s.world.player.stats.chargeMax;
     s.hints.update(s.world, STEP_T);
     expect(s.hints.active).toBe('charge');
+  });
+});
+
+describe('staging pillar and the player (H7)', () => {
+  it('thins out only while the player stands in its column behind the base', () => {
+    expect(pillarCovers(0, -40, 170)).toBe(true);
+    expect(pillarCovers(10, -150, 170)).toBe(true);
+    expect(pillarCovers(0, 20, 170)).toBe(false); // in front of the base: the player sorts over the pillar
+    expect(pillarCovers(60, -40, 170)).toBe(false); // beside it
+    expect(pillarCovers(0, -260, 170)).toBe(false); // above its top
   });
 });

@@ -310,12 +310,14 @@ export class World {
     if (this.dropHead - this.dropTail > this.dropQ.length) this.dropTail = this.dropHead - this.dropQ.length;
     d.kind = kind; d.x = e.x; d.y = e.y; d.enemy = e.def.id; d.ttk = e.prof.ttk; d.elite = e.elite;
     d.gear = e.gear as readonly GearRef[]; d.gearIdx = gearIdx; d.partMask = e.partMask; d.minRarity = minRarity; d.t = this.time;
-    d.part = ''; d.sig = false;
+    d.part = ''; d.sig = false; d.at = 0;
     return d;
   }
   /** Nächster offener Beute-Wunsch oder null (der Datensatz wird beim nächsten pushDrop wiederverwendet) */
-  takeDrop(): DropReq | null {
+  takeDrop(now = this.time): DropReq | null {
     if (this.dropTail >= this.dropHead) return null;
+    // in order: a request still in flight (torn part) holds the ones behind it for a moment
+    if (this.dropQ[this.dropTail % this.dropQ.length].at > now) return null;
     return this.dropQ[this.dropTail++ % this.dropQ.length];
   }
 

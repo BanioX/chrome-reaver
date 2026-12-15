@@ -14,6 +14,7 @@ import type { Renderer } from './renderer';
 import { ATLAS } from './meta';
 import { CAST } from './cast';
 import { RARITY, RARITY_IDS } from '../art/palette';
+import { pillarCovers, STAGE_COVER_ALPHA } from './feel';
 
 const RED = 0xff2b2b, GOLD = 0xffc23a;
 
@@ -72,8 +73,11 @@ export class StageView {
     if (k >= 1) { this.dur = 0; this.beam.setVisible(false); this.core.setVisible(false); this.crown.setVisible(false); return; }
     const sx = v.vx(this.x, this.y), sy = v.vy(this.x, this.y);
     // rises fast (first 15 %), holds, fades in the last 35 %
-    const rise = Math.min(1, k / 0.15), a = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1;
+    const rise = Math.min(1, k / 0.15), a0 = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1;
     const h = (this.sig ? 220 : 170) * rise, col = this.sig ? GOLD : RED;
+    // the pillar never covers the player (H7): it thins out while the player stands in its column
+    const p = this.w.player, px = v.vx(p.x, p.y), py = v.vy(p.x, p.y);
+    const a = a0 * (pillarCovers(px - sx, py - sy, h) ? STAGE_COVER_ALPHA : 1);
     this.beam.setVisible(true).setTint(RED).setPosition(sx, sy - h * 0.5).setDepth(sy + 1).setScale(this.sig ? 1.1 : 0.9, h / 30).setAlpha(0.75 * a);
     this.core.setVisible(true).setTint(col).setPosition(sx, sy).setDepth(sy + 1.1).setScale(this.sig ? 5 : 3, h).setAlpha(0.8 * a);
     if (this.sig) this.crown.setVisible(true).setPosition(sx, sy - h - 10 + Math.sin(this.t * 4) * 2).setDepth(sy + 2).setScale(2.2).setAlpha(a);
