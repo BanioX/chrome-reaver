@@ -88,7 +88,9 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
       return true;
     }
     case 'finisher': {
-      r.flash(0xffffff, calm ? 0.08 : 0.3);
+      // c = 1: the full moment (elite, boss): camera on the pair; the normal enemy's snap needs no start effect
+      if (e.c !== 1) return true;
+      if (!calm) r.flash(0xffffff, 0.3);
       r.finisherFocus(e.x, e.y, e.id);
       r.onSfx('finisher'); r.onRumble(1, 220);
       return true;

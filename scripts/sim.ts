@@ -18,7 +18,7 @@ import { TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIR
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
 const arg = (k: string, d: string): string => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const RUNS = Number(arg('runs', '4'));
+const RUNS = Number(arg('runs', '8'));
 const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
@@ -42,7 +42,7 @@ interface Cell {
   firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
   dmg: { melee: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
   charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
-  dashes: number; firstTears: number; firstFinds: number; sigFirstBoss: number;
+  dashes: number; firstElite: number; firstTears: number; firstFinds: number; sigFirstBoss: number;
 }
 
 function cell(skill: BotSkillId, profile: BotProfileId): Cell {
@@ -75,7 +75,7 @@ function cell(skill: BotSkillId, profile: BotProfileId): Cell {
     dmg: { melee: d(0), shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
     charge, perfectShare: charge[1] / cAll, meleeShare: charge[0] / cAll,
     dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean(ms.map((m) => m.time)),
-    dashes: sum((r) => r.dashes),
+    dashes: sum((r) => r.dashes), firstElite: median(runs.map((r) => r.missions[0].firstElite).filter((v) => v >= 0)),
     firstTears: mean(runs.map((r) => r.missions[0].tears)), firstFinds: mean(runs.map((r) => r.missions[0].finds)),
     // the signature came out of the first boss kill: within the first mission, which was won
     sigFirstBoss: runs.filter((r) => r.missions[0].win && r.firstSig >= 0 && r.firstSig <= r.missions[0].time).length,
@@ -107,6 +107,7 @@ const profRatio = ratio(avgMelee.missionTime, avgRanged.missionTime);
 L.push(
   row('Tötungszeit normaler Gegner (Median, gemischt)', `${TTK_TARGET.normal.join(' bis ')} s`, `${n1(avgMixed.kills.normal)} s`, rangeOk(avgMixed.kills.normal, TTK_TARGET.normal)),
   row('Tötungszeit Elite (Median, gemischt)', `${TTK_TARGET.elite.join(' bis ')} s`, `${n1(avgMixed.kills.elite)} s`, rangeOk(avgMixed.kills.elite, TTK_TARGET.elite)),
+  row('Elite des ersten Einsatzes (Median, gemischt)', 'unter der Elite-Tötungszeit', `${n1(avgMixed.firstElite)} s`, avgMixed.firstElite >= 0 && avgMixed.firstElite < TTK_TARGET.elite[1]),
   row('Bosskampf (Median, gemischt)', `${TTK_TARGET.boss.join(' bis ')} s`, `${n0(avgMixed.boss)} s`, rangeOk(avgMixed.boss, TTK_TARGET.boss)),
   row('Raumzeit Kampf und Elite (Median, gemischt)', `${ROOM_TIME_TARGET.join(' bis ')} s`, `${n0(avgMixed.roomAll)} s`, rangeOk(avgMixed.roomAll, ROOM_TIME_TARGET)),
   row('Sekunden zwischen Belohnungen (Median, gemischt)', `höchstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
@@ -129,7 +130,7 @@ L.push(
   '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstLegend)} | ${n0(c.firstSig)} |`),
   '',
-  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
+  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
   '',
   '## Schaden und Ladung nach Quelle',
   '',

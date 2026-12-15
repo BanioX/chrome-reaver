@@ -99,7 +99,7 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 
 | Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
 |---|---|---|---|---|
-| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1,5 % | ja |
+| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1 % | ja |
 | Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
 | Elite besiegt | Selten 80 %, Legendär 20 % | Selten | 1 | ja |
 | Lager-Container | Verstärkt 40 %, Selten 45 %, Legendär 15 % | Verstärkt | 3 | nein |

@@ -9,8 +9,15 @@ import { RoomRun, tuneFirstElite } from '../../src/core/room';
 import { Session } from '../../src/core/session';
 import { fresh } from '../../src/core/save';
 import { ACTOR_NONE } from '../../src/core/types';
-import { FIRST_ELITE_TUNE, PERFECT_WARN, POSTURE_DMG, ROOM_BUDGET } from '../../src/data/balance';
+import { FINISHER_SHORT, FIRST_ELITE_TUNE, PERFECT_WARN, ROOM_BUDGET, SWITCH } from '../../src/data/balance';
+import { fullTear, startFinisher } from '../../src/core/combat/finisher';
+import { StagingQueue } from '../../src/core/staging';
+import { switchMode } from '../../src/core/combat/charge';
+import { fireShot } from '../../src/core/combat/gun';
+import { emptyIntent } from '../../src/core/intent';
 import { FIRST_ELITE, FIRST_MISSION } from '../../src/data/missions';
+
+const STEP_T = 1 / 60;
 
 /** slasher at 20 px; dash `lead` s before its windup ends; perfect dodges afterwards */
 function dashAt(lead: number): number {
@@ -56,13 +63,104 @@ describe('first mission curve (D4)', () => {
   });
   it('the scripted elite attacks more often and a blade chain plus one heavy hit breaks its posture', () => {
     const w = mkWorld(), p = w.player;
-    const e = w.spawnEnemy(FIRST_ELITE.kind, p.x + 30, p.y, { spawnT: 0, elite: true, affixes: [FIRST_ELITE.affix], variant: FIRST_ELITE.variant })!;
+    run(w, 30);
+    p.structure = p.structureMax = 1e7;
+    const e = w.spawnEnemy(FIRST_ELITE.kind, p.x + 16, p.y, { spawnT: 0, elite: true, affixes: [FIRST_ELITE.affix], variant: FIRST_ELITE.variant })!;
     const full = e.postureMax;
     tuneFirstElite(e);
     expect(e.cdMul).toBeCloseTo(FIRST_ELITE_TUNE.cd);
     expect(e.postureMax).toBeCloseTo(full * FIRST_ELITE_TUNE.posture);
-    // five chain hits and one heavy hit (data numbers) reach the meter
-    expect(5 * POSTURE_DMG.chain + POSTURE_DMG.heavy).toBeGreaterThanOrEqual(e.postureMax);
-    expect(5 * POSTURE_DMG.chain + POSTURE_DMG.heavy).toBeLessThan(full);
+    // a five-hit blade chain, then one held heavy hit, against an elite that stands still
+    let broke = false;
+    for (let k = 0; k < 60 * 5 && !broke; k++) {
+      e.atkCd = 99; e.x = p.x + 16; e.y = p.y; e.vx = e.vy = 0; e.state = 'idle';
+      const i = emptyIntent(); i.point = true; i.px = p.x + 40; i.py = p.y;
+      if (k < 100) { i.attack = k % 2 === 0; i.attackP = k % 6 === 0; } else { const q = k - 200; i.attack = q >= 0 && q < 40; i.attackP = q === 0; }
+      w.step(STEP_T, i);
+      broke = e.staggerT > 0;
+    }
+    expect(broke).toBe(true);
+  });
+});
+
+describe('tear-off in two sizes (D1b, E-037)', () => {
+  const tearOn = (elite: boolean): { w: ReturnType<typeof mkWorld>; staged: string[]; full: number } => {
+    const w = mkWorld(), p = w.player;
+    run(w, 30);
+    const e = w.spawnEnemy('slasher', p.x + 24, p.y, { spawnT: 0, elite })!;
+    e.staggerT = 2; e.posture = e.postureMax;
+    let h = w.fx.head;
+    startFinisher(w, e);
+    const q = new StagingQueue();
+    const staged: string[] = [];
+    let full = -1;
+    for (let i = 0; i < 60; i++) {
+      run(w, 1);
+      for (let k = h; k < w.fx.head; k++) {
+        const ev = w.fx.ev[k % w.fx.ev.length];
+        if (ev.type === 'finisher') { full = ev.c; if (ev.c === 1) q.push('finisher', ev.x, ev.y, null, ev.k); }
+        if (ev.type === 'tearoff') q.push(ev.c === 1 ? 'tear' : 'snap', ev.x, ev.y, null, ev.k);
+      }
+      h = w.fx.head;
+      q.update(w, STEP_T);
+      if (q.current && !staged.includes(q.current.kind)) staged.push(q.current.kind);
+    }
+    return { w, staged, full };
+  };
+  it('a normal enemy gets the snap: no slow motion, no camera focus, a short freeze', () => {
+    const { w, staged, full } = tearOn(false);
+    expect(full).toBe(0);
+    expect(staged).toEqual(['snap']);
+    expect(w.player.tears).toBe(1);
+    expect(fullTear(w.enemies[0])).toBe(false);
+    expect(FINISHER_SHORT.hitstop).toBeGreaterThanOrEqual(0.06);
+    expect(FINISHER_SHORT.hitstop).toBeLessThanOrEqual(0.08);
+  });
+  it('an elite gets the full moment: finisher step, then the tear step', () => {
+    const { staged, full } = tearOn(true);
+    expect(full).toBe(1);
+    expect(staged).toEqual(['finisher', 'tear']);
+  });
+  it('the torn part always drops and lands away from the player (TEAR_LAND)', () => {
+    const { w } = tearOn(false);
+    const d = w.takeDrop();
+    expect(d && d.kind).toBe('tear');
+    const p = w.player, e = w.enemies[0];
+    expect(Math.hypot(d!.x - p.x, d!.y - p.y)).toBeGreaterThan(Math.hypot(e.x - p.x, e.y - p.y));
+  });
+});
+
+describe('weapon switch moment (D3, E-039)', () => {
+  it('fires once per change of mode and not after a long pause', () => {
+    const w = mkWorld(), p = w.player;
+    const n = (): number => { let c = 0; for (let k = 0; k < w.fx.head; k++) if (w.fx.ev[k % w.fx.ev.length].type === 'switch') c++; return c; };
+    switchMode(w, 1); switchMode(w, 1);
+    expect(n()).toBe(0);
+    switchMode(w, 2); switchMode(w, 2); switchMode(w, 2);
+    expect(n()).toBe(1);
+    switchMode(w, 1);
+    expect(n()).toBe(2);
+    expect(p.switches).toBe(2);
+    w.time += SWITCH.window + 1;
+    switchMode(w, 2);
+    expect(n()).toBe(2);
+  });
+  it('a real shot after melee hits emits it', () => {
+    const w = mkWorld(), p = w.player;
+    run(w, 30);
+    switchMode(w, 1);
+    fireShot(w);
+    expect(p.switches).toBe(1);
+  });
+});
+
+describe('hint order (D3)', () => {
+  it('the charge hint wins over the hold hint once the charge has been full', () => {
+    const s = Session.start(fresh(1, 'normal'));
+    for (let i = 0; i < 60 * 5; i++) s.step(STEP_T, emptyIntent());
+    expect(s.hints.active).toBe('hold');
+    s.world.player.charge = s.world.player.stats.chargeMax;
+    s.hints.update(s.world, STEP_T);
+    expect(s.hints.active).toBe('charge');
   });
 });

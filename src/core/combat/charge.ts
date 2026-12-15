@@ -4,7 +4,7 @@
  * too: melee hits, shot hits (one per shot) and abilities/finishers within MIXED.window.
  */
 import type { World } from '../world';
-import { CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, MIXED } from '../../data/balance';
+import { CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, MIXED, SWITCH } from '../../data/balance';
 
 /** Charge source for statistics (Player.chargeBy) */
 export const CS_MELEE = 0, CS_PERFECT = 1, CS_COUNTER = 2, CS_FINISHER = 3, CS_ABILITY = 4;
@@ -66,7 +66,19 @@ function check(w: World): void {
   }
 }
 /** A melee hit landed (once per hit target) */
-export function mixMelee(w: World): void { const p = w.player; p.mixMelee[p.mixI] = w.time; p.mixI = (p.mixI + 1) % p.mixMelee.length; check(w); }
+/**
+ * Weapon switch moment (E-039): mode 1 = melee hit, 2 = shot fired. Switching to the other mode within
+ * SWITCH.window s of the last use emits fx 'switch' once (k = the mode switched to).
+ */
+export function switchMode(w: World, mode: 1 | 2): void {
+  const p = w.player;
+  if (p.lastMode !== 0 && p.lastMode !== mode && w.time - p.modeT <= SWITCH.window) {
+    p.switches++;
+    w.fx.emit('switch', p.x, p.y, p.aim, 0, mode === 1 ? 'melee' : 'ranged');
+  }
+  p.lastMode = mode; p.modeT = w.time;
+}
+export function mixMelee(w: World): void { switchMode(w, 1); const p = w.player; p.mixMelee[p.mixI] = w.time; p.mixI = (p.mixI + 1) % p.mixMelee.length; check(w); }
 /** A shot landed (once per shot, not per pellet) */
 export function mixShot(w: World): void { const p = w.player; p.mixShot[p.mixJ] = w.time; p.mixJ = (p.mixJ + 1) % p.mixShot.length; check(w); }
 /** An ability was cast or a finisher done */

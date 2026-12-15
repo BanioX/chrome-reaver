@@ -239,7 +239,7 @@ Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel 4 s. Phas
 
 | Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
 |---|---|---|---|---|
-| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1,5 % | ja |
+| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1 % | ja |
 | Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
 | Elite besiegt | Selten 80 %, Legendär 20 % | Selten | 1 | ja |
 | Lager-Container | Verstärkt 40 %, Selten 45 %, Legendär 15 % | Verstärkt | 3 | nein |
@@ -260,8 +260,8 @@ Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 
 
 | Raum | Grösse (Kacheln) | Wellen | Kisten | Kühltanks | Bänder | Pressen | Gewicht |
 |---|---|---|---|---|---|---|---|
-| Kampf | 38–44 × 28–32 | 4 × 9–11 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
-| Elite | 34–38 × 26–28 | 1 Elite + 3 × 6–7 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
+| Kampf | 38–44 × 28–32 | 4 × 10–12 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
+| Elite | 34–38 × 26–28 | 1 Elite + 3 × 5–6 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
 | Lager | 24 × 20 | – | 2–4 | 0 | 0 | 0 | 15 |
 | Boss | 44 × 34 | – | 0 | 0 | 0 | 0 | – |
 

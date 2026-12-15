@@ -11,6 +11,7 @@ import { ACTOR_PLAYER, FROM_IDX, HF } from '../types';
 import { AIM_ASSIST, MUZZLE } from '../../data/balance';
 import { assistTarget } from './aim';
 import { enemyAt } from '../actors';
+import { switchMode } from './charge';
 
 /** States in which the upper body is busy with a melee step or a full-body animation (shots leave from the shoulder) */
 export function bodyBusy(p: Player): boolean {
@@ -53,6 +54,7 @@ export function fireShot(w: World): boolean {
   if (charged) { p.charge -= cost; p.chargeSpent += cost; p.chargedShots++; }
   const mul = charged ? def.chargedMul : 1;
   p.shotId++; p.shots++;
+  switchMode(w, 2);
   const busy = bodyBusy(p);
   const off = busy ? MUZZLE.shoulder : MUZZLE.ranged;
   const ox = p.x + Math.cos(p.aim) * off, oy = p.y + Math.sin(p.aim) * off;

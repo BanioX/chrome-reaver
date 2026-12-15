@@ -588,8 +588,8 @@ export class Renderer {
     this.finT = Math.max(0, this.finT - dt);
     let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
     if (w.focusT > 0) { tx = w.focusX; ty = w.focusY; zt *= 1.35; }
-    // tear-off moment: zoom onto the pair (calm: gentler)
-    if (this.finT > 0 || p.state === 'finisher') {
+    // tear-off moment: zoom onto the pair, only for the full moment of elites and bosses (E-037; calm: gentler)
+    if (this.finT > 0 || (p.state === 'finisher' && !p.finShort)) {
       tx = (p.x + this.finX) / 2; ty = (p.y + this.finY) / 2;
       zt = this.baseZoom * (this.settings.calm ? 1.2 : CAMERA.finisherZoom);
     }

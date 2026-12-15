@@ -118,6 +118,10 @@ export class Player {
   targetRef: ActorRef = -1;
   /** Finisher: Ziel, belegter Zeitlupen-Platz, Abriss erfolgt */
   finSlot = -1; finDone = false;
+  /** weapon switch moment: last mode used (0 none, 1 melee hit, 2 shot), its time, switches so far */
+  lastMode = 0; modeT = -99; switches = 0;
+  /** the running finisher is the short one (normal enemy, FINISHER_SHORT) */
+  finShort = false;
   hurtT = 0;
   /** Mischkampf: Zeitstempel der letzten Nahkampf-, Schuss- und Fähigkeits-Treffer, Restzeit des Zustands */
   readonly mixMelee = new Float32Array(4).fill(-99);

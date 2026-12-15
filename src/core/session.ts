@@ -225,8 +225,9 @@ export class Session {
     const from = Math.max(this.fxSeen, fx.head - fx.ev.length);
     for (let i = from; i < fx.head; i++) {
       const e: FxEvent = fx.ev[i % fx.ev.length];
-      if (e.type === 'finisher') this.staging.push('finisher', e.x, e.y, null, e.k);
-      else if (e.type === 'tearoff') this.staging.push('tear', e.x, e.y, null, e.k);
+      // full moment (elite, boss): finisher step, then the tear step; a normal enemy's snap is one short step (E-037)
+      if (e.type === 'finisher') { if (e.c === 1) this.staging.push('finisher', e.x, e.y, null, e.k); }
+      else if (e.type === 'tearoff') this.staging.push(e.c === 1 ? 'tear' : 'snap', e.x, e.y, null, e.k);
       else if (e.type === 'radio') this.events.push({ type: 'radio', key: e.k, who: e.c === 1 ? 'null' : 'kiln', at: e.v });
       else if (e.type === 'music') this.events.push({ type: 'music', layer: e.k, on: e.v > 0 });
     }

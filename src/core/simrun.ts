@@ -30,6 +30,8 @@ export interface MissionStats {
   boss: number;
   /** tear-offs of the player (all enemy classes) and finds that entered the stash in this mission */
   tears: number; finds: number;
+  /** kill time of the scripted elite of the first mission (s), -1 none */
+  firstElite: number;
 }
 export interface CampaignStats {
   skill: BotSkillId; profile: BotProfileId; seed: number;
@@ -89,7 +91,11 @@ class Tracker {
       this.alive[i] = 0;
       if (e.def.role === 'special') continue;
       const cls: KillClass = e.boss ? 'boss' : e.elite ? 'elite' : e.def.ttk === 'tough' ? 'tough' : 'normal';
-      if (this.hitAt[i] >= 0) this.m.kills[cls].push(w.time - this.hitAt[i]);
+      // the scripted elite of the first mission (E-041) also gets its own number
+      if (this.hitAt[i] >= 0) {
+        this.m.kills[cls].push(w.time - this.hitAt[i]);
+        if (cls === 'elite' && s.room.node.script === 'first_elite') this.m.firstElite = w.time - this.hitAt[i];
+      }
       if (e.elite) this.m.eliteTears.push(e.tears);
       if (e.boss && this.bossT >= 0) this.m.boss = s.time - this.bossT;
     }
@@ -98,7 +104,7 @@ class Tracker {
       const e = fx.ev[k % fx.ev.length];
       if (e.type === 'stage' && e.k !== 'finisher') {
         this.c.rewards.push(now);
-        if (e.k === 'tear' && this.c.firstTear < 0) this.c.firstTear = now;
+        if ((e.k === 'tear' || e.k === 'snap') && this.c.firstTear < 0) this.c.firstTear = now;
         if (e.k === 'legendary' && this.c.firstLegend < 0) this.c.firstLegend = now;
         if (e.k === 'signature' && this.c.firstSig < 0) this.c.firstSig = now;
       }
@@ -117,7 +123,7 @@ class Tracker {
 /** One mission with the bot on `save`; returns the save after it */
 function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBot): SaveDataV2 {
   const s = Session.start(save, { seed });
-  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1, tears: 0, finds: 0 };
+  const m: MissionStats = { seed, first: s.hints.enabled, win: false, time: 0, rooms: [], kills: { normal: [], tough: [], elite: [], boss: [] }, eliteTears: [], boss: -1, tears: 0, finds: 0, firstElite: -1 };
   const tr = new Tracker(c, m, c.time);
   while (s.state === 'room' && s.time < SIM_MISSION_CAP) {
     s.step(SIM_STEP, mb.think(s, SIM_STEP));
