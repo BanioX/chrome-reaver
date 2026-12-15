@@ -414,7 +414,9 @@ export class RunScene extends Phaser.Scene {
     const h = this.session.hints.active;
     if (h === this.hintOn) return;
     this.hintOn = h;
-    this.hud.showHint(h ? t('hint.' + h) : '', h ? 1e9 : 0);
+    // the key of the current device in front (hold and tear: melee, charge: fire); touch shows the text alone
+    const key = !h || this.hud.device === 'touch' ? '' : `[${this.hud.keyName(h === 'charge' ? 'fire' : 'attack')}]  `;
+    this.hud.showHint(h ? key + t('hint.' + h) : '', h ? 1e9 : 0);
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();

@@ -52,9 +52,9 @@
 }
 
 /* ---------------------------------------------------------------- staging text (LEGENDE, SIGNATUR GEBORGEN) */
-.h-stage { position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0; }
+.h-stage { position: absolute; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; opacity: 0; }
 .h-stage.on { animation: stageIn 1.2s ease-out forwards; }
-.h-stage b { display: inline-block; font-size: clamp(30px, 7vw, 64px); letter-spacing: .3em; color: var(--r-legendary); text-shadow: 0 0 18px rgba(255,43,43,.8), 0 3px 0 #07080a; }
+.h-stage b { display: inline-block; font-size: clamp(22px, min(6vw, 8vh), 60px); letter-spacing: .24em; color: var(--r-legendary); text-shadow: 0 0 18px rgba(255,43,43,.8), 0 3px 0 #07080a; }
 .h-stage[data-k=signature] b { color: var(--r-crown); text-shadow: 0 0 18px rgba(255,194,58,.8), 0 0 4px var(--r-legendary), 0 3px 0 #07080a; }
 .h-stage i { display: block; font-style: normal; font-size: 32px; color: var(--r-crown); }
 .h-stage small { display: block; color: var(--chrome); letter-spacing: .2em; margin-top: 4px; }
