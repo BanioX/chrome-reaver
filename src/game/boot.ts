@@ -44,7 +44,8 @@ export async function createGame(progress: (p: number) => void): Promise<Phaser.
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       input: { gamepad: false, keyboard: false, mouse: { preventDefaultWheel: false } },
       audio: { noAudio: true },
-      fps: { target: 60, smoothStep: true },
+      // real frame time for camera fades and tweens: the smoothed delta freezes at 16.7 ms on slow frames (lead fact F1)
+      fps: { target: 60, smoothStep: false },
       banner: false,
       scene: [new BootScene(() => res(game), progress), RunScene],
     });
