@@ -4,7 +4,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 ## Stand
 
-Phase 1 ist fertig. Phase 2 läuft: Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten.
+Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy fertig: Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
 ## Phasen
 
@@ -24,10 +24,11 @@ Phase 1 ist fertig. Phase 2 läuft: Der Entwurf steht in `docs/plan/phase2-desig
   - [x] B1 Gegenstände, Daten des Ausschnitts, Bau wird zu Kampfwerten
   - [x] B2 Beute, Spielstand Version 2, Hangar-Logik
   - [x] Verdrahtung: Spieler-Kit aus dem Spielstand (buildKit), Beute-Schicht legt Gegenstände ins Feld, Feldtausch in der Welt, `?play` mit dem Starter-Build
-  - [ ] C Gegner, Elite, Räume mit Türen, erster Einsatz, Boss Mahlwerk, Bot, Simulation
-  - [ ] D Körper aus Teilen mit Laufzeit-Atlas, Waffen als eigene Bilder, Gegner mit Abriss-Masken
-  - [ ] E Darstellung, Eingabe (Tastatur, Gamepad, Touch), HUD, Ablauf Hangar, Einsatz, Feldtausch
-  - [ ] F Zusammenbau, Stresstest, Spass-Prüfung, Meldung
+  - [x] C Gegner, Elite, Räume mit Türen, erster Einsatz, Boss Mahlwerk, Bot, Simulation
+  - [x] D Körper aus Teilen mit Laufzeit-Atlas, Waffen als eigene Bilder, Gegner mit Abriss-Masken
+  - [x] E Darstellung, Eingabe (Tastatur, Gamepad, Touch), HUD, Ablauf Hangar, Einsatz, Feldtausch
+  - [x] F Zusammenbau: Boss auf dem Bildschirm, Signatur-Inszenierung, Abnahme als Prüfungen, Altlasten entfernt, Galerie, Spass-Prüfung, Meldung
+  - [ ] 60 Bilder/s im Stresstest auf einem echten Handy messen (hier nur Software-Rendering)
 - [ ] **3. Beute-System komplett:** Seltenheiten, rote Legenden mit Wirkstufen, Archiv und Abdruck, Rang mit Übertrag, Sternkerne und Gleichtakt, Sätze, Pity, Lager, Werkstatt.
 - [ ] **4. Inhalt:** 6 Rahmen, 24 Waffen-Grundtypen, alle Körperteile von 6 Herstellern, 24 Gegner, 12 Elite-Eigenschaften, 6 Zonen, 6 Wächter, 12 Bosse, Raum-Arten, 40 Protokolle, Ereignisse, Kopfgelder, Exo-Formen, Funksprüche.
 - [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.
