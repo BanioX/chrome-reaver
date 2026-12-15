@@ -29,9 +29,10 @@ import { combatFx } from './combatfx';
 import { abilityEvent, drawCasts, abilityProj } from './abilityfx';
 import { drawStates, stateTint } from './statusfx';
 import { PlayerView } from './playerview';
-import { BOSS_CAM, PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
+import { PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
+import { OwnRim, foeRim, foeRimImage } from './rim';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
@@ -62,6 +63,10 @@ interface Slash { on: boolean; x: number; y: number; z: number; a: number; r: nu
 interface Bolt { on: boolean; x1: number; y1: number; z1: number; x2: number; y2: number; z2: number; t: number; life: number; color: number; w: number; seed: number; beam?: boolean; }
 interface DynLight { x: number; y: number; r: number; color: number; t: number; life: number; }
 /** Farbrolle Feind: Farbtöne aus der Logik (frühere Rosa- und Rottöne) auf die Ofenfarben von KILN abbilden */
+/** boss camera (finding 1 of the playtest): how far the boss reaches above its feet with its part meters (world px),
+ *  room below the player's feet, margin under the HUD, pull toward the midpoint (1 = exactly the midpoint), side margin,
+ *  and how far the view may zoom out so the pair fits */
+const BOSS_VIEW = { top: 86, below: 14, margin: 6, mid: 1, side: 30, minZoom: 0.8 } as const;
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
@@ -84,6 +89,9 @@ export class Renderer {
   baseZoom = 2;
   zoom = 2;
   halfW = 320; halfH = 180;
+  /** world px (at base zoom) that the HUD covers at the top and the touch pad at the bottom: the boss camera keeps the
+   *  boss below the top band and the player above the bottom band (run scene sets them on layout) */
+  hudTop = 0; hudBottom = 0;
   /** Wird für Töne aufgerufen */
   onSfx: (s: Sfx, o?: SfxOpts) => void = () => {};
   /** room events (cover, press, pods, doors ...) go to the room view first; true = handled */
@@ -100,6 +108,8 @@ export class Renderer {
   private eOver: Phaser.GameObjects.Image[] = [];
   private eShadow: Phaser.GameObjects.Image[] = [];
   private eGlow: Phaser.GameObjects.Image[] = [];
+  private eRim: Phaser.GameObjects.Image[] = [];
+  private pRim!: OwnRim;
   private pImg!: Phaser.GameObjects.Image;
   private pSil!: Phaser.GameObjects.Image;
   private pShadow!: Phaser.GameObjects.Image;
@@ -159,6 +169,7 @@ export class Renderer {
       this.eGlow.push(layerImage(glowL, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
       this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
       this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
+      this.eRim.push(foeRimImage(scene));
     }
     this.fv = new FoeView(scene, world, DEPTH_DECAL);
     this.bv = new BossView(scene, DEPTH_DECAL);
@@ -166,6 +177,7 @@ export class Renderer {
     this.pRing = scene.add.image(0, 0, ATLAS, 'fx/ringS').setDepth(DEPTH_DECAL + 2).setTint(P.cyan).setBlendMode(Phaser.BlendModes.ADD);
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
     this.pv = new PlayerView(this, scene);
+    this.pRim = new OwnRim(scene, 3);
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.boltBatch = new BoltBatch(scene, world.projs.length, DEPTH_GLOW, DEPTH_GLOW + 1.9, FOE.core, 0.9);
@@ -571,6 +583,35 @@ export class Renderer {
     this.onSfx('shatter', { pan: this.pan(e.x, e.y), vol: 0.6 });
   }
 
+  private bossF = { x: 0, y: 0, z: 0 };
+  /** Boss fight framing: aim at the midpoint of player and boss, zoom out a little when the pair does not fit, and
+   *  clamp the view so the whole boss (with its weak points) stays below the HUD band and the player above the pad */
+  private bossFrame(b: Enemy, tx: number, ty: number, zt: number): { x: number; y: number; z: number } {
+    const p = this.w.player, f = this.bossF;
+    const top = b.y - BOSS_VIEW.top * (b.scale || 1), bot = p.y + BOSS_VIEW.below;
+    const hudT = this.hudTop + BOSS_VIEW.margin, hudB = this.hudBottom;
+    // vertical span the pair needs (world px) against the free band of the screen at this zoom
+    const need = Math.max(bot, b.y + BOSS_VIEW.below) - Math.min(top, p.y - BOSS_VIEW.top * 0.5);
+    const free = (2 * this.halfH - hudT - hudB);
+    let z = zt;
+    if (need > free) z = zt * Math.max(BOSS_VIEW.minZoom, free / need);
+    const k = this.baseZoom / z, vh = this.halfH * k;
+    let x = (p.x + b.x) / 2 * BOSS_VIEW.mid + tx * (1 - BOSS_VIEW.mid);
+    let y = (p.y + b.y) / 2 * BOSS_VIEW.mid + ty * (1 - BOSS_VIEW.mid);
+    // boss top below the HUD: top - (y - vh) >= hudT*k  ->  y <= top + vh - hudT*k
+    const yMaxBoss = top + vh - hudT * k;
+    // player feet above the pad band: bot - y <= vh - hudB*k  ->  y >= bot - vh + hudB*k
+    const yMinPlayer = bot - vh + hudB * k;
+    if (y > yMaxBoss) y = yMaxBoss;
+    if (y < yMinPlayer) y = yMinPlayer;
+    // horizontally: keep both inside the view
+    const hw = this.halfW * k - BOSS_VIEW.side;
+    const lo = Math.max(p.x, b.x) - hw, hi = Math.min(p.x, b.x) + hw;
+    if (lo <= hi) x = Math.min(hi, Math.max(lo, x));
+    f.x = x; f.y = y; f.z = z;
+    return f;
+  }
+
   // ======================================================================================== Bild
   update(dt: number): void {
     const w = this.w, p = w.player, v = this.view;
@@ -583,10 +624,12 @@ export class Renderer {
     const lead = this.leadStick ? CAMERA.leadStick : CAMERA.lead;
     let tx = p.x + Math.cos(p.aim) * lead, ty = p.y + Math.sin(p.aim) * lead;
     // boss fight: frame the player and the boss together (the boss pulls the view up to a third of the way)
-    for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { tx += (b.x - p.x) * BOSS_CAM; ty += (b.y - p.y) * BOSS_CAM - 14; break; } }
+    let boss: Enemy | null = null;
+    for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { boss = b; break; } }
     this.zoomK = Math.max(0, this.zoomK - dt * 3);
     this.finT = Math.max(0, this.finT - dt);
     let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
+    if (boss) { const f = this.bossFrame(boss, tx, ty, zt); tx = f.x; ty = f.y; zt = f.z; }
     if (w.focusT > 0) { tx = w.focusX; ty = w.focusY; zt *= 1.35; }
     // tear-off moment: zoom onto the pair (calm: gentler)
     if (this.finT > 0 || p.state === 'finisher') {
@@ -597,7 +640,7 @@ export class Renderer {
     // room bounds: the view stays inside the level (plus a small edge)
     const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
     if (Math.cos(this.rot) > 0.9999) {
-      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop, maxY = L.rows * TILE - vh + CAMERA.edge;
+      const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop - (boss ? this.hudTop : 0), maxY = L.rows * TILE - vh + CAMERA.edge;
       tx = minX < maxX ? clamp(tx, minX, maxX) : L.cols * TILE / 2;
       ty = minY < maxY ? clamp(ty, minY, maxY) : L.rows * TILE / 2;
     }
@@ -638,9 +681,9 @@ export class Renderer {
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
       const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
-      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
+      if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
-      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.fv.hide(i); continue; }
+      if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
     }
     this.fv.update(dt, v, this.rot, hw, hh, this.eImg, gf, gt);
@@ -794,6 +837,8 @@ export class Renderer {
     if (!e.boss && (e.markT > 0 || e.overload > 0 || e.staggerT > 0)) {
       ov.setVisible(true).setTexture(img.texture.key, img.frame.name).setScale(img.scaleX).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
+    // warm rim from above: enemies separate from the floor and never read as the player (cool rim)
+    foeRim(this.eRim[i], img, !e.boss && e.flash <= 0 && e.phaseOut <= 0);
     const g = this.gFx, gt = this.gTop;
     const top = sy - z - head - 4;
     // Lebensbalken für Elite und Schwere
@@ -831,6 +876,7 @@ export class Renderer {
     if (e.guard && e.stun <= 0) { this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0x3fa8ff, 3, 0.85); this.arc(g, sx, sy - z - 8, r + 7, ang, 1.5, 0xd8f0ff, 1, 0.9); }
   }
 
+  private rimSrc: Phaser.GameObjects.Image[] = [];
   /** The boss hull stands in front of the player (player behind it on screen): the silhouette shows */
   private bossCovers(px: number, py: number): boolean {
     const es = this.w.enemies;
@@ -838,7 +884,10 @@ export class Renderer {
       const e = es[i];
       if (!e.alive || !e.boss) continue;
       const img = this.eImg[i];
-      if (!img.visible || py >= img.y + 2) return false;
+      if (!img.visible) return false;
+      // a claw or the fist reaching forward can cover the player even when the hull stands behind
+      if (this.bv.partCovers(px - 8, py - 30, px + 8, py - 4, this.pv.body.upper.depth)) return true;
+      if (py >= img.y + 2) return false;
       const top = img.y - img.displayHeight * img.originY, half = img.displayWidth * 0.45;
       return px > img.x - half && px < img.x + half && py > top + 6;
     }
@@ -849,8 +898,10 @@ export class Renderer {
     const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && Math.floor(this.t * 30) % 2 === 0;
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
-    this.pRing.setPosition(sx, sy).setScale(0.95, 0.52).setAlpha(s === 'dead' ? 0 : 0.32 + Math.sin(this.t * 4) * 0.06).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
+    this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
+    const b = this.pv.body;
+    if (ok && s !== 'dead') { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
     const hidden = this.playerHidden || this.bossCovers(sx, sy);
     if (ok) {
       this.pImg.setVisible(false);
@@ -1211,7 +1262,7 @@ export class Renderer {
     this.offQuality();
     this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
-    this.pv.destroy();
+    this.pv.destroy(); this.pRim.destroy();
     this.bv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');
     if (this.glowTex) this.sc.textures.remove('glowmap');

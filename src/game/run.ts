@@ -44,6 +44,8 @@ export const STEP = 1 / 60;
 /** ?safe (tests): the player takes no damage, so layout and control tests do not depend on the fight */
 /** world px visible in height (normal / small screens below VIEW_SMALL_H css px) */
 const VIEW_H = 320, VIEW_SMALL = 260, VIEW_SMALL_H = 540;
+/** css px the HUD covers in a boss fight: top band (boss bar; slim below HUD_SMALL_H, see hud.css) and bottom band */
+const HUD_TOP = 112, HUD_TOP_SMALL = 58, HUD_SMALL_H = 460, HUD_BOTTOM = 72, HUD_BOTTOM_TOUCH = 24;
 const SAFE = ((): boolean => { try { return new URLSearchParams(location.search).has('safe'); } catch { return false; } })();
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
@@ -202,6 +204,10 @@ export class RunScene extends Phaser.Scene {
     const zoom = h / (window.innerHeight < VIEW_SMALL_H ? VIEW_SMALL : VIEW_H);
     this.rend.baseZoom = zoom;
     this.rend.resize(w / zoom, h / zoom);
+    // HUD bands in world px (boss camera): boss bar on top, ability bar or touch pad at the bottom (css px -> world)
+    const small = window.innerHeight < HUD_SMALL_H, k = h / zoom / Math.max(1, window.innerHeight);
+    this.rend.hudTop = (small ? HUD_TOP_SMALL : HUD_TOP) * k;
+    this.rend.hudBottom = (isTouchDevice() ? HUD_BOTTOM_TOUCH : HUD_BOTTOM) * k;
     this.cameras.main.setSize(w, h);
   }
 

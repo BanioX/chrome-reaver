@@ -91,7 +91,16 @@
 .h-radio b { margin-right: 8px; letter-spacing: .15em; color: var(--kiln); }
 .h-radio[data-who=null] { border-left-color: #7fe8ff; }
 .h-radio[data-who=null] b { color: #7fe8ff; }
-@media (max-height: 460px) { .h-boss { top: calc(30px + var(--sat)); } .h-boss .bpart img { width: 20px; height: 20px; } .h-radio { left: calc(10px + var(--sal, 0px)); top: calc(78px + var(--sat)); bottom: auto; transform: none; max-width: 30vw; font-size: 10.5px; line-height: 1.3; } }
+/* Handy quer (Befund 1 des Spieltests): schmale Boss-Leiste ohne Teil-Symbole (die Schwachpunkt-Leisten stehen am
+   Boss selbst), kein Missionsstreifen im Bosskampf, Funk unten links über der Stick-Zone */
+@media (max-height: 460px) {
+  .h-boss { top: calc(8px + var(--sat)); width: min(380px, 34vw); }
+  .h-boss .nm { font-size: 10px; letter-spacing: .25em; margin-bottom: 1px; }
+  .h-boss .bb { height: 6px; }
+  .h-boss .bparts { display: none; }
+  .hud.boss-on .h-obj { display: none; }
+  .h-radio { left: calc(10px + var(--sal, 0px)); bottom: calc(130px + var(--sab)); top: auto; transform: none; max-width: 32vw; font-size: 10.5px; line-height: 1.3; }
+}
 
 /* ---------------------------------------------------------------- Fähigkeiten */
 .h-abs { position: absolute; left: 50%; bottom: calc(12px + var(--sab)); transform: translateX(-50%); display: flex; gap: 8px; }
