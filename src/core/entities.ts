@@ -118,8 +118,17 @@ export class Player {
   targetRef: ActorRef = -1;
   /** Finisher: Ziel, belegter Zeitlupen-Platz, Abriss erfolgt */
   finSlot = -1; finDone = false;
-  /** weapon switch moment: last mode used (0 none, 1 melee hit, 2 shot), its time, switches so far */
+  /** last mode used (0 none, 1 melee hit, 2 shot) and its time; switches = discharges so far (fx 'switch', E-048) */
   lastMode = 0; modeT = -99; switches = 0;
+  /**
+   * charge cycle (E-048): s left until ranged stance after the last melee step; loaded = the bar was full and still
+   * holds a strong round (GELADEN until LEER); strongRun = a discharge is running (its first strong round gave fx
+   * 'switch', its end gives fx 'dry'); trigger = the fire button was pressed anew since the last melee step (a held
+   * fire button carried out of melee fires no strong rounds); fireWas = fire held in the last tick
+   */
+  meleeLock = 0; loaded = false; strongRun = false; trigger = true; fireWas = false;
+  /** ENTLADEN is armed: the bar became full (GELADEN) or refilled past DISCHARGE_ARM after it was empty */
+  armed = false; emptied = true;
   /** the running finisher is the short one (normal enemy, FINISHER_SHORT) */
   finShort = false;
   hurtT = 0;

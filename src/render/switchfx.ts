@@ -1,15 +1,19 @@
 /**
- * Switching melee and ranged as an event (lead decision D3, E-039). Consumes:
- * - fx 'switch' (k = the mode switched to): a ring and a glint at the player in the weapon's colour (blade: cyan
- *   steel, gun: warm amber) with its own sound (switchMelee, switchRanged);
- * - fx 'mixed' (the mixed combo starts): "GEMISCHT" as a burst text at the player, two rings, a rising sound;
- * - fx 'shot' k 'charged': a heavier layer on top of the muzzle flash (ring, light, a sub sound), so a charged shot
- *   reads and sounds clearly stronger than a plain one.
+ * The charge cycle at the player (E-048: "Nahkampf lädt, Fernkampf entlädt"). Only three moments get a cue:
+ * - fx 'loaded' (GELADEN, the bar reached full): a white-cyan ring at the figure and a bright chime; the gun keeps
+ *   glowing as long as the bar holds a strong round (playerview.ts, Player.loaded);
+ * - fx 'switch' (ENTLADEN, the first strong round of a discharge): a ring and a glint in the gun's warm amber with the
+ *   servo sound (switchRanged), once per discharge;
+ * - fx 'dry' (LEER, strong fire stops at an empty bar): a dry click and a little grey smoke at the muzzle, no flash.
+ * Also here: fx 'mixed' (the mixed combo starts: "GEMISCHT"), fx 'shot' k 'charged' (the heavy layer of a strong
+ * round on top of the muzzle flash) and the hit of a strong round (fx 'hit' with HF.CHARGED: one bigger number per
+ * round, the pellets of a blast merged, an impact burst).
  * Reduce motion: no sparks and no kick; rings, light, text and sounds stay. No full-screen flash here.
  */
 import type { FxEvent } from '../core/fx';
 import type { Renderer } from './renderer';
 import { OWN, SHAKE } from './feel';
+import { HF } from '../core/types/combat';
 import { t } from '../i18n';
 
 export const SWITCH_COL = { melee: OWN.col, ranged: 0xffb347 } as const;
@@ -18,12 +22,20 @@ export const SWITCH_COL = { melee: OWN.col, ranged: 0xffb347 } as const;
 export function switchFx(r: Renderer, e: FxEvent): boolean {
   const calm = r.settings.calm;
   switch (e.type) {
+    case 'loaded': {
+      r.ring(e.x, e.y, 1.2, OWN.charged, 0.35);
+      r.ring(e.x, e.y, 0.6, 0xffffff, 0.2);
+      r.addLight(e.x, e.y, 60, OWN.charged, 0.25);
+      r.parts.spawn({ x: e.x, y: e.y, z: 14, life: 0.2, frame: 'fx/glow', color: 0xffffff, s0: 0.8, s1: 0.2, a0: calm ? 0.4 : 0.8 });
+      r.onSfx('chargeFull', { vol: 0.9 });
+      return true;
+    }
     case 'switch': {
-      const melee = e.k === 'melee', col = melee ? SWITCH_COL.melee : SWITCH_COL.ranged;
+      const col = SWITCH_COL.ranged;
       r.ring(e.x, e.y, 1.3, col, 0.32);
       r.ring(e.x, e.y, 0.7, 0xffffff, 0.18);
       r.addLight(e.x, e.y, 70, col, 0.25);
-      // the glint: a short bright streak in the aim direction (where the drawn weapon points)
+      // the glint: a short bright streak in the aim direction (where the drawn gun points)
       const gx = e.x + Math.cos(e.a) * 12, gy = e.y + Math.sin(e.a) * 12;
       r.parts.spawn({ x: gx, y: gy, z: 14, life: 0.18, frame: 'fx/glow', color: col, s0: 0.9, s1: 0.1, a0: 0.95 });
       if (!calm) {
@@ -31,9 +43,19 @@ export function switchFx(r: Renderer, e: FxEvent): boolean {
           const a = e.a + (i - 3.5) * 0.35, sp = 90 + Math.random() * 80;
           r.parts.spawn({ x: gx, y: gy, z: 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.18 + Math.random() * 0.1, frame: 'fx/spark', color: i % 2 ? col : 0xffffff, orient: 1, stretch: 1.6 });
         }
-        r.kick(SHAKE.light);
       }
-      r.onSfx(melee ? 'switchMelee' : 'switchRanged', { vol: 0.9 });
+      r.onSfx('switchRanged', { vol: 0.9 });
+      return true;
+    }
+    case 'dry': {
+      const mx = e.x + Math.cos(e.a) * 12, my = e.y + Math.sin(e.a) * 12;
+      for (let i = 0; i < 3; i++) r.parts.spawn({ x: mx, y: my, z: 12, vx: Math.cos(e.a) * 20 + (Math.random() - 0.5) * 16, vy: Math.sin(e.a) * 20 + (Math.random() - 0.5) * 16, vz: 18, life: 0.4, frame: 'fx/glow', color: 0x7a828c, s0: 0.25, s1: 0.5, a0: 0.45, add: false });
+      r.onSfx('chargeEmpty', { vol: 0.9 });
+      return true;
+    }
+    case 'hit': case 'crit': {
+      if (e.k === 'player' || !(e.x2 & HF.CHARGED) || (e.x2 & HF.EXECUTE)) return false;
+      strongHit(r, e, calm);
       return true;
     }
     case 'mixed': {
@@ -51,9 +73,32 @@ export function switchFx(r: Renderer, e: FxEvent): boolean {
       const mx = e.x + Math.cos(e.a) * 12, my = e.y + Math.sin(e.a) * 12;
       r.parts.spawn({ x: mx, y: my, z: 12, life: 0.14, frame: 'fx/ring', color: SWITCH_COL.ranged, s0: 0.2, s1: 0.9, a0: 0.9 });
       r.addLight(mx, my, 80, SWITCH_COL.ranged, 0.08);
-      r.onSfx('chargedShot2', { vol: 0.8 });
+      r.onSfx('chargedShot2', { vol: 0.9 });
       return false;
     }
     default: return false;
   }
+}
+
+/** the hit of a strong round: one bigger number per round (pellets of one blast on one enemy merge), an impact burst */
+let strong: { id: number; t: number; sum: number; text: ReturnType<Renderer['dmgText']> } = { id: -1, t: -9, sum: 0, text: null };
+function strongHit(r: Renderer, e: FxEvent, calm: boolean): void {
+  if (strong.id === e.id && r.t - strong.t < 0.06) {
+    strong.sum += e.v;
+    if (strong.text) { strong.text.str = String(Math.round(strong.sum)); strong.text.dirty = true; }
+    return;
+  }
+  strong = { id: e.id, t: r.t, sum: e.v, text: r.dmgText(e.x, e.y, e.z + 10, e.v, '#e8ffff', true, '', '#1590b8', e.type === 'crit' ? 1.7 : 1.45) };
+  r.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.14, frame: 'fx/glow', color: 0xffffff, s0: 1.1, s1: 0.2, a0: calm ? 0.4 : 0.95 });
+  r.parts.spawn({ x: e.x, y: e.y, z: e.z, life: 0.22, frame: 'fx/ring', color: OWN.charged, s0: 0.2, s1: 1.1, a0: 0.9 });
+  r.addLight(e.x, e.y, 80, OWN.charged, 0.12);
+  if (!calm) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 140;
+      r.parts.spawn({ x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 40 + Math.random() * 80, life: 0.22 + Math.random() * 0.12, frame: 'fx/spark', color: i % 2 ? OWN.charged : 0xffffff, orient: 1, stretch: 1.5, grav: 200 });
+    }
+    r.kick(SHAKE.heavy * 0.6);
+  }
+  r.onSfx('hitHeavy', { pan: r.pan(e.x, e.y) });
+  r.onRumble(0.45, 50);
 }

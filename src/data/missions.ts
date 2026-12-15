@@ -19,7 +19,7 @@ export const PREVIEW_SLOTS: readonly SlotId[] = ['melee', 'ranged', 'head', 'tor
 export const FIGHT_PREVIEW = { items: 60, credits: 25, scrap: 15 } as const;
 
 /** Scripts of the fixed first mission: what a room does differently */
-export type RoomScript = 'first_fight' | 'first_elite' | 'first_light' | 'first_cache';
+export type RoomScript = 'first_fight' | 'first_elite' | 'first_light' | 'first_cache' | 'first_late';
 
 /** One room of the fixed first mission: kind, reward preview, script, next steps (indices into FIRST_MISSION) */
 export interface FixedRoom { kind: RoomKind; reward: RewardPreview; script?: RoomScript; next: number[]; layer: number }
@@ -35,8 +35,8 @@ export const FIRST_MISSION: readonly FixedRoom[] = [
   { layer: 2, kind: 'fight', reward: { kind: 'items', slot: 'melee', n: 1 }, script: 'first_light', next: [4] },
   { layer: 2, kind: 'fight', reward: { kind: 'credits' }, script: 'first_light', next: [4] },
   { layer: 3, kind: 'cache', reward: { kind: 'legend', n: 3 }, script: 'first_cache', next: [5, 6] },
-  { layer: 4, kind: 'fight', reward: { kind: 'items', slot: 'torso', n: 1 }, next: [7] },
-  { layer: 4, kind: 'elite', reward: { kind: 'elite' }, next: [7] },
+  { layer: 4, kind: 'fight', reward: { kind: 'items', slot: 'torso', n: 1 }, script: 'first_late', next: [7] },
+  { layer: 4, kind: 'elite', reward: { kind: 'elite' }, script: 'first_late', next: [7] },
   { layer: 5, kind: 'boss', reward: { kind: 'boss' }, next: [] },
 ];
 /** Fixed seed of the first mission (same rooms for every new save) */
