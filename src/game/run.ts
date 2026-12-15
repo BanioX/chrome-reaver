@@ -42,6 +42,8 @@ const END_WAIT = 2400;
 
 export const STEP = 1 / 60;
 /** ?safe (tests): the player takes no damage, so layout and control tests do not depend on the fight */
+/** world px visible in height (normal / small screens below VIEW_SMALL_H css px) */
+const VIEW_H = 320, VIEW_SMALL = 260, VIEW_SMALL_H = 540;
 const SAFE = ((): boolean => { try { return new URLSearchParams(location.search).has('safe'); } catch { return false; } })();
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
@@ -195,8 +197,9 @@ export class RunScene extends Phaser.Scene {
 
   private layout(): void {
     const w = this.scale.width, h = this.scale.height;
-    // Ziel: ca. 360 Weltpixel hoch sichtbar
-    const zoom = h / 320;
+    // about 320 world px high on screen; small screens (phones in landscape) see 260, so the figures stay big
+    // enough to read what they wear (lead rule: player at least 46 css px at 844x390, 54 at 1280x720)
+    const zoom = h / (window.innerHeight < VIEW_SMALL_H ? VIEW_SMALL : VIEW_H);
     this.rend.baseZoom = zoom;
     this.rend.resize(w / zoom, h / zoom);
     this.cameras.main.setSize(w, h);
