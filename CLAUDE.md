@@ -93,6 +93,10 @@ Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache de
 - `npm run dev` (Port 5177) oder `npm run build && npm run preview` (Port 4177).
 - Browser-Tests: `npm run build && npm run test:e2e`.
 - URL-Schalter: `?play` (direkt in den Kampf), `?bot` (Bot spielt), `?stress` (120 Gegner, 600 Geschosse), `?seed=`. Debug-Anzeige F3.
+- Bildqualitaet: `?q=high` oder `?q=low` erzwingt sie. Ohne Schalter waehlt das Spiel selbst: `low` (keine Kamera-Filter) unter Software-Rendering (SwiftShader, llvmpipe), sonst `high`. Bilder fuer Menschen (Galerie, Wiki, Spieltest-Bilder) immer mit `q=high`. Die aktive Qualitaet steht in `window.reaver.quality` und in der F3-Anzeige.
+- `?safe` (Tests): die Spielerfigur nimmt keinen Schaden, damit Layout- und Steuerungstests nicht vom Kampfverlauf abhaengen.
+- Browser-Tests warten nie eine feste Zeit: sie fragen den Spielstand ab (`expect.poll`, `waitForFunction`) und bewegen die Spielzeit mit `window.reaver.fast`. Hilfen in `tests/e2e/helpers.ts`. Robustheit: `E2E_CPU=4 npm run test:e2e` (CPU-Drossel 4x) muss ebenso gruen sein.
+- Zahlen zur Leistung nur gemessen nennen: echte Bilder pro Sekunde, Hauptthread-ms je Bild (Update, Render), Schritt-ms, mit Groesse, Qualitaet, Renderer und CPU-Drossel (`node scripts/stress.mjs --q low|high`).
 - Im Browser: `window.reaver` (App, Szene, Welt), `window.reaver.fast(sekunden)`.
 - Eigener Spielstand für Tests: `VITE_SAVE_KEY=<name> npm run dev`.
 
