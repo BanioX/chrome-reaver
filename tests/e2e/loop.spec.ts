@@ -5,13 +5,14 @@ import { test, expect, watch, waitWorld, newPage, type RV } from './helpers';
  * times. A press polled on frames without a logic tick (4 ms frames, as on a 144 Hz display) must reach one tick.
  */
 
-/** in the page: sleep the loop, settle 200 frames of 1/60 s; returns nothing, installs window.__upd(ms) -> ticks */
+/** in the page: sleep the loop, settle 200 frames of 1/60 s, empty the tick accumulator; returns nothing, installs window.__upd(ms) -> ticks */
 const SETUP = (): void => {
   const r = (window as unknown as RV).reaver, s = r.scene, g = s.game;
   g.loop.sleep();
   let T = performance.now();
   const upd = (ms: number): number => { T += ms; s.sys.sceneUpdate.call(s, T, ms); return s.ticksLast as number; };
   for (let k = 0; k < 200; k++) upd(1000 / 60);
+  s.acc = 0; // no leftover time: the next 4 ms frames surely run no tick
   (window as unknown as { __upd: typeof upd }).__upd = upd;
 };
 
