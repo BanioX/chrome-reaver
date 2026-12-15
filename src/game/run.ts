@@ -25,6 +25,11 @@ import { fillStressEnemies, fillStressProjs } from '../core/stress';
 import { TouchAim } from './touchaim';
 import { BotWalk } from './botwalk';
 import { enemyAt } from '../core/actors';
+import { finisherTarget } from '../core/combat/finisher';
+import { CARD_HOLD_T } from '../data/balance';
+import { getLang } from '../i18n';
+import { OfferCard, openCompare } from '../ui/run/offer';
+import { glyph, keyCap } from '../ui/glyphs';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
 /** room change: fade out and in (ms) */
@@ -116,10 +121,16 @@ export class RunScene extends Phaser.Scene {
   private rotEl: HTMLElement | null = null;
   portrait = false;
   private hintOn: string | null = null;
+  /** field swap: compact offer card, interact hold, the open full compare card */
+  private offerCard: OfferCard | null = null;
+  private holding = false; private holdT = 0;
+  private closeCard: (() => void) | null = null;
+  /** the full compare card is open (tests) */
+  get cardOpen(): boolean { return this.closeCard !== null; }
   constructor() { super('run'); }
 
   init(cfg: RunConfig): void {
-    this.hintsShown ??= new Set(); this.hintNext = 0; this.cfg = cfg; this.endAt = -1; this.acc = 0; this.lastT = -1; this.paused = false; this.leaving = false; this.hintOn = null;
+    this.hintsShown ??= new Set(); this.hintNext = 0; this.cfg = cfg; this.endAt = -1; this.acc = 0; this.lastT = -1; this.paused = false; this.leaving = false; this.hintOn = null; this.holding = false; this.closeCard = null;
   }
 
   create(): void {
@@ -146,6 +157,7 @@ export class RunScene extends Phaser.Scene {
     this.hud = new Hud(ui);
     this.hud.colorblind = !!cfg.colorblind;
     if (cfg.keys) this.hud.keys = cfg.keys;
+    this.offerCard = new OfferCard(this.hud.root, () => this.openCard());
     if (cfg.touch) touch.layout = { ...cfg.touch };
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
     if ((cfg.showFps || cfg.stress) && !this.debugEl) this.toggleDebug();
@@ -288,7 +300,7 @@ export class RunScene extends Phaser.Scene {
       if (this.fpsAcc >= 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
       this.frameMs = this.frameMs * 0.9 + realMs * 0.1;
     }
-    if (inp.pause()) { this.onPause?.(); }
+    if (inp.pause() && !this.closeCard) { this.onPause?.(); }
     if (inp.debug()) this.toggleDebug();
     if (this.paused || this.portrait) { inp.endFrame(true); return; }
     if (this.endAt > 0 && performance.now() >= this.endAt) {
@@ -300,6 +312,7 @@ export class RunScene extends Phaser.Scene {
     inp.rotate();
     inp.poll(this.rend.view, this.world.player.x, this.world.player.y, this.intent);
     const touchDev = inp.device === 'touch';
+    this.fieldSwap(dt);
     if (touchDev && !this.bot) this.touchAim.apply(this.world, inp, this.intent, !!this.cfg.autoFire, dt);
     this.acc += dt * this.speed;
     let first = true, ticks = 0, stepSum = 0;
@@ -327,6 +340,7 @@ export class RunScene extends Phaser.Scene {
     this.hud.reticle(this.reticlePos(inp));
     { const cur = this.hud.device === 'kb' ? 'none' : ''; if (this.game.canvas.style.cursor !== cur) this.game.canvas.style.cursor = cur; }
     this.hud.finisher(this.finisherPos());
+    this.updateOffer();
     if (touch.mounted) { touch.showInteract(interactNear(this.world)); touch.showUlt(false); }
     if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev, this.world.time);
     this.room.update(dt);
@@ -344,6 +358,47 @@ export class RunScene extends Phaser.Scene {
     audio.setOverclock(w.player.overclock > 0);
     if (this.debugEl) this.debugEl.textContent = `FPS ${this.fps.toFixed(0)}  Bild ${this.frameMs.toFixed(1)} ms  Update ${this.updMs.toFixed(1)} ms  Render ${this.rndMs.toFixed(1)} ms  Schritt ${this.stepMs.toFixed(2)} ms  Ticks ${this.ticksLast}  Qualitaet ${this.rend.quality}  Gegner ${w.alive}  Partikel ${this.rend.parts.alive}  Geschosse ${w.projPool.n}  Lichter ${this.rend.projLights}  Zeit ${w.time.toFixed(1)}  Raum ${this.session.node.id} Welle ${ov.wave}`;
   }
+  // ---------------------------------------------------------------- field swap (design 4.3)
+  /**
+   * Interact near an item: in combat a short press equips at once (on release), holding CARD_HOLD_T opens the full
+   * compare card; after the clear a press opens the full card. A staggered enemy in reach keeps interact for the
+   * finisher. The bot plays through its own intent and is not affected.
+   */
+  private fieldSwap(dt: number): void {
+    const s = this.session, inp = this.input2, o = s.offer;
+    if (this.bot || s.state !== 'room' || !o || finisherTarget(this.world, 80)) { this.holding = false; return; }
+    this.intent.interact = false;
+    if (this.holding) {
+      if (inp.isHeld('interact')) { this.holdT += dt; if (this.holdT >= CARD_HOLD_T) { this.holding = false; this.openCard(); } }
+      else { this.holding = false; s.equip(); }
+      return;
+    }
+    if (!inp.takePress('interact')) return;
+    if (s.room.phase === 'clear') this.openCard();
+    else { this.holding = true; this.holdT = 0; }
+  }
+  /** Full compare card: pauses the room; Equip / Take / Salvage act on the session's offer */
+  openCard(): void {
+    const s = this.session;
+    if (this.closeCard || s.state !== 'room' || !s.offer) return;
+    const card = s.card(getLang());
+    if (!card) return;
+    this.holding = false;
+    this.setPaused(true);
+    const done = (fn: () => void) => (): void => { fn(); this.closeCard?.(); this.closeCard = null; this.setPaused(false); };
+    this.closeCard = openCompare(document.getElementById('ui')!, card, {
+      equip: done(() => { s.equip(); }), take: done(() => { s.take(); audio.sfx('pickup'); }),
+      salvage: done(() => { s.salvage(); audio.sfx('pickup', { pitch: 0.7 }); }), close: done(() => undefined),
+    });
+  }
+  private updateOffer(): void {
+    const s = this.session, hud = this.hud;
+    const o = s.state === 'room' && !this.bot ? s.offer : null;
+    const dev = hud.device;
+    this.offerCard?.update(o, dev + hud.keyName('interact'), () => (dev === 'touch' ? glyph('interact', 18) : keyCap(hud.keyName('interact'), dev === 'pad')),
+      s.room.phase === 'clear', this.world.enemies.some((e) => e.alive && !!e.boss));
+  }
+
   /** The context hint of the first mission stays while it is active (dismissed by doing it) */
   private sessionHint(): void {
     const h = this.session.hints.active;
@@ -404,6 +459,7 @@ export class RunScene extends Phaser.Scene {
     window.removeEventListener('resize', this.checkOrient);
     this.input2.destroy();
     this.game.canvas.style.cursor = '';
+    this.closeCard?.(); this.closeCard = null;
     this.hud.destroy();
     this.debugEl?.remove(); this.debugEl = null;
     touch.unmount();

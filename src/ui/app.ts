@@ -17,6 +17,7 @@ import { t } from '../i18n';
 import { titleScreen } from './screens/title';
 import { hangarScreen } from './screens/hangar';
 import { settingsScreen } from './screens/settings';
+import { setIconTextures } from './itemui';
 
 export class App {
   root: HTMLElement;
@@ -28,6 +29,7 @@ export class App {
   constructor(public game: Phaser.Game, public settings: Settings) {
     this.root = document.getElementById('ui')!;
     nav.init();
+    setIconTextures(game.textures);
     // a mission in progress is written at once when the page goes away (the run restarts at its room entry)
     const keep = (): void => { if (this.session && this.session.state === 'room') { this.save = this.session.persist(); this.persist(); } };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); });

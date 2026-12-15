@@ -83,6 +83,10 @@ export class Input {
     const b = PAD[a]; if (b) for (const i of b) if (this.pad.take(i)) r = true;
     return touch.take(a) || r;
   }
+  /** held right now (field swap: interact hold opens the full compare card) */
+  isHeld(a: Action): boolean { return this.held(a); }
+  /** true once per press, for presses the frame handles itself (field swap) */
+  takePress(a: Action): boolean { return this.take(a); }
   private padHeld(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.pad.held(i)) return true; return false; }
   private padHit(a: Action): boolean { const b = PAD[a]; if (!b) return false; for (const i of b) if (this.pad.hit(i)) return true; return false; }
   private padUlt(): boolean { const [l, r] = PAD_ULT; return this.pad.held(l) && this.pad.held(r) && (this.pad.hit(l) || this.pad.hit(r)); }
