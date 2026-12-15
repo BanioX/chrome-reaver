@@ -41,6 +41,7 @@ export class Hud {
   private bannerT = 0;
   colorblind = false;
   private hint: HTMLElement; private hintT = 0;
+  private stage: HTMLElement;
   /** Tastenbelegung für die Hinweise */
   keys: Record<string, string[]> = DEFAULT_KEYS;
   device: Device = 'kb';
@@ -82,12 +83,20 @@ export class Hud {
     this.fin = el('h-fin', r); this.finKey = el('k', this.fin); el('l', this.fin).textContent = t('hud.tear');
     this.banner = el('h-banner', r);
     this.hint = el('h-hint', r);
+    this.stage = el('h-stage', r);
   }
   private set(key: string, v: string | number | boolean, fn: () => void): void { if (this.cache[key] !== v) { this.cache[key] = v; fn(); } }
   showBanner(text: string, sub = '', ms = 1600): void {
     this.banner.innerHTML = `<b>${text}</b>${sub ? `<i>${sub}</i>` : ''}`;
     this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on');
     this.bannerT = performance.now() + ms;
+  }
+  /** Drop staging text: 'legendary' = LEGENDE, 'signature' = crown + SIGNATUR GEBORGEN (restarts the animation) */
+  showStage(kind: 'legendary' | 'signature'): void {
+    const st = this.stage;
+    st.dataset.k = kind;
+    st.innerHTML = kind === 'signature' ? `<i>♛</i><b>${t('stage.signature')}</b>` : `<b>${t('stage.legendary')}</b>`;
+    st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
   }
   /** Steuerungshinweis (erste Runden) */
   showHint(text: string, ms = 6000): void {

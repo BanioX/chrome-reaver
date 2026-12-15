@@ -10,6 +10,7 @@ import type { SaveData } from '../core/save';
 import { emptyIntent, type Intent } from '../core/intent';
 import { Renderer, defaultRenderSettings, type RenderSettings } from '../render/renderer';
 import { RoomView } from '../render/roomview';
+import { StageView } from '../render/stageview';
 import { Input } from '../input/input';
 import { gamepads } from '../input/pads';
 import { touch, isTouchDevice, type TouchLayout } from '../input/touch';
@@ -29,6 +30,7 @@ import { finisherTarget } from '../core/combat/finisher';
 import { CARD_HOLD_T } from '../data/balance';
 import { getLang } from '../i18n';
 import { OfferCard, openCompare } from '../ui/run/offer';
+import { setIconTextures, powerPct } from '../ui/itemui';
 import { glyph, keyCap } from '../ui/glyphs';
 /** ?stress: projectiles kept alive (design 8) */
 const STRESS_PROJS = 600;
@@ -79,6 +81,7 @@ export class RunScene extends Phaser.Scene {
   session!: Session;
   rend!: Renderer;
   room!: RoomView;
+  stage!: StageView;
   input2!: Input;
   hud!: Hud;
   cfg!: RunConfig;
@@ -140,6 +143,8 @@ export class RunScene extends Phaser.Scene {
     w.hitstopK = cfg.hitstop ?? 1; w.assistK = cfg.aimAssist ?? 1; w.autoCharged = cfg.autoCharged ?? true; w.immune = !!cfg.stress || SAFE;
     this.rend = new Renderer(this, w, cfg.render ?? defaultRenderSettings());
     this.room = new RoomView(this, this.rend, s);
+    this.stage = new StageView(this, this.rend, w);
+    { const roomFx = this.rend.onRoomFx; this.rend.onRoomFx = (e) => this.stage.fx(e) || roomFx(e); }
     this.rend.onSfx = (sfx, o) => audio.sfx(sfx, o);
     this.rend.onText = (k, v) => this.onText(k, v);
     this.rend.onRumble = (st, ms) => { haptic(st, ms); if (cfg.rumble !== false) this.rumble(st, ms); };
@@ -155,8 +160,10 @@ export class RunScene extends Phaser.Scene {
     };
     const ui = document.getElementById('ui')!;
     this.hud = new Hud(ui);
+    this.stage.onText = (k) => this.hud.showStage(k);
     this.hud.colorblind = !!cfg.colorblind;
     if (cfg.keys) this.hud.keys = cfg.keys;
+    setIconTextures(this.textures);
     this.offerCard = new OfferCard(this.hud.root, () => this.openCard());
     if (cfg.touch) touch.layout = { ...cfg.touch };
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
@@ -344,6 +351,7 @@ export class RunScene extends Phaser.Scene {
     if (touch.mounted) { touch.showInteract(interactNear(this.world)); touch.showUlt(false); }
     if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev, this.world.time);
     this.room.update(dt);
+    this.stage.update(dt);
     // Fortschritt im Raum
     const ov = this.session.room.view();
     const pips = !ov.boss && ov.total <= 10;
@@ -383,10 +391,11 @@ export class RunScene extends Phaser.Scene {
     if (this.closeCard || s.state !== 'room' || !s.offer) return;
     const card = s.card(getLang());
     if (!card) return;
+    const pct = powerPct(s.offer.cmp);
     this.holding = false;
     this.setPaused(true);
     const done = (fn: () => void) => (): void => { fn(); this.closeCard?.(); this.closeCard = null; this.setPaused(false); };
-    this.closeCard = openCompare(document.getElementById('ui')!, card, {
+    this.closeCard = openCompare(document.getElementById('ui')!, card, pct, {
       equip: done(() => { s.equip(); }), take: done(() => { s.take(); audio.sfx('pickup'); }),
       salvage: done(() => { s.salvage(); audio.sfx('pickup', { pitch: 0.7 }); }), close: done(() => undefined),
     });
@@ -465,6 +474,7 @@ export class RunScene extends Phaser.Scene {
     touch.unmount();
     this.rotEl?.remove(); this.rotEl = null; this.portrait = false;
     this.room.destroy();
+    this.stage.destroy();
     this.rend.destroy();
   }
 }

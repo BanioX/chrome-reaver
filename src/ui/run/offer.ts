@@ -57,16 +57,15 @@ function side(title: string, c: CardItem | null): HTMLElement {
 }
 
 /** Build the full compare card and push its nav scope; returns a close function */
-export function openCompare(root: HTMLElement, card: CompareCard, a: CompareActions): () => void {
+export function openCompare(root: HTMLElement, card: CompareCard, pct: number, a: CompareActions): () => void {
   let closed = false;
   const scope: NavScope = { root: null as unknown as HTMLElement, onBack: () => a.close(), escByGame: false };
   const act = (fn: () => void) => () => { if (!closed) fn(); };
-  const pct = card.score;
   const el = h('div.compare.screen',
     h('div.cc-box', { 'data-r': card.find.item.rarity },
       h('h2', t('card.title'), h('small.dim', ' · ' + t('slot.' + card.slot))),
       h('div.cc-sides', side(t('card.find'), card.find), side(t('card.equipped'), card.equipped)),
-      h('div.cc-sum', h('b' + (pct > 0 ? '.up' : pct < 0 ? '.down' : ''), (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '= ') + t('card.power'))),
+      h('div.cc-sum', deltaLine(pct, 0, 0)),
       deltaRows(card.deltas, 10),
       h('div.cc-btns',
         h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'equip', onclick: act(a.equip) }, glyph('check', 16), ' ', t('card.equip')),
