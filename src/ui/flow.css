@@ -16,6 +16,8 @@
 .drow { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(91,97,109,.25); padding: 2px 0; }
 .drow span { color: var(--dim); min-width: 0; }
 .drow b { white-space: nowrap; }
+.drow.wl span { color: var(--chromeL); }
+.cc-edge { margin: 0; font-size: 12px; color: var(--good); }
 
 /* ---------------------------------------------------------------- offer card (non-blocking, top centre) */
 .h-offer { position: fixed; z-index: 7; text-shadow: 0 1px 0 #000; left: 50%; top: calc(40px + var(--sat)); transform: translate(-50%, -6px); display: flex; align-items: center; gap: 10px;

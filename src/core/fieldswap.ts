@@ -14,7 +14,9 @@ import { kitOf } from './starter';
 import { effectiveLegend, itemAbilities, sigMod } from './items';
 import { describeMod } from './mods';
 import type { Lang } from '../i18n';
-import { FIELD_SWAP_IFRAMES, OFFER_REACH } from '../data/balance';
+import { FIELD_SWAP_IFRAMES, OFFER_REACH, REF_DPS, WEAPON_BASE, CHARGED_MUL } from '../data/balance';
+import { buildKit } from './kit';
+import type { Kit } from './types';
 
 /** The current offer: the field item, its seed and the comparison with what is equipped in its slot */
 export interface Offer {
@@ -113,6 +115,33 @@ export interface CompareCard {
   score: number;
   /** salvage value of the find */
   salvage: { scrap: number; shards: number };
+  /** weapon finds: the weapon's own damage lines (per hit / shot, per second, charged shot), equipped -> find, so a
+   *  weapon never reads "no change" while its power differs (lead note H4); empty for other slots */
+  weapon: WeaponLine[];
+}
+/** One damage line of a weapon: key 'hit' | 'dps' | 'shot' | 'charged' (i18n card.w.<key>) */
+export interface WeaponLine { key: 'hit' | 'dps' | 'shot' | 'charged'; from: number; to: number; better: boolean }
+
+/** damage numbers of the kit's weapons (stats applied, against no particular enemy type) */
+function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: number } {
+  const s = k.stats, m = k.melee, g = k.gun;
+  const hit = m ? m.dmg * s.meleeDmg : 0;
+  const dps = m ? m.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / m.speed * s.attackSpeed * s.meleeDmg : 0;
+  const shot = g ? g.dmg * g.def.pellets * s.rangedDmg : 0;
+  const shotDps = g ? shot * g.def.rate * s.fireRate : 0;
+  return { hit, dps, shot, shotDps };
+}
+/** the weapon lines of a find for the melee or ranged slot (rounded lines that do not change are dropped) */
+function weaponLines(save: SaveDataV2, seed: ItemSeed): WeaponLine[] {
+  if (seed.slot !== 'melee' && seed.slot !== 'ranged') return [];
+  const ctx = kitCtxOf(save);
+  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [seed.slot]: { ...seed, uid: 0 } } }));
+  const rows: [WeaponLine['key'], number, number][] = seed.slot === 'melee'
+    ? [['hit', a.hit, b.hit], ['dps', a.dps, b.dps]]
+    : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.shot * CHARGED_MUL, b.shot * CHARGED_MUL]];
+  const out: WeaponLine[] = [];
+  for (const [key, from, to] of rows) if (Math.round(from * 10) !== Math.round(to * 10)) out.push({ key, from, to, better: to > from });
+  return out;
 }
 function cardItem(it: ItemSeed, lang: Lang): CardItem {
   const full: Item = { ...it, uid: 0 };
@@ -128,5 +157,6 @@ export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang): Compa
   return {
     slot: seed.slot, find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
     deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, salvage: salvageValue(seed),
+    weapon: weaponLines(save, seed),
   };
 }

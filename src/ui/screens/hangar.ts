@@ -16,7 +16,7 @@ import { h, fmtTime, toast } from '../dom';
 import { glyph } from '../glyphs';
 import { t, getLang } from '../../i18n';
 import { topBar } from './common';
-import { deltaLine, deltaRows, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
+import { deltaLine, deltaRows, edgeLine, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
 import { doll } from './doll';
 
 /** chosen slot and item (kept while the hangar redraws) */
@@ -101,7 +101,8 @@ function view(app: App): HTMLElement {
         h('small.dim', t('mk.' + cur.maker) + ' · ' + t('card.gs', { n: cur.gs }) + ' · ' + t('card.quality', { n: cur.quality })))),
       c.find.abilities.length ? h('div.cc-abs', ...c.find.abilities.map((a) => h('span.cc-ab', t('ab.' + a + '.name')))) : null,
       c.find.legend ? h('p.cc-legend', { 'data-r': cur.rarity }, c.find.legend) : null,
-      isEq ? null : deltaRows(c.deltas, 6),
+      isEq || c.find.legend ? null : edgeLine(cur, c.equipped?.item ?? null),
+      isEq ? null : deltaRows(c.deltas, 6, c.weapon),
       h('div.acts',
         isEq ? null : h('button.btn', { 'data-act': 'equip', onclick: () => set(equip(s, cur.uid)) }, glyph('check', 14), ' ', t('card.equip')),
         isEq || cur.locked ? null : h('button.btn', { 'data-act': 'salvage', onclick: () => { pick = 0; set(salvage(s, [cur.uid]), t('hangar.salvaged', { n: sv.scrap })); } }, glyph('scrap', 14), ' ', t('card.salvage', { n: sv.scrap })),

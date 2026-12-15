@@ -6,6 +6,7 @@
 import type Phaser from 'phaser';
 import type { ItemSeed, Rarity, StatId } from '../core/types';
 import type { ItemCompare, StatDelta } from '../core/power';
+import type { WeaponLine } from '../core/fieldswap';
 import { statDef } from '../data/stats';
 import { RARITY } from '../art/palette';
 import { CAST, groundFrame } from '../render/cast';
@@ -73,13 +74,34 @@ export function deltaLine(pct: number, better: number, worse: number): HTMLEleme
     better ? h('span.up', ' ▲' + better) : null, worse ? h('span.down', ' ▼' + worse) : null);
 }
 /** Stat rows with green / red arrows (compare card, hangar) */
-export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max = 99): HTMLElement {
+export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max = 99, weapon: readonly WeaponLine[] = []): HTMLElement {
   const box = h('div.deltas');
+  // the weapon's own damage lines first (lead note H4)
+  for (const w of weapon) {
+    const v = w.to - w.from, sg = v >= 0 ? '+' : '-';
+    box.append(h('div.drow.wl' + (w.better ? '.up' : '.down'), h('span', t('card.w.' + w.key)),
+      h('b', (w.better ? '▲ ' : '▼ ') + fmtDmg(w.from) + ' → ' + fmtDmg(w.to) + ' (' + sg + fmtDmg(Math.abs(v)) + ')')));
+  }
   // rows that round to zero ("-0 %") say nothing: drop them (lead note H3a)
   ds = ds.filter((d) => !zeroDelta(deltaStr(d.stat, d.from, d.to)));
   for (const d of ds.slice(0, max)) {
     box.append(h('div.drow' + (d.better ? '.up' : '.down'), h('span', t('stat.' + d.stat)), h('b', (d.better ? '▲ ' : '▼ ') + deltaStr(d.stat, d.from, d.to))));
   }
-  if (ds.length === 0) box.append(h('div.drow.same', h('span', t('card.noChange'))));
+  if (ds.length === 0 && weapon.length === 0) box.append(h('div.drow.same', h('span', t('card.noChange'))));
   return box;
+}
+/** a damage number: one decimal below 10, whole above */
+const fmtDmg = (v: number): string => (v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
+/**
+ * What makes a legendary or signature find better when it has no special text of its own (lead note H4): item
+ * level, quality and number of properties against the equipped item; null when there is nothing to say.
+ */
+export function edgeLine(find: ItemSeed, eq: ItemSeed | null): HTMLElement | null {
+  if (find.rarity !== 'legendary' && find.rarity !== 'signature' && find.rarity !== 'ancient') return null;
+  const parts: string[] = [];
+  const np = (i: ItemSeed): number => i.props?.length ?? 0;
+  if (!eq || find.gs > eq.gs) parts.push(t('card.gs', { n: find.gs }) + (eq ? ' (' + eq.gs + ')' : ''));
+  if (!eq || find.quality > eq.quality) parts.push(t('card.quality', { n: find.quality }) + (eq ? ' (' + eq.quality + ')' : ''));
+  if (!eq || np(find) > np(eq)) parts.push(t('card.props', { n: np(find) }) + (eq ? ' (' + np(eq) + ')' : ''));
+  return parts.length ? h('p.cc-edge', '▲ ' + parts.join(' · ')) : null;
 }
