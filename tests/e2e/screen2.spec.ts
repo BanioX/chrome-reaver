@@ -132,7 +132,7 @@ test('S4: im Elite-Raum steht der Ausweich-Hinweis, bis einmal ausgewichen wurde
   expect(errs).toEqual([]);
 });
 
-test('S6: Ladeleiste zeigt leer und GELADEN, der Feuer-Knopf ebenso; ruhig ohne Pulsieren', async ({ browser }) => {
+test('S6: Ladeleiste zeigt leer und GELADEN (Zustand, auch beim Entladen), der Feuer-Knopf ebenso; ruhig ohne Pulsieren', async ({ browser }) => {
   const page = await newPage(browser, PHONE);
   const errs = watch(page);
   await page.goto('/?q=low');
@@ -151,6 +151,41 @@ test('S6: Ladeleiste zeigt leer und GELADEN, der Feuer-Knopf ebenso; ruhig ohne 
   // reduce motion: steady glow, no animation on the bar or the fire button
   const anim = await page.evaluate(() => [getComputedStyle(document.querySelector('.h-chg .cb')!).animationName, getComputedStyle(document.querySelector('.touch .fire')!).animationName]);
   expect(anim).toEqual(['none', 'none']);
+  // the state, not the fill (E-048): GELADEN stays while the discharge drains the bar, a bar filling up is not GELADEN
+  await set(0.5);
+  await expect(page.locator('.h-chg.full .lbl')).toBeVisible();
+  await expect(page.locator('.touch .fire.full')).toHaveCount(1);
+  await set(0);
+  await expect(page.locator('.h-chg.full')).toHaveCount(0);
+  await set(0.6);
+  await expect(page.locator('.h-chg.full')).toHaveCount(0);
+  await expect(page.locator('.touch .fire.full')).toHaveCount(0);
   expect(errs).toEqual([]);
   await page.context().close();
+});
+
+test('F3: der erste volle Balken im ersten Einsatz erklärt den Zyklus, bis die erste starke Kugel fliegt', async ({ page }) => {
+  const errs = watch(page);
+  await fresh(page, '/?safe&q=low');
+  await page.locator('.title-screen .btn.big').first().click();
+  await page.locator('.slot .btn').first().click();
+  await page.locator('.hangar-screen .btn.big').click();
+  await waitWorld(page);
+  await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(2));
+  await expect(page.locator('.h-hint.on')).not.toContainText('Ladung voll');
+  // the bar fills: GELADEN, the hint names the fire key in the sentence and stays while time passes
+  await page.evaluate(() => { const p = ((window as unknown as RV).reaver.world as any).player; p.charge = p.stats.chargeMax; ((window as unknown as RV).reaver as any).fast(0.1); });
+  await expect(page.locator('.h-hint.on')).toContainText('Ladung voll', { timeout: 20_000 });
+  await expect(page.locator('.h-hint.on')).toContainText('starke Schüsse');
+  await page.evaluate(() => { const p = ((window as unknown as RV).reaver.world as any).player; ((window as unknown as RV).reaver as any).fast(12); p.charge = p.stats.chargeMax; });
+  await expect(page.locator('.h-hint.on')).toContainText('Ladung voll');
+  // the first strong round (fire pressed in ranged stance): the hint is done
+  const box = page.locator('canvas').first();
+  const b = (await box.boundingBox())!;
+  await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2);
+  await page.mouse.down({ button: 'right' });
+  await expect.poll(() => page.evaluate(() => ((window as unknown as RV).reaver.world as any).player.chargedShots), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.mouse.up({ button: 'right' });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.h-hint.on')?.textContent ?? '')).not.toContain('Ladung voll');
+  expect(errs).toEqual([]);
 });

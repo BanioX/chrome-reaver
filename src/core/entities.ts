@@ -123,8 +123,8 @@ export class Player {
   /**
    * charge cycle (E-048): s left until ranged stance after the last melee step; loaded = the bar was full and still
    * holds a strong round (GELADEN until LEER); strongRun = a discharge is running (its first strong round gave fx
-   * 'switch', its end gives fx 'dry'); trigger = the fire button was pressed anew since the last melee step (a held
-   * fire button carried out of melee fires no strong rounds); fireWas = fire held in the last tick
+   * 'switch', its end gives fx 'dry'); trigger = the latest fire press came after the latest melee press (a fire
+   * button held from before a chain and carried out of it fires no strong rounds); fireWas = fire held in the last tick
    */
   meleeLock = 0; loaded = false; strongRun = false; trigger = true; fireWas = false;
   /** ENTLADEN is armed: the bar became full (GELADEN) or refilled past DISCHARGE_ARM after it was empty */

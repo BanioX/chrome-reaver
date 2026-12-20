@@ -201,21 +201,22 @@ export class Hud {
     });
     // Ladung: Leiste und Ring
     const cmax = Math.max(1, p.stats?.chargeMax ?? 100), ck = Math.min(1, p.charge / cmax), co = Math.max(0, Math.min(1, (p.charge - cmax) / cmax));
-    this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100, () => {
+    this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100 + (p.loaded ? 1e4 : 0), () => {
       this.chgFill.style.width = ck * 100 + '%';
       this.chgOver.style.width = co * 100 + '%';
       this.chg.classList.toggle('over', co > 0.005);
-      const full = ck >= 0.999;
+      // the state, not the fill (E-048): GELADEN from the moment the bar is full until the discharge emptied it
+      const full = p.loaded;
       if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
       // an empty bar reads as empty (dim outline), not as a missing bar (playtest 2, S6)
       const empty = ck < 0.02 && co <= 0.005;
       this.chg.classList.toggle('empty', empty);
-      // a full charge pulls to the gun: the fire button glows while it is full and dims while it is empty
+      // a loaded bar pulls to the gun: the fire button glows while GELADEN (pressing fire now pays) and dims when empty
       touch.btns.fire?.classList.toggle('full', full);
       touch.btns.fire?.classList.toggle('empty', empty);
     });
-    this.retRing.update(p.charge, cmax);
+    this.retRing.update(p.charge, cmax, p.loaded);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
     this.set('lcr', w.creditsGot, () => pop(this.lootCr, w.creditsGot));
     this.set('lfr', w.scrapGot, () => { pop(this.lootFr, w.scrapGot); (this.lootFr.parentElement as HTMLElement).style.display = w.scrapGot ? '' : 'none'; });

@@ -76,9 +76,9 @@ export const FIRST_LEGEND_TARGET = 900;
 export const PROFILE_TIME_RATIO = 1.4;
 /**
  * Charge cycle targets (E-048, sim): share of fight time with the bar at 95 % or more for the mixed bot (below), mean
- * cycle from GELADEN to GELADEN (s), and how much faster (mission time) the mixed bot is than pure melee and pure ranged
+ * cycle from GELADEN to GELADEN in real rooms (s; walking and waves included, a duel cycle is about 8 s), and how much faster (mission time) the mixed bot is than pure melee and pure ranged
  */
-export const CYCLE_TARGET = { fullShare: 0.3, cycle: [5, 10] as readonly [number, number], faster: 0.15 } as const;
+export const CYCLE_TARGET = { fullShare: 0.3, cycle: [12, 25] as readonly [number, number], faster: 0.15 } as const;
 /** Total HP budget (all layers) of an enemy: REF_DPS * TTK[class] * ENEMY_HP_GROWTH^(gs-1) * threatMul */
 export const enemyHp = (cls: TtkClass, gs: number, threat = 1): number =>
   REF_DPS * TTK[cls] * Math.pow(ENEMY_HP_GROWTH, gs - 1) * threatMul(threat);

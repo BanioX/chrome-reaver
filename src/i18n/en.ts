@@ -61,6 +61,8 @@ export const en: Record<string, string> = {
   'hangar.title': "Hangar",
   'hint.air': "{l}: launch enemies and keep hitting in the air · {s}: slam",
   'hint.air.touch': "Swipe up: launch · swipe down: slam",
+  'hint.cycle': "Charge full: break away from melee and press {k} for strong shots",
+  'hint.cycle.touch': "Charge full: break away from melee and tap fire for strong shots",
   'hint.dodge': "Dodge. At the last moment before a hit = Perfect Dodge: slow motion and charge",
   'hint.dodge.touch': "Double arrow: dodge. At the last moment before a hit = Perfect Dodge: slow motion and charge",
   'hint.dash': "{d}: dash. Dodge right before a hit = Perfect Dodge (slow motion)",
