@@ -92,6 +92,8 @@ export interface DmgText {
   str: string; color: string; stroke: string; size: string; dirty: boolean;
   /** label without the repeat count, and how often it came (merged labels read "PANZER WEG x2") */
   base: string; n: number;
+  /** stays where it was put (no rise and fall; the tear-off label, E-047) */
+  still?: boolean;
 }
 
 /** projectile kinds with their own look; every other enemy projectile is a plain bolt (BoltBatch) */
@@ -484,7 +486,81 @@ export class Renderer {
     this.addLight(fx, fy, charged ? 70 : 34, charged ? OWN.charged : OWN.col, charged ? 0.1 : 0.05);
   }
   /** finisher start: camera focus on the pair */
-  finisherFocus(x: number, y: number, id: number): void { this.finX = x; this.finY = y; this.finT = 0.75; void id; }
+  /** finisher start (full moment): the close-up frames the pair and the flight the core announced (fa, fd; E-047) */
+  finisherFocus(x: number, y: number, id: number, fa = 0, fd = 0): void {
+    // a full part still in the air keeps its close-up: a quick next finisher (the hold ends after the player is free) must not pull the camera off it
+    if (this.tearFx.cu.on && this.tearFx.flying()) return;
+    this.tearFx.cu.start(x, y, id, fa, fd);
+  }
+  /** render clock (real s) */
+  get time(): number { return this.t; }
+  /** game size (px) and the camera shake offset of this frame (test record of the tear-off) */
+  get screenW(): number { return this.sc.scale.width; }
+  get screenH(): number { return this.sc.scale.height; }
+  /** the touch pad (buttons at the bottom right, left for left-handers) in game px, null without touch controls */
+  touchPad(): number[] | null {
+    const el = typeof document !== 'undefined' ? document.querySelector('.touch .tpad') : null;
+    if (!el) return null;
+    const b = el.getBoundingClientRect(), cv = this.sc.game.canvas.getBoundingClientRect();
+    if (b.width < 1 || cv.width < 1) return null;
+    const k = this.screenW / cv.width;
+    return [(b.left - cv.left) * k, (b.top - cv.top) * k, (b.right - cv.left) * k, (b.bottom - cv.top) * k];
+  }
+  shakeX = 0; shakeY = 0;
+  /** the drawn figure of an enemy: world y of its head (screen y up) and its half width, null when not drawn */
+  foeFigure(i: number): { top: number; half: number } | null {
+    const img = this.eImg[i], e = this.w.enemies[i];
+    if (!img || !e || !img.visible) return null;
+    const b = this.foeScreenBox(i), sy = this.view.vy(e.x, e.y);
+    return { top: e.y + (b.y0 - sy), half: Math.max(Math.abs(b.x0 - img.x), Math.abs(b.x1 - img.x)) };
+  }
+  /** view box of the drawn (opaque) part of an enemy figure */
+  foeScreenBox(i: number): { x0: number; y0: number; x1: number; y1: number } { return contentBox(this, this.eImg[i]); }
+  /** view boxes and depths of the figures drawn now: the units and the player's body (tests: is the part behind one?) */
+  figures(): { x0: number; y0: number; x1: number; y1: number; depth: number }[] {
+    const out: { x0: number; y0: number; x1: number; y1: number; depth: number }[] = [];
+    for (const im of this.eImg) if (im.visible) out.push({ ...contentBox(this, im), depth: im.depth });
+    const b = this.pv.body;
+    for (const im of this.pv.ok ? [b.lower, b.upper] : [this.pImg]) if (im.visible) out.push({ ...contentBox(this, im), depth: im.depth });
+    return out;
+  }
+  /** width and height of a frame of the cast atlas (px), null when missing */
+  frameSize(name: string): [number, number] | null { const f = this.sc.textures.getFrame(CAST, name); return f ? [f.width, f.height] : null; }
+  /** opaque content of a cast frame relative to its centre (px; x0, y0, x1, y1), measured once per frame name */
+  frameContent(name: string, key = CAST): number[] | null {
+    const c = this.contentCache.get(key + ':' + name);
+    if (c !== undefined) return c;
+    const f = this.sc.textures.getFrame(key, name);
+    let out: number[] | null = null;
+    if (f) {
+      out = [-f.width / 2, -f.height / 2, f.width / 2, f.height / 2];
+      try {
+        const cv = document.createElement('canvas'); cv.width = f.cutWidth; cv.height = f.cutHeight;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        const img = f.source.image as CanvasImageSource;
+        if (ctx && img) {
+          ctx.drawImage(img, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+          const d = ctx.getImageData(0, 0, f.cutWidth, f.cutHeight).data;
+          let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+          for (let y = 0; y < f.cutHeight; y++) for (let x = 0; x < f.cutWidth; x++) if (d[(y * f.cutWidth + x) * 4 + 3] > 16) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+          if (x1 >= 0) out = [x0 - f.width / 2, y0 - f.height / 2, x1 + 1 - f.width / 2, y1 + 1 - f.height / 2];
+        }
+      } catch { /* no pixel access: the whole frame */ }
+    }
+    this.contentCache.set(key + ':' + name, out);
+    return out;
+  }
+  private contentCache = new Map<string, number[] | null>();
+  /** the floating number and label texts (tests) */
+  textObjects(): Phaser.GameObjects.Text[] { return this.texts.map((d) => d.tx); }
+  /** numbers and labels already floating in this world box fade out now (the tear-off stage, E-047 rule 2) */
+  hushTexts(x0: number, y0: number, x1: number, y1: number): void {
+    for (const d of this.texts) {
+      if (!d.on || d.still) continue;
+      const y = d.y - d.z;
+      if (d.x >= x0 && d.x <= x1 && y >= y0 && y <= y1) d.life = Math.min(d.life, d.t + 0.12);
+    }
+  }
   /** the torn part spins away: a crop of the enemy image (upper part) with a rarity glow */
   tornPart(x: number, y: number, z: number, a: number, col: number, id: number, bit = 0): void {
     const img = this.eImg[id], en = this.w.enemies[id];
@@ -516,7 +592,6 @@ export class Renderer {
   projLights = 0;
   /** enemy index of the finisher target this frame (-1 none) */
   finTarget = -1;
-  private finX = 0; private finY = 0; private finT = 0;
   private pv!: PlayerView;
 
   private afterTrail(): void {
@@ -544,8 +619,10 @@ export class Renderer {
     Object.assign(d, { x, y, r, color, t: 0, life });
   }
   /** pooled damage number or label (crits bigger with a pop); returns the slot so layer events can recolour it */
-  dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = '', stroke = '#05060c', scale = 1): DmgText | null {
+  dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = '', stroke = '#05060c', scale = 1, force = false): DmgText | null {
     if (!label && !this.settings.dmgNumbers) return null;
+    // the tear-off stage (E-047, rule 2): nothing new floats onto the pair while the part is held and flies
+    if (!force && this.tearFx.quietAt(x, y)) return null;
     // quality tier: at most tier.numbersPerFrame new damage numbers per frame (labels always show)
     if (!label && this.numbersNow >= this.tier.numbersPerFrame) return null;
     if (!label) this.numbersNow++;
@@ -571,6 +648,7 @@ export class Renderer {
     d.base = label; d.n = 1;
     // labels at the same spot stack upwards instead of overlapping
     if (label) { if (this.t - this.labT < 0.35 && Math.abs(x - this.labX) + Math.abs(y - this.labY) < 24) { this.labN++; z += this.labN * 9; } else this.labN = 0; this.labT = this.t; this.labX = x; this.labY = y; }
+    d.still = false;
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
     d.str = label || String(Math.round(v)); d.color = color; d.stroke = stroke; d.size = big ? '11px' : '8px'; d.dirty = true;
     d.tx.setVisible(true);
@@ -669,26 +747,24 @@ export class Renderer {
     let boss: Enemy | null = null;
     for (let i = 0; i < w.enemies.length; i++) { const b = w.enemies[i]; if (b.alive && b.boss) { boss = b; break; } }
     this.zoomK = Math.max(0, this.zoomK - dt * 3);
-    this.finT = Math.max(0, this.finT - dt);
+    const cu = this.tearFx.cu, close = cu.update(dt, this.tearFx.flying(), this.tearFx.landed);
     let zt = this.baseZoom * (1 + w.zoomPunch * 0.07 + this.zoomK * 0.06);
     if (boss) { const f = this.bossFrame(boss, tx, ty, zt); tx = f.x; ty = f.y; zt = f.z; }
     if (w.focusT > 0) { tx = w.focusX; ty = w.focusY; zt *= 1.35; }
     // tear-off moment: zoom onto the pair, only for the full moment of elites and bosses (E-037; calm: gentler)
-    if (this.finT > 0 || (p.state === 'finisher' && !p.finShort)) {
-      tx = (p.x + this.finX) / 2; ty = (p.y + this.finY) / 2;
-      zt = this.baseZoom * (this.settings.calm ? 1.2 : CAMERA.finisherZoom);
-    }
+    // (E-047: a box of the player, the whole torn enemy and the flight, centred in the safe area, until the landing)
+    if (close) { const f = cu.frame(); tx = f.x; ty = f.y; zt = this.baseZoom * f.k; }
     // "Bewegung reduzieren": no zoom punches and no close-ups (the boss framing may still widen the view)
     if (this.settings.calm) zt = Math.min(zt, boss ? this.bossF.z : this.baseZoom);
     if (this.cine) { tx = this.cine.x; ty = this.cine.y; zt = this.baseZoom * this.cine.zoom; }
     // room bounds: the view stays inside the level (plus a small edge)
     const L = w.level, vw = this.halfW / (zt / this.baseZoom), vh = this.halfH / (zt / this.baseZoom);
-    if (Math.cos(this.rot) > 0.9999) {
+    if (Math.cos(this.rot) > 0.9999 && !close) {
       const minX = vw - CAMERA.edge, maxX = L.cols * TILE - vw + CAMERA.edge, minY = vh - CAMERA.edge - CAMERA.wallTop - (boss ? this.hudTop : 0), maxY = L.rows * TILE - vh + CAMERA.edge;
       tx = minX < maxX ? clamp(tx, minX, maxX) : L.cols * TILE / 2;
       ty = minY < maxY ? clamp(ty, minY, maxY) : L.rows * TILE / 2;
     }
-    const k = w.focusT > 0 || this.finT > 0 ? CAMERA.followFocus : CAMERA.follow;
+    const k = w.focusT > 0 || close ? CAMERA.followFocus : CAMERA.follow;
     this.camX = damp(this.camX, tx, k, dt); this.camY = damp(this.camY, ty, k, dt);
     this.zoom = damp(this.zoom, zt, CAMERA.zoomFollow, dt);
     v.set(this.camX, this.camY, this.rot);
@@ -697,7 +773,8 @@ export class Renderer {
     // shake: world shake from the logic plus render kicks, smooth noise, scaled by the setting
     this.shakeV = Math.max(0, this.shakeV - dt * SHAKE.decay);
     const sh = this.settings.calm ? 0 : Math.min(SHAKE.max, Math.max(w.shake, this.shakeV)) * this.settings.shake;
-    cam.centerOn(Math.sin(this.t * 71) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4, Math.cos(this.t * 63) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4);
+    this.shakeX = Math.sin(this.t * 71) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4; this.shakeY = Math.cos(this.t * 63) * sh * 0.5 + (Math.random() - 0.5) * sh * 0.4;
+    cam.centerOn(this.shakeX, this.shakeY);
     const hw = this.halfW / (this.zoom / this.baseZoom) + 40, hh = this.halfH / (this.zoom / this.baseZoom) + 40;
     // ---- Farbstimmung: Overclock entsättigt und färbt kühl
     if (this.grade) {
@@ -732,6 +809,7 @@ export class Renderer {
     }
     // plates: the real screen half sizes (hw, hh carry a 40 px culling margin) and the combo box at the top right
     const zk = this.baseZoom / this.zoom;
+    this.fv.zk = zk;
     this.fv.combo.w = this.comboW * zk; this.fv.combo.h = this.comboH * zk;
     this.fv.update(dt, v, this.rot, hw - 40, hh - 40, this.eImg, gf, gt);
     this.bv.update(dt, v);
@@ -787,10 +865,10 @@ export class Renderer {
     for (const d of this.texts) {
       if (!d.on) continue;
       if (d.dirty) { d.dirty = false; setTextFast(d.tx, d.str, d.color, d.stroke, d.size); }
-      d.t += dt; d.vz -= 140 * dt; d.z += d.vz * dt;
+      d.t += dt; if (!d.still) { d.vz -= 140 * dt; d.z += d.vz * dt; }
       if (d.t > d.life) { d.on = false; d.tx.setVisible(false); continue; }
       const fade = d.life - 0.25;
-      d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.s * (d.t < 0.07 ? 1.7 - d.t * 10 : 1));
+      d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.s * (d.t < 0.07 && !d.still ? 1.7 - d.t * 10 : 1));
     }
     this.drawLights(dt, hw, hh);
     this.drawFog(dt, hw, hh);
@@ -859,7 +937,8 @@ export class Renderer {
     // colour first (the weapon image copies it): hit white, windup a hot pulse, states, slow blue
     // the boss is hit all the time: a short warm add instead of a white fill, a soft pulse in the windup
     if (e.boss) img.setTint(e.flash > 0 ? 0x30200f : e.bossRt?.mode === 'windup' ? Phaser.Display.Color.GetColor(70 + Math.round(40 * Math.sin(this.t * 14)), 24, 0) : 0).setTintMode(Phaser.TintModes.ADD);
-    else if (e.flash > 0) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    // (the torn enemy of the close-up keeps its look: no white hit flash over the body while its part flies, E-047)
+    else if (e.flash > 0 && !this.tearFx.tornNow(i)) img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (e.state === 'windup') img.setTint(Phaser.Display.Color.GetColor(255, 150 + Math.round(60 * Math.sin(this.t * 18)), 90)).setTintMode(Phaser.TintModes.ADD);
     else if (stateTint(e)) img.setTint(stateTint(e)).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (e.slow > 0 || w.freezeT > 0) img.setTint(0x9fb8ff).setTintMode(Phaser.TintModes.MULTIPLY);
@@ -943,7 +1022,7 @@ export class Renderer {
   }
   private drawPlayer(dt: number, sx: number, sy: number): void {
     const w = this.w, p = w.player, z = p.z, s = p.state;
-    const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && Math.floor(this.t * 30) % 2 === 0;
+    const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && !this.tearFx.cu.on && Math.floor(this.t * 30) % 2 === 0;
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
     this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
@@ -1357,4 +1436,13 @@ function skillSfx(id: string): Sfx {
   if (/time|mirror|standstill/i.test(id)) return 'skillTime';
   if (/reboot|singularity/i.test(id)) return 'skillReboot';
   return 'skillShock';
+}
+/** view box of the opaque content of an image (unrotated; flipped images mirror the content) */
+function contentBox(r: Renderer, im: Phaser.GameObjects.Image): { x0: number; y0: number; x1: number; y1: number } {
+  const fw = im.frame.width, fh = im.frame.height, sx = im.scaleX * (im.flipX ? -1 : 1), sy = im.scaleY;
+  const c = r.frameContent(im.frame.name, im.texture.key) ?? [-fw / 2, -fh / 2, fw / 2, fh / 2];
+  // content relative to the frame centre -> relative to the origin
+  const ox = (0.5 - im.originX) * fw, oy = (0.5 - im.originY) * fh;
+  const a = (c[0] + ox) * sx, b = (c[2] + ox) * sx;
+  return { x0: im.x + Math.min(a, b), y0: im.y + (c[1] + oy) * sy, x1: im.x + Math.max(a, b), y1: im.y + (c[3] + oy) * sy };
 }

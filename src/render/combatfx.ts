@@ -30,8 +30,9 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
   switch (e.type) {
     case 'hit': case 'crit': {
       if (e.k === 'player') return true;
-      // the finisher's kill blow: no number and no sparks, the tear itself is the moment (D2)
-      if (e.x2 & HF.EXECUTE) { lastNum.id = -3; execId = e.id; return true; }
+      // the finisher's kill blow and the tear hit of an elite or boss: no number and no sparks, the tear itself is the
+      // moment (D2, E-047: nothing across the torn body or the part)
+      if (e.x2 & (HF.EXECUTE | HF.TEAR)) { lastNum.id = -3; execId = e.id; return true; }
       execId = -1;
       const crit = e.type === 'crit', dot = (e.x2 & HF.DOT) !== 0, heavy = (e.x2 & (HF.HEAVY | HF.ENDER | HF.SMASH | HF.PARRY | HF.TEAR)) !== 0;
       const type = TYPE_CSS[e.y2 | 0] ?? '#ffffff';
@@ -100,7 +101,7 @@ export function combatFx(r: Renderer, e: FxEvent): boolean {
       // c = 1: the full moment (elite, boss): camera on the pair; the normal enemy's snap needs no start effect
       if (e.c !== 1) return true;
       if (!calm) r.flash(0xffffff, 0.3);
-      r.finisherFocus(e.x, e.y, e.id);
+      r.finisherFocus(e.x, e.y, e.id, e.x2, e.y2);
       r.onSfx('finisher'); r.onRumble(1, 220);
       return true;
     }

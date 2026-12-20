@@ -10,7 +10,7 @@
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_LAND } from '../../data/balance';
+import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND } from '../../data/balance';
 import { PARTS } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
@@ -37,9 +37,13 @@ export function finisherTarget(w: World, range: number): Enemy | null {
 /** Full tear-off moment (close-up, slow motion) for elites and bosses; normal enemies get the short snap (E-037) */
 export const fullTear = (e: Enemy): boolean => e.elite || !!e.boss || !!e.bossRt;
 
-/** fx 'finisher': v = 1 elite, c = 1 full moment (0 = short snap) */
+/**
+ * fx 'finisher': v = 1 elite, c = 1 full moment (0 = short snap), x2/y2 = direction and distance the torn part will
+ * fly (tearFlight: the renderer frames the whole flight from the start of the close-up, E-047)
+ */
 export function startFinisher(w: World, e: Enemy): void {
   const p = w.player, full = fullTear(e);
+  separate(w, e);
   p.state = 'finisher'; p.st = 0; p.hitIdx = 0;
   p.targetRef = e.ref;
   p.finDone = false;
@@ -52,8 +56,31 @@ export function startFinisher(w: World, e: Enemy): void {
     w.focusT = FINISHER_FX.focus; w.focusX = (p.x + e.x) / 2; w.focusY = (p.y + e.y) / 2;
   } else p.finSlot = -1;
   p.iframes = Math.max(p.iframes, w.real + (full ? FINISHER_FX.iframes : FINISHER_SHORT.iframes));
-  w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, full ? 1 : 0, 0, 0, 0, e.idx);
+  tearFlight(w, e, fly);
+  w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, full ? 1 : 0, 0, fly[0], fly[1], e.idx);
 }
+const fly = [0, 0];
+
+/**
+ * Pair separation (E-047, rule 4): at the start of a finisher the player keeps at least both radii plus
+ * TEAR_FLIGHT.gap to the target (plus up to TEAR_FLIGHT.vert when the two stand one above the other on screen), so the two figures never stand inside each other in the close-up. The player slides
+ * back along the line from the target in 1 px steps and stops at the first wall contact (blocked: stays).
+ */
+export function separate(w: World, e: Enemy): void {
+  const p = w.player;
+  let dx = p.x - e.x, dy = p.y - e.y;
+  const d = Math.hypot(dx, dy);
+  // one above the other on screen the figures overlap by their height: more room the more vertical the pair stands
+  const min = p.r + e.r + TEAR_FLIGHT.gap + (d > 1e-3 ? Math.abs(dy) / d : 0) * TEAR_FLIGHT.vert;
+  if (d >= min) return;
+  if (d < 1e-3) { dx = -Math.cos(p.face); dy = -Math.sin(p.face); } else { dx /= d; dy /= d; }
+  for (let s = d + 1; s <= min + 1e-6; s += 1) {
+    const s1 = Math.min(s, min), x = e.x + dx * s1, y = e.y + dy * s1;
+    if (w.level.collide(x, y, p.r, sepOut)) break;
+    p.x = x; p.y = y;
+  }
+}
+const sepOut = [0, 0];
 
 /** Per tick while state 'finisher' */
 export function updateFinisher(w: World): void {
@@ -77,6 +104,8 @@ const maxRarity = (a: Rarity, b: Rarity): Rarity => (RARITY_IDX[a] >= RARITY_IDX
 /** The tear moment */
 export function tear(w: World, e: Enemy): void {
   const p = w.player, dir = Math.atan2(e.y - p.y, e.x - p.x);
+  tearFlight(w, e, fly);
+  const fa = fly[0], fd = fly[1];
   p.finishers++;
   p.style += STYLE.finisher;
   gainCharge(w, CHARGE_GAIN.tearoff, CS_FINISHER);
@@ -84,9 +113,9 @@ export function tear(w: World, e: Enemy): void {
   const full = fullTear(e);
   w.hitstop = Math.max(w.hitstop, full ? FINISHER_FX.hitstop : FINISHER_SHORT.hitstop);
   w.addShake(full ? FINISHER_FX.shake : FINISHER_SHORT.shake);
-  if (e.bossRt) { bossTear(w, e, dir); trig(w, T.tearoff, e.ref, null, e.x, e.y); trig(w, T.finisher, e.ref, null, e.x, e.y); return; }
+  if (e.bossRt) { bossTear(w, e, dir, fa, fd); trig(w, T.tearoff, e.ref, null, e.x, e.y); trig(w, T.finisher, e.ref, null, e.x, e.y); return; }
   const parts = e.prof.parts;
-  if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir); return; }
+  if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir, fa, fd); return; }
   // normal enemy: its first part (weapon arm) tears, the item it carries drops always, the enemy dies
   const part = parts && parts.length > 0 && e.prof.finisher === 'tear' ? PARTS[parts[0]] : undefined;
   if (part) {
@@ -94,10 +123,9 @@ export function tear(w: World, e: Enemy): void {
     removeCapability(e, part.removes);
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
-    const land = landDist(w, e);
-    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), dir, land, false); }
+    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), fa, fd, false); }
     else w.pushDrop('enemy', e, -1, 'normal'); // nothing wearable on that part (kamikaze charge): the kill drop
-    w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, g ? land : 0, e.idx);
+    w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, fd, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
   } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
   // finisher 'kill' (nothing to tear): the normal kill drop, so a finisher never drops less than a kill
@@ -107,16 +135,65 @@ export function tear(w: World, e: Enemy): void {
   e.flash = 0; // D2: the enemy is drawn normally in the freeze, only the torn part is lit (render)
 }
 
-/** How far the torn part flies (away from the player, the way the blow sends it) before it lands as the pickup */
-function landDist(w: World, e: Enemy): number {
-  const dir = Math.atan2(e.y - w.player.y, e.x - w.player.x);
-  const x = e.x + Math.cos(dir) * TEAR_LAND.dist, y = e.y + Math.sin(dir) * TEAR_LAND.dist;
-  w.level.collide(x, y, 4, landOut);
-  return Math.max(0, (landOut[0] - e.x) * Math.cos(dir) + (landOut[1] - e.y) * Math.sin(dir));
+/**
+ * Where the torn part flies (E-047, deterministic): out[0] = direction, out[1] = distance (px). The view looks from
+ * the south and the HUD covers the top, so a part that flies north (into the screen, behind the torn enemy) is lost:
+ * - the blow direction (player -> enemy) is kept unless it points north (sin < TEAR_FLIGHT.north); a northern blow is
+ *   bent to the side it leans to (straight north: the side with more free room, tie east), with a small pull towards
+ *   the camera (TEAR_FLIGHT.pull); a blow mostly towards the camera (sin > TEAR_FLIGHT.south) goes to the side as
+ *   well (TEAR_FLIGHT.southPull below the horizontal), else its arc hangs over the torn body on screen;
+ * - a landing point that a wall, cover or the room edge blocks (free distance under TEAR_FLIGHT.minFree) switches to
+ *   the other side, then south, then the longest free direction of those tried;
+ * - a direction whose flight passes over the player or lands on the player is skipped.
+ * The distance is TEAR_LAND.dist (bosses: their radius plus that), shortened by walls.
+ */
+export function tearFlight(w: World, e: Enemy, out: number[]): void {
+  const p = w.player, blow = Math.atan2(e.y - p.y, e.x - p.x);
+  const reach = TEAR_LAND.dist + (e.bossRt || e.boss ? e.r : 0);
+  const pull = TEAR_FLIGHT.pull, east = pull, west = Math.PI - pull;
+  let first: number;
+  if (Math.sin(blow) < TEAR_FLIGHT.north) {
+    const c = Math.cos(blow);
+    if (c > TEAR_FLIGHT.side) first = east;
+    else if (c < -TEAR_FLIGHT.side) first = west;
+    else first = freeDist(w, e, west, reach) > freeDist(w, e, east, reach) ? west : east;
+  } else if (Math.sin(blow) > TEAR_FLIGHT.south) {
+    // a blow towards the camera: the arc would hang over the torn body on screen, so it goes to the side as well
+    const c = Math.cos(blow), se = TEAR_FLIGHT.southPull, sw = Math.PI - se;
+    if (c > TEAR_FLIGHT.side) first = se;
+    else if (c < -TEAR_FLIGHT.side) first = sw;
+    else first = freeDist(w, e, sw, reach) > freeDist(w, e, se, reach) ? sw : se;
+  } else first = blow;
+  // the other side: mirror over the north-south axis
+  const tries = [first, Math.PI - first, Math.PI / 2];
+  let best = first, bestD = -1;
+  for (const a of tries) {
+    const d = freeDist(w, e, a, reach);
+    if (d >= TEAR_FLIGHT.minFree && !overPlayer(p.x, p.y, p.r, e.x, e.y, a, d)) { out[0] = norm(a); out[1] = d; return; }
+    if (d > bestD && !overPlayer(p.x, p.y, p.r, e.x, e.y, a, d)) { best = a; bestD = d; }
+  }
+  out[0] = norm(best); out[1] = Math.max(0, bestD);
+}
+const norm = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+/** free flight distance from the enemy along `a` up to `reach` (px), in 2 px steps, a 4 px part against walls and cover */
+function freeDist(w: World, e: Enemy, a: number, reach: number): number {
+  const c = Math.cos(a), s = Math.sin(a), r0 = e.bossRt || e.boss ? e.r * 0.5 : 0;
+  let d = 0;
+  for (let k = Math.max(2, r0); k <= reach; k += 2) {
+    if (w.level.collide(e.x + c * k, e.y + s * k, 4, landOut)) break;
+    d = k;
+  }
+  return d;
+}
+/** does the flight (segment from the enemy along `a`, length d) pass within the player's radius plus the margin? */
+function overPlayer(px: number, py: number, pr: number, x: number, y: number, a: number, d: number): boolean {
+  const c = Math.cos(a), s = Math.sin(a);
+  const u = Math.max(0, Math.min(d, (px - x) * c + (py - y) * s));
+  return Math.hypot(x + c * u - px, y + s * u - py) < pr + TEAR_FLIGHT.player;
 }
 const landOut = [0, 0];
 /** Move the drop request of a tear to its landing point */
-function landAt(w: World, d: { x: number; y: number; at: number }, dir: number, dist: number, full: boolean): void {
+export function landAt(w: World, d: { x: number; y: number; at: number }, dir: number, dist: number, full: boolean): void {
   d.x += Math.cos(dir) * dist; d.y += Math.sin(dir) * dist;
   d.at = w.time + (full ? TEAR_LAND.delay.full : TEAR_LAND.delay.short);
 }
@@ -129,7 +206,7 @@ function gearIndex(e: Enemy, slot: string | undefined): number {
   return -1;
 }
 
-function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number): void {
+function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number, fa: number, fd: number): void {
   const p = w.player;
   const part = PARTS[parts[e.tears]];
   e.tears++;
@@ -140,20 +217,19 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
     if (g) {
-      const land = landDist(w, e);
-      landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), dir, land, true);
-      w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, land, e.idx);
-    } else w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX.rare, part.id, 1, e.z + 8, part.bit, 0, e.idx);
+      landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), fa, fd, true);
+      w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, fd, e.idx);
+    } else w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX.rare, part.id, 1, e.z + 8, part.bit, fd, e.idx);
     removeCapability(e, part.removes);
   }
   trig(w, T.tearoff, e.ref, null, e.x, e.y);
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   if (e.tears >= Math.min(ELITE_PARTS_MAX, parts.length)) { execute(w, e, dir); e.flash = 0; return; }
-  // tear damage, posture restarts
+  // tear damage, posture restarts; no knock: the torn elite stands while its part flies (E-047, the close-up frames it)
   e.staggerT = 0; e.posture = 0;
   const h = resetHit(w.hit);
   h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = TEAR_DMG * e.structureMax;
-  h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'tear';
+  h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 0; h.move = 'tear';
   applyDamage(w, e.ref, h);
   e.flash = 0;
 }
