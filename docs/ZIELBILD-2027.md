@@ -89,6 +89,19 @@ Heute sind die Figuren klein, grau und verrauscht auf dunklem Boden (`media/shot
 - **Standbilder dürfen aus Bild-KIs kommen** (Regel des Besitzers vom 20.12.2026): Titelbild, Bilder für den Laden, später Boss-Bilder. Jedes solche Bild steht mit Werkzeug, Datum und Prompt in `docs/RIGHTS.md`. Alles, was sich aus Teilen bewegt, bleibt Code.
 - Sichtbare Varianten kommen aus Teilen, Herstellern und Lackierungen (Auftrag §5), nicht aus Einzelbildern.
 
+### R9 Beute, die freut (entschieden am 20.12.2026)
+
+Grundlage: die Recherche «Was gute Loot-Spiele richtig machen» (Claude Doc vom 20.12.2026) und die Wünsche des Besitzers vom selben Tag (Rot, Glanz, Schrott, Verwandlung, Bewegung, Felder). Der Besitzer hat Claude die Entscheidung überlassen («Du empfiehlst und arbeitest in Loops», 20.12.2026); sein «trotzdem» geht vor.
+
+- **Rot ist seltener und anders, nicht einfach stärker.** Ein legendärer Fund bringt eine Legende, die das Verhalten ändert. Die Grundwerte (Schaden, Tempo, Abklingzeit, Trefferquote) steigen mit der Gegenstandsstufe, nicht mit der Farbe. So wirft niemand die anderen Teile weg, sobald er viel Rot hat. Ziel in der Simulation: die erste Legende nicht vor Minute 8 (heute nach 227 s, `docs/BALANCE.md`).
+- **Der Glanz ist schon am Gegner zu sehen.** Trägt ein Gegner ein legendäres Teil, leuchtet es an ihm, bevor man es abreisst: das ist der Leitsatz in einem Bild. Gefundene Legenden glänzen im Spiel, ihre Angriffe sprühen mehr Funken und klingen voller.
+- **Schrott hat drei Wege:** Werkstatt (Umschmieden, Nachrüsten), Lackierungen und Teile anmalen, Teile einer Familie aufwerten bis zur Stufe der Zone. Mehr Wege kommen erst, wenn diese drei benutzt werden.
+- **Die Verwandlung (Exo-Rahmen) lädt sich über Ladung auf**, nicht über eine lange Abklingzeit: wer gut spielt, verwandelt sich öfter. Kurz, mit eigenen Fähigkeiten, Stärke aus den getragenen Teilen. Muss erst freigeschaltet werden. Eine Form in Version 1.0, nicht in der Demo.
+- **Bewegung über Teile:** Ausweichen und Perfekt-Ausweichen bleiben für alle. Sprung, Tarnung und Abprallen kommen als Fähigkeiten von Teilen (Beine, Rücken), nicht als neue Tasten.
+- **Felder:** das erste Paar ist Ölspur und Feuer (Gegner rutschen, Feuer entzündet das Öl). Version 1.0, nicht die Demo.
+- **Kein freier Tausch.** Stattdessen zeigt man seinen Bau (Bild des Baus zum Teilen). Teile weitergeben nur zu zweit am selben Gerät, nach Version 1.0 (Abschnitt 8).
+- **Zuerst drei billige Versuche**, bevor etwas davon gebaut wird (Anfang von Paket 3): Legenden in der Simulation zählen; den Abriss in drei Stärken als Handy-Video; die Fundkarte drei Sekunden lang zeigen und prüfen, ob man sie liest.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -156,11 +169,12 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 3: Waffenblatt und Meisterschaft (R5 bis R7)
 
 - **Fertig, wenn:** ein Blatt-Muster alle Gegenstände zeigt; Fähigkeiten im Hangar gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; die Arsenal-Seite und das Lager mit Filtern stehen; `migrate()` die gewürfelten Fähigkeiten als erste Wahl übernimmt; alles mit Touch, Maus, Tastatur und Gamepad geht.
+- **Dazu aus R9:** zuerst die drei Versuche; dann Rot seltener und anders, Glanz am Gegner und an Funden, die drei Wege für Schrott.
 - **Tabu:** Kalibrierungsnetz, Sternkerne, Sätze.
 
 ### Paket 4: Inhalt der Demo
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -201,6 +215,8 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Aus dem Auftrag:** Kalibrierungsnetz, Sternkerne und Gleichtakt, Sätze, Wochen-Operation, Einsatzbefehle, Boss-Jagd, Lager mit 300 Plätzen.
 - **Zweihändige Riesenwaffen**, die beide Hände belegen.
 - **Eigene Menüs je Waffe** (R6).
+- **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
+- **Mehrere Verwandlungs-Formen, weitere Feld-Paare:** nach Version 1.0, erst eine Form und Öl mit Feuer (R9).
 - **Freie Sprung-Taste:** Höhe gibt es über Hochschleudern, Luftkombo, Aufschlag und Sprung-Fähigkeiten; am Handy sind schon acht Bedienflächen belegt.
 
 ## 9. Für die Sitzung, die baut
@@ -210,9 +226,9 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - Vor dem Bauen der Entwurf mit Gegenprüfung in `docs/plan/`. Nach dem Bauen die Prüfungen aus `CLAUDE.md`, die Simulation, das Wiki und Bilder.
 - Geht ein Paket am Code nicht auf: nicht stillschweigend abweichen. Grund und Vorschlag kommen nach `docs/DECISIONS.md`, und der Besitzer erfährt es in drei Sätzen.
 
-## 10. Vorschlag: Geschichte sichtbar machen (offen)
+## 10. Geschichte sichtbar machen (entschieden am 20.12.2026)
 
-Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.2026). Der Auftrag §1 hat diese Geschichte schon (die Fabrik-KI KILN, der ausrangierte Prototyp Null, der sich aus den Teilen seiner Jäger neu baut, bis zum Kern der Fabrik). Im Spiel ist davon heute fast nichts zu sehen. Vorschlag, noch nicht vom Besitzer beantwortet, kein Story-Spiel:
+Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.2026). Der Auftrag §1 hat diese Geschichte schon (die Fabrik-KI KILN, der ausrangierte Prototyp Null, der sich aus den Teilen seiner Jäger neu baut, bis zum Kern der Fabrik). Im Spiel ist davon heute fast nichts zu sehen. Entschieden (Claude, mit dem Auftrag des Besitzers «Du empfiehlst und arbeitest in Loops»; sein «trotzdem» geht vor), kein Story-Spiel:
 
 - Ein spielbarer Anfang von 30 Sekunden: auf dem Band zum Schmelzofen, mit blossen Fäusten.
 - Eine Turm-Karte im Hangar mit «Du bist hier» und den drei nächsten Zielen (Ziel-Anzeige aus Auftrag §9).
@@ -221,4 +237,6 @@ Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.202
 - Eine Schluss-Karte.
 - Die drei Akte sind die drei Zonen von Version 1.0 (Arbeitsnamen: Schrotthalde, Hochofen, KILN-Kern).
 
-Offene Frage an den Besitzer: Kämpft Null nur für sich, oder befreit er unterwegs andere ausrangierte Einheiten? Empfehlung: das Zweite, leicht gehalten (ein Zähler und einige Funkstimmen, keine neuen Figuren). Gebaut wird davon nichts vor seiner Antwort; der Anfang und die Schluss-Karte gehören dann zu Paket 4.
+- **Null befreit unterwegs andere ausrangierte Einheiten**, leicht gehalten: ein Zähler «Befreit» auf der Turm-Karte und einige Funkstimmen der Befreiten zwischen den Einsätzen, keine neuen Figuren im Kampf. So wird aus «ich überlebe» ein Ziel, das wächst: vom Underdog zum Helden.
+
+Der Anfang, die Turm-Karte, der Zähler und die Schluss-Karte gehören zu Paket 4; die Namen je Akt und die weiteren Akte zu Version 1.0.
