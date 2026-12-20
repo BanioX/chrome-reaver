@@ -110,7 +110,13 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
 - **Der Greifhaken ist eine Fähigkeit eines Rücken-Teils.** Er zieht dich zu einem Gegner oder zu einem Ankerpunkt an der Wand, auch über eine Lücke im Boden. Version 1.0, nicht die Demo.
 - **Kung-Fu gehört der Faust.** Die Faust-Familie bekommt das Prügelspiel-Gefühl: schnelle Kette mit Tritt am Ende, Aufwärtshaken (Hochschleudern), Sprungtritt und Wirbeltritt als Fähigkeiten im Baum der Faust (R5). Demo, mit der Faust aus Paket 2 und 3.
 - **Ölspur:** wie R9, Version 1.0.
-- **Nicht in Version 1.0:** an Wänden hochklettern und Seile zum Darüberlaufen. Beides braucht Räume mit mehreren Höhen; die Räume sind heute flach, und jeder Raum müsste neu gebaut werden. Geparkt in Abschnitt 8.
+- **Klettern und Seile kommen in die Demo** (Besitzer, 20.12.2026: «trotzdem Klettern und Seile schon in die Demo»; Claude hatte sie wegen des Aufwands nach Version 1.0 verschoben). Damit der Juni hält, in der kleinsten Form:
+  - Räume bekommen höchstens zwei Höhen: Boden und Empore. Keine freien Wände zum Klettern.
+  - **Kletterstellen** sind markiert (Leiter, Rohr, Kante mit Griffen). Wer an einer Kletterstelle ausweicht, zieht sich hoch auf die Empore oder springt hinunter. Keine neue Taste.
+  - **Seile** spannen sich zwischen zwei Ankern über eine Lücke oder eine Gefahr (Schmelze, Laser). Am ersten Anker wirft man das Seil mit derselben Aktion, dann läuft man darüber. Auf dem Seil kann man schiessen, nicht ausweichen.
+  - Die Empore hat einen Grund: Fernkampf von oben, eine Abkürzung, ein Fund, den man nur oben erreicht. Gegner können nicht hinauf, Fernkämpfer schiessen hinauf.
+  - Demo: 3 der Räume der Zone mit Empore, zusammen 4 Kletterstellen und 2 Seile.
+  - **Zuerst ein Versuch** (wie `spike/bake/`, am Anfang von Paket 4): ein Raum mit Empore, zwei Kletterstellen und einem Seil. Prüfen: Liest man am Handy, wer oben und wer unten steht? Hält die Bildzeit? Wie viele Tage kostet ein Raum? Geht der Versuch nicht auf, erfährt der Besitzer das in drei Sätzen, mit Vorschlag.
 
 ## 4. Was sich am Auftrag ändert
 
@@ -142,6 +148,7 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
 | Legenden | 8 | etwa 20 | 60 |
 | Protokolle | 10 | 25 | 40 |
 | Lackierungen | 3 | 10 | |
+| Räume mit Empore (Klettern, Seile) | 3 | in jeder Zone | |
 | Spielzeit | erster Durchgang 20 bis 30 Minuten, danach wiederholbar | 3 bis 5 Stunden bis zum Ende, danach Bedrohung | |
 
 Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
@@ -184,7 +191,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); drei Räume mit Empore, vier Kletterstellen und zwei Seilen stehen (R10, nach dem Versuch); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -203,7 +210,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 | bis Mitte Januar 2027 | Paket 0 und 1 |
 | bis Mitte Februar | Paket 2 |
 | bis Mitte März | Paket 3; die Seite «Demnächst» im Laden steht (erster Teil von Paket 5) |
-| bis Mitte April | Paket 4; Tor 4 |
+| bis Mitte April | Paket 4 (mit Klettern und Seilen: der knappste Monat, Abschnitt 11); Tor 4 |
 | 25.04.2027 | Anmeldeschluss Steam Next Fest (Steamworks-Seite, über eine Suche am 20.12.2026 gelesen; vor dem Anmelden neu prüfen) |
 | Mai | Paket 5 und 6; Demo und Seite zur Prüfung einreichen (Fristen im Mai neu prüfen) |
 | 14. bis 21.06.2027 | Steam Next Fest |
@@ -227,7 +234,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Eigene Menüs je Waffe** (R6).
 - **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
 - **Mehrere Verwandlungs-Formen, weitere Feld-Paare:** nach Version 1.0, erst eine Form und Öl mit Feuer (R9).
-- **Klettern an Wänden, Seile zwischen Flächen:** braucht Räume mit Höhen; nach Version 1.0 prüfen (R10).
+- **Freies Klettern an jeder Wand, mehr als zwei Höhen:** nach Version 1.0 (R10; die Demo hat Kletterstellen und Seile).
 - **Freie Sprung-Taste:** Höhe gibt es über Hochschleudern, Luftkombo, Aufschlag und Sprung-Fähigkeiten; am Handy sind schon acht Bedienflächen belegt.
 
 ## 9. Für die Sitzung, die baut
@@ -251,3 +258,7 @@ Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.202
 - **Null befreit unterwegs andere ausrangierte Einheiten**, leicht gehalten: ein Zähler «Befreit» auf der Turm-Karte und einige Funkstimmen der Befreiten zwischen den Einsätzen, keine neuen Figuren im Kampf. So wird aus «ich überlebe» ein Ziel, das wächst: vom Underdog zum Helden.
 
 Der Anfang, die Turm-Karte, der Zähler und die Schluss-Karte gehören zu Paket 4; die Namen je Akt und die weiteren Akte zu Version 1.0.
+
+## 11. Zeitrisiko Klettern und Seile
+
+Klettern und Seile in der Demo kosten nach Schätzung von Claude zwei bis drei Wochen (Höhen in Räumen, Kamera, Wegsuche der Gegner, Bedienung, Tests). Sie liegen in Paket 4, dem knappsten Monat vor dem Anmeldeschluss. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Räume mit Empore auf einen. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.
