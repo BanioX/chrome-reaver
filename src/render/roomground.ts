@@ -8,19 +8,33 @@ import type Phaser from 'phaser';
 import { Level, TILE, M, T_WALL, T_LOW, T_DOOR, T_THIN } from '../core/level';
 import { hash3 } from '../art/voxel';
 import { CAST } from './cast';
+import { floorCurve, lookOf, type ThemeLook } from './theme';
 
 const FLOOR: Record<number, string> = { [M.plate]: 'plate', [M.grating]: 'grate', [M.concrete]: 'concrete', [M.hazard]: 'hazard', [M.slag]: 'slag' };
-/** floor brightness before the light map multiplies it (dark ground, bright figures) */
-const LIFT = 'brightness(1.05) saturate(0.8)';
+
+/**
+ * The floor curve of the look on the painted tiles (brightness by luminance, so hues stay; then less colour).
+ * A pixel pass and no canvas filter: Safari ignores `ctx.filter`, the floor would stay near black on an iPhone.
+ */
+function liftFloor(ctx: CanvasRenderingContext2D, w: number, h: number, f: ThemeLook['floor']): void {
+  const im = ctx.getImageData(0, 0, w, h), d = im.data, lut = floorCurve(f), s = f.sat;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2], l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (l < 0.5) continue;
+    const k = lut[Math.round(l)] / l;
+    d[i] = (l + (r - l) * s) * k; d[i + 1] = (l + (g - l) * s) * k; d[i + 2] = (l + (b - l) * s) * k;
+  }
+  ctx.putImageData(im, 0, 0);
+}
 
 export function paintGround(sc: Phaser.Scene, lv: Level): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = lv.w; cv.height = lv.h;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, cv.width, cv.height);
   const wallish = (t: number): boolean => t === T_WALL || t === T_THIN;
-  ctx.filter = LIFT;
+  // tiles on a clear canvas, so the curve touches the floor only
   for (let cy = 0; cy < lv.rows; cy++) for (let cx = 0; cx < lv.cols; cx++) {
     const t = lv.t(cx, cy);
     if (wallish(t)) continue;
@@ -34,7 +48,11 @@ export function paintGround(sc: Phaser.Scene, lv: Level): HTMLCanvasElement {
     const qx = (cx & 1) * TILE, qy = (cy & 1) * TILE;
     ctx.drawImage(f.source.image as CanvasImageSource, f.cutX + qx, f.cutY + qy, TILE, TILE, cx * TILE, cy * TILE, TILE, TILE);
   }
-  ctx.filter = 'none';
+  liftFloor(ctx, cv.width, cv.height, lookOf(lv.theme).floor);
+  // walls stay near black: painted under the floor
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'source-over';
   // contact shadows along walls and under low cover
   for (let cy = 0; cy < lv.rows; cy++) for (let cx = 0; cx < lv.cols; cx++) {
     const t = lv.t(cx, cy);

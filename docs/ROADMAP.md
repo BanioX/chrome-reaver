@@ -37,4 +37,5 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
 - [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.
 - [ ] **6. Balance:** Simulation, Kurve gegen Abschnitt 9, `docs/BALANCE.md`. Keine Waffe und kein Rahmen dominiert, Nah- und Fernkampf sind beide stark.
 - [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
+  - [ ] Einstellung Helligkeit (Boden-Kurve und Grundlicht je Gerät, siehe E-053)
 - [ ] **8. Doku und Auslieferung:** README, Wiki DE/EN mit Bildern, `DESIGN.md`, Anleitung und Manual, E2E, Electron und Capacitor, Trailer, Bericht.

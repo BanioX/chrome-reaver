@@ -114,7 +114,12 @@ function fistArm(l: Look): Vox {
     return v;
   });
 }
-const FIST = (): Vox => once('fist', () => scaleVox(piece('shredder_fist', 'weapon', { maker: 'ferrox', rarity: 'signature', hostile: true }).vox, 3));
+const FIST_K = 3;
+const fistPiece = () => piece('shredder_fist', 'weapon', { maker: 'ferrox', rarity: 'signature', hostile: true });
+const FIST = (): Vox => once('fist', () => scaleVox(fistPiece().vox, FIST_K));
+/** pivot (the grip) and weak point (the middle of the grinder drum, 4.5 voxels behind the face) of the 3x model */
+const fistPivot = (): V3 => fistPiece().pivot.map((c) => c * FIST_K) as V3;
+const fistWeak = (): V3 => { const p = fistPivot(); return [(fistPiece().sockets.tip[0] - 4.5) * FIST_K, p[1], p[2]]; };
 
 /** Body poses per state: [hull lean], claw, hopper, arm joints. */
 type J = Record<string, V3>;
@@ -132,7 +137,8 @@ export const BOSS_STATES: Record<string, Frame[]> = {
   // scrap lob: the hopper tips forward over the hull
   lob: [F(with_({ hopper: [0, 25, 0] }), { hopperHot: true }), F(with_({ hopper: [0, -40, 0], hull: [0, -3, 0] }), { hopperHot: true }), F(with_({ hopper: [0, -10, 0] }))],
   // suction: mouth wide open, hopper hot, leaning into the pull
-  suction: [F(with_({ hull: [0, 6, 0], claw: [-60, 0, 0], arm: [50, 10, 0] }), { mouth: 2, hopperHot: true }), F(with_({ hull: [0, 8, 0], claw: [-62, 0, 0], arm: [52, 10, 0] }), { mouth: 2, hopperHot: true, tread: 2 })],
+  // the grinder drum turns: the second frame rolls the fist by half a tooth (10 teeth per rim, 18 degrees)
+  suction: [F(with_({ hull: [0, 6, 0], claw: [-60, 0, 0], arm: [50, 10, 0] }), { mouth: 2, hopperHot: true }), F(with_({ hull: [0, 8, 0], claw: [-62, 0, 0], arm: [52, 10, 0], fist: [0, 0, 18] }), { mouth: 2, hopperHot: true, tread: 2 })],
   // wall charge: fist forward like a ram
   charge: [F(with_({ hull: [0, 10, 0], arm: [-5, -10, 0], claw: [-40, 30, 0] }), { tread: 1 }), F(with_({ hull: [0, 12, 0], arm: [-8, -14, 0], claw: [-40, 30, 0] }), { tread: 3 })],
   // after the wall impact: slumped, hopper open and glowing (reachable weak point)
@@ -148,7 +154,7 @@ function rig(l: Look, draw: 'body' | BossPart): FigRig {
     { name: 'claw', vox: claw(l), pivot: [4, 9, 6], parent: 'hull', socket: 'shoulderL', rest: [-30, 0, 0], sockets: { weak: [24, 8.5, 11], mid: [18, 9, 6] }, draw: d('claw'), layer: 4 },
     { name: 'hopper', vox: hopper(l), pivot: HOPPER_PIVOT, parent: 'hull', socket: 'back', sockets: { weak: [9, 12, 4], mid: [9, 12, 7] }, draw: d('hopper'), layer: 4 },
     { name: 'arm', vox: fistArm(l), pivot: [3, 5, 5], parent: 'hull', socket: 'shoulderR', rest: [30, 0, 0], sockets: { hand: [15, 5, 4.5], mid: [10, 5, 5] }, draw: d('fist'), layer: 4 },
-    { name: 'fist', vox: FIST(), pivot: [1.5, 10.5, 10.5], parent: 'arm', socket: 'hand', sockets: { weak: [24, 10.5, 10.5] }, draw: d('fist'), layer: 5 },
+    { name: 'fist', vox: FIST(), pivot: fistPivot(), parent: 'arm', socket: 'hand', sockets: { weak: fistWeak() }, draw: d('fist'), layer: 5 },
   ];
   return { parts, size: [S, S, 48], root: [S / 2, S / 2, 0] };
 }

@@ -25,7 +25,7 @@ Der Kampf lebt von Fluss: Hiebe verketten, im richtigen Moment ausweichen, taume
 
 ## Bewegungen
 
-<img src="../img/hero_looks.png" alt="Aussehen aus Funden: Starter, Ferrox, Nivex selten, legendär, Signatur" width="370" height="122">
+<img src="../img/hero_looks.png" alt="Aussehen aus Funden: Starter, Ferrox, Nivex selten, legendär, Signatur" width="376" height="122">
 
 - **Kette:** Angriff wiederholt drücken, bis zu fünf Hiebe; der fünfte ist ein Wirbel.
 - **Schwerer Hieb:** Angriff halten und loslassen.
