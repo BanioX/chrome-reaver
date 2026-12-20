@@ -119,7 +119,20 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
   - **Wegweiser wie in A1X:** Nach dem Säubern zeigen Pfeile am Boden den Weg zur offenen Tür, ein Puls läuft voraus. Ist einige Sekunden kein Gegner zu sehen, zeigen Pfeile in Ofen-Orange zum nächsten. Der Weg folgt den Treppen, Kletterstellen und Seilen.
   - Die Logik (Höhenkarte, Wegfelder, Sichtlinie) wird aus A1X nach `src/core` übernommen und angepasst, die Darstellung neu in Phaser gebaut. Herkunft in `docs/DECISIONS.md`.
   - Demo: die Räume der Zone aus mehreren Flächen, zusammen mindestens 4 Kletterstellen und 2 Seile; Wegweiser in jedem Raum.
-  - **Zuerst ein Versuch** (wie `spike/bake/`, am Anfang von Paket 4): ein Raum aus drei Ebenen mit Treppe, zwei Kletterstellen, einem Seil über einem Abgrund und dem Wegweiser. Prüfen: Liest man am Handy, wer oben und wer unten steht? Finden die Gegner ihren Weg? Hält die Bildzeit? Wie viele Tage kostet ein Raum? Geht der Versuch nicht auf, erfährt der Besitzer das in drei Sätzen, mit Vorschlag.
+  - **Zuerst ein Versuch** (wie `spike/bake/`, am Anfang von Paket 3b): ein Raum aus drei Ebenen mit Treppe, zwei Kletterstellen, einem Seil über einem Abgrund und dem Wegweiser. Prüfen: Liest man am Handy, wer oben und wer unten steht? Finden die Gegner ihren Weg? Hält die Bildzeit? Wie viele Tage kostet ein Raum? Geht der Versuch nicht auf, erfährt der Besitzer das in drei Sätzen, mit Vorschlag.
+
+### R11 Die Zone ist eine Karte, kein Gang (entschieden am 20.12.2026)
+
+Wunsch des Besitzers vom 20.12.2026: «Ich will nicht immer von Raum zu Raum laufen», «mehrere Räume, die verzweigt sind», mit Truhen, Rückwegen und gescripteten Momenten wie in den Iso-Rollenspielen der späten 90er. Entschieden von Claude; sein «trotzdem» geht vor.
+
+- **Ein Einsatz ist eine zusammenhängende, von Hand gebaute Karte** einer Zone: 8 bis 12 Abschnitte (Hallen, Gänge, Plateaus aus R10), offen verbunden, mit Abzweigen, Sackgassen und Schleifen. Man läuft frei hin und zurück. Der Einsatz-Graph im Code bleibt als Gerüst: Knoten sind Abschnitte, Kanten sind Wege statt Türen.
+- **Kampf in Arenen:** Nur wo ein Kampf beginnt, schliessen sich kurz Schotten (Wellen wie bisher). Danach ist der Abschnitt offen und bleibt leer. Nicht jeder Abschnitt ist eine Arena: dazwischen liegen ruhige Wege, kleine Gruppen und Fallen.
+- **Kisten:** verschlossene Kisten und Spinde in Sackgassen und auf Plateaus, manche nur über Kletterstelle oder Seil erreichbar. Sie geben Funde, Schrott oder Credits. Die Türen mit sichtbarer Belohnung aus Auftrag §7 werden zu Abzweigen mit sichtbarer Belohnung (man sieht die Kiste oder das Licht eines Teils von weitem).
+- **Rückwege und Abkürzungen:** Schotten, Seile und Aufzüge, die man nur von der anderen Seite öffnet. Wer einen Abzweig zu Ende geht, öffnet sich den kurzen Weg zurück. Eine Zugangskarte einer Elite öffnet einen Seitenflügel.
+- **Gescriptete Momente als Daten:** Auslöser (Fläche betreten, Gegner besiegt, Kiste geöffnet, Zeit) starten einen kleinen Ablauf: Funkspruch von KILN, Förderband springt an, Decke bricht ein und öffnet einen Weg, eine Elite bricht durch die Wand, Licht geht aus. Ein Ablauf ist eine Liste von Schritten in `src/data`, kein eigener Code je Moment. Demo: 6 bis 8 solche Momente.
+- **Orientierung:** die Karte des Einsatzes (aufgedeckt, wo man war, mit Kisten und offenen Wegen) und der Wegweiser aus R10. Ziel des Einsatzes steht oben: «Finde den Weg zum Mahlwerk.»
+- **Wiederholung:** Die Karte bleibt gleich, damit man sie lernt und Abkürzungen kennt. Pro Einsatz wechseln Gegner, Elite-Orte, Inhalt der Kisten und einer von zwei Seitenflügeln. Eine erzeugte Karte kommt nicht in die Demo.
+- **Begriffe** neu in `CLAUDE.md` (Tabelle) nachführen: Abschnitt, Arena, Kiste, Abkürzung, Ablauf.
 
 ## 4. Was sich am Auftrag ändert
 
@@ -133,6 +146,7 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
 | §9 Kalibrierungsnetz | endloses Netz am Charakter | entfällt für Version 1.0 | ersetzt durch R5 |
 | §6 Lager | 300 Plätze | Liste mit Filtern und Arsenal-Seite (R7) | weniger Verwaltung |
 | §0, §3 Grafik | alles aus Code | bewegte Figuren aus Code, Standbilder auch aus Bild-KIs (R8) | Regel des Besitzers |
+| §7 Kernschleife, Ein Einsatz | Räume nacheinander, nach jedem Raum 2 bis 3 Türen | eine zusammenhängende Karte je Zone mit Abzweigen, Kisten, Abkürzungen und Abläufen (R11) | Wunsch des Besitzers: Erkunden statt Gang |
 | §13 Phasen 3 bis 8 | voller Umfang | Pakete aus Abschnitt 6, Umfang aus Abschnitt 5 | ein erstes Spiel muss klein bleiben |
 
 ## 5. Umfang
@@ -192,9 +206,15 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Dazu aus R9:** zuerst die drei Versuche; dann Rot seltener und anders, Glanz am Gegner und an Funden, die drei Wege für Schrott.
 - **Tabu:** Kalibrierungsnetz, Sternkerne, Sätze.
 
-### Paket 4: Inhalt der Demo
+### Paket 3b: Die Zone als Karte (R10, R11)
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); die Räume aus mehreren Flächen mit vier Kletterstellen, zwei Seilen und dem Wegweiser stehen (R10, nach dem Versuch); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Zuerst der Versuch** aus R10, erweitert: drei verbundene Abschnitte mit Ebenen, Treppe, Kletterstelle, Seil, einer Kiste, einer Abkürzung und einem Ablauf.
+- **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 6 bis 8 Abläufe als Daten); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
+- **Tabu:** neue Gegner, Waffen, Bosse (Paket 4).
+
+
+
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -212,8 +232,9 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 | Woche ab 21.12.2026 | Planung und Werkzeuge; am Spiel wird in dieser Woche nicht gebaut (Besitzer, 20.12.2026). Ziel-Aussehen wählen (Tor 2) |
 | bis Mitte Januar 2027 | Paket 0 und 1 |
 | bis Mitte Februar | Paket 2 |
-| bis Mitte März | Paket 3; die Seite «Demnächst» im Laden steht (erster Teil von Paket 5) |
-| bis Mitte April | Paket 4 (mit Klettern und Seilen: der knappste Monat, Abschnitt 11); Tor 4 |
+| bis Anfang März | Paket 3; die Seite «Demnächst» im Laden steht (erster Teil von Paket 5) |
+| bis Ende März | Paket 3b, die Zone als Karte |
+| bis Mitte April | Paket 4 (der knappste Monat, Abschnitt 11); Tor 4 |
 | 25.04.2027 | Anmeldeschluss Steam Next Fest (Steamworks-Seite, über eine Suche am 20.12.2026 gelesen; vor dem Anmelden neu prüfen) |
 | Mai | Paket 5 und 6; Demo und Seite zur Prüfung einreichen (Fristen im Mai neu prüfen) |
 | 14. bis 21.06.2027 | Steam Next Fest |
@@ -243,7 +264,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ## 9. Für die Sitzung, die baut
 
 - Diese Datei liegt seit dem 20.12.2026 auf `main` und ist in `CLAUDE.md` und `docs/ROADMAP.md` verlinkt.
-- Ein Paket je Sitzung, in der Reihenfolge 0 bis 6. Was in keinem Paket steht, wird nicht gebaut; neue Ideen kommen nach Abschnitt 8.
+- Ein Paket je Sitzung, in der Reihenfolge 0, 1, 2, 3, 3b, 4, 5, 6. Was in keinem Paket steht, wird nicht gebaut; neue Ideen kommen nach Abschnitt 8.
 - Vor dem Bauen der Entwurf mit Gegenprüfung in `docs/plan/`. Nach dem Bauen die Prüfungen aus `CLAUDE.md`, die Simulation, das Wiki und Bilder.
 - Geht ein Paket am Code nicht auf: nicht stillschweigend abweichen. Grund und Vorschlag kommen nach `docs/DECISIONS.md`, und der Besitzer erfährt es in drei Sätzen.
 
@@ -262,6 +283,6 @@ Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.202
 
 Der Anfang, die Turm-Karte, der Zähler und die Schluss-Karte gehören zu Paket 4; die Namen je Akt und die weiteren Akte zu Version 1.0.
 
-## 11. Zeitrisiko Klettern und Seile
+## 11. Zeitrisiko: Karte, Klettern und Seile
 
-Klettern und Seile in der Demo kosten nach Schätzung von Claude zwei bis drei Wochen (Höhen in Räumen, Kamera, Wegsuche der Gegner, Bedienung, Tests); die Höhenkarte und die Wegfelder aus A1X sparen davon einen Teil. Sie liegen in Paket 4, dem knappsten Monat vor dem Anmeldeschluss. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Kletterstellen, zuletzt die Ebenen auf zwei. Der Wegweiser bleibt immer. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.
+Die Zone als Karte mit Ebenen, Klettern, Seilen, Kisten und Abläufen (R10, R11) kostet nach Schätzung von Claude vier bis fünf Wochen; die Höhenkarte und die Wegfelder aus A1X sparen davon einen Teil. Darum hat sie ein eigenes Paket 3b, und Paket 3 und 4 werden enger. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Abläufe auf vier, dann die Kletterstellen, zuletzt die Ebenen auf zwei. Karte, Kisten, Abkürzungen und Wegweiser bleiben immer. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.

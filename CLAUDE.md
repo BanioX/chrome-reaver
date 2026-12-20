@@ -3,7 +3,7 @@
 Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreissen, den eigenen Körper daraus bauen. Phaser 4, TypeScript strict, Vite, PWA, Electron, Capacitor. Code-Grundlage war Byte-Ninja (gleicher Besitzer), Zielbild für den Lieferumfang ist Siliziumnacht.
 
 - Der vollständige Auftrag steht in `docs/AUFTRAG.md` (Abschnitte 0 bis 14). Er ist die Messlatte.
-- Zielbild 2027 (Nachtrag zum Auftrag, gilt bei Widerspruch): `docs/ZIELBILD-2027.md`. Gebaut wird in Paketen 0 bis 6, ein Paket je Sitzung.
+- Zielbild 2027 (Nachtrag zum Auftrag, gilt bei Widerspruch): `docs/ZIELBILD-2027.md`. Gebaut wird in Paketen 0 bis 6 (mit 3b), ein Paket je Sitzung.
 - Stand und nächste Schritte: `docs/ROADMAP.md`. Grundsatzentscheidungen mit Begründung: `docs/DECISIONS.md`.
 - Regeln anderer Repos (A1X, DBX, studio, Siliziumnacht, Byte-Ninja …) gelten hier nicht. Es gilt nur diese Datei.
 
