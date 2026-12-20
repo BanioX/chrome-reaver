@@ -51,6 +51,8 @@ const HUD_TOP = 112, HUD_TOP_SMALL = 58, HUD_SMALL_H = 460, HUD_BOTTOM = 72, HUD
 const SAFE = switches().safe;
 /** context hints of the first mission: seconds on screen, then seconds of rest before they come back */
 const HINT_SHOW = 10, HINT_REST = 30;
+/** the charge cycle hint waits this long after a room starts (its intro: doors, first drop pods) */
+const CYCLE_HINT_AFTER = 1.5;
 /** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
 
@@ -433,26 +435,38 @@ export class RunScene extends Phaser.Scene {
   private hintDev = ''; private hintShowT = 0; private hintVisible = false;
   /** the player has dodged once (kept across rooms and missions of this page): the dodge hint is done */
   private dodged = false;
+  /** the charge cycle hint (E-048, scene flags, not in the save): the bar was GELADEN once; a strong round was fired */
+  private loadedSeen = false; private cycled = false;
   /**
    * The context hint of the first mission (dismissed by doing it): shown for HINT_SHOW s, then it rests HINT_REST s
    * and comes back (playtest finding 10); it names the key the player used last for that action (playtest 2, S3).
    * Before that, in the elite room of the first missions the dodge hint stands until the player has dodged once
-   * (playtest 2, S4: a player who never dodges dies there).
+   * (playtest 2, S4: a player who never dodges dies there). After the first GELADEN of the first mission the cycle hint
+   * (E-048) stands until the first strong round, with the fire key in the sentence; not during a finisher or a room intro.
    */
   private sessionHint(): void {
     const now = this.world.time, dev = this.hud.device, p = this.world.player;
     if (p.state === 'dash') this.dodged = true;
-    const dodge = (!!this.cfg.hints || this.session.hints.enabled) && !this.dodged && this.session.state === 'room' && this.session.node.kind === 'elite' && p.state !== 'dead';
-    const h = dodge ? 'dodge' : this.session.hints.active;
+    const first = !!this.cfg.hints || this.session.hints.enabled, inRoom = this.session.state === 'room' && p.state !== 'dead';
+    const dodge = first && !this.dodged && inRoom && this.session.node.kind === 'elite';
+    // the charge cycle (E-048): from the first GELADEN of the first mission until the first strong round; not during a
+    // finisher or the first moments of a room (its intro)
+    if (p.chargedShots > 0) this.cycled = true;
+    if (first && p.loaded) this.loadedSeen = true;
+    const cycle = !dodge && first && this.loadedSeen && !this.cycled && inRoom;
+    const cycleNow = cycle && p.state !== 'finisher' && now > CYCLE_HINT_AFTER;
+    const h = dodge ? 'dodge' : cycle ? (cycleNow ? 'cycle' : null) : this.session.hints.active;
     if (h !== this.hintOn) { this.hintOn = h; this.hintShowT = now; this.hintVisible = false; this.hintDev = ''; }
     if (!h) { if (this.hintVisible) { this.hud.showHint('', 0); this.hintVisible = false; } return; }
-    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = dodge || age < HINT_SHOW;
+    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = dodge || h === 'cycle' || age < HINT_SHOW;
     // the key of the current device in front (dodge: dash, hold and tear: melee, charge: fire); touch: text alone
-    const act = h === 'dodge' ? 'dash' : h === 'charge' ? 'fire' : 'attack';
+    const act = h === 'dodge' ? 'dash' : h === 'charge' || h === 'cycle' ? 'fire' : 'attack';
     const key = dev === 'touch' ? '' : `[${this.hud.keyName(act)}]  `;
     if (show === this.hintVisible && dev + key === this.hintDev) return;
     this.hintVisible = show; this.hintDev = dev + key;
     if (!show) { this.hud.showHint('', 0); return; }
+    // the cycle hint names the fire key inside the sentence; touch: the text alone
+    if (h === 'cycle') { this.hud.showHint(dev === 'touch' ? t('hint.cycle.touch') : t('hint.cycle', { k: this.hud.keyName('fire') }), 1e9); return; }
     this.hud.showHint(key + t('hint.' + h + (dodge && dev === 'touch' ? '.touch' : '')), 1e9);
   }
   // ---------------------------------------------------------------- Steuerungshinweise

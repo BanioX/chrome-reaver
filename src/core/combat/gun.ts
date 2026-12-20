@@ -5,8 +5,9 @@
  * and while charge >= chargeCost (x chargeCost stat) and world.autoCharged, every shot is a strong round: it spends the
  * cost, deals x chargedMul damage and x chargedPosture posture (kind 'charged') at chargedRate x fireRate. At an empty
  * bar it falls back to normal shots (kind 'shot'). Shots from the shoulder during melee are always normal shots at
- * SHOULDER.rate x the normal rate and cost nothing. Strong rounds also need the trigger: fire pressed anew after the
- * last melee step (Player.trigger), so a fire button held through a chain and out of it never fires them.
+ * SHOULDER.rate x the normal rate and cost nothing. Strong rounds also need the trigger: the latest fire press came after
+ * the latest melee press (Player.trigger), so a press during the last swing counts, but a fire button held through a
+ * chain from before it never fires them.
  * Cues (E-048): fx 'switch' = ENTLADEN (the first strong round after the bar filled: Player.armed, once per fill),
  * fx 'dry' = LEER (a running discharge finds the bar empty); GELADEN (fx 'loaded') comes from charge.ts.
  * Origin: muzzle in ranged stance, shoulder height 8 px along aim during a melee step or a full-body animation.
@@ -40,13 +41,18 @@ export function canFire(p: Player): boolean {
 /** Per tick: cooldown, bloom decay, recoil decay, firing while held */
 export function updateGun(w: World, dt: number): void {
   const p = w.player, g = p.kit.gun;
-  // a melee press or a held melee button counts as melee from this tick on (holding both never reaches ranged stance)
-  const melee = meleeStep(p) || w.intent.attack || w.intent.attackP;
-  if (melee) { p.trigger = false; if (p.strongRun) p.strongRun = false; }
-  if (melee || bodyBusy(p)) p.meleeLock = SHOULDER.stance; else if (p.meleeLock > 0) p.meleeLock -= dt;
-  // the trigger: a fresh press of fire after melee arms strong rounds (holding both buttons through a chain never does)
+  // the trigger (E-048): true exactly when the latest press of fire came after the latest melee press. A fire press
+  // during a swing or a held heavy counts, the strong rounds then start by themselves in ranged stance; a fire button
+  // held from before the chain never fires them (its press is older). A press of both in one tick: melee wins.
+  const press = w.intent.attackP || w.intent.launcher || w.intent.slam;
   if (w.intent.fire && !p.fireWas) p.trigger = true;
+  if (press) p.trigger = false;
   p.fireWas = w.intent.fire;
+  // a melee step, a melee press or a held melee button counts as melee from this tick on (ends a discharge; holding
+  // both never reaches ranged stance)
+  const melee = meleeStep(p) || w.intent.attack || press;
+  if (melee && p.strongRun) p.strongRun = false;
+  if (melee || bodyBusy(p)) p.meleeLock = SHOULDER.stance; else if (p.meleeLock > 0) p.meleeLock -= dt;
   if (p.fireCd > 0) p.fireCd -= dt;
   if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 10);
   if (!g) return;

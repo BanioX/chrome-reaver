@@ -36,6 +36,13 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
 - [ ] **4. Inhalt:** 6 Rahmen, 24 Waffen-Grundtypen, alle Körperteile von 6 Herstellern, 24 Gegner, 12 Elite-Eigenschaften, 6 Zonen, 6 Wächter, 12 Bosse, Raum-Arten, 40 Protokolle, Ereignisse, Kopfgelder, Exo-Formen, Funksprüche.
 - [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.
 - [ ] **6. Balance:** Simulation, Kurve gegen Abschnitt 9, `docs/BALANCE.md`. Keine Waffe und kein Rahmen dominiert, Nah- und Fernkampf sind beide stark.
+  - Offen nach dem Lade-Rhythmus (E-048, E-049; Durchschnitt, gemischter Bot, `npm run sim`):
+    - Tötungszeit Elite 11,1 s, Ziel 15 bis 25 s.
+    - Raumzeit Kampf und Elite 43 s, Ziel 45 bis 90 s.
+    - Starke Kugeln und Fernkampf-Fähigkeiten 23 % des Schadens, Ziel 25 bis 40 %.
+    - Nahkampf gegen Fernkampf Faktor 1,5 in der Einsatzzeit, Ziel höchstens 1,4 (die Grenze gleichzeitiger Gegner im ersten Einsatz trifft den Fernkampf am stärksten).
+    - Beide Tasten halten gegen den Zyklus: 307 s gegen 305 s, praktisch gleich; der Zyklus muss sich deutlicher lohnen.
+    - Die Einsatzzeit ist ein schwaches Mass für den Zyklus, weil das Tempo der Wellen und die Grenze gleichzeitiger Gegner sie bestimmen.
 - [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
   - [ ] Einstellung Helligkeit (Boden-Kurve und Grundlicht je Gerät, siehe E-053)
 - [ ] **8. Doku und Auslieferung:** README, Wiki DE/EN mit Bildern, `DESIGN.md`, Anleitung und Manual, E2E, Electron und Capacitor, Trailer, Bericht.

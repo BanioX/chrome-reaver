@@ -61,6 +61,8 @@ export const de: Record<string, string> = {
   'hangar.title': "Hangar",
   'hint.air': "{l}: Gegner hochschlagen und in der Luft weiter · {s}: Stampfer",
   'hint.air.touch': "Nach oben wischen: hochschlagen · nach unten wischen: Stampfer",
+  'hint.cycle': "Ladung voll: lös dich aus dem Nahkampf und drück {k} für starke Schüsse",
+  'hint.cycle.touch': "Ladung voll: lös dich aus dem Nahkampf und tipp auf Feuer für starke Schüsse",
   'hint.dodge': "Ausweichen. Im letzten Moment vor dem Treffer = Perfekt-Ausweichen: Zeitlupe und Ladung",
   'hint.dodge.touch': "Doppelpfeil: ausweichen. Im letzten Moment vor dem Treffer = Perfekt-Ausweichen: Zeitlupe und Ladung",
   'hint.dash': "{d}: Dash. Kurz vor einem Treffer ausweichen = Perfekt-Ausweichen (Zeitlupe)",

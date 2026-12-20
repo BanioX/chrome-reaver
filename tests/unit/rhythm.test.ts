@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { mkWorld, run, STEP } from './helpers';
 import { emptyIntent } from '../../src/core/intent';
-import { fireShot, rangedStance } from '../../src/core/combat/gun';
+import { fireShot, meleeStep, rangedStance } from '../../src/core/combat/gun';
 import { strongCost } from '../../src/core/combat/charge';
 import { kitOf } from '../../src/core/starter';
 import { fresh } from '../../src/core/save';
@@ -134,6 +134,50 @@ describe('the bar is a magazine (E-048)', () => {
     expect(p.strongRun).toBe(true);
     run(w, 1, { attack: true, attackP: true, ax: 1 });
     expect(p.strongRun).toBe(false);
+  });
+});
+
+describe('the forgiving trigger (E-048)', () => {
+  /** one tick with fire and melee given as held buttons; presses (edges) only where asked */
+  function tick(w: World, fire: boolean, attack: boolean, attackP = false): void {
+    const i = emptyIntent();
+    i.ax = 1; i.fire = fire; i.attack = attack; i.attackP = attackP;
+    w.step(STEP, i);
+  }
+  /** a two-hit chain with fire pressed (and then held) at tick `fireAt`; returns strong rounds during and after */
+  function chain(fireFrom: number, extraMeleeAt = -1): { during: number; after: number; w: World; pressInStep: boolean } {
+    const w = mkWorld(), p = w.player;
+    run(w, 30);
+    p.charge = p.stats.chargeMax;
+    let during = 0, pressInStep = false;
+    for (let k = 0; k < 40; k++) {
+      if (k === fireFrom) pressInStep = meleeStep(p);
+      const press = k === 0 || k === 18 || k === extraMeleeAt;
+      tick(w, k >= fireFrom, k < 22 || k === extraMeleeAt, press);
+      if (meleeStep(p)) during = p.chargedShots;
+    }
+    const at = p.chargedShots;
+    for (let k = 0; k < 120; k++) tick(w, true, false);
+    return { during, after: p.chargedShots - at, w, pressInStep };
+  }
+  it('fire pressed during the last swing and held: strong rounds start after the step without a new press', () => {
+    const r = chain(20);
+    expect(r.pressInStep).toBe(true);
+    expect(r.during).toBe(0);
+    expect(r.after).toBeGreaterThan(0);
+  });
+  it('fire held since before the chain, melee presses after it: no strong round ever', () => {
+    const r = chain(-5);
+    expect(r.during + r.after + r.w.player.chargedShots).toBe(0);
+  });
+  it('a melee press after the fire press cancels the trigger again', () => {
+    const r = chain(10, 30);
+    expect(r.w.player.trigger).toBe(false);
+    expect(r.w.player.chargedShots).toBe(0);
+  });
+  it('the trigger keeps the world deterministic', () => {
+    const a = chain(20), b = chain(20);
+    expect([a.w.player.chargedShots, a.w.player.charge, a.w.fx.head]).toEqual([b.w.player.chargedShots, b.w.player.charge, b.w.fx.head]);
   });
 });
 

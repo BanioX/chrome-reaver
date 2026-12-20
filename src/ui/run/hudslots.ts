@@ -54,15 +54,15 @@ export class AbilitySlot {
 export class ChargeRing {
   private last = -1; private full = false;
   constructor(readonly root: HTMLElement) { root.classList.add('cring'); el('o', root); }
-  update(charge: number, max: number): void {
+  update(charge: number, max: number, loaded = charge >= max): void {
     const c = Math.max(0, Math.min(1, charge / max)), o = Math.max(0, Math.min(1, (charge - max) / max));
-    const key = Math.round(c * 60) + Math.round(o * 60) * 100;
+    const key = Math.round(c * 60) + Math.round(o * 60) * 100 + (loaded ? 1e4 : 0);
     if (key === this.last) return;
     this.last = key;
     this.root.style.setProperty('--c', String(c));
     this.root.style.setProperty('--o', String(o));
     this.root.classList.toggle('over', o > 0.005);
-    const full = c >= 0.999;
+    const full = loaded;
     if (full && !this.full) { this.root.classList.remove('flash'); void this.root.offsetWidth; this.root.classList.add('flash'); }
     this.full = full; this.root.classList.toggle('full', full);
   }
