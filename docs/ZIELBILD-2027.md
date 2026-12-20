@@ -382,7 +382,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ## 7. Tore: hier entscheidet der Besitzer
 
 1. **Spass-Prüfung** nach Paket 0: Macht der Wechsel der Hände Freude, fühlt sich der Abriss gut an, will man den Boss nochmal?
-2. **Ziel-Aussehen** in der Planungswoche: Bild-KIs malen dieselbe Szene in zwei Richtungen, die beide zur Technik passen: klare Pixel-Figuren mit Umriss (mit dem heutigen Backen erreichbar) und plastische Figuren mit weichem Licht (braucht höhere Auflösung beim Backen, am Handy teurer). Er wählt nach Geschmack. Der Bildauftrag steht seit dem 20.12.2026 im Repo `BanioX/art-pipeline` (Figur `reaver-look`, `orders/0002-reaver-look.md`); offen ist, dass die Bilder zurückkommen und der Besitzer wählt.
+2. **Ziel-Aussehen:** erledigt am 20.12.2026. Der Besitzer wählte runde, kompakte Figuren mit dickem dunklem Umriss und weichem Licht («Runder deutlich schöner und besser»), `docs/plan/ziel-aussehen.png` und `docs/plan/ZIEL-AUSSEHEN.md`. Bildauftrag für die Figuren der Geschichte in diesem Aussehen: `orders/0005-reaver-cast.md` in `BanioX/art-pipeline`.
 3. **Bildprobe** in Paket 1.
 4. **Anmelden zum Fest** bis Mitte April: Ein Spiel darf nur einmal teilnehmen. Angemeldet wird nur, wenn Fremde die Demo zu Ende spielen und nochmal starten. Sonst die nächste Ausgabe.
 5. **Geld, Name, Veröffentlichen:** immer der Besitzer.
