@@ -5,7 +5,7 @@ Stand 20.12.2026, Plan-Chat. Grundlage: Zielbild R11 bis R13, `docs/GESCHICHTE.m
 ## Die Welt auf einen Blick
 
 ```
-                    [KILN-Kern]          Zone 5 · Akt 3 · Endkampf
+                    [Der Ring]           Zone 5 · Akt 3 · Möbius-Band, Endkampf an der Naht
                         |
                    [Fertigung]           Zone 4 · Akt 3
                     /        \
@@ -26,7 +26,7 @@ Aufzüge verbinden das Nest mit jeder Zone, die man erreicht hat. Hochofen und G
 | Hochofen | 2 | 40 + 25 min | Glutvogt | zwei Schlackenhunde | Hitze: Böden aus Schmelze, Seile über Glut, Dampfventile | Greifhaken (Rücken) |
 | Gusswerk | 2 | 35 + 25 min | Die Gussform (füllt sich und härtet zu neuen Gegnern) | Kranführer und Lastträger | Kräne, Formen, Kühlbecken, Laser-Linien | Scanner (Kopf) zeigt Verstecktes |
 | Fertigung | 3 | 35 + 25 min | Die Kopie (ein Jäger mit Nulls letztem Bau) | zwei Prüfer | Fliessbänder, Montagearme, die Teile anbringen; die Gegner tragen Nulls Teile | Sprung-Beine erreichen hohe Kanten |
-| KILN-Kern | 3 | 30 + 10 min | KILN, zweiteilig (Zielbild, Geschichte) | zwei Wächter des Kerns | Kalt, still, Licht aus; die Fabrik baut die Räume um, während man darin steht | alle vier |
+| Der Ring (KILN-Kern) | 3 | 30 + 10 min | KILN, zweiteilig, an der Naht (Zielbild R18) | zwei Wächter des Kerns | Ein Möbius-Band: nach einer Runde die andere Seite, Silber wird Blau, Wege gespiegelt; erst nach zwei Runden zurück | alle vier |
 
 Summe etwa 3 Stunden Hauptgeschichte und 1 Stunde 45 Nebenaufträge, dazu Wege zurück und das Nest: etwa 5 Stunden.
 

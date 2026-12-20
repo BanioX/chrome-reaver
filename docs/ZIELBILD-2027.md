@@ -241,6 +241,18 @@ Fragen des Besitzers vom 20.12.2026: Verwandlungen, Spezialangriffe wie in den a
 - **Android, Cyborg, Mensch:** Gegner und Rahmen sind Androiden oder Cyborgs (Auftrag, Rahmen-Tabelle). **Menschen gibt es im Tiegel nicht mehr.** Die Fundstücke erzählen, wer den Befehl «Nichts verlässt den Tiegel unfertig» geschrieben hat. Die Sammlerin ist ein Cyborg, die letzte der alten Arbeiterinnen. Cyborgs stilisiert, ohne Ekel (Auftrag).
 - **Die böse Fabrik-KI und der fliegende Panzer:** KILN und der Exo-Rahmen sind genau das, mit eigenen Namen und eigenem Aussehen. Keine Namen, Bilder oder Sätze aus Filmen.
 
+### R18 Das Spielziel: ein Strang, Mensch und Maschine (entschieden am 20.12.2026)
+
+Vorschlag des Besitzers vom 20.12.2026: die Möbius-Schleife von ONESTRAND, DNA, Mensch und Maschine, ein Teilchenbeschleuniger als Spielziel. Das Zeichen seines Hauses (Repo `BanioX/onestrand`) ist eine Möbius-Schleife aus einer Doppelhelix: Silber für den Menschen, Blau für die Maschine, ein durchgehender Strang; im Intro rasen zwei Lichter gegeneinander um das Band und schliessen es (`src/brand/collider.js` in `BanioX/A1X`). Claude entscheidet: **das wird das Herz der Geschichte**, ohne ein neues System daneben. Ganz in `docs/GESCHICHTE.md`.
+
+- **Der Ring:** Ganz oben im Tiegel liegt ein Teilchenbeschleuniger in Form eines Möbius-Bands, gebaut von den letzten Menschen. Er sollte Mensch und Maschine zu einem Strang verbinden. Das ist der wahre Sinn von KILNs Befehl: *unfertig* ist alles, was nur ein Strang ist.
+- **Die letzte Zone ist das Band** (der KILN-Kern wird «der Ring»): eine Karte als Schleife mit halber Drehung. Wer einmal herumläuft, steht auf der anderen Seite: Boden und Licht wechseln von Silber zu Blau, die Wege sind gespiegelt. Erst nach zwei Runden ist man zurück. Technisch eine Schleife aus Abschnitten, in der Abschnitt i und i + n derselbe Ort auf zwei Seiten sind, mit zwei Farbwelten. Der Endkampf liegt an der Naht.
+- **DNA zum Sammeln:** Die Fundstücke werden Paare: eine **Probe** (Silber, ein Mensch erzählt) und ein **Code** (Blau, die Maschine erzählt) zum selben Ereignis. Ein Paar ergibt eine Sprosse der Leiter; der Kodex zeigt die Doppelhelix, wie sie sich füllt. Version 1.0: 15 Paare. Wer alle hat, sieht das ganze Ende (die Schleife schliesst sich ganz) und bekommt die letzte Einheit des Spiels. Demo: 3 Paare.
+- **Mensch × Maschine im Spiel selbst:** Teile mit silbernem Strang (Cyborg, Wucht, Haltung) und blauem Strang (Android, Energie, Elektro) gibt es schon als Arten (Auftrag, Rahmen); ein Bau, der beide trägt, bekommt nichts extra. Das bleibt Geschichte und Aussehen, keine neue Rechnung.
+- **Farben:** Silber und das Blau der Marke nur für den Ring, die Stränge und die DNA-Paare; das Cyan des Spielers bleibt seins (R8), das Blau der Marke ist dunkler und ruhiger.
+- **Anfang und Ende sind dasselbe Bild:** Das Spiel beginnt mit dem Zeichen des Hauses (Intro aus `BanioX/A1X` `src/brand/`, Paket 5) und endet im Ring mit genau dieser Bewegung: zwei Lichter, Silber und Blau, rasen gegeneinander und schliessen den Strang. Der Name des Hauses steht nur im Intro und im Abspann, nie im Spiel selbst. Die Verwendung des Zeichens im Spiel braucht kein weiteres Ja: der Besitzer hat sie selbst vorgeschlagen.
+- **Teilchen als Waffe:** Die Signatur des Endbosses ist eine Teilchenlanze (Durchschuss, lädt sich an der Naht).
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -271,7 +283,7 @@ Fragen des Besitzers vom 20.12.2026: Verwandlungen, Spezialangriffe wie in den a
 | Meisterschaft | bis Stufe 5, 1 Gabelung | bis Stufe 10, 3 Gabelungen |
 | Gegnerarten | 8 | etwa 20 |
 | Bosse, Wächter | 1 und 1 | 6 und 5 |
-| Befreite, Fundstücke | 5 und 6 | 20 und 30 |
+| Befreite, DNA-Paare (R18) | 5 und 3 | 20 und 15 |
 | Gadgets (R16) | 4 | 8 |
 | Exo-Formen (R17) | 0 (nur als Ausblick) | 1, dazu 1 im zweiten Durchgang |
 | Spezialangriffe (R17) | 3 | 7 |
@@ -287,7 +299,7 @@ Seit R10 bis R17 ist die Liste der Demo lang. Damit der 25.04.2027 hält, baut j
 | Stufe | Inhalt | Warum |
 |---|---|---|
 | **Muss** | Lesbare Figuren (R8); zwei Hände mit 7 Familien und Faust (R1 bis R4); feste Einheiten, Werkbank, Rad (R13, R14); die Schrotthalde als Karte mit Ebenen, Kisten, Abkürzungen, Aufzug, Auftrag, Hinweis und Boss-Tor (R11); Anfang auf dem Band, Funke als Begleiter, das Nest, Mahlwerk, Ende mit der Serienfertigung (Geschichte); Kodex mit 8 Einträgen; Abriss so gut wie heute oder besser | Das ist das Versprechen der Demo: zwei Hände, abreissen, anbauen, eine Welt erkunden, eine Geschichte beginnt |
-| **Soll** | Kletterstellen und 2 Seile (R10); der Wächter als Paar mit Kombo (R15); 4 Gadgets im Gürtel und 2 Kettenreaktionen (R16); 3 Spezialangriffe, Reparaturspray (R17); 3 Nebenaufträge; Laser-Falle und Ausweich-Sprung; Kung-Fu der Faust | Macht die Demo reich und laut; jedes Stück lässt sich einzeln weglassen |
+| **Soll** | Kletterstellen und 2 Seile (R10); der Wächter als Paar mit Kombo (R15); 4 Gadgets im Gürtel und 2 Kettenreaktionen (R16); 3 Spezialangriffe, Reparaturspray (R17); 3 Nebenaufträge; 3 DNA-Paare mit der Doppelhelix im Kodex (R18); Laser-Falle und Ausweich-Sprung; Kung-Fu der Faust | Macht die Demo reich und laut; jedes Stück lässt sich einzeln weglassen |
 | **Kann** | Terminal mit Konsole, Funkmast, Übertakten (R17); Geleit (R15); Teile, die Wege öffnen, zwei Stellen (R11) | Gute Ideen, aber die Demo trägt auch ohne sie |
 
 ## 6. Pakete
@@ -339,7 +351,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 5: Auftritt und Desktop
 
-- **Inhalt:** Titelbild und Laden-Bilder (Bild-KI, `docs/RIGHTS.md`), fünf Bilder aus dem Spiel, Trailer von 30 bis 60 Sekunden (`npm run trailer`), Kurztext Deutsch und Englisch, Pakete für Windows und Linux, Gamepad vom Titel bis zum Boss. Vorher die Namensprüfung aus Auftrag §0.
+- **Inhalt:** das Intro mit dem Zeichen des Hauses vor dem Titel (aus `BanioX/A1X` `src/brand/`, R18), Titelbild und Laden-Bilder (Bild-KI, `docs/RIGHTS.md`), fünf Bilder aus dem Spiel, Trailer von 30 bis 60 Sekunden (`npm run trailer`), Kurztext Deutsch und Englisch, Pakete für Windows und Linux, Gamepad vom Titel bis zum Boss. Vorher die Namensprüfung aus Auftrag §0.
 - **Braucht den Besitzer:** Konto beim Laden, Name, jede Veröffentlichung.
 
 ### Paket 6: Schliff und Fremdtest
