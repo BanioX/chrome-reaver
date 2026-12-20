@@ -16,7 +16,7 @@ Stand 20.12.2026, Plan-Chat. Grundlage: Zielbild R11 bis R13, `docs/GESCHICHTE.m
                      (Nest)              Mitte: Sammlerin, Werkstatt, Befreite
 ```
 
-Aufzüge verbinden das Nest mit jeder Zone, die man erreicht hat. Hochofen und Gusswerk kann man in beliebiger Reihenfolge spielen (wie zwei Kugeln, die man in einer Reihenfolge seiner Wahl holt); beide braucht man für die Fertigung.
+Aufzüge verbinden das Nest mit jeder Zone, die man erreicht hat. Hochofen und Gusswerk kann man in beliebiger Reihenfolge spielen; beide braucht man für die Fertigung.
 
 ## Zonen
 
