@@ -3,7 +3,7 @@
 Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreissen, den eigenen Körper daraus bauen. Phaser 4, TypeScript strict, Vite, PWA, Electron, Capacitor. Code-Grundlage war Byte-Ninja (gleicher Besitzer), Zielbild für den Lieferumfang ist Siliziumnacht.
 
 - Der vollständige Auftrag steht in `docs/AUFTRAG.md` (Abschnitte 0 bis 14). Er ist die Messlatte.
-- Zielbild 2027 (Nachtrag zum Auftrag, gilt bei Widerspruch): `docs/ZIELBILD-2027.md`. Gebaut wird in Paketen 0 bis 6 (mit 3b), ein Paket je Sitzung.
+- Zielbild 2027 (Nachtrag zum Auftrag, gilt bei Widerspruch): `docs/ZIELBILD-2027.md`. Gebaut wird in Paketen 0 bis 6 (mit 3b und 5a), ein Teil je Sitzung (Teile und Reihenfolge: Zielbild, Abschnitt 6).
 - Stand und nächste Schritte: `docs/ROADMAP.md`. Grundsatzentscheidungen mit Begründung: `docs/DECISIONS.md`.
 - Regeln anderer Repos (A1X, DBX, studio, Siliziumnacht, Byte-Ninja …) gelten hier nicht. Es gilt nur diese Datei.
 
@@ -18,7 +18,7 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 - **Kein ß, nirgends** (Schweizer Schreibweise, immer „ss“): Texte, Kommentare, Doku, Wiki. Ein Test prüft das.
 - Spielstand nie brechen: neue Felder mit Standardwert in `fresh()`, Umzüge in `migrate()` (`src/core/save.ts`), `SAVE_VERSION` hochzählen, Test in `tests/unit/save.test.ts`.
 - Logik in `src/core` kennt weder Phaser noch DOM, läuft mit festem Tick (1/60 s) und Seed-Zufall. Inhalte stehen als Daten in `src/data`.
-- Grafik, Musik und Geräusche entstehen aus Code (`src/art`, `scripts/build-art.ts`, `scripts/brand.ts`, `src/audio`). Keine fremden Assets, Namen, Figuren oder typischen Looks.
+- Grafik, Musik und Geräusche entstehen aus Code (`src/art`, `scripts/build-art.ts`, `scripts/brand.ts`, `src/audio`). Keine fremden Assets, Namen, Figuren oder typischen Looks. Ausnahme: Standbilder (Titelbild, Bilder für den Laden, später Boss-Bilder) und Vorlagen dürfen aus Bild-KIs kommen, wenn sie mit Werkzeug, Datum und Prompt in `docs/RIGHTS.md` stehen; alles, was sich aus Teilen bewegt, bleibt Code.
 - Jedes Menü ist mit Touch, Maus, Tastatur und Gamepad bedienbar (`src/ui/nav.ts`).
 - Neue Entscheidungen mit Begründung in `docs/DECISIONS.md` eintragen.
 - Antworten an den Nutzer auf Deutsch, mit „du“, ohne ß.
