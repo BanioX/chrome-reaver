@@ -120,6 +120,23 @@ describe('tear flight (E-047)', () => {
   });
 });
 
+describe('the torn elite reels (E-047)', () => {
+  const w0 = mkWorld();
+  const sx = w0.level.sx, sy = w0.level.sy;
+  it('an elite that survives the tear stands until its part has landed', () => {
+    const { w, e } = pair(sx + 24, sy, sx, sy, true);
+    startFinisher(w, e);
+    tear(w, e);
+    expect(e.alive).toBe(true);
+    expect(e.flinch).toBeGreaterThanOrEqual(TEAR_LAND.delay.full);
+    const x = e.x, y = e.y;
+    // world time until just before the landing: the elite neither walks nor attacks
+    run(w, Math.floor((TEAR_LAND.delay.full - 0.1) * 60));
+    expect(Math.hypot(e.x - x, e.y - y)).toBeLessThan(1);
+    expect(e.state === 'windup' || e.state === 'active').toBe(false);
+  });
+});
+
 describe('pair separation (E-047, rule 4)', () => {
   const w0 = mkWorld();
   const sx = w0.level.sx, sy = w0.level.sy;

@@ -232,6 +232,8 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
   h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 0; h.move = 'tear';
   applyDamage(w, e.ref, h);
   e.flash = 0;
+  // the torn elite reels and stands until its part has landed (E-047): the close-up frames a pair that holds still
+  if (e.alive) e.flinch = Math.max(e.flinch, TEAR_LAND.delay.full);
 }
 
 /**

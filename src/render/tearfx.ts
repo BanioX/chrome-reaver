@@ -171,8 +171,9 @@ export class TearFx {
   /** labels and numbers on the pair stay off until this real time (render clock), inside this world box */
   quietT = -1;
   readonly quiet: Box = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  /** test record of the last flights (Renderer.tearProbe) */
+  /** test record of the last flights; only filled while recOn is set (browser tests), the game never pays for it */
   readonly rec: TearFrame[] = [];
+  recOn = false;
   /** the "ABGERISSEN" label of the last tear (to tell it from other labels) */
   private label: { tx: Phaser.GameObjects.Text } | null = null;
   private landedNow = false;
@@ -355,7 +356,7 @@ export class TearFx {
         r.onSfx('tearLand', { pan: r.pan(f.x1, f.y1) });
         if (f.full) this.landedNow = true;
       }
-      if (k < 1) this.record(f, k, sx, sy - z);
+      if (k < 1 && this.recOn) this.record(f, k, sx, sy - z);
     }
   }
   /** the part landed this frame (full moment) */

@@ -6,7 +6,8 @@ import type { Page } from '@playwright/test';
  * frame (the game loop sleeps, every step is one drawn frame of 1/60 s): from the tear until the part has landed the
  * flying part is completely on screen between the HUD bands (rule 1), never behind a figure, no text and no plate
  * lies across the part or the torn body (rule 2), the plate never crosses "ABGERISSEN" (rule 3), and the close-up
- * holds until the landing (rule 5). The renderer records every flight frame in rend.tearFx.rec (canvas px).
+ * holds until the landing (rule 5). With rend.tearFx.recOn the renderer records every flight frame in rend.tearFx.rec
+ * (canvas px).
  */
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
@@ -18,6 +19,7 @@ async function eliteRoom(page: Page): Promise<void> {
   await page.evaluate(() => {
     const r = (window as unknown as RV).reaver as any;
     for (const e of r.world.enemies) if (e.alive && !e.elite) e.alive = false;
+    r.scene.rend.tearFx.recOn = true; // the flight record is test-only
     r.scene.game.loop.sleep(); (window as any).__T = performance.now();
   });
 }

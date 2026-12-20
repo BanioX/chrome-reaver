@@ -39,10 +39,10 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
 - [ ] **6. Balance:** Simulation, Kurve gegen Abschnitt 9, `docs/BALANCE.md`. Keine Waffe und kein Rahmen dominiert, Nah- und Fernkampf sind beide stark.
   - Offen nach dem Lade-Rhythmus (E-048, E-049; Durchschnitt, gemischter Bot, `npm run sim`):
     - Tötungszeit Elite 11,4 s, Ziel 15 bis 25 s.
-    - Raumzeit Kampf und Elite 43 s, Ziel 45 bis 90 s.
+    - Raumzeit Kampf und Elite 44 s, Ziel 45 bis 90 s.
     - Starke Kugeln und Fernkampf-Fähigkeiten 22 % des Schadens, Ziel 25 bis 40 %.
-    - Nahkampf gegen Fernkampf Faktor 1,5 in der Einsatzzeit, Ziel höchstens 1,4 (die Grenze gleichzeitiger Gegner im ersten Einsatz trifft den Fernkampf am stärksten).
-    - Beide Tasten halten gegen den Zyklus: 322 s gegen 306 s, also nur 5 % langsamer; der Zyklus soll sich deutlicher lohnen.
+    - Nahkampf gegen Fernkampf Faktor 1,6 in der Einsatzzeit, Ziel höchstens 1,4 (die Grenze gleichzeitiger Gegner im ersten Einsatz trifft den Fernkampf am stärksten).
+    - Beide Tasten halten gegen den Zyklus: 314 s gegen 304 s, also nur 3 % langsamer; der Zyklus soll sich deutlicher lohnen.
     - Die Einsatzzeit ist ein schwaches Mass für den Zyklus, weil das Tempo der Wellen und die Grenze gleichzeitiger Gegner sie bestimmen.
 - [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
   - [ ] Einstellung Helligkeit (Boden-Kurve und Grundlicht je Gerät, siehe E-053)
