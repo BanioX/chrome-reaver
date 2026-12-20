@@ -280,6 +280,16 @@ Fragen des Besitzers vom 20.12.2026: Verwandlungen, Spezialangriffe wie in den a
 
 Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
 
+### Demo-Schnitt: Muss, Soll, Kann (20.12.2026)
+
+Seit R10 bis R17 ist die Liste der Demo lang. Damit der 25.04.2027 hält, baut jede Sitzung zuerst alles «Muss» ihres Pakets, dann «Soll», dann «Kann». Was am Stichtag des Pakets (Zeitfenster unten) nicht steht, rutscht eine Stufe tiefer oder in Version 1.0, und der Besitzer erfährt es in drei Sätzen.
+
+| Stufe | Inhalt | Warum |
+|---|---|---|
+| **Muss** | Lesbare Figuren (R8); zwei Hände mit 7 Familien und Faust (R1 bis R4); feste Einheiten, Werkbank, Rad (R13, R14); die Schrotthalde als Karte mit Ebenen, Kisten, Abkürzungen, Aufzug, Auftrag, Hinweis und Boss-Tor (R11); Anfang auf dem Band, Funke als Begleiter, das Nest, Mahlwerk, Ende mit der Serienfertigung (Geschichte); Kodex mit 8 Einträgen; Abriss so gut wie heute oder besser | Das ist das Versprechen der Demo: zwei Hände, abreissen, anbauen, eine Welt erkunden, eine Geschichte beginnt |
+| **Soll** | Kletterstellen und 2 Seile (R10); der Wächter als Paar mit Kombo (R15); 4 Gadgets im Gürtel und 2 Kettenreaktionen (R16); 3 Spezialangriffe, Reparaturspray (R17); 3 Nebenaufträge; Laser-Falle und Ausweich-Sprung; Kung-Fu der Faust | Macht die Demo reich und laut; jedes Stück lässt sich einzeln weglassen |
+| **Kann** | Terminal mit Konsole, Funkmast, Übertakten (R17); Geleit (R15); Teile, die Wege öffnen, zwei Stellen (R11) | Gute Ideen, aber die Demo trägt auch ohne sie |
+
 ## 6. Pakete
 
 Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `phase2-design.md`), trägt Entscheidungen in `docs/DECISIONS.md` ein und führt `docs/ROADMAP.md` nach. Am Ende stehen Bilder für den Besitzer (Desktop und Handy quer), nie nur Text.
