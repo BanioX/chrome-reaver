@@ -94,7 +94,7 @@ Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel 4 s. Phas
 
 ### Mahlwerk
 
-<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="297" height="324">
+<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="306" height="324">
 
 Recycler von KILN auf zwei Ketten, mit Mahlmaul vorn. Steht in der Schredderhalle, wo Förderbänder alles zum Mahlschlund an der Rückwand ziehen. Klaue (linke Schulter) und Trichter (hinten) sind freie Schwachpunkte: Treffer dort füllen ihre Haltung, voll taumelt er und das Teil lässt sich abreissen. Bei einem Drittel reisst du ihm die Schredderfaust ab, die Signatur, und erledigst ihn damit.
 

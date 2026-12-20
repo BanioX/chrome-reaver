@@ -44,4 +44,5 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
     - Beide Tasten halten gegen den Zyklus: 307 s gegen 305 s, praktisch gleich; der Zyklus muss sich deutlicher lohnen.
     - Die Einsatzzeit ist ein schwaches Mass für den Zyklus, weil das Tempo der Wellen und die Grenze gleichzeitiger Gegner sie bestimmen.
 - [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
+  - [ ] Einstellung Helligkeit (Boden-Kurve und Grundlicht je Gerät, siehe E-053)
 - [ ] **8. Doku und Auslieferung:** README, Wiki DE/EN mit Bildern, `DESIGN.md`, Anleitung und Manual, E2E, Electron und Capacitor, Trailer, Bericht.
