@@ -43,7 +43,7 @@ Der Besitzer fragte: «Kann man diese runden Figuren allein mit Code bauen?» An
 - [ ] Zahlen für beide Wege stehen in `docs/DECISIONS.md` oder `docs/ROADMAP.md`, mit Grösse, Qualität, Renderer, Drossel
 - [ ] Entscheid des Besitzers eingetragen (oder offen benannt)
 - [ ] `npm run typecheck && npm test && npm run build` grün; Browser-Tests grün; kein Ergebnis aus dem Versuch im normalen Spiel, solange er nicht gewählt hat (Schalter oder eigener Ordner wie `spike/bake/`)
-- [ ] Kein ß, Texte über `t('…')`, falls etwas sichtbar wird
+- [ ] Kein scharfes S (immer ss), Texte über `t('…')`, falls etwas sichtbar wird
 
 ## Tabu
 
