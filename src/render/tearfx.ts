@@ -414,7 +414,7 @@ export class TearFx {
 
   destroy(): void { for (const f of this.fl) { f.img.destroy(); f.rim.destroy(); } }
 }
-const boxOf = (o: Phaser.GameObjects.Text): Box => {
+const boxOf = (o: { x: number; y: number; displayWidth: number; displayHeight: number; originX: number; originY: number }): Box => {
   const w = o.displayWidth, h = o.displayHeight;
   return { x0: o.x - w * o.originX, y0: o.y - h * o.originY, x1: o.x + w * (1 - o.originX), y1: o.y + h * (1 - o.originY) };
 };

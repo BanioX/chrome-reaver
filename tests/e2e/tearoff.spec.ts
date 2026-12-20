@@ -89,3 +89,38 @@ test('Abriss an der oberen Wand am Handy (844 x 390)', async ({ browser }) => {
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+test('Abriss: der Hinweis-Kasten verdeckt die Nahaufnahme nicht (Paket 0)', async ({ page }) => {
+  const errs = watch(page);
+  await eliteRoom(page);
+  const res = await page.evaluate(() => {
+    const r = (window as unknown as RV).reaver as any, w = r.world, p = w.player, g = r.scene.game, R = r.scene.rend, hud = r.scene.hud;
+    const hint = document.querySelector('.h-hint') as HTMLElement;
+    const e = w.enemies.find((q: any) => q.alive && q.elite);
+    const L = w.level;
+    e.x = L.cols * 16 / 2; e.y = L.rows * 16 / 2; e.vx = e.vy = 0;
+    p.x = e.x; p.y = e.y + 22; p.aim = p.face = -Math.PI / 2;
+    e.staggerT = 3; e.posture = e.postureMax;
+    const step = (): void => { (window as any).__T += 1000 / 60; g.step((window as any).__T, 1000 / 60); };
+    // a hint on screen before the tear (the first rooms show them)
+    // (the steps run faster than real time: no fade, so the opacity is the end state of every frame)
+    hint.style.transition = 'none';
+    hud.showHint('Hinweis', 1e9);
+    for (let i = 0; i < 20; i++) step();
+    const before = getComputedStyle(hint).opacity;
+    r.scene.tick({ ...r.scene.intent, attackP: true, attack: true });
+    let cuFrames = 0, shown = 0, after = '';
+    for (let i = 0; i < 400; i++) {
+      step();
+      if (R.tearFx.cu.on) { cuFrames++; if (hint.classList.contains('on') && getComputedStyle(hint).opacity !== '0') shown++; }
+      else if (cuFrames > 0) { for (let k = 0; k < 30; k++) step(); after = hint.classList.contains('on') ? getComputedStyle(hint).opacity : 'off'; break; }
+    }
+    return { before, cuFrames, shown, after, on: hint.classList.contains('on') };
+  });
+  expect(res.before).toBe('1');
+  expect(res.cuFrames).toBeGreaterThan(30);
+  expect(res.shown).toBe(0);
+  // the hint is back after the close-up (it still has its time)
+  expect(res.after).not.toBe('0');
+  expect(errs).toEqual([]);
+});

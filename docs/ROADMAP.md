@@ -37,11 +37,13 @@ Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abris
   - [x] Boden heller (E-053), Schredderfaust als übergrosse Mahlfaust
   - [ ] Spass-Prüfung durch den Besitzer: Macht der Wechsel aus Nah- und Fernkampf Freude, fühlt sich der Abriss gut an, will man den Boss nochmal?
   - [x] Galerie neu erzeugt und durchgesehen (`npm run shots`, alle zwölf Bilder, Stand 969685d); das Titelbild wartet jetzt, bis der Lade-Schriftzug weg ist
-  - [ ] Am Handy kann der Hinweis-Kasten oben in der Mitte die Nahaufnahme des Abrisses und das Wort ABGERISSEN verdecken (zu sehen in `media/shots/tearoff-phone.png`): Hinweise während der Nahaufnahme ausblenden
+  - [x] Hinweise weichen der Nahaufnahme des Abrisses (E-055, Paket 0), mit Browser-Test
   - [ ] Lade-Signale im echten Kampf ansehen, Fahrer ohne Ausweichen wiederholen
   - [ ] 60 Bilder/s im Stresstest auf einem echten Handy messen (hier nur Software-Rendering)
   - Gemessen (Hauptthread je Bild, Leinwand verborgen, 844x390 Touch, Qualität low, Software-Rendering dieses Rechners, Stand 473a39a): normaler Raum, der Bot spielt: CPU 1x p50 2,6 / p95 7,1 ms, CPU-Drossel 4x p50 6,9 / p95 15,4 ms. Stresstest (120 Gegner, 600 Geschosse): CPU 1x p50 6,9 / p95 19,6 ms, CPU-Drossel 4x p50 23,0 / p95 43,3 ms (bei einem Logikschritt je Bild 20,9 / 38,5 ms). Das heisst: das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht. Bilder pro Sekunde einer echten Grafikkarte lassen sich hier nicht messen.
-  - [ ] Leistungsrunde: Pools je Gegner erst bei Bedarf, Bitmap-Schrift für Schadenszahlen, günstigeres Zeichnen der Gegner (Ziel: Stresstest im Budget bei CPU-Drossel 4x)
+  - [x] Leistungsrunde (E-054, Paket 0): Pools erst bei Bedarf, Bitmap-Schrift für Schadenszahlen, Randlicht nur ohne Gegnermassen, Anzeige ohne erzwungenes Neu-Ausmessen. Mittelwert je Bild 8 bis 15 % tiefer, die langsamsten Bilder unverändert
+  - [ ] Rest der Leistungsrunde: Stresstest bei CPU-Drossel 4x p95 noch bei 54 bis 66 ms statt unter 16,7 ms (Gründe und Vorschlag in E-054); entschieden wird nach der Messung am iPhone
+  - [x] Spiel-Link mit Ja des Besitzers: https://chrome-reaver.hyseni-alban.workers.dev (E-056)
 - [ ] **3. Beute-System komplett:** Seltenheiten, rote Legenden mit Wirkstufen, Archiv und Abdruck, Rang mit Übertrag, Sternkerne und Gleichtakt, Sätze, Pity, Lager, Werkstatt.
 - [ ] **4. Inhalt:** 6 Rahmen, 24 Waffen-Grundtypen, alle Körperteile von 6 Herstellern, 24 Gegner, 12 Elite-Eigenschaften, 6 Zonen, 6 Wächter, 12 Bosse, Raum-Arten, 40 Protokolle, Ereignisse, Kopfgelder, Exo-Formen, Funksprüche.
 - [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.

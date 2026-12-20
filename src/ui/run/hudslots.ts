@@ -4,6 +4,7 @@
  * used by the HUD row (keyboard, pad) and by the touch buttons.
  */
 import type { World } from '../../core/world';
+import { replay } from '../replay';
 import { abilityCd, abilityCost } from '../../core/abilities';
 import { ABILITY_KINDS } from '../../core/types/mods';
 import { glyph, keyCap } from '../glyphs';
@@ -45,7 +46,7 @@ export class AbilitySlot {
     if (st !== k.st) {
       const was = k.st;
       k.st = st; this.root.dataset.st = st;
-      if (st === 'ready' && was === 'cd') { this.root.classList.remove('rdy'); void this.root.offsetWidth; this.root.classList.add('rdy'); }
+      if (st === 'ready' && was === 'cd') { replay(this.root, 'rdy'); }
     }
   }
 }
@@ -63,7 +64,7 @@ export class ChargeRing {
     this.root.style.setProperty('--o', String(o));
     this.root.classList.toggle('over', o > 0.005);
     const full = loaded;
-    if (full && !this.full) { this.root.classList.remove('flash'); void this.root.offsetWidth; this.root.classList.add('flash'); }
+    if (full && !this.full) { replay(this.root, 'flash'); }
     this.full = full; this.root.classList.toggle('full', full);
   }
 }

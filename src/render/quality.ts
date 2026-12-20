@@ -37,12 +37,17 @@ export interface QualityTier {
   trails: boolean;
   /** coloured additive glow map over the floor (a second set of light stamps) */
   glowMap: boolean;
+  /**
+   * warm rim copies of the enemies only while at most this many are drawn (Paket 0, perf: a crowd of the stress test
+   * pays one image less per enemy; the rooms of the game keep at most a dozen alive, so they always have their rims)
+   */
+  rimCrowd: number;
 }
 
 export const TIERS: Record<Quality, QualityTier> = {
-  high: { filters: true, bloomRadius: 3, bloomSteps: 4, chroma: true, particles: 1400, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true, glowMap: true },
-  medium: { filters: true, bloomRadius: 2, bloomSteps: 2, chroma: false, particles: 700, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true, glowMap: true },
-  low: { filters: false, bloomRadius: 0, bloomSteps: 0, chroma: false, particles: 320, projLights: 8, lightScale: 0.25, dmgTexts: 24, numbersPerFrame: 3, trails: false, glowMap: false },
+  high: { filters: true, bloomRadius: 3, bloomSteps: 4, chroma: true, particles: 1400, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true, glowMap: true, rimCrowd: 64 },
+  medium: { filters: true, bloomRadius: 2, bloomSteps: 2, chroma: false, particles: 700, projLights: 24, lightScale: 0.5, dmgTexts: 48, numbersPerFrame: 99, trails: true, glowMap: true, rimCrowd: 48 },
+  low: { filters: false, bloomRadius: 0, bloomSteps: 0, chroma: false, particles: 320, projLights: 8, lightScale: 0.25, dmgTexts: 24, numbersPerFrame: 3, trails: false, glowMap: false, rimCrowd: 32 },
 };
 
 /** the automatic controller (numbers of the stage brief) */

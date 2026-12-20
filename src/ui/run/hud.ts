@@ -6,6 +6,7 @@
  * Schreibt ins DOM nur, wenn sich ein Wert ändert.
  */
 import type { World } from '../../core/world';
+import { replay } from '../replay';
 import { RANKS } from '../../core/damage';
 import { DEFAULT_KEYS, keyLabel, padLabel, shownBinding, type Action } from '../../input/keys';
 import { t } from '../../i18n';
@@ -97,7 +98,7 @@ export class Hud {
     const now = performance.now();
     if (now - this.popT < 140) return;
     this.popT = now;
-    this.comboN.classList.remove('pop'); void this.comboN.offsetWidth; this.comboN.classList.add('pop');
+    replay(this.comboN, 'pop');
   }
   private set(key: string, v: string | number | boolean, fn: () => void): void { if (this.cache[key] !== v) { this.cache[key] = v; fn(); } }
   showBanner(text: string, sub = '', ms = 1600): void {
@@ -112,6 +113,11 @@ export class Hud {
     st.innerHTML = kind === 'signature' ? `<i>♛</i><b>${t('stage.signature')}</b>` : `<b>${t('stage.legendary')}</b>`;
     st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
   }
+  /**
+   * The tear-off close-up runs (Paket 0): the hint box steps aside at once, so it never covers ABGERISSEN or the
+   * flying part (media/shots/tearoff-phone.png); it comes back when the close-up ends
+   */
+  closeUp(on: boolean): void { this.set('cu', on, () => this.root.classList.toggle('cu', on)); }
   /** Steuerungshinweis (erste Runden) */
   showHint(text: string, ms = 6000): void {
     this.hint.textContent = text;
@@ -207,7 +213,7 @@ export class Hud {
       this.chg.classList.toggle('over', co > 0.005);
       // the state, not the fill (E-048): GELADEN from the moment the bar is full until the discharge emptied it
       const full = p.loaded;
-      if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
+      if (full && !this.chgFull) { replay(this.chg, 'flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
       // an empty bar reads as empty (dim outline), not as a missing bar (playtest 2, S6)
       const empty = ck < 0.02 && co <= 0.005;
@@ -217,7 +223,7 @@ export class Hud {
       touch.btns.fire?.classList.toggle('empty', empty);
     });
     this.retRing.update(p.charge, cmax, p.loaded);
-    const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
+    const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); replay(e, 'pop'); };
     this.set('lcr', w.creditsGot, () => pop(this.lootCr, w.creditsGot));
     this.set('lfr', w.scrapGot, () => { pop(this.lootFr, w.scrapGot); (this.lootFr.parentElement as HTMLElement).style.display = w.scrapGot ? '' : 'none'; });
     this.set('oc', p.overclock > 0, () => { this.ocBar.style.display = p.overclock > 0 ? '' : 'none'; this.ocBar.textContent = t('hud.overclock'); });

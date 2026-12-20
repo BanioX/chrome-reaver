@@ -368,6 +368,7 @@ export class RunScene extends Phaser.Scene {
     this.rend.update(dt);
     this.hud.device = this.cfg.prompts && this.cfg.prompts !== 'auto' ? this.cfg.prompts : inp.device;
     this.hud.update(this.world, dt);
+    this.hud.closeUp(this.rend.tearFx.cu.on || this.rend.tearFx.flying());
     this.hud.reticle(this.reticlePos(inp));
     { const cur = this.hud.device === 'kb' ? 'none' : ''; if (this.game.canvas.style.cursor !== cur) this.game.canvas.style.cursor = cur; }
     this.hud.finisher(this.finisherPos());

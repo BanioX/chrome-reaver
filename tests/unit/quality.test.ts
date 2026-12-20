@@ -25,9 +25,12 @@ describe('render quality start tier', () => {
       expect(b.particles).toBeLessThanOrEqual(a.particles);
       expect(b.projLights).toBeLessThanOrEqual(a.projLights);
       expect(b.bloomSteps).toBeLessThanOrEqual(a.bloomSteps);
+      expect(b.rimCrowd).toBeLessThanOrEqual(a.rimCrowd);
     }
     expect(TIERS.low.filters).toBe(false);
     expect(TIERS.medium.chroma).toBe(false);
+    // the rooms of the game never reach the crowd size: their enemies always keep the rim
+    expect(TIERS.low.rimCrowd).toBeGreaterThan(12);
   });
 });
 

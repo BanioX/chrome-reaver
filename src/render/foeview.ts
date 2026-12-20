@@ -39,6 +39,7 @@ export class FoeView {
   private glow: Phaser.GameObjects.Image[] = [];
   private ring: Phaser.GameObjects.Image[] = [];
   private lamp: Phaser.GameObjects.Image[] = [];
+  private ringL: Phaser.GameObjects.Layer;
   /** elite name plates (view coordinates, origin bottom centre) and the enemy index each one shows (-1 none) */
   readonly plate: Phaser.GameObjects.Text[] = [];
   readonly plateOf: number[] = [-1, -1, -1, -1];
@@ -58,15 +59,22 @@ export class FoeView {
     const n = w.enemies.length;
     this.beepAt = new Float32Array(n).fill(-9);
     this.phase = new Float32Array(n);
-    const ringL = poolLayer(sc, depthDecal + 3);
-    for (let i = 0; i < n; i++) {
-      this.wpn.push(sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false));
-      this.glow.push(sc.add.image(0, 0, CAST, 'fx/elite_glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.col));
-      this.ring.push(layerImage(ringL, CAST, 'fx/elite_ring').setVisible(false).setDepth(depthDecal + 3).setTint(FOE.col));
-      this.lamp.push(sc.add.image(0, 0, 'atlas', 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.hot));
-    }
+    this.ringL = poolLayer(sc, depthDecal + 3);
     for (let i = 0; i < 4; i++) this.plate.push(sc.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#ffb36b', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5, 1).setDepth(5e6 - 2).setVisible(false));
     for (let i = 0; i < WRECKS; i++) this.wrecks.push({ on: false, kind: '', variant: 0, mask: 0, dir: 0, x: 0, y: 0, t: 0, scale: 1, img: sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false) });
+  }
+
+  /**
+   * The extra images of slot i, created the first time the slot is drawn (Paket 0, perf: the pool has 320 slots, a
+   * room uses far fewer; images that never exist are never sorted or skipped in the render loop)
+   */
+  ensure(i: number): void {
+    if (this.wpn[i]) return;
+    const sc = this.sc;
+    this.wpn[i] = sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false);
+    this.glow[i] = sc.add.image(0, 0, CAST, 'fx/elite_glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.col);
+    this.ring[i] = layerImage(this.ringL, CAST, 'fx/elite_ring').setVisible(false).setDepth(this.depthDecal + 3).setTint(FOE.col);
+    this.lamp[i] = sc.add.image(0, 0, 'atlas', 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setTint(FOE.hot);
   }
 
   static has(e: Enemy): boolean { return hasCastKind(e.def.id); }
@@ -101,6 +109,7 @@ export class FoeView {
       .setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
     const data = castData(name);
     // weapon in the hand: its own image at the grip (behind or in front of the body)
+    this.ensure(i);
     const wi = this.wpn[i], vr = km.variants[e.variant] ?? km.variants[0];
     const use = data?.use ?? 0;
     if (vr.weapon && data?.grip && use && !e.disarmed) {
@@ -126,6 +135,7 @@ export class FoeView {
 
   /** Hide the extra images of a slot (enemy gone or off screen) */
   hide(i: number): void {
+    if (!this.wpn[i]) return;
     if (this.wpn[i].visible) this.wpn[i].setVisible(false);
     if (this.glow[i].visible) this.glow[i].setVisible(false);
     if (this.ring[i].visible) this.ring[i].setVisible(false);
@@ -175,7 +185,7 @@ export class FoeView {
     let plates = 0;
     for (let i = 0; i < es.length; i++) {
       const e = es[i];
-      if (!e.alive || !FoeView.has(e) || !eImg[i].visible) continue;
+      if (!e.alive || !FoeView.has(e) || !eImg[i]?.visible) continue;
       const img = eImg[i];
       // repair beam: drone emitter -> ally centre, while the beam is on
       if (e.state === 'heal' && e.c > 0) {
@@ -246,7 +256,7 @@ export class FoeView {
 
   /** New room or restart: forget the wrecks */
   destroy(): void {
-    for (const a of [this.wpn, this.glow, this.ring, this.lamp, this.plate]) for (const o of a) o.destroy();
+    for (const a of [this.wpn, this.glow, this.ring, this.lamp, this.plate]) for (const o of a) o?.destroy();
     for (const k of this.wrecks) k.img.destroy();
     void this.sc;
   }

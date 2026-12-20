@@ -33,6 +33,7 @@ import { PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from 
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
 import { OwnRim, foeRim, foeRimImage } from './rim';
+import { dmgFont, bitmapable, DMG_SIZES } from './dmgfont';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
@@ -87,7 +88,9 @@ const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molte
 const foe = (c: number | undefined, d: number = P.hostile): number => (c ? FOE_MAP[c] ?? c : d);
 
 export interface DmgText {
-  tx: Phaser.GameObjects.Text; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number;
+  tx: Phaser.GameObjects.Text;
+  /** the same slot as a bitmap number (Paket 0, perf): shown instead of tx when `num` */
+  bt: Phaser.GameObjects.BitmapText; num: boolean; k: number; x: number; y: number; z: number; vz: number; t: number; on: boolean; s: number; life: number;
   /** wanted look; the canvas is redrawn once per frame when dirty (perf stage) */
   str: string; color: string; stroke: string; size: string; dirty: boolean;
   /** label without the repeat count, and how often it came (merged labels read "PANZER WEG x2") */
@@ -131,6 +134,34 @@ export class Renderer {
   private eShadow: Phaser.GameObjects.Image[] = [];
   private eGlow: Phaser.GameObjects.Image[] = [];
   private eRim: Phaser.GameObjects.Image[] = [];
+  /** enemies drawn in the last frame and in this one (the rim crowd rule) */
+  private drawnFoes = 0;
+  private drawnNow = 0;
+  private shadowL!: Phaser.GameObjects.Layer;
+  private glowL!: Phaser.GameObjects.Layer;
+  private projL!: Phaser.GameObjects.Layer;
+  /**
+   * Images of enemy slot i, created the first time the slot is used (Paket 0, perf): the pools hold 320 enemies,
+   * 700 projectiles and 240 pickups, a room uses a fraction; images that never exist cost no sort and no render check.
+   */
+  private foeSlot(i: number): Phaser.GameObjects.Image {
+    let img = this.eImg[i];
+    if (img) return img;
+    const sc = this.sc;
+    this.eShadow[i] = layerImage(this.shadowL, ATLAS, 'fx/shadow').setVisible(false).setDepth(DEPTH_DECAL + 1).setAlpha(0.8);
+    this.eGlow[i] = layerImage(this.glowL, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2);
+    img = this.eImg[i] = sc.add.image(0, 0, ATLAS, 'fx/px').setVisible(false);
+    this.eOver[i] = sc.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+    this.eRim[i] = foeRimImage(sc);
+    this.fv.ensure(i);
+    return img;
+  }
+  private projSlot(i: number): Phaser.GameObjects.Image {
+    return this.prImg[i] ??= layerImage(this.projL, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW);
+  }
+  private pickupSlot(i: number): Phaser.GameObjects.Image {
+    return this.puImg[i] ??= this.sc.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+  }
   private pRim!: OwnRim;
   private pImg!: Phaser.GameObjects.Image;
   private pSil!: Phaser.GameObjects.Image;
@@ -187,14 +218,7 @@ export class Renderer {
     this.buildGround();
     this.arrow = scene.add.image(0, 0, ATLAS, 'fx/arrow').setDepth(DEPTH_TEXT - 1).setTint(P.cyanL).setScale(1.6).setVisible(false);
     this.gGround = scene.add.graphics().setDepth(DEPTH_LIGHT + 2);
-    const shadowL = poolLayer(scene, DEPTH_DECAL + 1), glowL = poolLayer(scene, DEPTH_DECAL + 2);
-    for (let i = 0; i < world.enemies.length; i++) {
-      this.eShadow.push(layerImage(shadowL, ATLAS, 'fx/shadow').setVisible(false).setDepth(DEPTH_DECAL + 1).setAlpha(0.8));
-      this.eGlow.push(layerImage(glowL, ATLAS, 'fx/glow').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_DECAL + 2));
-      this.eImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false));
-      this.eOver.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
-      this.eRim.push(foeRimImage(scene));
-    }
+    this.shadowL = poolLayer(scene, DEPTH_DECAL + 1); this.glowL = poolLayer(scene, DEPTH_DECAL + 2);
     this.fv = new FoeView(scene, world, DEPTH_DECAL);
     this.bv = new BossView(scene, DEPTH_DECAL);
     this.pShadow = scene.add.image(0, 0, ATLAS, 'fx/shadow').setDepth(DEPTH_DECAL + 1);
@@ -205,10 +229,8 @@ export class Renderer {
     this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.boltBatch = new BoltBatch(scene, world.projs.length, DEPTH_GLOW, DEPTH_GLOW + 1.9, FOE.core, 0.9);
-    const projL = poolLayer(scene, DEPTH_GLOW);
-    for (let i = 0; i < world.projs.length; i++) this.prImg.push(layerImage(projL, ATLAS, 'fx/glowS').setVisible(false).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW));
+    this.projL = poolLayer(scene, DEPTH_GLOW);
     this.loot = new LootView(scene, world);
-    for (let i = 0; i < world.pickups.length; i++) this.puImg.push(scene.add.image(0, 0, ATLAS, 'fx/hex').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.gBlade = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.gFx = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_GLOW + 2);
     this.gTop = scene.add.graphics().setDepth(DEPTH_TEXT - 1);
@@ -226,7 +248,9 @@ export class Renderer {
     for (let i = 0; i < BUDGET.dmgTexts; i++) {
       const tx = new Phaser.GameObjects.Text(scene, 0, 0, '', { fontFamily: 'monospace', fontSize: '9px', fontStyle: 'bold', color: '#ffffff', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
       textL.add(tx);
-      this.texts.push({ tx, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false, base: '', n: 0 });
+      const bt = new Phaser.GameObjects.BitmapText(scene, 0, 0, dmgFont(scene, DMG_SIZES[0])?.key ?? '', '').setOrigin(0.5).setDepth(DEPTH_TEXT).setVisible(false);
+      textL.add(bt);
+      this.texts.push({ tx, bt, num: false, k: 1, x: 0, y: 0, z: 0, vz: 0, t: 0, on: false, s: 1, life: 0.75, str: '', color: '#ffffff', stroke: '#05060c', size: '9px', dirty: false, base: '', n: 0 });
     }
     // Lichtkarte
     if (scene.renderer.type === Phaser.WEBGL) {
@@ -514,11 +538,11 @@ export class Renderer {
     return { top: e.y + (b.y0 - sy), half: Math.max(Math.abs(b.x0 - img.x), Math.abs(b.x1 - img.x)) };
   }
   /** view box of the drawn (opaque) part of an enemy figure */
-  foeScreenBox(i: number): { x0: number; y0: number; x1: number; y1: number } { return contentBox(this, this.eImg[i]); }
+  foeScreenBox(i: number): { x0: number; y0: number; x1: number; y1: number } { return contentBox(this, this.foeSlot(i)); }
   /** view boxes and depths of the figures drawn now: the units and the player's body (tests: is the part behind one?) */
   figures(): { x0: number; y0: number; x1: number; y1: number; depth: number }[] {
     const out: { x0: number; y0: number; x1: number; y1: number; depth: number }[] = [];
-    for (const im of this.eImg) if (im.visible) out.push({ ...contentBox(this, im), depth: im.depth });
+    for (const im of this.eImg) if (im?.visible) out.push({ ...contentBox(this, im), depth: im.depth });
     const b = this.pv.body;
     for (const im of this.pv.ok ? [b.lower, b.upper] : [this.pImg]) if (im.visible) out.push({ ...contentBox(this, im), depth: im.depth });
     return out;
@@ -551,7 +575,7 @@ export class Renderer {
   }
   private contentCache = new Map<string, number[] | null>();
   /** the floating number and label texts (tests) */
-  textObjects(): Phaser.GameObjects.Text[] { return this.texts.map((d) => d.tx); }
+  textObjects(): (Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText)[] { return this.texts.map((d) => (d.num ? d.bt : d.tx)); }
   /** numbers and labels already floating in this world box fade out now (the tear-off stage, E-047 rule 2) */
   hushTexts(x0: number, y0: number, x1: number, y1: number): void {
     for (const d of this.texts) {
@@ -562,7 +586,7 @@ export class Renderer {
   }
   /** the torn part spins away: a crop of the enemy image (upper part) with a rarity glow */
   tornPart(x: number, y: number, z: number, a: number, col: number, id: number, bit = 0): void {
-    const img = this.eImg[id], en = this.w.enemies[id];
+    const img = this.foeSlot(id), en = this.w.enemies[id];
     const sp = TEAR.speed;
     if (en && BossView.has(en) && bit > 0) {
       const name = bossTornFrame(bit, 0), f = this.sc.textures.getFrame(CAST, name);
@@ -617,6 +641,21 @@ export class Renderer {
     for (const q of this.dyn) if (q.t >= q.life) { d = q; break; }
     Object.assign(d, { x, y, r, color, t: 0, life });
   }
+  /** the look of a text slot: a plain number in the bitmap font (no canvas, no upload), anything else as Text */
+  private layoutText(d: DmgText): void {
+    const f = !d.base && d.stroke === '#05060c' && bitmapable(d.str) ? dmgFont(this.sc, d.size) : null;
+    d.num = !!f;
+    if (f) {
+      if (d.bt.font !== f.key) d.bt.setFont(f.key, f.size);
+      d.bt.setText(d.str).setLetterSpacing(f.spacing).setTint(colorNum(d.color)).setVisible(true);
+      d.k = f.scale;
+      if (d.tx.visible) d.tx.setVisible(false);
+    } else {
+      setTextFast(d.tx, d.str, d.color, d.stroke, d.size);
+      d.tx.setVisible(true); d.k = 1;
+      if (d.bt.visible) d.bt.setVisible(false);
+    }
+  }
   /** pooled damage number or label (crits bigger with a pop); returns the slot so layer events can recolour it */
   dmgText(x: number, y: number, z: number, v: number, color: string, big: boolean, label = '', stroke = '#05060c', scale = 1, force = false): DmgText | null {
     if (!label && !this.settings.dmgNumbers) return null;
@@ -650,13 +689,12 @@ export class Renderer {
     d.still = false;
     d.on = true; d.x = x + (label ? 0 : (Math.random() - 0.5) * 8); d.y = y; d.z = z; d.vz = label ? 45 : big ? 80 : 70; d.t = 0; d.s = label ? Math.min(1, scale) * 0.8 : scale; d.life = label ? 0.95 : 0.75;
     d.str = label || String(Math.round(v)); d.color = color; d.stroke = stroke; d.size = big ? '11px' : '8px'; d.dirty = true;
-    d.tx.setVisible(true);
     return d;
   }
 
   /** Spektakulärer Zerfall: Teile fliegen entlang des Schnitts auseinander, Stacks blättern in Schichten ab */
   private killFx(e: FxEvent): void {
-    const img = this.eImg[e.id];
+    const img = this.foeSlot(e.id);
     const col = foe(e.c);
     const en0 = this.w.enemies[e.id];
     if (en0 && BossView.has(en0)) this.bv.wreck(en0, this.rot);
@@ -798,13 +836,16 @@ export class Renderer {
     const gt = this.gTop; gt.clear();
     const ft = p.state === 'dead' ? null : finisherTarget(w, 80);
     this.finTarget = ft ? ft.idx : -1;
+    this.drawnFoes = this.drawnNow; this.drawnNow = 0;
     for (let i = 0; i < w.enemies.length; i++) {
       const e = w.enemies[i];
-      const img = this.eImg[i], sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
+      if (!e.alive && !this.eImg[i]) continue;
+      const img = this.foeSlot(i), sh2 = this.eShadow[i], gl = this.eGlow[i], ov = this.eOver[i];
       if (!e.alive) { if (img.visible) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); if (e.boss) this.bv.hide(); } continue; }
       const sx = v.vx(e.x, e.y), sy = v.vy(e.x, e.y);
       if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 20 || sy > hh + 80) { img.setVisible(false); sh2.setVisible(false); gl.setVisible(false); ov.setVisible(false); this.eRim[i].setVisible(false); this.fv.hide(i); continue; }
       this.drawEnemy(e, i, sx, sy, dt);
+      this.drawnNow++;
     }
     // plates: the real screen half sizes (hw, hh carry a 40 px culling margin) and the combo box at the top right
     const zk = this.baseZoom / this.zoom;
@@ -828,8 +869,9 @@ export class Renderer {
     this.drawProjs(gf, hw, hh);
     // ---- Beute
     for (let i = 0; i < w.pickups.length; i++) {
-      const q = w.pickups[i], im = this.puImg[i];
-      if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
+      const q = w.pickups[i];
+      if (!q.alive) { const im0 = this.puImg[i]; if (im0?.visible) im0.setVisible(false); continue; }
+      const im = this.pickupSlot(i);
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
       // own looks: health a green glow, credits a spinning gold chip, scrap tumbling steel shards
       const py = sy - q.z - 4 - Math.sin(this.t * 5 + i) * 1.5;
@@ -863,11 +905,11 @@ export class Renderer {
     this.numbersNow = 0;
     for (const d of this.texts) {
       if (!d.on) continue;
-      if (d.dirty) { d.dirty = false; setTextFast(d.tx, d.str, d.color, d.stroke, d.size); }
+      if (d.dirty) { d.dirty = false; this.layoutText(d); }
       d.t += dt; if (!d.still) { d.vz -= 140 * dt; d.z += d.vz * dt; }
-      if (d.t > d.life) { d.on = false; d.tx.setVisible(false); continue; }
+      if (d.t > d.life) { d.on = false; d.tx.setVisible(false); d.bt.setVisible(false); continue; }
       const fade = d.life - 0.25;
-      d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.s * (d.t < 0.07 && !d.still ? 1.7 - d.t * 10 : 1));
+      (d.num ? d.bt : d.tx).setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.k * d.s * (d.t < 0.07 && !d.still ? 1.7 - d.t * 10 : 1));
     }
     // browser tests: the flight record of this frame, now that the texts stand where they are drawn
     if (this.tearFx.recOn) this.tearFx.recordFrame();
@@ -893,21 +935,22 @@ export class Renderer {
     const w = this.w, v = this.view;
     this.boltBatch.begin();
     for (let i = 0; i < w.projs.length; i++) {
-      const q = w.projs[i], im = this.prImg[i];
-      if (!q.alive) { if (im.visible) im.setVisible(false); continue; }
+      const q = w.projs[i], im0 = this.prImg[i];
+      if (!q.alive) { if (im0?.visible) im0.setVisible(false); continue; }
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
-      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { im.setVisible(false); continue; }
+      if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { if (im0?.visible) im0.setVisible(false); continue; }
       // own: cyan with white core (charged: white-cyan, bigger, streak); enemy: furnace orange, dark core, round
       const own = q.team === 1, kind = q.kind;
       const col = own ? (kind === 'charged' ? OWN.charged : kind === 'reflect' ? OWN.reflect : OWN.col) : foe(q.color, FOE.col);
       // plain enemy bolt: batched glow + dark core (BoltBatch), no image of its own
       if (!own && !SHAPED.has(kind)) {
-        if (im.visible) im.setVisible(false);
+        if (im0?.visible) im0.setVisible(false);
         this.boltBatch.add(sx, sy - q.z, col);
         if ((this.seed & 7) === 0 && this.tier.trails) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
         continue;
       }
       const ang = Math.atan2(q.vy, q.vx) + this.rot;
+      const im = im0 ?? this.projSlot(i);
       im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
       if (own && abilityProj(q, im, ang, this.t)) { /* ability look */ }
       else switch (kind) {
@@ -968,7 +1011,7 @@ export class Renderer {
       ov.setVisible(true).setTexture(img.texture.key, img.frame.name).setScale(img.scaleX).setPosition(sx, sy - z).setDepth(sy + 0.1).setTint(e.staggerT > 0 ? P.cyanL : e.markT > 0 ? P.red : P.violet).setAlpha(0.3);
     } else if (ov.visible) ov.setVisible(false);
     // warm rim from above: enemies separate from the floor and never read as the player (cool rim)
-    foeRim(this.eRim[i], img, !e.boss && e.flash <= 0 && e.phaseOut <= 0);
+    foeRim(this.eRim[i], img, !e.boss && e.flash <= 0 && e.phaseOut <= 0 && this.drawnFoes <= this.tier.rimCrowd);
     const g = this.gFx, gt = this.gTop;
     const top = sy - z - head - 4;
     // Lebensbalken für Elite und Schwere
@@ -1014,7 +1057,7 @@ export class Renderer {
       const e = es[i];
       if (!e.alive || !e.boss) continue;
       const img = this.eImg[i];
-      if (!img.visible) return false;
+      if (!img?.visible) return false;
       // a claw or the fist reaching forward can cover the player even when the hull stands behind
       if (this.bv.partCovers(px - 8, py - 30, px + 8, py - 4, this.pv.body.upper.depth)) return true;
       if (py >= img.y + 2) return false;
@@ -1450,4 +1493,12 @@ function contentBox(r: Renderer, im: Phaser.GameObjects.Image): { x0: number; y0
   const ox = (0.5 - im.originX) * fw, oy = (0.5 - im.originY) * fh;
   const a = (c[0] + ox) * sx, b = (c[2] + ox) * sx;
   return { x0: im.x + Math.min(a, b), y0: im.y + (c[1] + oy) * sy, x1: im.x + Math.max(a, b), y1: im.y + (c[3] + oy) * sy };
+}
+
+const colorCache = new Map<string, number>();
+/** '#ff8040' -> 0xff8040 (cached: the damage colours are few) */
+function colorNum(c: string): number {
+  let n = colorCache.get(c);
+  if (n === undefined) { n = Phaser.Display.Color.HexStringToColor(c).color; colorCache.set(c, n); }
+  return n;
 }

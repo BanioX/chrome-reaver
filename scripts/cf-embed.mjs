@@ -56,7 +56,7 @@ export default {
       f = F['/index.html'];
     }
     const [body, m] = f;
-    const h = { 'content-type': m.t, 'cache-control': m.c, etag: m.e, 'x-content-type-options': 'nosniff' };
+    const h = { 'content-type': m.t, 'cache-control': m.c, etag: m.e, 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' };
     if (req.headers.get('if-none-match') === m.e) return new Response(null, { status: 304, headers: h });
     return new Response(req.method === 'HEAD' ? null : body, { headers: h });
   },
