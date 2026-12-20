@@ -7,9 +7,9 @@
  */
 import type { World } from '../../core/world';
 import { RANKS } from '../../core/damage';
-import { DEFAULT_KEYS, keyLabel, padLabel, type Action } from '../../input/keys';
+import { DEFAULT_KEYS, keyLabel, padLabel, shownBinding, type Action } from '../../input/keys';
 import { t } from '../../i18n';
-import type { Device } from '../../input/input';
+import { lastUsed, type Device } from '../../input/input';
 import { touch } from '../../input/touch';
 import { glyph, keyCap } from '../glyphs';
 import { AbilitySlot, ChargeRing } from './hudslots';
@@ -66,6 +66,7 @@ export class Hud {
     // Ladung: füllt sich, blitzt bei voll, zweiter Ring für Überladung
     this.chg = el('h-chg', row); this.chg.title = t('hud.charge');
     const cb = el('cb', this.chg); this.chgFill = el('f', cb); this.chgOver = el('o', cb);
+    el('lbl', this.chg, 'b').textContent = t('hud.charged');
     this.ocBar = el('h-oc', life);
     const loot = el('h-loot', life);
     const cr = el('lt', loot); cr.title = t('ui.credits'); cr.append(glyph('credits', 14)); this.lootCr = el('n', cr, 'b');
@@ -178,6 +179,8 @@ export class Hud {
     if (this.bannerT > 0 && performance.now() >= this.bannerT) { this.bannerT = 0; this.banner.classList.remove('on'); }
     if (this.hintT > 0 && performance.now() >= this.hintT) { this.hintT = 0; this.hint.classList.remove('on'); }
     this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
+    // touch controls on screen (also while a keyboard is used): the combo keeps clear of the pause button
+    this.set('tm', touch.mounted, () => this.root.classList.toggle('tm', touch.mounted));
     // Abwehr-Schichten
     const vals = [[p.shield, p.shieldMax], [p.armor, p.armorMax], [p.structure, p.structureMax]];
     for (let k = 0; k < 3; k++) {
@@ -198,17 +201,22 @@ export class Hud {
     });
     // Ladung: Leiste und Ring
     const cmax = Math.max(1, p.stats?.chargeMax ?? 100), ck = Math.min(1, p.charge / cmax), co = Math.max(0, Math.min(1, (p.charge - cmax) / cmax));
-    this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100, () => {
+    this.set('chg', Math.round(ck * 50) + Math.round(co * 50) * 100 + (p.loaded ? 1e4 : 0), () => {
       this.chgFill.style.width = ck * 100 + '%';
       this.chgOver.style.width = co * 100 + '%';
       this.chg.classList.toggle('over', co > 0.005);
-      const full = ck >= 0.999;
+      // the state, not the fill (E-048): GELADEN from the moment the bar is full until the discharge emptied it
+      const full = p.loaded;
       if (full && !this.chgFull) { this.chg.classList.remove('flash'); void this.chg.offsetWidth; this.chg.classList.add('flash'); }
       this.chgFull = full; this.chg.classList.toggle('full', full);
-      // a full charge pulls to the gun: the fire button pulses while it is full (playtest finding 6)
+      // an empty bar reads as empty (dim outline), not as a missing bar (playtest 2, S6)
+      const empty = ck < 0.02 && co <= 0.005;
+      this.chg.classList.toggle('empty', empty);
+      // a loaded bar pulls to the gun: the fire button glows while GELADEN (pressing fire now pays) and dims when empty
       touch.btns.fire?.classList.toggle('full', full);
+      touch.btns.fire?.classList.toggle('empty', empty);
     });
-    this.retRing.update(p.charge, cmax);
+    this.retRing.update(p.charge, cmax, p.loaded);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); };
     this.set('lcr', w.creditsGot, () => pop(this.lootCr, w.creditsGot));
     this.set('lfr', w.scrapGot, () => { pop(this.lootFr, w.scrapGot); (this.lootFr.parentElement as HTMLElement).style.display = w.scrapGot ? '' : 'none'; });
@@ -253,7 +261,7 @@ export class Hud {
   keyName(a: string): string {
     if (this.device === 'pad') return padLabel(a as Action);
     if (this.device === 'touch') return '';
-    const c = this.keys[a]?.[0] ?? '';
+    const c = shownBinding(this.keys[a] ?? [], lastUsed[a as Action]);
     return c.startsWith('Mouse') || c === 'Space' ? t('key.' + c) : keyLabel(c);
   }
   destroy(): void { this.root.remove(); }

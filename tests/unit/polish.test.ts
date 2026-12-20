@@ -9,11 +9,9 @@ import { RoomRun, tuneFirstElite } from '../../src/core/room';
 import { Session } from '../../src/core/session';
 import { fresh } from '../../src/core/save';
 import { ACTOR_NONE } from '../../src/core/types';
-import { FINISHER_SHORT, FIRST_ELITE_TUNE, PERFECT_WARN, ROOM_BUDGET, SWITCH, TEAR_LAND } from '../../src/data/balance';
+import { FINISHER_SHORT, FIRST_ELITE_TUNE, PERFECT_WARN, ROOM_BUDGET, TEAR_LAND } from '../../src/data/balance';
 import { fullTear, startFinisher } from '../../src/core/combat/finisher';
 import { StagingQueue } from '../../src/core/staging';
-import { switchMode } from '../../src/core/combat/charge';
-import { fireShot } from '../../src/core/combat/gun';
 import { emptyIntent } from '../../src/core/intent';
 import { FIRST_ELITE, FIRST_MISSION } from '../../src/data/missions';
 import { pillarCovers } from '../../src/render/feel';
@@ -132,30 +130,6 @@ describe('tear-off in two sizes (D1b, E-037)', () => {
     expect(d && d.kind).toBe('tear');
     const p = w.player, e = w.enemies[0];
     expect(Math.hypot(d!.x - p.x, d!.y - p.y)).toBeGreaterThan(Math.hypot(e.x - p.x, e.y - p.y));
-  });
-});
-
-describe('weapon switch moment (D3, E-039)', () => {
-  it('fires once per change of mode and not after a long pause', () => {
-    const w = mkWorld(), p = w.player;
-    const n = (): number => { let c = 0; for (let k = 0; k < w.fx.head; k++) if (w.fx.ev[k % w.fx.ev.length].type === 'switch') c++; return c; };
-    switchMode(w, 1); switchMode(w, 1);
-    expect(n()).toBe(0);
-    switchMode(w, 2); switchMode(w, 2); switchMode(w, 2);
-    expect(n()).toBe(1);
-    switchMode(w, 1);
-    expect(n()).toBe(2);
-    expect(p.switches).toBe(2);
-    w.time += SWITCH.window + 1;
-    switchMode(w, 2);
-    expect(n()).toBe(2);
-  });
-  it('a real shot after melee hits emits it', () => {
-    const w = mkWorld(), p = w.player;
-    run(w, 30);
-    switchMode(w, 1);
-    fireShot(w);
-    expect(p.switches).toBe(1);
   });
 });
 

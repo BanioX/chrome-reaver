@@ -29,8 +29,6 @@ export const CAMERA = { lead: 26, leadStick: 36, follow: 7, followFocus: 14, zoo
 /** Tear-off moment: spark shower count, spin of the torn part, part flight time */
 export const TEAR = { sparks: 42, calmSparks: 12, spin: 16, life: 1.1, speed: 120 } as const;
 
-/** Charge meter glow: full flash at most every (s) */
-export const CHARGE_FX = { fullFlashGap: 0.6 } as const;
 
 /** Afterimages during the perfect-dodge slow motion */
 export const PERFECT_FX = { every: 0.05, life: 0.28, desat: 0.35 } as const;

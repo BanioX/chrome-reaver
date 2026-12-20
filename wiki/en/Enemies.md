@@ -94,7 +94,7 @@ Phases at 100, 66 and 33 % structure, none is skipped. Stagger 4 s. Phase 1: Hop
 
 ### Mahlwerk
 
-<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="297" height="324">
+<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="306" height="324">
 
 A KILN recycler on two treads with a grinder mouth in front. It waits in the Shredder Hall, where conveyor belts drag everything to the grinder at the back wall. Claw (left shoulder) and hopper (back) are free weak points: hits there fill their posture; when one breaks, it staggers and that part can be torn off. At one third you tear off its Shredder Fist, the signature, and finish it with it.
 

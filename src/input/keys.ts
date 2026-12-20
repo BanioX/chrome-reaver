@@ -22,6 +22,18 @@ export function padLabel(a: Action): string {
   return b ? PAD_LABEL[b[0]] ?? '' : '';
 }
 
+/**
+ * The binding a hint names for an action: the one the player used last (key or mouse button), else the first one
+ * (playtest 2: a player on J and K must not read the mouse buttons).
+ */
+export function shownBinding(binds: readonly string[], last?: string): string {
+  return last && binds.includes(last) ? last : binds[0] ?? '';
+}
+/** Remember `code` as the last used binding of every action it is bound to */
+export function noteUse(keys: Record<string, readonly string[]>, code: string, last: Partial<Record<string, string>>): void {
+  for (const a in keys) if (keys[a].includes(code)) last[a] = code;
+}
+
 /** Kurzname einer Taste für Anzeige (Maustasten liefert die Oberfläche übersetzt) */
 export function keyLabel(code: string): string {
   if (!code) return '—';

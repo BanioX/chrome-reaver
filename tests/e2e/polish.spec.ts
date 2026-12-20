@@ -69,11 +69,12 @@ test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeru
     return add.length;
   });
   await expect(page.locator('.hangar-screen')).toBeVisible();
-  // nothing of the screen leaves the viewport (scrolling lists excepted)
+  // nothing of the screen leaves the viewport (scrolling lists and the card's scrolling stat rows excepted; the
+  // card itself and its actions are checked: playtest 2, S1)
   const out = await page.evaluate(() => {
     const bad: string[] = [];
     for (const e of document.querySelectorAll('.hangar-screen *')) {
-      if ((e as HTMLElement).closest('.owned, .slots, .item-card')) continue;
+      if ((e as HTMLElement).closest('.owned, .slots, .ic-body')) continue;
       const r = e.getBoundingClientRect();
       if (r.width && r.height && (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1)) bad.push((e as HTMLElement).className);
     }

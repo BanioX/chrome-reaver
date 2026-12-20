@@ -10,6 +10,8 @@ export type Sfx =
   | 'equip' | 'itemDrop' | 'legend' | 'signature'
   // POLISH: short tear, part landing, weapon switch, heavy layer of a charged shot
   | 'tearSnap' | 'tearLand' | 'switchMelee' | 'switchRanged' | 'chargedShot2'
+  // charge cycle (E-048): LEER, the magazine runs dry
+  | 'chargeEmpty'
   // Wirkungen (Bausteine)
   | 'skillShock' | 'skillWind' | 'skillThunder' | 'skillPlasma' | 'skillStorm' | 'skillTime' | 'skillReboot'
   | 'chain' | 'zap' | 'explode' | 'explodeBig' | 'emp'

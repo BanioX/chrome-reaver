@@ -29,9 +29,30 @@ export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.m
 /** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 steps = 6 hits in about 1.6 s with the step
  * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
 export const REF_DPS = 24;
-/** Normal shot DPS as share of REF_DPS; a charged shot multiplies damage AND posture by CHARGED_MUL */
+/** Normal shot DPS as share of REF_DPS (no charge, weaker than melee: design 2.2) */
 export const SHOT_DPS_SHARE = 0.9;
-export const CHARGED_MUL = 2;
+/**
+ * Strong rounds (E-048, the charge is a magazine): per gun the charge per round (`cost`, before the chargeCost stat),
+ * rounds per second while the magazine lasts (`rate`, replaces the gun's normal rate), damage multiplier (`mul`) and
+ * posture multiplier (`posture`) on the gun's normal shot. A full bar (100) lasts about 3 s of held fire with both
+ * guns and out-damages the melee chain in that time (pulse 12 rounds at 4/s, x5 = 54 DPS; scatter 4 blasts,
+ * x2.3 = 56 DPS at 1.25/s; REF_DPS 24). Strong rounds only leave the gun in ranged stance (gun.ts `rangedStance`).
+ */
+export const STRONG_ROUND = {
+  pulse: { cost: 8, rate: 4, mul: 5.5, posture: 20 },
+  scatter: { cost: 25, rate: 1.25, mul: 2.4, posture: 10 },
+} as const;
+/**
+ * Shots from the shoulder during a melee step or a full-body animation (E-048): always normal shots, at `rate` x the
+ * normal fire rate, free. Ranged stance starts `stance` s after the last melee step ended (a chain held together with
+ * the fire button never reaches it).
+ */
+export const SHOULDER = { rate: 0.35, stance: 0.15 } as const;
+/**
+ * ENTLADEN cue (fx 'switch'): the first strong round after the bar filled up (GELADEN) or refilled past this share of
+ * max after it was empty; once per fill, so tapping fire between melee hits does not repeat it
+ */
+export const DISCHARGE_ARM = 0.5;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
 export const TTK: Record<TtkClass, number> = { normal: 2.2, tough: 4, elite: 27, guardian: 57, boss: 185 };
@@ -53,6 +74,11 @@ export const PERFECT_SHARE_MAX = 0.75;
 export const FIRST_LEGEND_TARGET = 900;
 /** melee and ranged both viable: neither profile needs more than this factor of the other's mission time */
 export const PROFILE_TIME_RATIO = 1.4;
+/**
+ * Charge cycle targets (E-048, sim): share of fight time with the bar at 95 % or more for the mixed bot (below), mean
+ * cycle from GELADEN to GELADEN in real rooms (s; walking and waves included, a duel cycle is about 8 s), and how much faster (mission time) the mixed bot is than pure melee and pure ranged
+ */
+export const CYCLE_TARGET = { fullShare: 0.3, cycle: [12, 25] as readonly [number, number], faster: 0.15 } as const;
 /** Total HP budget (all layers) of an enemy: REF_DPS * TTK[class] * ENEMY_HP_GROWTH^(gs-1) * threatMul */
 export const enemyHp = (cls: TtkClass, gs: number, threat = 1): number =>
   REF_DPS * TTK[cls] * Math.pow(ENEMY_HP_GROWTH, gs - 1) * threatMul(threat);
@@ -77,8 +103,8 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, chargeCost: 2, posture: 1, dmgType: 'energy' },
-  scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, chargeCost: 10, posture: 6, dmgType: 'kinetic' },
+  pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, posture: 1, dmgType: 'energy' },
+  scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, posture: 6, dmgType: 'kinetic' },
 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
@@ -117,7 +143,7 @@ export const HOLD_T = 0.24;
 /** Charge (2.2): gains before the chargeGain stat */
 export const CHARGE_MAX = 100;
 export const CHARGE_GAIN = {
-  chainFirst: 5, chainExtra: 2, chainSwingMax: 9, heavy: 12, launcher: 8, air: 4, slam: 10, parry: 20,
+  chainFirst: 7, chainExtra: 4, chainSwingMax: 16, heavy: 14, launcher: 8, air: 4, slam: 10, parry: 20,
   reflect: 10, reflectSwingMax: 20, tearoff: 25, abilityPerTarget: 3, abilityCastMax: 12,
 } as const;
 /**
@@ -335,11 +361,6 @@ export const FINISHER_FX = { iframes: 1.85, closeUp: 1.85, focus: 0.75, hitstop:
  * at `tearAt`, a freeze of `hitstop` s (60 to 80 ms), a small shake, no slow motion and no camera move. Elites and
  * bosses keep the full moment (FINISHER_T, FINISHER_SLOWMO, FINISHER_FX).
  */
-/**
- * Weapon switch moment (E-039, D3): the first shot after melee hits and the first melee hit after shots emit fx
- * 'switch', when the other mode was used within `window` s (a switch after a long pause is no event)
- */
-export const SWITCH = { window: 4 } as const;
 export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, iframes: 0.4 } as const;
 /**
  * the torn part flies this far from the enemy (px, in the direction tearFlight picks, stopped by walls) and lands as
@@ -529,14 +550,29 @@ export const ROOM_BUDGET = {
   elite: { elites: 1, waves: 3, perWave: [5, 6] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
   /** first room of a new save: short fight */
   first: { waves: 2, perWave: [3, 4] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
-  /** room 3 of the fixed first mission (E-041): lighter, so a player who only attacks and shoots gets through */
-  light: { waves: 2, perWave: [8, 9] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
+  /**
+   * room 3 of the fixed first mission (E-041): lighter, so a player who only attacks and shoots gets through; at most
+   * `aliveCap` enemies alive at once (E-049): the rest of a wave waits for room
+   */
+  light: { waves: 2, perWave: [6, 7] as readonly [number, number], nextAtAlive: 1, nextAfter: 14, aliveCap: 3 },
+  /**
+   * room 2 of the fixed first mission (E-049): the elite first, its adds only after its first tear or `addsAfter` s
+   * after it landed; at most `aliveCap` enemies (the elite included) alive at once; every torn part of the elite drops
+   * a repair pickup of `repair` structure
+   */
+  firstElite: { elites: 1, waves: 2, perWave: [4, 5] as readonly [number, number], nextAtAlive: 1, nextAfter: 14, aliveCap: 3, addsAfter: 20, repair: 25 },
+  /**
+   * the rooms before the boss of the first mission (E-049, script 'first_late'): one wave less and smaller waves than
+   * the normal fight and elite budgets, at most `aliveCap` enemies alive at once, a repair pickup with every torn elite part
+   */
+  late: { waves: 3, perWave: [7, 8] as readonly [number, number], nextAtAlive: 1, nextAfter: 15, aliveCap: 3 },
+  lateElite: { elites: 1, waves: 2, perWave: [4, 5] as readonly [number, number], nextAtAlive: 1, nextAfter: 14, aliveCap: 3, repair: 25 },
 } as const;
 /**
- * The elite of room 2 of the first mission (E-041): attacks more often (attack cooldown x cd) and its posture is
- * x posture, so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
+ * The elite of room 2 of the first mission (E-041, E-049): attack cooldown x cd (back to 1 in E-049, it was 0.8) and
+ * its posture x posture, so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
  */
-export const FIRST_ELITE_TUNE = { cd: 0.8, posture: 0.55 } as const;
+export const FIRST_ELITE_TUNE = { cd: 1, posture: 0.55 } as const;
 export const ROOM_TIME: readonly [number, number] = [45, 90];
 /** drop pod telegraph (s), door entry (stand still s), fade (s), first room load limit (s) */
 export const DROP_POD_T = 1.2;

@@ -186,13 +186,13 @@ export class TearFx {
     }
   }
 
-  /** a full flight is still in the air (the close-up holds) */
   /** this enemy just lost a part (close-up, or its part still held or flying): no white hit flash over the joint */
   tornNow(i: number): boolean {
     if (this.cu.on && this.cu.id === i) return true;
     for (const f of this.fl) if (f.live && f.id === i && f.t < this.dur(f)) return true;
     return false;
   }
+  /** a full flight is still in the air (the close-up holds) */
   flying(): boolean { for (const f of this.fl) if (f.live && f.full && f.t < this.dur(f)) return true; return false; }
   private dur(f: Flight): number { const S = f.full ? TEAR_FX.full : TEAR_FX.short; return S.hold + S.fly; }
   /** may a label or number start at this world point now? (rule 2: nothing new on the pair during hold and flight) */

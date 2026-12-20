@@ -1,6 +1,7 @@
 /**
  * The player on screen: body from the part atlas (fallback: the old hero frames until the atlas is ready),
- * shadow and ring, charge glow at the weapon (builds up, flashes when full, second ring for overflow),
+ * shadow and ring, charge glow at the gun (builds up; GELADEN: bright white-cyan as long as the bar holds a strong
+ * round, Player.loaded, E-048; the cue itself is fx 'loaded' in switchfx.ts; second ring for overflow),
  * equip spark when a new look switches in, afterimages and desaturation during the perfect-dodge slow motion.
  */
 import Phaser from 'phaser';
@@ -9,7 +10,7 @@ import { P } from '../art/palette';
 import { ATLAS } from './meta';
 import { PlayerBody, newPose } from './body';
 import { PoseState } from './playerpose';
-import { CHARGE_FX, PERFECT_FX } from './feel';
+import { PERFECT_FX } from './feel';
 import type { Renderer } from './renderer';
 
 const GHOSTS = 24;
@@ -24,8 +25,6 @@ export class PlayerView {
   private ghostT: Float32Array;
   private gi = 0;
   private ghostAcc = 0;
-  private fullFlashT = 0;
-  private wasFull = false;
   /** body drawn from the atlas this frame */
   ok = false;
 
@@ -54,22 +53,19 @@ export class PlayerView {
     return this.ok;
   }
 
-  /** charge building at the weapon: glow grows, flash when full, second ring for overflow */
+  /** charge building at the gun: the glow grows; loaded (GELADEN until LEER): bright, bigger, pulsing; overflow ring */
   private charge(w: World, dt: number, sx: number, sy: number): void {
+    void dt;
     const p = w.player, max = p.stats?.chargeMax ?? 100, k = Math.min(1, p.charge / Math.max(1, max)), over = p.charge > max + 0.5;
     const gx = sx + (this.ok ? this.body.gripX : 0), gy = sy + (this.ok ? this.body.gripY : -14);
-    const pulse = 0.85 + 0.15 * Math.sin(this.r.t * (6 + k * 10));
-    this.glow.setVisible(k > 0.05 && p.state !== 'dead').setPosition(gx, gy).setDepth(sy + 0.05).setTint(k >= 1 ? 0xe8ffff : P.cyan)
-      .setScale(0.12 + k * 0.32 * pulse).setAlpha(0.25 + k * 0.55);
-    this.fullFlashT -= dt;
-    const full = k >= 1;
-    if (full && !this.wasFull && this.fullFlashT <= 0) {
-      this.fullFlashT = CHARGE_FX.fullFlashGap;
-      this.r.ring(p.x, p.y, 1.1, 0xe8ffff, 0.3);
-      this.r.parts.spawn({ x: p.x, y: p.y, z: p.z + 14, life: 0.18, frame: 'fx/glow', color: 0xffffff, s0: 0.9, s1: 0.2, a0: this.r.settings.calm ? 0.4 : 0.9 });
-      this.r.onSfx('chargeFull', { vol: 0.6 });
+    const on = p.state !== 'dead';
+    if (p.loaded) {
+      const pulse = 0.8 + 0.2 * Math.sin(this.r.t * 9);
+      this.glow.setVisible(on).setPosition(gx, gy).setDepth(sy + 0.05).setTint(0xe8ffff).setScale(0.55 * pulse + 0.1).setAlpha(0.95);
+    } else {
+      // building: a small cyan glow, a third of the loaded look at most (the full state must stand out)
+      this.glow.setVisible(on && k > 0.05).setPosition(gx, gy).setDepth(sy + 0.05).setTint(P.cyan).setScale(0.08 + k * 0.16).setAlpha(0.2 + k * 0.35);
     }
-    this.wasFull = full;
     if (over) {
       const ok2 = Math.min(1, (p.charge - max) / max);
       this.ringO.setVisible(true).setPosition(sx, sy - 14).setDepth(sy + 0.06).setTint(0xe8ffff).setRotation(this.r.t * 3)

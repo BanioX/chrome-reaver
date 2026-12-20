@@ -485,7 +485,6 @@ export class Renderer {
     }
     this.addLight(fx, fy, charged ? 70 : 34, charged ? OWN.charged : OWN.col, charged ? 0.1 : 0.05);
   }
-  /** finisher start: camera focus on the pair */
   /** finisher start (full moment): the close-up frames the pair and the flight the core announced (fa, fd; E-047) */
   finisherFocus(x: number, y: number, id: number, fa = 0, fd = 0): void {
     // a full part still in the air keeps its close-up: a quick next finisher (the hold ends after the player is free) must not pull the camera off it
@@ -915,8 +914,10 @@ export class Renderer {
         case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
         case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
         case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
-        case 'charged': im.setFrame('fx/spark').setScale(2.6, 1.3).setRotation(ang).setAlpha(1);
-          gf.lineStyle(2, OWN.charged, 0.5); gf.lineBetween(sx - Math.cos(ang) * 14, sy - q.z - Math.sin(ang) * 14, sx, sy - q.z); break;
+        // strong round (E-048): a big white-cyan bolt with a long bright tail, clearly heavier than the plain shot
+        case 'charged': im.setFrame('fx/spark').setScale(3.8, 1.9).setRotation(ang).setAlpha(1);
+          gf.lineStyle(4, OWN.charged, 0.35); gf.lineBetween(sx - Math.cos(ang) * 26, sy - q.z - Math.sin(ang) * 26, sx, sy - q.z);
+          gf.lineStyle(1.5, 0xffffff, 0.8); gf.lineBetween(sx - Math.cos(ang) * 16, sy - q.z - Math.sin(ang) * 16, sx, sy - q.z); break;
         case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
         default:
           // own plain shot (enemy bolts: BoltBatch, an orange glow with a dark core, never confused with own shots)
@@ -1328,13 +1329,15 @@ export class Renderer {
     const W = Math.ceil(hw * 2), H = Math.ceil(hh * 2);
     const sc = this.tier.lightScale;
     const tw = Math.ceil(W * sc), th = Math.ceil(H * sc);
-    if (tex.width !== tw || tex.height !== th) tex.setSize(tw, th);
+    // after a resize the images must take the new frame again, else the whole light map lands squeezed in the top
+    // left corner of the screen as a dark panel (playtest 2, S5)
+    if (tex.width !== tw || tex.height !== th) { tex.setSize(tw, th); img.setTexture(tex.key); }
     const look = lookOf(lv.theme);
     const amb = look.amb;
     tex.clear().fill(amb, 1);
     const gt = this.tier.glowMap ? this.glowTex : null, gi = this.glowImg;
     gi?.setVisible(!!gt);
-    if (gt && (gt.width !== tw || gt.height !== th)) gt.setSize(tw, th);
+    if (gt && gi && (gt.width !== tw || gt.height !== th)) { gt.setSize(tw, th); gi.setTexture(gt.key); }
     gt?.clear();
     const stamp = (x: number, y: number, r: number, c: number, a: number) => {
       const sx = (v.vx(x, y) + hw) * sc, sy = (v.vy(x, y) + hh) * sc;

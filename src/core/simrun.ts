@@ -46,6 +46,10 @@ export interface CampaignStats {
   dodges: number; parries: number; perfects: number; deaths: number; equips: number;
   /** dashes of the player (every dash, also those not meant as a dodge) */
   dashes: number;
+  /** charge cycle (E-048): fight time (s, room fighting, player alive), of it with the bar at 95 % or more */
+  fightT: number; fullT: number;
+  /** seconds from one GELADEN to the next within the fighting of one room; cue counts (loaded, switch, dry) */
+  cycles: number[]; cues: [number, number, number];
   /** total game time (s) */
   time: number;
 }
@@ -58,6 +62,7 @@ class Tracker {
   private fxSeen = 0;
   private world: World | null = null;
   private bossT = -1;
+  private loadedAt = -1;
   constructor(private c: CampaignStats, private m: MissionStats, private base: number) {}
 
   /** book the totals of a world that is left (room change, end) */
@@ -75,7 +80,7 @@ class Tracker {
     const w = s.world, now = this.base + s.time;
     if (w !== this.world) {
       if (this.world) this.flush(this.world);
-      this.world = w; this.fxSeen = w.fx.head;
+      this.world = w; this.fxSeen = w.fx.head; this.loadedAt = -1;
       const n = w.enemies.length;
       this.hitAt = new Float64Array(n).fill(-1); this.gen = new Int32Array(n).fill(-1); this.alive = new Uint8Array(n);
     }
@@ -99,9 +104,20 @@ class Tracker {
       if (e.elite) this.m.eliteTears.push(e.tears);
       if (e.boss && this.bossT >= 0) this.m.boss = s.time - this.bossT;
     }
+    const fighting = s.room.phase === 'fight' && w.player.state !== 'dead';
+    if (fighting) {
+      this.c.fightT += SIM_STEP;
+      if (w.player.charge >= w.player.stats.chargeMax * 0.95) this.c.fullT += SIM_STEP;
+    } else this.loadedAt = -1;
     const fx = w.fx;
     for (let k = Math.max(this.fxSeen, fx.head - fx.ev.length); k < fx.head; k++) {
       const e = fx.ev[k % fx.ev.length];
+      if (e.type === 'loaded') {
+        this.c.cues[0]++;
+        if (fighting && this.loadedAt >= 0) this.c.cycles.push(w.time - this.loadedAt);
+        this.loadedAt = fighting ? w.time : -1;
+      } else if (e.type === 'switch') this.c.cues[1]++;
+      else if (e.type === 'dry') this.c.cues[2]++;
       if (e.type === 'stage' && e.k !== 'finisher') {
         this.c.rewards.push(now);
         if ((e.k === 'tear' || e.k === 'snap') && this.c.firstTear < 0) this.c.firstTear = now;
@@ -147,6 +163,7 @@ export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number,
   const c: CampaignStats = {
     skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, chargeBy: [0, 0, 0, 0, 0],
     rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
+    fightT: 0, fullT: 0, cycles: [], cues: [0, 0, 0],
   };
   let save = fresh(1, 'normal');
   const bot = new Bot(skill, hash2(seed, 0xb07) || 1, profile);

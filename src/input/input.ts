@@ -10,11 +10,14 @@ import { touch, isTouchDevice } from './touch';
 import { EdgeLatch } from './latch';
 import { firstPad } from './pads';
 
-import { ACTIONS, DEFAULT_KEYS, PAD, PAD_ULT, type Action } from './keys';
+import { ACTIONS, DEFAULT_KEYS, PAD, PAD_ULT, noteUse, type Action } from './keys';
 export type { Action } from './keys';
 export type Device = 'kb' | 'pad' | 'touch';
 /** seconds of left-stick-only movement after which pad aim follows movement again */
 const PAD_KEEP = 1.5;
+
+/** last used binding per action (key code or MouseN); kept across rooms, the hints name it */
+export const lastUsed: Partial<Record<Action, string>> = {};
 
 export class Input {
   keys: Record<Action, string[]> = structuredClone(DEFAULT_KEYS);
@@ -45,13 +48,13 @@ export class Input {
   enabled = true;
   private onKey = (e: KeyboardEvent, d: boolean) => {
     if (e.repeat) { if (this.isBound(e.code)) e.preventDefault(); return; }
-    if (d) this.kb.press(e.code); else this.kb.release(e.code);
+    if (d) { this.kb.press(e.code); noteUse(this.keys, e.code, lastUsed); } else this.kb.release(e.code);
     this.device = 'kb';
     if (this.isBound(e.code) && e.code !== 'F12') e.preventDefault();
   };
   private kd = (e: KeyboardEvent) => this.onKey(e, true);
   private ku = (e: KeyboardEvent) => this.onKey(e, false);
-  private md = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.kb.press('Mouse' + e.button); this.device = 'kb'; };
+  private md = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.kb.press('Mouse' + e.button); noteUse(this.keys, 'Mouse' + e.button, lastUsed); this.device = 'kb'; };
   private mu = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.kb.release('Mouse' + e.button); };
   private mm = (e: PointerEvent) => { if (e.pointerType === 'touch') return; this.mouseX = e.clientX; this.mouseY = e.clientY; this.mouseIn = true; this.device = 'kb'; };
   private wh = (e: WheelEvent) => { this.wheel += Math.sign(e.deltaY); };

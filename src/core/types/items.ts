@@ -30,8 +30,11 @@ export interface GunDef {
   /** damage and posture of one shot (posture per shot, not per pellet) at gs 1 */
   dmg: number; posture: number; dmgType: DmgType;
   proj: { speed: number; life: number; r: number; pierce: number; kind: string };
-  /** charged (strong) shot: charge per shot and damage multiplier (posture uses the same multiplier) */
-  chargeCost: number; chargedMul: number;
+  /**
+   * strong round (E-048, STRONG_ROUND): charge per round, damage multiplier, rounds per second while the charge lasts
+   * (instead of `rate`) and posture multiplier
+   */
+  chargeCost: number; chargedMul: number; chargedRate: number; chargedPosture: number;
   chargeT?: number; chain?: { jumps: number; r: number }; homing?: number;
   cone?: { angle: number; range: number; tick: number };
   status?: { id: StatusId; chance: number; t: number };

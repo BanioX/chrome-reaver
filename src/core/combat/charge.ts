@@ -2,9 +2,11 @@
  * Charge (design 2.2): melee charges, ranged discharges. All gains go through `gainCharge` (x chargeGain, capped at
  * chargeMax; only a perfect dodge may push above max, the overflow then decays). Mixed-combo bookkeeping lives here
  * too: melee hits, shot hits (one per shot) and abilities/finishers within MIXED.window.
+ * The charge cycle (E-048) has three cues: fx 'loaded' (GELADEN, the bar reaches full; Player.loaded stays true while
+ * it still holds a strong round), fx 'switch' (ENTLADEN) and fx 'dry' (LEER), both from gun.ts.
  */
 import type { World } from '../world';
-import { CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, MIXED, SWITCH } from '../../data/balance';
+import { CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, DISCHARGE_ARM, MIXED } from '../../data/balance';
 
 /** Charge source for statistics (Player.chargeBy) */
 export const CS_MELEE = 0, CS_PERFECT = 1, CS_COUNTER = 2, CS_FINISHER = 3, CS_ABILITY = 4;
@@ -42,12 +44,27 @@ export function swingCharge(w: World, state: string, targets: number): void {
   gainCharge(w, n, CS_MELEE);
 }
 
-/** Per tick: overflow above max decays, passive regen */
+/** Charge per strong round of the worn gun (chargeCost stat applied); 0 when no strong rounds can fire */
+export function strongCost(w: World): number {
+  const p = w.player, g = p.kit.gun;
+  return g && w.autoCharged ? g.def.chargeCost * p.stats.chargeCost : 0;
+}
+/** The bar no longer holds a strong round: the GELADEN state ends (the glow at the gun dies) */
+export function endLoaded(w: World): void { w.player.loaded = false; }
+
+/** Per tick: overflow above max decays, passive regen, GELADEN (fx 'loaded' once when the bar reaches full) */
 export function tickCharge(w: World, dt: number): void {
   const p = w.player, max = p.stats.chargeMax;
   if (p.charge > max) p.charge = Math.max(max, p.charge - CHARGE_OVERFLOW_DECAY * dt);
   else if (p.stats.chargeRegen > 0) gainCharge(w, p.stats.chargeRegen * dt / Math.max(0.01, p.stats.chargeGain), CS_MELEE);
   if (p.mixedT > 0) p.mixedT -= dt;
+  const cost = Math.max(1e-6, strongCost(w));
+  if (!p.loaded) {
+    if (p.charge >= max - 1e-6 && p.state !== 'dead') { p.loaded = true; p.armed = true; p.emptied = false; w.fx.emit('loaded', p.x, p.y, p.aim); }
+  } else if (p.charge < cost) endLoaded(w);
+  // ENTLADEN arms once per fill: at GELADEN, or when the bar passes DISCHARGE_ARM again after it was empty
+  if (p.charge < cost) p.emptied = true;
+  else if (p.emptied && p.charge >= max * DISCHARGE_ARM - 1e-6) { p.emptied = false; p.armed = true; }
 }
 
 // ---------------------------------------------------------------- mixed combo
@@ -65,19 +82,15 @@ function check(w: World): void {
     if (!was) w.fx.emit('mixed', p.x, p.y, 0, MIXED.dur);
   }
 }
-/** A melee hit landed (once per hit target) */
 /**
- * Weapon switch moment (E-039): mode 1 = melee hit, 2 = shot fired. Switching to the other mode within
- * SWITCH.window s of the last use emits fx 'switch' once (k = the mode switched to).
+ * Last mode used: 1 = melee hit, 2 = shot fired (bookkeeping only; E-048 replaced the cue on every change of mode
+ * of E-039 by the three cues of the charge cycle)
  */
 export function switchMode(w: World, mode: 1 | 2): void {
   const p = w.player;
-  if (p.lastMode !== 0 && p.lastMode !== mode && w.time - p.modeT <= SWITCH.window) {
-    p.switches++;
-    w.fx.emit('switch', p.x, p.y, p.aim, 0, mode === 1 ? 'melee' : 'ranged');
-  }
   p.lastMode = mode; p.modeT = w.time;
 }
+/** A melee hit landed (once per hit target) */
 export function mixMelee(w: World): void { switchMode(w, 1); const p = w.player; p.mixMelee[p.mixI] = w.time; p.mixI = (p.mixI + 1) % p.mixMelee.length; check(w); }
 /** A shot landed (once per shot, not per pellet) */
 export function mixShot(w: World): void { const p = w.player; p.mixShot[p.mixJ] = w.time; p.mixJ = (p.mixJ + 1) % p.mixShot.length; check(w); }

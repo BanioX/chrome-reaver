@@ -25,14 +25,14 @@ Der Kampf lebt von Fluss: Hiebe verketten, im richtigen Moment ausweichen, taume
 
 ## Bewegungen
 
-<img src="../img/hero_looks.png" alt="Aussehen aus Funden: Starter, Ferrox, Nivex selten, legendär, Signatur" width="370" height="122">
+<img src="../img/hero_looks.png" alt="Aussehen aus Funden: Starter, Ferrox, Nivex selten, legendär, Signatur" width="376" height="122">
 
 - **Kette:** Angriff wiederholt drücken, bis zu fünf Hiebe; der fünfte ist ein Wirbel.
 - **Schwerer Hieb:** Angriff halten und loslassen.
 - **Aufwärtsschlag:** schleudert Gegner hoch, in der Luft geht die Kette weiter. Der Stampfer schmettert sie zurück zu Boden.
 - **Dash und Perfekt-Ausweichen:** Wer kurz vor einem Treffer ausweicht, weicht perfekt aus: Zeitlupe für die Gegner und doppelter Schaden beim Konter.
 - **Abriss-Finisher:** Ist die Haltung eines Gegners gebrochen, taumelt er. Ein Nahkampf-Druck auf ihn reisst ihm ein Teil ab, und dieses Teil fällt immer. Eliten haben bis zu drei Teile, der Boss freie Schwachpunkte.
-- **Ladung:** Nahkampf lädt, Fernkampf entlädt. Mit Ladung werden Schüsse zu Ladeschüssen (doppelter Schaden und doppelte Haltung), und Fernkampf-Fähigkeiten kosten Ladung. Perfektes Ausweichen gibt einen Schub.
+- **Ladung:** Nahkampf lädt, Fernkampf entlädt. Die Ladung ist ein Magazin: Nahkampftreffer füllen sie, eine Kette auf einen Gegner etwa zu 40 %, eine Gruppe schneller. Ist sie voll (GELADEN, die Waffe leuchtet), trittst du aus dem Nahkampf und drückst Feuer (auch schon während des letzten Hiebs, dann gehalten): starke Kugeln, schwer und langsam, die eine volle Ladung in rund 3 Sekunden leeren und dabei mehr als doppelt so viel Schaden machen wie die Hiebkette (ENTLADEN). Ist sie leer, klickt die Waffe (LEER) und schiesst wieder normal. Schüsse aus der Schulter während einer Hiebkette sind immer normale Schüsse, langsamer und kostenlos; wer Feuer schon vor der Kette hält und durchhält, schiesst nie starke Kugeln. Fernkampf-Fähigkeiten kosten Ladung. Perfektes Ausweichen gibt einen Schub.
 - **Stil:** Kombo und Vielfalt füllen den Stil-Rang; höhere Ränge geben Schadensbonus.
 
 ## Stil-Ränge

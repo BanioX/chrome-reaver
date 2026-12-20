@@ -16,7 +16,7 @@ import { enemyAt } from '../../src/core/actors';
 import { worldHash, type World } from '../../src/core/world';
 import { ACTOR_NONE, HF } from '../../src/core/types';
 import {
-  CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, CHARGED_MUL, FINISHER_T, PERFECT_CHARGE_FILL, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD,
+  CHARGE_GAIN, CHARGE_OVERFLOW_DECAY, FINISHER_T, PERFECT_CHARGE_FILL, PERFECT_CHARGE_ICD, PERFECT_CHARGE_INSIDE_ICD,
   POSTURE_GROWTH, STAGGER_T, TEAR_DMG, SHADE_PERFECT_CHARGE_MUL,
 } from '../../src/data/balance';
 
@@ -55,7 +55,7 @@ describe('Ladung', () => {
     expect(p.charge).toBe(p.stats.chargeMax);
     expect(gainCharge(w, 50, CS_MELEE)).toBe(0);
   });
-  it('geladener Schuss kostet Ladung, doppelter Schaden und Haltung; bei 0 normaler Schuss', () => {
+  it('starke Kugel kostet Ladung, Schaden und Haltung nach den Daten der Waffe; bei 0 normaler Schuss', () => {
     const w = mkWorld(), p = w.player, g = p.kit.gun!;
     p.aim = 0;
     p.charge = p.stats.chargeMax;
@@ -64,8 +64,8 @@ describe('Ladung', () => {
     expect(p.charge).toBeCloseTo(p.stats.chargeMax - cost);
     const q = w.projs.find((x) => x.alive && x.kind === 'charged')!;
     expect(q).toBeTruthy();
-    expect(q.dmg).toBeCloseTo(g.dmg * CHARGED_MUL);
-    expect(q.posture).toBeCloseTo(g.posture * CHARGED_MUL);
+    expect(q.dmg).toBeCloseTo(g.dmg * g.def.chargedMul);
+    expect(q.posture).toBeCloseTo(g.posture * g.def.chargedPosture);
     expect(q.flags & HF.CHARGED).toBeTruthy();
     p.charge = 0;
     expect(fireShot(w)).toBe(false);

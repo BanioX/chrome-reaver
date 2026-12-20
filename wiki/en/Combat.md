@@ -25,14 +25,14 @@ Combat is about flow: chain strikes, dodge at the right moment, tear off stagger
 
 ## Moves
 
-<img src="../img/hero_looks.png" alt="Looks from finds: starter, Ferrox, Nivex rare, legendary, signature" width="370" height="122">
+<img src="../img/hero_looks.png" alt="Looks from finds: starter, Ferrox, Nivex rare, legendary, signature" width="376" height="122">
 
 - **Chain:** press attack repeatedly, up to five strikes; the fifth is a whirl.
 - **Heavy strike:** hold attack and release.
 - **Launcher:** throws enemies up, the chain continues in the air. The slam smashes them back down.
 - **Dash and Perfect Dodge:** dodging just before a hit is a Perfect Dodge: slow motion for enemies and double damage on the counter.
 - **Tear-off finisher:** when an enemy's posture breaks, it staggers. A melee press on it tears off a part, and that part always drops. Elites have up to three parts, the boss has free weak points.
-- **Charge:** melee charges, ranged discharges. With charge, shots become charged shots (double damage and posture), and ranged abilities cost charge. A perfect dodge gives a boost.
+- **Charge:** melee charges, ranged discharges. The charge is a magazine: melee hits fill it, a chain on one enemy to about 40 %, a crowd faster. When it is full (LOADED, the gun glows), step out of melee and press fire (also during the last swing, then held): strong rounds, heavy and slow, that empty a full charge in about 3 seconds and deal more than twice the damage of the melee chain (DISCHARGE). When it is empty the gun clicks (EMPTY) and fires normal shots again. Shots from the shoulder during a melee chain are always normal shots, slower and free; holding fire from before the chain and through it never fires strong rounds. Ranged abilities cost charge. A perfect dodge gives a boost.
 - **Style:** combo and variety fill the style rank; higher ranks give a damage bonus.
 
 ## Style ranks

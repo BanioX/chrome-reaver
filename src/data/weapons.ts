@@ -5,7 +5,7 @@
  * Texts: `w.<id>` and `w.<id>.desc`.
  */
 import type { BaseDef, GunDef, MeleeMoves } from '../core/types';
-import { CHARGED_MUL, GUN_PROJ, POSTURE_DMG, WEAPON_BASE, WEAPON_STATS } from './balance';
+import { GUN_PROJ, POSTURE_DMG, STRONG_ROUND, WEAPON_BASE, WEAPON_STATS } from './balance';
 
 /** Move ids of a melee family: chain `<f>.atk1..5`, heavy, launcher, air, slam */
 export function movesOf(family: string, poseClass: MeleeMoves['poseClass'], heavy = 'heavy'): MeleeMoves {
@@ -18,12 +18,12 @@ export function movesOf(family: string, poseClass: MeleeMoves['poseClass'], heav
 }
 
 function gun(id: 'pulse' | 'scatter', poseClass: GunDef['poseClass'], posture: number): GunDef {
-  const w = WEAPON_BASE[id], p = GUN_PROJ[id];
+  const w = WEAPON_BASE[id], p = GUN_PROJ[id], sr = STRONG_ROUND[id];
   return {
     poseClass, mode: 'auto', rate: w.rate, pellets: w.pellets, spread: w.spread, bloom: w.bloom, bloomMax: w.bloomMax,
     bloomDecay: w.bloomDecay, recoil: w.recoil, kick: w.kick, dmg: w.dmg, posture, dmgType: w.dmgType,
     proj: { speed: p.speed, life: p.life, r: p.r, pierce: p.pierce, kind: p.kind },
-    chargeCost: w.chargeCost, chargedMul: CHARGED_MUL,
+    chargeCost: sr.cost, chargedMul: sr.mul, chargedRate: sr.rate, chargedPosture: sr.posture,
   };
 }
 
