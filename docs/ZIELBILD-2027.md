@@ -19,7 +19,7 @@ Sinngemäss in seinen Worten (20.12.2026):
 ## 2. Was es wird
 
 - **Form: Beutezug in Einsätzen**, wie in Auftrag §7. Kurze Einsätze aus Räumen mit Boss, dazwischen der Hangar. Diese Form zahlt am meisten auf das Zielbild ein: Jede neue Waffe wirkt in jedem Raum, und die Wiederholung kommt aus den Bauten, nicht aus teurem Einmal-Inhalt.
-- **Kein Story-Spiel.** Die Geschichte bleibt leicht wie im Auftrag §1 (Funksprüche, 3 Akte, ein Ende).
+- **Geschichte durch Orte statt Filme** (geändert am 20.12.2026 auf Wunsch des Besitzers: «Solche Spielmechanik mit cooler Story!»): drei Akte mit Figuren und einer Wendung, erzählt über Funk, Abläufe, Fundstücke und das Nest. Kein Story-Spiel mit langen Filmen. Ganz in `docs/GESCHICHTE.md`.
 - **Kein Mehrspieler in Version 1.0** (Abschnitt 8 nennt den späteren Weg).
 - **Kein eigener Wellen-Modus in Version 1.0.** Räume haben schon Wellen; gekämpft wird aktiv mit zwei Händen.
 - **Zweiter Leitsatz neben dem ersten: Zwei Hände. Nimm, was du willst.**
@@ -130,7 +130,11 @@ Wunsch des Besitzers vom 20.12.2026: «Ich will nicht immer von Raum zu Raum lau
 - **Kisten:** verschlossene Kisten und Spinde in Sackgassen und auf Plateaus, manche nur über Kletterstelle oder Seil erreichbar. Sie geben Funde, Schrott oder Credits. Die Türen mit sichtbarer Belohnung aus Auftrag §7 werden zu Abzweigen mit sichtbarer Belohnung (man sieht die Kiste oder das Licht eines Teils von weitem).
 - **Rückwege und Abkürzungen:** Schotten, Seile und Aufzüge, die man nur von der anderen Seite öffnet. Wer einen Abzweig zu Ende geht, öffnet sich den kurzen Weg zurück. Eine Zugangskarte einer Elite öffnet einen Seitenflügel.
 - **Gescriptete Momente als Daten:** Auslöser (Fläche betreten, Gegner besiegt, Kiste geöffnet, Zeit) starten einen kleinen Ablauf: Funkspruch von KILN, Förderband springt an, Decke bricht ein und öffnet einen Weg, eine Elite bricht durch die Wand, Licht geht aus. Ein Ablauf ist eine Liste von Schritten in `src/data`, kein eigener Code je Moment. Demo: 6 bis 8 solche Momente.
-- **Orientierung:** die Karte des Einsatzes (aufgedeckt, wo man war, mit Kisten und offenen Wegen) und der Wegweiser aus R10. Ziel des Einsatzes steht oben: «Finde den Weg zum Mahlwerk.»
+- **Man weiss immer, wohin** (Besitzer, 20.12.2026: «Es braucht entweder Missionen oder Hinweise, wo man weiss, wo durch, manchmal auch versteckt, oder erst Boss clearen, dann weiter»). Drei Ebenen:
+  - **Auftrag:** Jeder Einsatz hat einen Auftrag mit einem Ziel, oben im Bild und auf der Karte (Beispiel: «Befreie Funke aus der Presse», dann «Finde den Weg am Mahlwerk vorbei»). Ein Auftrag hat ein bis drei Schritte; ist einer erledigt, erscheint der nächste. Die Aufträge kommen aus der Geschichte (`docs/GESCHICHTE.md`): die Sammlerin gibt sie im Nest, Funke führt über Funk.
+  - **Hinweise:** Wer länger keinen Fortschritt macht, bekommt einen Funkspruch mit der Richtung («Da hinten zischt Dampf, da kommt man durch»), danach den Wegweiser aus R10. Die Karte deckt auf, wo man war.
+  - **Versteckt:** Nebenwege, Kisten und Befreite sind oft versteckt (Teil öffnet Weg, brüchige Wand, Anker hinter einer Kante). Versteckt ist nur, was nicht nötig ist: der Hauptweg zum Ziel ist nie versteckt.
+- **Boss-Tore:** Der Weg in den nächsten Teil der Karte öffnet sich erst, wenn der Wächter oder der Boss davor besiegt ist. Danach bleibt das Tor offen, auch beim nächsten Einsatz. So hat jede Karte eine Reihenfolge, ohne ein Gang zu sein.
 - **Wiederholung:** Die Karte bleibt gleich, damit man sie lernt und Abkürzungen kennt. Pro Einsatz wechseln Gegner, Elite-Orte, Inhalt der Kisten und einer von zwei Seitenflügeln. Eine erzeugte Karte kommt nicht in die Demo.
 - **Teile öffnen Wege** (die stärkste Verbindung zum Leitsatz: was ein Gegner trägt, kannst du haben). Was man abreisst, öffnet später Stellen, an denen man vorher vorbei musste: ein Kopf mit Scanner zeigt versteckte Kisten, der Greifhaken eines Rücken-Teils erreicht Anker, ein schwerer Hammer bricht brüchige Wände, Beine mit Sprung erreichen hohe Kanten. Davon lebt das Zurückkommen: man sieht eine Stelle zuerst und kann sie erst Einsätze später nutzen. Eine verschlossene Stelle zeigt, was sie braucht (Umriss des Teils oder der Karte). Demo: zwei solche Stellen (versteckte Kiste, brüchige Wand); Version 1.0 je Zone vier.
 - **Zugangskarten über Einsätze hinweg:** Eine Karte aus einem Einsatz öffnet eine Tür in einem anderen. Eine Tafel im Kodex zeigt, wo eine Karte gefunden und wo sie gebraucht wird. Version 1.0; die Demo hat nur die Karte einer Elite für den Seitenflügel.
@@ -213,7 +217,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 3b: Die Zone als Karte (R10, R11)
 
 - **Zuerst der Versuch** aus R10, erweitert: drei verbundene Abschnitte mit Ebenen, Treppe, Kletterstelle, Seil, einer Kiste, einer Abkürzung und einem Ablauf.
-- **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 2 Aufzüge, 2 Stellen, die ein Teil öffnet, 6 bis 8 Abläufe als Daten); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
+- **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 2 Aufzüge, 2 Stellen, die ein Teil öffnet, 6 bis 8 Abläufe als Daten, Aufträge mit Schritten, Hinweise nach Stillstand, ein Boss-Tor); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
 - **Tabu:** neue Gegner, Waffen, Bosse (Paket 4).
 
 
@@ -273,6 +277,8 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - Geht ein Paket am Code nicht auf: nicht stillschweigend abweichen. Grund und Vorschlag kommen nach `docs/DECISIONS.md`, und der Besitzer erfährt es in drei Sätzen.
 
 ## 10. Geschichte sichtbar machen (entschieden am 20.12.2026)
+
+Die ganze Geschichte mit Figuren, Akten und Wendung steht seit dem 20.12.2026 in `docs/GESCHICHTE.md`; dieser Abschnitt bleibt als Kurzfassung.
 
 Der Besitzer wünscht sich ein Spielziel: «vom Underdog zum Helden» (20.12.2026). Der Auftrag §1 hat diese Geschichte schon (die Fabrik-KI KILN, der ausrangierte Prototyp Null, der sich aus den Teilen seiner Jäger neu baut, bis zum Kern der Fabrik). Im Spiel ist davon heute fast nichts zu sehen. Entschieden (Claude, mit dem Auftrag des Besitzers «Du empfiehlst und arbeitest in Loops»; sein «trotzdem» geht vor), kein Story-Spiel:
 

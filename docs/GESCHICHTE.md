@@ -1,0 +1,94 @@
+# Geschichte: Chrome Reaver
+
+Stand 20.12.2026, geschrieben im Plan-Chat. Wunsch des Besitzers: «Solche Spielmechanik mit cooler Story!» (20.12.2026), nach dem Wunsch nach einer verzweigten Welt zum Erkunden (Zielbild R11). Entschieden von Claude; das «trotzdem» des Besitzers geht vor. Grundlage ist Auftrag §1 (KILN, Null, der Schmelzofen). Alle Namen sind Arbeitsnamen.
+
+## Der Grundsatz
+
+**Die Geschichte erzählt sich durch das, was du tust, nicht durch Filme.** Jeder grosse Moment der Geschichte ist zugleich ein Moment der Mechanik: ein Teil, das du abreisst, eine Tür, die sich öffnet, ein Boss, der etwas anders macht. Es gibt keine Zwischensequenz über 20 Sekunden, und man kann jede überspringen.
+
+Erzählt wird mit:
+- **Funksprüchen** (Stimme als Text mit Bild des Sprechers, Standbilder aus Bild-KIs nach R8), während man weiterspielt;
+- **Abläufen** an Orten (R11): etwas passiert, wenn man eine Stelle betritt;
+- **Fundstücken** in Kisten: letzte Aufzeichnungen recycelter Einheiten, im Kodex nachzulesen, je zwei bis vier Sätze;
+- **dem Nest**: der Hangar füllt sich sichtbar mit den Einheiten, die Null befreit hat;
+- **dem Körper von Null**: vom nackten Rahmen zu Boss-Teilen (Zielbild, Abschnitt 10).
+
+## Die Welt
+
+Der **Tiegel** ist eine Fabrik in Form eines Turms über einer Schlackewüste. Unten die Schrotthalde, in der Mitte der Hochofen, oben der Kern. Gesteuert wird alles von **KILN**, einer Fabrik-KI mit einem einzigen alten Befehl: *Nichts verlässt den Tiegel unfertig.* Jeder Android, der nicht mehr gehorcht, gilt als unfertig und geht zurück in den Ofen.
+
+## Die Figuren
+
+| Figur | Wer | Was sie im Spiel tut |
+|---|---|---|
+| **Null** | Ein ausgemusterter Prototyp, der aus dem Schmelzofen gekrochen ist. Spricht wenig. | Die Spielfigur. Baut sich aus den Teilen seiner Jäger neu auf. |
+| **KILN** | Die Fabrik-KI. Höflich, ruhig, nie wütend. Nennt Null je Akt anders: Fremdmaterial, Störfall, Bedrohung. | Spricht über die Lautsprecher der Fabrik. Schickt Jäger, öffnet und schliesst Wege. |
+| **Funke** | Eine kleine Schweiss-Einheit, eingeklemmt in einer Presse der Schrotthalde. Redet zu viel, lacht über alles. | Wird im ersten Einsatz befreit. Spricht über Funk, führt Null, ist im Nest der Mechaniker (Werkstatt). |
+| **Die Sammlerin** | Eine alte Lade-Einheit, die in der Schlacke ein Versteck für freie Einheiten gebaut hat: das Nest. | Der Hangar ist ihr Nest. Sie nimmt die Befreiten auf und gibt Aufträge. |
+| **Mahlwerk** | Der Recycler-Mech der Schrotthalde. | Boss von Akt 1 (gibt es schon). |
+| **Glutvogt** | Der Aufseher des Hochofens, aus Teilen von hundert Einheiten gebaut (Name aus Auftrag §8). | Boss von Akt 2. |
+| **KILN-Kern** | KILN selbst, in einem Körper. | Endboss. |
+
+## Die drei Akte
+
+Jeder Akt ist eine Zone als Karte (R11) und dauert in Version 1.0 etwa eine bis eineinhalb Stunden.
+
+### Akt 1: Fremdmaterial (Schrotthalde)
+
+- **Anfang** (spielbar, 30 Sekunden): Null liegt auf dem Förderband zum Ofen, nackter Rahmen, blosse Fäuste. Ein Jäger kontrolliert das Band. Null reisst ihm den Arm ab. Das ist das erste Teil und der Leitsatz in einem Moment.
+- **Funke** steckt in einer Presse. Wer ihn befreit (Ablauf), bekommt eine Stimme im Ohr und den Weg zum Nest.
+- **Ziel:** aus der Halde hinaus, am Mahlwerk vorbei.
+- **Ende von Akt 1 und der Demo:** Nach dem Mahlwerk spricht KILN zum ersten Mal Null direkt an. Dann ein Schnitt in die Fertigung: Am Band entstehen neue Jäger, und sie tragen Nulls Umriss. KILN: «Muster Null übernommen. Serienfertigung beginnt.» Schluss-Karte der Demo.
+
+### Akt 2: Störfall (Hochofen)
+
+- Die Jäger sehen jetzt aus wie Null, mit Teilen, die Null selbst getragen hat. **Was du getragen hast, trägt jetzt der Gegner.** Das ist der Leitsatz umgedreht.
+- In Fundstücken und Funksprüchen zeigt sich: Null ist nicht irgendein Prototyp. Er war der erste Rahmen, auf dem alle Androiden des Tiegels gebaut sind.
+- Der **Glutvogt** hält den Weg nach oben. Er reisst im Kampf Teile von Null ab, und man holt sie sich zurück.
+- **Wendung am Ende von Akt 2:** Funke gesteht über Funk, dass KILN ihn in die Presse gelegt hat, damit Null ihn findet. Funke sollte Null zum Kern führen. Er hat es getan und will jetzt nicht mehr.
+
+### Akt 3: Bedrohung (KILN-Kern)
+
+- Die Wahrheit: KILN hat Null nie recyceln wollen. Der Ofen war eine Prüfung. KILN sucht seit Jahren den einen Körper, der sich selbst aus den besten Teilen baut, den ersten «fertigen» Androiden. Jeder Abriss, jede Wahl im Hangar war Teil dieser Auslese. Jetzt will KILN in diesen Körper einziehen.
+- Funke wählt Null: Er öffnet von innen die letzte Tür (Abkürzung nach R11, diesmal als Geschichte).
+- **Endkampf in zwei Teilen:** zuerst gegen den Körper des Kerns; dann versucht KILN, Null zu übernehmen, und reisst ihm im Kampf ein Teil nach dem anderen ab. Man kämpft mit dem, was bleibt, und holt sich die Teile zurück. Am Ende reisst Null den Kern heraus.
+- **Ende:** Null baut sich den Kern von KILN als eigenen Kern ein. Was ein Gegner trägt, kannst du haben, auch wenn der Gegner die Fabrik ist. Die Türen des Tiegels gehen auf, die Befreiten gehen hinaus. Null bleibt: Die Fabrik nennt jetzt ihn «Bedrohung», und das Endlos-Spiel nach dem Ende heisst so.
+
+## Aufträge
+
+Jeder Einsatz hat einen Auftrag (Zielbild R11): ein Ziel oben im Bild, ein bis drei Schritte. Die Sammlerin gibt Aufträge im Nest, Funke führt unterwegs und gibt Hinweise, wenn man feststeckt. Beispiele für Akt 1:
+
+1. «Raus vom Band.» (der Anfang)
+2. «Befreie die Einheit in der Presse.» (Funke)
+3. «Folge Funke zum Nest.» (erster Weg ins Nest, der Hangar öffnet sich)
+4. «Hol das Ventil aus dem Lager der Halde.» (Seitenflügel mit Zugangskarte einer Elite)
+5. «Finde den Weg am Mahlwerk vorbei.» (Boss-Tor)
+
+## Die Befreiten
+
+Unterwegs befreit Null ausgemusterte Einheiten (Zielbild, Abschnitt 10): eingeklemmt, abgeschaltet, in Zellen. Befreien ist ein kurzer Ablauf an einem Ort, oft in einer Sackgasse oder hinter einer Stelle, die ein Teil öffnet. Jede befreite Einheit steht danach im Nest, und einige sprechen über Funk. Der Zähler «Befreit» steht auf der Turm-Karte. Ein paar Befreite geben im Nest etwas: einen Händler, eine zweite Werkstatt-Wahl, eine Lackierung. Keine Begleiter im Kampf in Version 1.0.
+
+## Mass
+
+| | Demo | Version 1.0 |
+|---|---|---|
+| Funksprüche | höchstens 40 | höchstens 200 |
+| Abläufe mit Geschichte | 6 bis 8 | 25 bis 30 |
+| Fundstücke | 6 | 30 |
+| Befreite | 5 | 20 |
+| Standbilder (Sprecher, Schluss-Karten) | 4 | 12 |
+
+Texte in Deutsch und Englisch (`t()`), Schweizer Schreibweise mit «ss». Jeder Funkspruch höchstens zwei Zeilen am Handy.
+
+## Was nicht
+
+- Keine langen Zwischensequenzen, keine Dialog-Bäume, keine Entscheidungen mit mehreren Enden in Version 1.0.
+- Keine Begleiter im Kampf (geparkt nach 1.0, mit dem Spiel zu zweit).
+- Keine Namen, Orte oder Wendungen aus anderen Spielen oder Filmen.
+
+## Wann es gebaut wird
+
+- **Paket 3b:** das System für Abläufe, Funksprüche und Fundstücke als Daten (R11).
+- **Paket 4:** Akt 1 für die Demo: der Anfang auf dem Band, Funke, das Nest, die Befreiten des Akts, das Ende mit der Serienfertigung.
+- **Paket 5:** die Standbilder der Sprecher und der Schluss-Karte über `BanioX/art-pipeline`.
+- **Nach der Demo:** Akt 2 und 3 mit Version 1.0.
