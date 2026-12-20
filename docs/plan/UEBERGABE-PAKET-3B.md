@@ -25,13 +25,13 @@ Aus dem Gang von Raum zu Raum wird eine zusammenhängende Karte mit Ebenen, Kist
 
 ## Teile
 
-- **3b.1:** Drei verbundene Abschnitte, zwei Ebenen (0 und 1) mit Treppe, mit der Logik aus A1X (unten). Prüfen: Liest man am Handy, wer oben und wer unten steht? Finden die Gegner ihren Weg? Hält die Bildzeit (16,7 ms am Handy-Modell, `npm run bench:frame`)? Was kostet ein Abschnitt? Kletterstelle und Seil gehören nicht in den Versuch (Soll 2, eigene Woche der Reserve). Geht er nicht auf: drei Sätze an den Besitzer mit Vorschlag «flache Karte mit Abgrund-Kacheln» (`T_VOID` gibt es schon); er entscheidet. Der Besitzer sieht die Probe-Karte (Video und Bilder; ein Vorschau-Link nur mit seinem Ja).
-- **3b.2:** Entwurf `docs/plan/paket3b-design.md` zuerst: Datenformat einer Karte, eines Ablaufs (Auslöser und Schritte), eines Auftrags, Speichern, Kamera. Dann Abschnitte als Daten (Höhenkarte aus Zeilen), Arenen mit Schotten, Speichern in der Karte, Wegsuche über Ebenen; der Bot spielt die Probe-Karte zu Ende. Es gilt R12: Kisten, Tore, Abkürzungen und Befreite bleiben erledigt; normale Gegner und Arenen füllen sich neu, wenn man durchs Nest gegangen ist (bis Teil 4.2 ist das Nest der Hangar); Aufzüge sind Speicherpunkt und Schnellreise; wer zerstört wird, steht am letzten Aufzug und verliert nichts. Der Besitzer spielt einen Einsatz ohne Raum-Wechsel.
+- **3b.1:** Drei verbundene Abschnitte, zwei Ebenen (0 und 1) mit Treppe, mit der Logik aus A1X (unten). Prüfen: Liest man am Handy, wer oben und wer unten steht? Finden die Gegner ihren Weg? Hält die Bildzeit (16,7 ms am Handy-Modell, `npm run bench:frame`)? Was kostet ein Abschnitt? Kletterstelle und Seil gehören nicht in den Versuch (sie sind Muss, kommen aber erst in Teil 4.5). Geht er nicht auf: drei Sätze an den Besitzer mit Vorschlag «flache Karte mit Abgrund-Kacheln» (`T_VOID` gibt es schon); er entscheidet. Der Besitzer sieht die Probe-Karte (Video und Bilder; ein Vorschau-Link nur mit seinem Ja).
+- **3b.2:** Entwurf `docs/plan/paket3b-design.md` zuerst: Datenformat einer Karte, eines Ablaufs (Auslöser und Schritte), eines Auftrags, Speichern, Kamera; das Format der Karte sieht Kletterstelle und Seil als Verbindungen schon vor (gebaut werden sie in Teil 4.5). Dann Abschnitte als Daten (Höhenkarte aus Zeilen), Arenen mit Schotten, Speichern in der Karte, Wegsuche über Ebenen; der Bot spielt die Probe-Karte zu Ende. Es gilt R12: Kisten, Tore, Abkürzungen und Befreite bleiben erledigt; normale Gegner und Arenen füllen sich neu, wenn man durchs Nest gegangen ist (bis Teil 4.2 ist das Nest der Hangar); Aufzüge sind Speicherpunkt und Schnellreise; wer zerstört wird, steht am letzten Aufzug und verliert nichts. Der Besitzer spielt einen Einsatz ohne Raum-Wechsel.
 - **3b.3:** Kiste, Abkürzung, ein Aufzug mit der Werkbank aus 3.2 und ein Boss-Tor, je einmal in der Probe-Karte.
 - **3b.4:** Auftrag mit Schritten (oben im Bild), Hinweis nach Stillstand, Wegweiser, Kartenansicht, Abläufe als Daten: ein Ablauf ist eine Schrittliste in `src/data`, kein Code je Moment. Der Besitzer sieht Auftrag, Hinweis und Wegweiser in der Probe-Karte.
 - **3b.5:** Funke folgt mit Licht und Hinweis, als Platzhalter-Figur; er fliegt mit, auch über Abgründe. Befreiung und Aussehen kommen in Paket 4, Schweissen ist Soll 11.
 
-**Soll und Kann, nicht hier** (Zielbild Abschnitt 5): Kletterstelle und Seil (Soll 2), Laser-Falle und Ausweich-Sprung (Soll 8), Fundstücke und DNA-Paare (Soll 7), dritte Ebene, weitere Kletterstellen, zweites Seil, zweiter Aufzug, Schweissen, Tagebuch (Soll 11); Teile, die Wege öffnen (Kann).
+**Nicht hier** (Zielbild Abschnitt 5): Kletterstelle und Seil (Muss, Teil 4.5); die zweite Kletterstelle und das zweite Seil (Soll 2), Laser-Falle und Ausweich-Sprung (Soll 8), Fundstücke und DNA-Paare (Soll 7), dritte Ebene, weitere Kletterstellen und Seile, zweiter Aufzug, Schweissen, Tagebuch (Soll 11); Teile, die Wege öffnen (Kann).
 
 ## Fertig, wenn
 
@@ -42,7 +42,7 @@ Aus dem Gang von Raum zu Raum wird eine zusammenhängende Karte mit Ebenen, Kist
 
 ## Tabu
 
-Neue Gegner, Waffen, Bosse; Texte der Geschichte über Platzhalter hinaus (Paket 4); Kletterstellen und Seile (Soll 2 und 11, in der Reserve).
+Neue Gegner, Waffen, Bosse; Texte der Geschichte über Platzhalter hinaus (Paket 4); Kletterstellen und Seile (Teil 4.5; mehr davon Soll 2 und 11).
 
 ## Aus der Prüfung vom 20.12.2026
 

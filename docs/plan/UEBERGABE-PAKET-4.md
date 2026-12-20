@@ -5,7 +5,8 @@
 > - **4.1** Entwurf (Karte, Gegner, Einheiten, Funksprüche als Liste an den Besitzer) und die Schrotthalde mit 8 Abschnitten begehbar mit Platzhaltern.
 > - **4.2** Anfang auf dem Band, Befreiung von Funke, Weg ins Nest, Nest als Abschnitt mit Werkbank, Aufträge. Darf zwei Sitzungen brauchen.
 > - **4.3** Einheiten der Zone bis etwa 20, die siebte Gegnerart, Gegner in der Karte.
-> - **4.4** Mahlwerk in der Karte, Ende, Schluss-Karte, Funksprüche: hier ist das Muss erreicht.
+> - **4.4** Mahlwerk in der Karte, Ende, Schluss-Karte, Funksprüche.
+> - **4.5** Eine Kletterstelle und ein Seil in der Schrotthalde (R10; das «trotzdem» des Besitzers): hier ist das Muss erreicht.
 
 ## Prompt für die Sitzung (zum Kopieren)
 
@@ -24,16 +25,17 @@ Die Demo als ganzes Stück Spiel: 30 bis 45 Minuten Schrotthalde mit Anfang, Mit
 
 ## Teile
 
-- **4.1:** Entwurf `docs/plan/paket4-design.md`: Karte der Schrotthalde (8 Abschnitte im Muss, bis 12 im Soll; in Version 1.0 etwa 12 bis 15), Hauptweg und Abzweige, zwei Ebenen (oder flach nach dem Entscheid aus 3b.1), Lage von Kisten, zwei Abkürzungen, Aufzug mit Werkbank, Boss-Tor und vier Abläufen; die siebte Gegnerart; die Einheiten der Zone; Funksprüche von Akt 1 (höchstens 40) und die Aufträge (`docs/GESCHICHTE.md`). Der Besitzer sieht die Listen, bevor gebaut wird. Dann die Karte begehbar mit Platzhaltern; er spielt den Weg bis zum Boss-Tor.
+- **4.1:** Entwurf `docs/plan/paket4-design.md`: Karte der Schrotthalde (8 Abschnitte im Muss, bis 12 im Soll; in Version 1.0 etwa 12 bis 15), Hauptweg und Abzweige, zwei Ebenen (oder flach nach dem Entscheid aus 3b.1), Lage von Kisten, zwei Abkürzungen, Aufzug mit Werkbank, Boss-Tor und vier Abläufen, dazu die Stelle für die Kletterstelle und der Abgrund für das Seil (Teil 4.5); die siebte Gegnerart; die Einheiten der Zone; Funksprüche von Akt 1 (höchstens 40) und die Aufträge (`docs/GESCHICHTE.md`). Der Besitzer sieht die Listen, bevor gebaut wird. Dann die Karte begehbar mit Platzhaltern; er spielt den Weg bis zum Boss-Tor.
 - **4.2:** Anfang auf dem Band, Befreiung von Funke, Weg ins Nest, das Nest als Abschnitt der Karte mit der Werkbank (bisher der Hangar), die Aufträge von Akt 1. Texte (Funksprüche, Aufträge) in beiden Sprachen.
 - **4.3:** Einheiten der Zone bis etwa 20 (feste Einheiten nach R13), die siebte Gegnerart mit Bild im gewählten Aussehen, Verhalten und Wiki, Gegner in der Karte.
 - **4.4:** Mahlwerk in der Karte, Ende mit der Serienfertigung und Schluss-Karte, restliche Funksprüche. Schluss-Karte und Sprecher dürfen Platzhalter aus Code sein; die Bilder kommen über `BanioX/art-pipeline` (Paket 5; für die Figuren der Geschichte gilt nur Auftrag 0007). Dazu ein Beobachtungsblatt für den Fremdtest (was beobachten, welche Fragen). Der Besitzer spielt die Demo von Anfang bis Schluss.
+- **4.5:** Eine markierte Kletterstelle (Leiter, Rohr oder Kante mit Griffen) verbindet zwei Flächen ohne Treppe; ein Seil spannt sich zwischen zwei Ankern über einen Abgrund (R10: am ersten Anker mit der Aktion werfen, darüber laufen; auf dem Seil kann man schiessen, nicht ausweichen). Keine neue Taste. Der Wegweiser folgt beiden, der Bot benutzt beide. Wie Gegner damit umgehen, legt der Entwurf des Teils fest. Ist die Karte nach dem Entscheid aus 3b.1 flach, bleibt das Seil über einem Abgrund; über die Kletterstelle entscheidet dann der Besitzer. Er spielt beide Stellen.
 
 **Soll und Kann, nicht hier** (Zielbild Abschnitt 5; je Stück ein Teil in der Reserve, in fester Reihenfolge, zuerst der Wächter als Paar mit Kombo, R15): Soll 1 bis 11, darunter Kodex, drei Nebenaufträge, fünf Befreite und der Zähler «Befreit», DNA-Paare, Gadgets mit Kettenreaktionen (R16). Das Kann beginnt vor Tor 4 nicht.
 
 ## Fertig, wenn
 
-- [ ] Das Muss steht (Zielbild Abschnitt 5): sieben Gegnerarten, etwa 20 feste Einheiten, die Schrotthalde als Karte mit 8 Abschnitten, zwei Ebenen, Kisten, zwei Abkürzungen, einem Aufzug mit Werkbank, einem Auftrag mit Schritten, Hinweis nach Stillstand, Wegweiser, Kartenansicht, Boss-Tor und vier Abläufen (oder flach nach dem Entscheid aus 3b.1), Anfang auf dem Band, Funke als Begleiter, das Nest, Mahlwerk, Schluss-Karte, Funksprüche für Akt 1; Abriss so gut wie heute oder besser
+- [ ] Das Muss steht (Zielbild Abschnitt 5): sieben Gegnerarten, etwa 20 feste Einheiten, die Schrotthalde als Karte mit 8 Abschnitten, zwei Ebenen, Kisten, zwei Abkürzungen, einem Aufzug mit Werkbank, einem Auftrag mit Schritten, Hinweis nach Stillstand, Wegweiser, Kartenansicht, Boss-Tor und vier Abläufen (oder flach nach dem Entscheid aus 3b.1), einer Kletterstelle und einem Seil, Anfang auf dem Band, Funke als Begleiter, das Nest, Mahlwerk, Schluss-Karte, Funksprüche für Akt 1; Abriss so gut wie heute oder besser
 - [ ] `npm run typecheck && npm test && npm run build` grün, Browser-Tests grün, auch mit `E2E_CPU=4`; `npm run sim`, `npm run wiki`, `npm run docs` nachgeführt; Texte Deutsch und Englisch; alles mit Touch, Maus, Tastatur und Gamepad
 - [ ] Einmal ein Windows-Paket gebaut (`npm run dist:win`) und an einem PC gestartet; geht der Bau in der Sitzung nicht, steht das mit Grund in der Meldung, und der Besitzer baut es am eigenen PC
 - [ ] Die Meldung nennt, wie viele Sitzungen ein Abschnitt, eine Gegnerart und eine Einheit gekostet haben (Grundlage für Version 1.0)
@@ -48,5 +50,5 @@ Zonen nach der Schrotthalde, Exo-Rahmen (nur das Bild im Ausblick), Inhalte von 
 
 - **Heute:** eine Zone, `ZONES` in `src/data/zones.ts`, mit sechs Gegnerarten: `slasher`, `gunner`, `ram_drone`, `shield_guard`, `kamikaze`, `repair_drone` (`src/data/enemies.ts`, Bilder in `src/art/cast/enemies.ts`). Die siebte kommt neu; der Gegner mit zwei Nahkampfwaffen aus Teil 2.3 ist eine Ausrüstung, keine Art. `BOSSES` in `src/data/bosses.ts` enthält nur das Mahlwerk (Halle: `src/core/shredhall.ts`); ein Wächter ist nicht definiert, `guardian` in `TtkClass` (`balance.ts`) ist nur eine Zeitklasse. Ein Einsatz hat sechs Räume (`MISSION_ROOMS`).
 - **Fehlt im Code ganz:** Anfang auf dem Band, Funke, das Nest als Abschnitt, Funksprüche, Aufträge, Schluss-Karte, Sprecher-Bilder; Texte entstehen in `src/i18n`.
-- **Grösse:** 4 Teile, bis 5 Sitzungen (4.2 bis zwei). Jede Karte, Gegnerart und Einheit hat Daten, Bild, Text in zwei Sprachen und Tests.
+- **Grösse:** 5 Teile, bis 6 Sitzungen (4.2 bis zwei). Jede Karte, Gegnerart und Einheit hat Daten, Bild, Text in zwei Sprachen und Tests.
 - **Stolpersteine:** Die Fremd-Probe kann keine Sitzung leisten (Personen und Link braucht der Besitzer; ein Link nur mit seinem Ja).

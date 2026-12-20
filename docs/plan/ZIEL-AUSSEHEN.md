@@ -28,7 +28,7 @@ Der Besitzer fragte, ob sich dieser Look allein mit Code bauen lässt. Die Einsc
   - daneben der Ausschnitt aus `docs/plan/ziel-aussehen.png`.
 - **Posen:** Stand mit geteiltem Körper (untere und obere Hälfte wie im Spiel), ein Hieb, Klinge und Pistole in der Faust, eine Figur in acht Richtungen als Schatten. Das Randlicht einmal an und einmal aus.
 - **Grösse:** Grösse in der Welt und Trefferflächen bleiben. Feiner wird nur das Bild; die neuen Proportionen verschieben sich innerhalb der heutigen Höhe.
-- **Gemessen je Fassung:** Speicher, Backzeit für einen Teiletausch, Backzeit für einen ganzen Bau, Atlas-Seiten, Bildzeit am Handy-Modell.
+- **Gemessen je Fassung:** Speicher, Backzeit für einen Teiletausch, Backzeit für einen ganzen Bau, Backzeit beim Bauen (`npm run art`), Atlas-Seiten, Bildzeit am Handy-Modell.
 - **Gezeigt:** je ein Bild 844x390 und 1280x720 im echten Massstab des Spiels.
 - **Meldung an den Besitzer:** sechs Zeilen, eine Empfehlung, eine Frage («B, C oder D?»), ehrlich, was zum Zielbild fehlt (zum Beispiel Plattenlinien und Glanzpunkte). Er wählt; ausgerollt wird erst in den Teilen 1.2 und 1.3.
 

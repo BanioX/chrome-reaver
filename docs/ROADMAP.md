@@ -71,13 +71,13 @@ Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig,
 - [ ] **Paket 3 Feste Einheiten** (01.02. bis 14.02.): 3.1 Entwurf, altes Beute-System stilllegen, feste Einheiten (zwei Sitzungen), 3.2 Werkbank, 3.3 Meisterschaft bis Stufe 5.
 - [ ] **Paket 5a Laden-Seite** (01.02. bis 14.02., neben Paket 3): Namensprüfung, Bilder, Kurztext, Liste für den Besitzer; Konto, Name und jede Veröffentlichung entscheidet der Besitzer (Konto und Seite «Demnächst» bis 28.02., nur mit seinem Ja).
 - [ ] **Paket 3b Zone als Karte** (15.02. bis 07.03.): 3b.1 Versuch (scheitert er: flache Karte, Entscheid des Besitzers), 3b.2 Karte (zwei Sitzungen), 3b.3 Kisten, Abkürzungen, Aufzug, Boss-Tor, 3b.4 Auftrag, Hinweis, Wegweiser, Kartenansicht, Abläufe (zwei Sitzungen), 3b.5 Funke folgt.
-- [ ] **Paket 4 Inhalt der Demo** (08.03. bis 21.03.): 4.1 Entwurf und Schrotthalde mit 8 Abschnitten, 4.2 Anfang, Funke, Nest, Aufträge (zwei Sitzungen), 4.3 Einheiten bis etwa 20 und die siebte Gegnerart, 4.4 Mahlwerk, Ende, Schluss-Karte. Dabei einmal ein Windows-Paket bauen und an einem PC starten.
-- [ ] **Reserve** (22.03. bis 11.04.): zuerst Verzug aufholen, dann Soll 1 bis 11 in der Reihenfolge des Demo-Schnitts; Inhalts-Stopp am 11.04.
+- [ ] **Paket 4 Inhalt der Demo** (08.03. bis 28.03.): 4.1 Entwurf und Schrotthalde mit 8 Abschnitten, 4.2 Anfang, Funke, Nest, Aufträge (zwei Sitzungen), 4.3 Einheiten bis etwa 20 und die siebte Gegnerart, 4.4 Mahlwerk, Ende, Schluss-Karte, 4.5 eine Kletterstelle und ein Seil (das «trotzdem» des Besitzers, Woche vom 22.03.; danach ist das Muss erreicht). Dabei einmal ein Windows-Paket bauen und an einem PC starten.
+- [ ] **Reserve** (29.03. bis 11.04.): zuerst Verzug aufholen, dann Soll 1 bis 11 in der Reihenfolge des Demo-Schnitts; Inhalts-Stopp am 11.04.
 - [ ] **Fremdtest** (12.04. bis 18.04.): ganze Demo, 3 bis 5 Personen, PC und Handy.
 - [ ] **Tor 4** (19.04. bis 25.04.): die drei grössten Stolpersteine beheben; angemeldet wird nur, wenn Fremde die Demo zu Ende spielen und nochmal starten. Anmeldeschluss Steam Next Fest am 25.04.2027 (ungeprüft übernommen; in der ersten Januarwoche neu lesen und mit Quelle eintragen).
 - [ ] **Paket 5 Auftritt und Desktop, Paket 6 Schliff** (Mai, Fristen neu prüfen); Steam Next Fest 14. bis 21.06.2027.
 
-Annahme: etwa zwei Bau-Sitzungen je Woche; das Muss mit Paket 5a braucht 19 bis 23 Sitzungen. Gelingt nur eine je Woche, fällt als Nächstes die zweite Ebene, danach die Meisterschaft auf drei Familien. Was fehlt, geht in die Reserve.
+Annahme: etwa zwei Bau-Sitzungen je Woche; das Muss mit Paket 5a braucht 20 bis 24 Sitzungen. Gelingt nur eine je Woche, fällt als Nächstes die zweite Ebene, danach die Meisterschaft auf drei Familien. Was fehlt, geht in die Reserve.
 
 **Zu führen:** je Paket die verbrauchten Sitzungen, Arbeitsblöcke und Commits, damit Schätzung und Ist vergleichbar werden. Nach Teil 1.1: der gemessene Aufwand je neues Teil im neuen Aussehen (Zahl hier eintragen, die Zahl der Einheiten im Muss daran messen). Nach den Paketen 1 bis 4: Sitzungen je Abschnitt, je Gegnerart und je Einheit, daraus das Datum für Version 1.0 (bis dahin ungemessen).
 
