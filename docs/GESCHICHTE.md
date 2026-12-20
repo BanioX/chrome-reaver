@@ -23,7 +23,7 @@ Der **Tiegel** ist eine Fabrik in Form eines Turms über einer Schlackewüste. U
 |---|---|---|
 | **Null** | Ein ausgemusterter Prototyp, der aus dem Schmelzofen gekrochen ist. Spricht wenig. | Die Spielfigur. Baut sich aus den Teilen seiner Jäger neu auf. |
 | **KILN** | Die Fabrik-KI. Höflich, ruhig, nie wütend. Nennt Null je Akt anders: Fremdmaterial, Störfall, Bedrohung. | Spricht über die Lautsprecher der Fabrik. Schickt Jäger, öffnet und schliesst Wege. |
-| **Funke** | Eine kleine Schweiss-Einheit, eingeklemmt in einer Presse der Schrotthalde. Redet zu viel, lacht über alles. | Wird im ersten Einsatz befreit. Spricht über Funk, führt Null, ist im Nest der Mechaniker (Werkstatt). |
+| **Funke** | Eine kleine Schweiss-Einheit, eingeklemmt in einer Presse der Schrotthalde. Redet zu viel, lacht über alles. | Wird in Akt 1 befreit und folgt Null danach als Begleiter (Zielbild R15): Licht, Schweissen, Hinweise, Funken gegen Gegner. Fehlt in Akt 2 nach seinem Geständnis eine Zeit lang. |
 | **Die Sammlerin** | Eine alte Lade-Einheit, die in der Schlacke ein Versteck für freie Einheiten gebaut hat: das Nest. | Der Hangar ist ihr Nest. Sie nimmt die Befreiten auf und gibt Aufträge. |
 | **Mahlwerk** | Der Recycler-Mech der Schrotthalde. | Boss von Akt 1 (gibt es schon). |
 | **Glutvogt** | Der Aufseher des Hochofens, aus Teilen von hundert Einheiten gebaut (Name aus Auftrag §8). | Boss von Akt 2. |
@@ -66,7 +66,7 @@ Jeder Einsatz hat einen Auftrag (Zielbild R11): ein Ziel oben im Bild, ein bis d
 
 ## Die Befreiten
 
-Unterwegs befreit Null ausgemusterte Einheiten (Zielbild, Abschnitt 10): eingeklemmt, abgeschaltet, in Zellen. Befreien ist ein kurzer Ablauf an einem Ort, oft in einer Sackgasse oder hinter einer Stelle, die ein Teil öffnet. Jede befreite Einheit steht danach im Nest, und einige sprechen über Funk. Der Zähler «Befreit» steht auf der Turm-Karte. Ein paar Befreite geben im Nest etwas: einen Händler, eine zweite Werkstatt-Wahl, eine Lackierung. Keine Begleiter im Kampf in Version 1.0.
+Unterwegs befreit Null ausgemusterte Einheiten (Zielbild, Abschnitt 10): eingeklemmt, abgeschaltet, in Zellen. Befreien ist ein kurzer Ablauf an einem Ort, oft in einer Sackgasse oder hinter einer Stelle, die ein Teil öffnet. Jede befreite Einheit steht danach im Nest, und einige sprechen über Funk. Der Zähler «Befreit» steht auf der Turm-Karte. Ein paar Befreite geben im Nest etwas: einen Händler, eine zweite Werkstatt-Wahl, eine Lackierung. Ausser Funke keine Begleiter im Kampf in Version 1.0; Befreite folgen nur im Nebenauftrag «Geleit» (Zielbild R15).
 
 ## Mass
 

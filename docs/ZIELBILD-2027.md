@@ -179,6 +179,26 @@ Der Besitzer bat zu prüfen: klassisches Inventar, Hangar oder Rad (20.12.2026).
 - **Herkunft:** Das Rad übernimmt Logik und Bedienung des Ringmenüs aus dem eigenen Repo `BanioX/aschenmond` (`src/ui/ring.ts`: ziehen und loslassen, Maus, Mausrad, Stick, Seiten, Einrasten mit Ton und Vibration), mit neuem Aussehen im Stil der Fabrik (Metall, Cyan für den Spieler). Eintrag in `docs/DECISIONS.md`.
 - Alles mit Touch, Maus, Tastatur und Gamepad (`src/ui/nav.ts`), am Handy quer mit Daumen erreichbar.
 
+### R15 Begleiter und Schergen (entschieden am 20.12.2026)
+
+Frage des Besitzers vom 20.12.2026: Begleiter, Party-Mitglieder, NPCs, die folgen oder etwas tun, und Schergen eines Bosses, die zu zweit eine Kombo-Attacke machen.
+
+- **Party mit mehreren Kämpfern, zwischen denen man wechselt: nein**, nicht in Version 1.0. Jeder Kämpfer bräuchte zwei Hände, Teile, Bäume und eine KI, die über Ebenen, Kletterstellen und Seile mitkommt; das verdoppelt Arbeit und Balance. Geparkt bis zum Spiel zu zweit am selben Gerät (Abschnitt 8): dann ist der zweite Spieler der Begleiter.
+- **Ein Begleiter: ja, Funke.** Nach seiner Befreiung (Akt 1) folgt die kleine Schweiss-Einheit Null als Helfer, nicht als zweiter Kämpfer. Er fliegt mit, auch über Abgründe, und:
+  - leuchtet in dunklen Abschnitten;
+  - schweisst verschweisste Türen auf (eine Art Stelle nach R11, die kein Teil öffnet);
+  - sammelt Schrott in der Nähe ein;
+  - zeigt auf Hinweise, wenn man feststeckt (statt nur Funk);
+  - stört im Kampf einen Gegner kurz mit Funken (Abklingzeit, wenig Schaden);
+  - kann nicht zerstört werden; getroffen fällt er kurz aus und kommt wieder.
+  Über Nebenaufträge lernt Funke neue Tricks dazu (Ziel: vier). In Akt 2 verlässt er Null nach seinem Geständnis für einen Abschnitt und kehrt in Akt 3 zurück (`docs/GESCHICHTE.md`): dort fehlt er spürbar.
+- **Befreite, die folgen: ja, als Art von Nebenauftrag** («Geleit»): eine befreite Einheit folgt Null zum nächsten Aufzug, Gegner greifen sie an. Kurz, höchstens drei Abschnitte.
+- **Befreite, die etwas tun: ja, im Nest.** Jede Befreite hat dort einen Platz und eine Aufgabe (Händler, Werkstatt, Lackierer, Kartenzeichner), sichtbar bei der Arbeit.
+- **Schergen mit Kombo-Attacke: ja, unbedingt.** Wächter kommen als Paar. Die zwei greifen einzeln an und machen zusammen eine Kombo, die man an einem gemeinsamen Signal erkennt (beide leuchten im selben Takt, ein eigener Ton). Beispiele: der eine zieht Null mit einem Kabel heran, der andere schlägt zu; der eine legt eine Ölspur, der andere zündet sie; der eine hebt einen Schild, der andere schiesst darüber. **Reisst man einem der beiden das Kombo-Teil ab, fällt die Kombo weg** (Leitsatz). Stirbt einer, wird der andere wütend (schneller, neue Einzel-Attacke).
+  - Demo: der Wächter der Schrotthalde ist ein Paar (Pressenwart und sein Zwilling).
+  - Version 1.0: jeder Wächter ein Paar, und zwei Bosse rufen ihre Schergen im Kampf dazu.
+  - Jede Kombo mit Vorwarnung (Auftrag §8), höchstens drei Lichtblitze je Sekunde.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -258,7 +278,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo (Akt 1, erster Teil)
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funke folgt als Begleiter mit Licht, Schweissen und Hinweis (R15); der Wächter ist ein Paar mit einer Kombo, die ein Abriss bricht (R15); der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -307,6 +327,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Aus dem Auftrag:** Kalibrierungsnetz, Sternkerne und Gleichtakt, Sätze, Wochen-Operation, Einsatzbefehle, Boss-Jagd, Lager mit 300 Plätzen; seit R13 auch Seltenheit, Legenden, Protokolle und Rang.
 - **Zweihändige Riesenwaffen**, die beide Hände belegen.
 - **Eigene Menüs je Waffe** (R6).
+- **Party mit mehreren Kämpfern:** zu viel Arbeit und Balance; der zweite Kämpfer kommt mit dem Spiel zu zweit (R15).
 - **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
 - **Mehrere Verwandlungs-Formen, weitere Feld-Paare:** nach Version 1.0, erst eine Form und Öl mit Feuer (R9).
 - **Freies Klettern an jeder Wand, mehr als drei Ebenen:** nach Version 1.0 (R10; die Demo hat Kletterstellen und Seile).

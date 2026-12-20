@@ -20,20 +20,21 @@ Aufzüge verbinden das Nest mit jeder Zone, die man erreicht hat. Hochofen und G
 
 ## Zonen
 
-| Zone | Akt | Zeit (Haupt + Neben) | Boss | Wächter | Was sie besonders macht | Teil, das hier Wege öffnet |
+| Zone | Akt | Zeit (Haupt + Neben) | Boss | Wächter (Paar, R15) | Was sie besonders macht | Teil, das hier Wege öffnet |
 |---|---|---|---|---|---|---|
-| Schrotthalde | 1 | 40 + 20 min | Mahlwerk | Pressenwart | Berge aus Schrott, Förderbänder, Pressen, Abgründe | Hammer bricht brüchige Wände |
-| Hochofen | 2 | 40 + 25 min | Glutvogt | Schlackenhund | Hitze: Böden aus Schmelze, Seile über Glut, Dampfventile | Greifhaken (Rücken) |
-| Gusswerk | 2 | 35 + 25 min | Die Gussform (füllt sich und härtet zu neuen Gegnern) | Kranführer | Kräne, Formen, Kühlbecken, Laser-Linien | Scanner (Kopf) zeigt Verstecktes |
-| Fertigung | 3 | 35 + 25 min | Die Kopie (ein Jäger mit Nulls letztem Bau) | Prüfstand | Fliessbänder, Montagearme, die Teile anbringen; die Gegner tragen Nulls Teile | Sprung-Beine erreichen hohe Kanten |
-| KILN-Kern | 3 | 30 + 10 min | KILN, zweiteilig (Zielbild, Geschichte) | Wächter des Kerns | Kalt, still, Licht aus; die Fabrik baut die Räume um, während man darin steht | alle vier |
+| Schrotthalde | 1 | 40 + 20 min | Mahlwerk | Pressenwart und Zwilling | Berge aus Schrott, Förderbänder, Pressen, Abgründe | Hammer bricht brüchige Wände |
+| Hochofen | 2 | 40 + 25 min | Glutvogt | zwei Schlackenhunde | Hitze: Böden aus Schmelze, Seile über Glut, Dampfventile | Greifhaken (Rücken) |
+| Gusswerk | 2 | 35 + 25 min | Die Gussform (füllt sich und härtet zu neuen Gegnern) | Kranführer und Lastträger | Kräne, Formen, Kühlbecken, Laser-Linien | Scanner (Kopf) zeigt Verstecktes |
+| Fertigung | 3 | 35 + 25 min | Die Kopie (ein Jäger mit Nulls letztem Bau) | zwei Prüfer | Fliessbänder, Montagearme, die Teile anbringen; die Gegner tragen Nulls Teile | Sprung-Beine erreichen hohe Kanten |
+| KILN-Kern | 3 | 30 + 10 min | KILN, zweiteilig (Zielbild, Geschichte) | zwei Wächter des Kerns | Kalt, still, Licht aus; die Fabrik baut die Räume um, während man darin steht | alle vier |
 
 Summe etwa 3 Stunden Hauptgeschichte und 1 Stunde 45 Nebenaufträge, dazu Wege zurück und das Nest: etwa 5 Stunden.
 
 ## Nebenaufträge (Ziel 20 bis 25)
 
-Fünf Arten, damit es nicht immer dasselbe ist:
+Sechs Arten, damit es nicht immer dasselbe ist:
 
+0. **Geleit:** eine befreite Einheit folgt Null zum Aufzug, Gegner greifen sie an (R15).
 1. **Befreien:** eine Einheit in einer Zelle, einer Presse, unter Trümmern; oft hinter einer Stelle, die ein Teil öffnet.
 2. **Holen:** ein bestimmtes Teil für jemanden im Nest (Beispiel: die Sammlerin braucht ein Ventil, um den Dampf im Nest abzustellen; danach öffnet sich ein neuer Raum im Nest).
 3. **Kopfgeld:** ein benannter Jäger mit festem Bau, der in einer Zone umherzieht. Wer ihn stellt, bekommt seinen ganzen Bau, Teil für Teil.
