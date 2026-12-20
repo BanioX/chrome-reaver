@@ -349,8 +349,13 @@ export const MELEE_FEEL = { chainGrace: 0.32, airHits: 4, jumpV: 300, slamV: -46
 /** Counter hit after a perfect dodge is ready this long (s); perfect dodge lock against double triggers (real s) */
 export const COUNTER_READY_T = 1.8;
 export const PERFECT_LOCK = 0.3;
-/** Finisher: i-frames (real s), camera focus (s), hit-stop at the tear (s) */
-export const FINISHER_FX = { iframes: 0.7, focus: 0.75, hitstop: 0.16, shake: 6 } as const;
+/**
+ * Finisher: i-frames (real s), camera focus (s), hit-stop at the tear (s). `closeUp`: real s from the start of the
+ * full moment until the close-up lets go (E-047): the tear at 0.70 s, the part held and in flight 0.91 s (render
+ * TEAR_FX.full: hold 0.16, flight 0.75 with a hang at the top of the arc), landed at 1.61 s, then a beat; the i-frames
+ * of the full moment end with it.
+ */
+export const FINISHER_FX = { iframes: 1.85, closeUp: 1.85, focus: 0.75, hitstop: 0.16, shake: 6 } as const;
 /**
  * Short tear-off (E-037, D1b): normal enemies get a snap instead of the full moment: player state `t` s, the tear
  * at `tearAt`, a freeze of `hitstop` s (60 to 80 ms), a small shake, no slow motion and no camera move. Elites and
@@ -358,11 +363,21 @@ export const FINISHER_FX = { iframes: 0.7, focus: 0.75, hitstop: 0.16, shake: 6 
  */
 export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, iframes: 0.4 } as const;
 /**
- * the torn part flies this far from the enemy (px, away from the player, stopped by walls) and lands as the pickup
- * after `delay` s of world time (short tear; full: the world runs in slow motion meanwhile), so the pillar rises
- * when the part lands (render: tearfx.ts)
+ * the torn part flies this far from the enemy (px, in the direction tearFlight picks, stopped by walls) and lands as
+ * the pickup after `delay` s of world time (the world stands still in the hit-stop of the tear and runs at full speed
+ * after it), so the pillar rises when the part lands (render: tearfx.ts, full flight 0.75 s after a 0.16 s hold)
  */
-export const TEAR_LAND = { dist: 40, delay: { short: 0.4, full: 0.3 } } as const;
+export const TEAR_LAND = { dist: 40, delay: { short: 0.4, full: 0.75 } } as const;
+/**
+ * Flight of the torn part (E-047, finisher.ts tearFlight): the view looks from the south and the HUD covers the top,
+ * so a blow that points north (sin of the direction under `north`) is bent to the side (straight north: |cos| under
+ * `side`, the side with more room) with a pull of `pull` rad towards the camera; a landing point with less than
+ * `minFree` px of free flight switches sides, then south; a flight passing within the player's radius plus `player` px
+ * is skipped. A blow mostly towards the camera (sin over `south`) goes to the side too, `southPull` rad below the
+ * horizontal. `gap`: px between the two radii the player keeps to the target at the start of a finisher (rule 4: the drawn figures are wider than the radii),
+ * plus up to `vert` px when the two stand one above the other on screen.
+ */
+export const TEAR_FLIGHT = { north: -0.2, side: 0.26, pull: 0.35, south: 0.8, southPull: 0.6, minFree: 24, player: 8, gap: 10, vert: 14 } as const;
 /** An enemy whose every attack was torn off falls back to weak punches */
 export const WEAK_PUNCH = { windup: 0.5, range: 14, cd: 1.4, dmg: 3 } as const;
 /** Projectile origin: muzzle (ranged stance) or shoulder (melee step, full-body animation), px along aim and height */

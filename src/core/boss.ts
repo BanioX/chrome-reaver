@@ -23,7 +23,7 @@ import { stagger } from './combat/posture';
 import { requestSlow } from './combat/slowmo';
 import { angDiff, dist2, turnTo } from './math';
 import { ATK_NEEDS, BOSS_PARTS, BOSS_RADIO, bossById, bossEnemyDef, type BossAtkId } from '../data/bosses';
-import { BOSS_P3_STAGGER, HALL, MAHLWERK, MAHLWERK_WEAK, WEAK_DRAIN, WEAK_SLACK } from '../data/balance';
+import { BOSS_P3_STAGGER, HALL, MAHLWERK, MAHLWERK_WEAK, TEAR_LAND, WEAK_DRAIN, WEAK_SLACK } from '../data/balance';
 
 const tmp = [0, 0];
 const WEAK = [MAHLWERK_WEAK.claw, MAHLWERK_WEAK.hopper, MAHLWERK_WEAK.fist] as const;
@@ -234,8 +234,11 @@ export function bossPostureHit(w: World, e: Enemy, h: Hit, v: number): number {
 /** Can the player tear a part of this boss now? */
 export const bossFinishable = (e: Enemy): boolean => !!e.bossRt && e.bossRt.prompt >= 0 && e.staggerT > 0;
 
-/** The tear moment on a boss (called by the finisher): the prompted part goes, its item drops */
-export function bossTear(w: World, e: Enemy, dir: number): void {
+/**
+ * The tear moment on a boss (called by the finisher): the prompted part goes, its item drops where the part lands.
+ * dir = blow direction (the hit), fa/fd = flight direction and distance of the part (tearFlight, E-047).
+ */
+export function bossTear(w: World, e: Enemy, dir: number, fa = dir, fd = 0): void {
   const rt = e.bossRt;
   if (!rt || rt.prompt < 0) return;
   const i = rt.prompt, part = BOSS_PART_IDS[i], def = BOSS_PARTS[part];
@@ -248,7 +251,8 @@ export function bossTear(w: World, e: Enemy, dir: number): void {
   if (sig) rt.fistTorn = true;
   const d = w.pushDrop('bossTear', e, -1, 'rare');
   d.part = part; d.sig = sig;
-  w.fx.emit('tearoff', e.x, e.y, dir, RARITY_IDX[sig ? 'signature' : 'rare'], sig ? 'shredder_fist' : part, 0, e.z + 16, def.bit, 0, e.idx);
+  d.x += Math.cos(fa) * fd; d.y += Math.sin(fa) * fd; d.at = w.time + TEAR_LAND.delay.full;
+  w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[sig ? 'signature' : 'rare'], sig ? 'shredder_fist' : part, 0, e.z + 16, def.bit, fd, e.idx);
   w.fx.emit('bossTear', e.x, e.y, dir, 0, part, sig ? 1 : 0, 0, 0, 0, e.idx);
   if (!sig) {
     const h = resetHit(w.hit);

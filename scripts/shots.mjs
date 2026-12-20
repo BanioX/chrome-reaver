@@ -13,7 +13,10 @@
  *
  * Startet einen eigenen Vite-Dev-Server (Port 5192, ohne HMR) und Chromium mit Software-WebGL und stoppt beides am Ende.
  * Jede Szene wird mit festem Startwert aufgebaut. Gewartet wird nie eine feste Zeit: das Skript bewegt die Spielzeit
- * mit window.reaver.fast und fragt den Spielstand ab, bis der Moment da ist.
+ * mit window.reaver.fast und fragt den Spielstand ab, bis der Moment da ist. Kurze Momente (Abriss, Legende, Boss)
+ * werden Bild für Bild gestellt: die Spielschleife schläft (game.loop.sleep), das Skript rechnet und zeichnet jedes
+ * Bild selbst (game.step) bis genau zu dem Bild, das gezeigt werden soll; so läuft zwischen Moment und Aufnahme nichts
+ * weiter.
  * Ist ffmpeg vorhanden, werden die PNG auf eine Palette von 128 Farben verkleinert (Dateien bleiben klein).
  */
 import { mkdirSync, rmSync, statSync, renameSync } from 'node:fs';
@@ -46,6 +49,21 @@ async function until(page, cond, step, max) {
     }, { c: cond.toString(), st: step });
     if (ok) return;
     await frames(page, 2);
+  }
+  throw new Error('Moment nicht erreicht: ' + cond.toString());
+}
+
+/** Spielschleife anhalten: ab jetzt rechnet und zeichnet nur noch step() (je Aufruf ein Bild von 1/60 s) */
+const sleep = (page) => page.evaluate(() => { const g = window.reaver.scene.game; g.loop.sleep(); window.__shotT = performance.now(); });
+/** Bild für Bild weiter (Schleife schläft), bis cond(reaver) wahr ist; höchstens max Bilder */
+async function stepUntil(page, cond, max) {
+  for (let n = 0; n < max; n += 60) {
+    const ok = await page.evaluate((c) => {
+      const r = window.reaver, g = r.scene.game, f = new Function('r', 'return (' + c + ')(r)');
+      for (let k = 0; k < 60; k++) { if (f(r)) return true; window.__shotT += 1000 / 60; g.step(window.__shotT, 1000 / 60); }
+      return f(r);
+    }, cond.toString());
+    if (ok) return;
   }
   throw new Error('Moment nicht erreicht: ' + cond.toString());
 }
@@ -85,20 +103,28 @@ const SCENES = {
     await until(page, (r) => r.world.enemies.some((e) => e.alive) && r.world.time > 7, 0.5, 40);
   },
   async tearoff(page) {
-    // the fixed first mission: its elite carries the scatter arm
+    // the fixed first mission: its elite carries the scatter arm; from the start of the fight every frame by hand
     await fight(page, '/?bot&room=elite&seed=1');
-    await until(page, (r) => r.world.enemies.some((e) => e.elite && e.tears > 0), 0.05, 120);
-    // a moment later: the torn part flies, the staging is on screen
-    await page.evaluate(() => window.reaver.fast(0.12));
+    await sleep(page);
+    // the first full tear-off, then on to the top of the arc: the part in the air next to the elite, the close-up on
+    await stepUntil(page, (r) => r.scene.rend.tearFx.started > 0, 60 * 60);
+    await stepUntil(page, (r) => { const f = r.scene.rend.tearFx.fl.find((q) => q.live && q.full); return !f || f.t >= 0.16 + 0.75 * 0.42; }, 120);
   },
   async legend(page) {
+    // fast up to the legendary drop of the fixed first mission, then by hand to the risen red pillar with LEGENDE
     await fight(page, '/?bot&seed=1');
-    await until(page, (r) => r.world.fieldItems.some((f) => f.alive && f.seed?.rarity === 'legendary'), 0.1, 900);
-    await page.evaluate(() => window.reaver.fast(0.4));
+    await until(page, (r) => r.session.staging.waiting.some((s) => s.kind === 'legendary') || r.session.staging.current?.kind === 'legendary' || r.world.fieldItems.some((f) => f.alive && f.seed?.rarity === 'legendary'), 0.02, 900);
+    await sleep(page);
+    await stepUntil(page, (r) => { const v = r.scene.stage; return v.shown > 0 && v.dur > 0 && v.t >= v.dur * 0.3; }, 60 * 8);
   },
   async boss(page) {
+    // the Mahlwerk winds up its attack: by hand from the first windup after 14 s, a few frames into it
     await fight(page, '/?bot&room=boss&seed=3');
-    await until(page, (r) => { const b = r.world.enemies.find((e) => e.alive && e.boss); return !!b && r.world.time > 14 && b.bossRt.wind > 0; }, 0.05, 90);
+    await until(page, (r) => { const b = r.world.enemies.find((e) => e.alive && e.boss); return !!b && r.world.time > 13.5; }, 0.05, 90);
+    await sleep(page);
+    await stepUntil(page, (r) => { const b = r.world.enemies.find((e) => e.alive && e.boss); return !!b && b.bossRt.mode === 'windup'; }, 60 * 20);
+    // a quarter second into the windup: the telegraph is drawn
+    await stepUntil(page, () => (window.__shotN = (window.__shotN ?? 0) + 1) > 15, 60);
   },
 };
 

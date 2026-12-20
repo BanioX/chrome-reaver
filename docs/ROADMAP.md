@@ -29,6 +29,7 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
   - [x] E Darstellung, Eingabe (Tastatur, Gamepad, Touch), HUD, Ablauf Hangar, Einsatz, Feldtausch
   - [x] F Zusammenbau: Boss auf dem Bildschirm, Signatur-Inszenierung, Abnahme als Prüfungen, Altlasten entfernt, Galerie, Spass-Prüfung, Meldung
   - [x] Feinschliff Bildschirm nach dem Spieltest: Bosskamera auf die Mitte von Spieler und Boss (Boss ganz unter dem HUD am Handy), schmale Boss-Leiste, eigene Figur mit kühlem Rand, Gegner mit warmem Rand, Hangar am Handy ohne Überlauf mit den neuen Funden vorne, Schadenszeilen der Waffen in der Vergleichskarte, Warnflächen hell, gleiche Aufschriften zusammengefasst, Hinweise mit Pause, Schalter aus dem URL-Hash, Debug-Anzeige in den Einstellungen, strenges „Bewegung reduzieren“
+  - [x] Feinschliff Abriss (E-047): das Teil fliegt zur sichtbaren Seite und landet nie hinter dem Gegner, in einer Wand oder auf dem Spieler; der Spieler rückt beim Finisher vom Ziel ab; die Nahaufnahme rahmt Spieler, Gegner und Flug im freien Bereich zwischen Anzeige und Bedienung und hält bis zur Landung; Schild, Zahl und „ABGERISSEN“ liegen nie auf Körper oder Teil; kurzer Abriss am Handy grösser
   - [ ] 60 Bilder/s im Stresstest auf einem echten Handy messen (hier nur Software-Rendering)
   - Gemessen (Hauptthread je Bild, Leinwand verborgen, 844x390 Touch, Qualität low, Software-Rendering dieses Rechners, Stand 473a39a): normaler Raum, der Bot spielt: CPU 1x p50 2,6 / p95 7,1 ms, CPU-Drossel 4x p50 6,9 / p95 15,4 ms. Stresstest (120 Gegner, 600 Geschosse): CPU 1x p50 6,9 / p95 19,6 ms, CPU-Drossel 4x p50 23,0 / p95 43,3 ms (bei einem Logikschritt je Bild 20,9 / 38,5 ms). Das heisst: das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht. Bilder pro Sekunde einer echten Grafikkarte lassen sich hier nicht messen.
   - [ ] Leistungsrunde: Pools je Gegner erst bei Bedarf, Bitmap-Schrift für Schadenszahlen, günstigeres Zeichnen der Gegner (Ziel: Stresstest im Budget bei CPU-Drossel 4x)
@@ -37,11 +38,11 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
 - [ ] **5. Endspiel:** Bedrohung mit Regel-Pool, Einsatzbefehle, Boss-Jagd, Kodex, Meisterschaft, Kalibrierungsnetz, Wochen-Operation, Erfolge, Ziel-Anzeige.
 - [ ] **6. Balance:** Simulation, Kurve gegen Abschnitt 9, `docs/BALANCE.md`. Keine Waffe und kein Rahmen dominiert, Nah- und Fernkampf sind beide stark.
   - Offen nach dem Lade-Rhythmus (E-048, E-049; Durchschnitt, gemischter Bot, `npm run sim`):
-    - Tötungszeit Elite 11,1 s, Ziel 15 bis 25 s.
-    - Raumzeit Kampf und Elite 43 s, Ziel 45 bis 90 s.
-    - Starke Kugeln und Fernkampf-Fähigkeiten 23 % des Schadens, Ziel 25 bis 40 %.
-    - Nahkampf gegen Fernkampf Faktor 1,5 in der Einsatzzeit, Ziel höchstens 1,4 (die Grenze gleichzeitiger Gegner im ersten Einsatz trifft den Fernkampf am stärksten).
-    - Beide Tasten halten gegen den Zyklus: 307 s gegen 305 s, praktisch gleich; der Zyklus muss sich deutlicher lohnen.
+    - Tötungszeit Elite 11,4 s, Ziel 15 bis 25 s.
+    - Raumzeit Kampf und Elite 44 s, Ziel 45 bis 90 s.
+    - Starke Kugeln und Fernkampf-Fähigkeiten 22 % des Schadens, Ziel 25 bis 40 %.
+    - Nahkampf gegen Fernkampf Faktor 1,6 in der Einsatzzeit, Ziel höchstens 1,4 (die Grenze gleichzeitiger Gegner im ersten Einsatz trifft den Fernkampf am stärksten).
+    - Beide Tasten halten gegen den Zyklus: 314 s gegen 304 s, also nur 3 % langsamer; der Zyklus soll sich deutlicher lohnen.
     - Die Einsatzzeit ist ein schwaches Mass für den Zyklus, weil das Tempo der Wellen und die Grenze gleichzeitiger Gegner sie bestimmen.
 - [ ] **7. Glanz:** Klang, Musik, Effekte, Barrierefreiheit, Tutorial im ersten Einsatz, Trainingsraum.
   - [ ] Einstellung Helligkeit (Boden-Kurve und Grundlicht je Gerät, siehe E-053)

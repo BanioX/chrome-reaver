@@ -20,7 +20,7 @@ import { FOE } from './feel';
 const WRECKS = 28;
 /** look of a wreck: dark scorched tint, embers and smoke for a few seconds */
 const WRECK = { tint: 0x4a4440, ember: 0xff7a2a, smoke: 6 };
-/** internal px under the top edge kept free for the HUD (elite plates are clamped below) */
+/** px (at base zoom) under the top edge kept free for the HUD (elite plates are clamped below; scaled with the zoom) */
 const PLATE_TOP = 56;
 /** margin of a plate to the left and right screen edges (internal px) */
 const PLATE_EDGE = 8;
@@ -39,7 +39,13 @@ export class FoeView {
   private glow: Phaser.GameObjects.Image[] = [];
   private ring: Phaser.GameObjects.Image[] = [];
   private lamp: Phaser.GameObjects.Image[] = [];
-  private plate: Phaser.GameObjects.Text[] = [];
+  /** elite name plates (view coordinates, origin bottom centre) and the enemy index each one shows (-1 none) */
+  readonly plate: Phaser.GameObjects.Text[] = [];
+  readonly plateOf: number[] = [-1, -1, -1, -1];
+  /** enemy index whose plate stays hidden (the torn elite while its part flies, E-047), -1 none */
+  plateOff = -1;
+  /** base zoom / current zoom: the HUD clamp is in base-zoom px (set by the renderer) */
+  zk = 1;
   /** size of the combo box at the top right of the screen (world px at the current zoom; set by the renderer) */
   readonly combo = { w: 0, h: 0 };
   private beepAt: Float32Array;
@@ -183,7 +189,8 @@ export class FoeView {
         }
       }
       // elite name plate: name, part icons (torn = dark), the icon of the Elite-Eigenschaft
-      if (e.elite && plates < this.plate.length) {
+      if (e.elite && plates < this.plate.length && e.idx !== this.plateOff) {
+        this.plateOf[plates] = e.idx;
         const tx = this.plate[plates++];
         const [ka, kb] = eliteNameKeys(e.nameA, e.nameB);
         const label = `${t(ka)} ${t(kb)}`;
@@ -192,7 +199,7 @@ export class FoeView {
         // (playtest finding 9: inside the safe area with a margin, and below the combo box where they would overlap)
         const half = tx.width / 2 + PLATE_EDGE;
         const px = Math.max(-hw + half, Math.min(hw - half, img.x));
-        let top = Math.max(-hh + PLATE_TOP, Math.min(hh - 14, img.y - img.displayHeight * img.originY - 10));
+        let top = Math.max(-hh + PLATE_TOP * this.zk, Math.min(hh - 14, img.y - img.displayHeight * img.originY - 10));
         const cb = this.combo;
         if (cb.w > 0 && px + half > hw - cb.w && top - tx.height < -hh + cb.h) top = -hh + cb.h + tx.height;
         tx.setVisible(true).setPosition(px, top);
@@ -207,7 +214,7 @@ export class FoeView {
         if (e.affixes.length) this.affixIcon(gTop, x0 + n * 7 + 5, iy + 2, e.affixes[0], AFFIX_COLOR[e.affixes[0]] ?? FOE.col);
       }
     }
-    for (let i = plates; i < this.plate.length; i++) if (this.plate[i].visible) this.plate[i].setVisible(false);
+    for (let i = plates; i < this.plate.length; i++) { this.plateOf[i] = -1; if (this.plate[i].visible) this.plate[i].setVisible(false); }
   }
   private tmp = [0, 0];
 
