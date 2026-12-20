@@ -168,6 +168,17 @@ Der Besitzer hat es freigestellt: «Wenn es besser ist, kannst du die Legendär-
 - **Fällt weg** (Auftrag §6 und §9): Seltenheit (Normal bis Uralt), Gegenstandsstufe, Güte, Eigenschaften, Legendäre Eigenschaften und Wirkstufe, Abdruck und Archiv der Legenden, Rang und Rang-Übertrag, Sätze, Sternkerne, Leerkern, Legenden-Splitter, Kernstaub, Umschmieden, Protokolle. R9 gilt nur noch, wo es nicht um Seltenheit geht (Schrott, Verwandlung, Bewegung, Felder, kein Tausch). Die Begriffe in `CLAUDE.md` führt die bauende Sitzung nach.
 - **Zahl:** Version 1.0 etwa 120 Einheiten (etwa 45 Waffen in 7 Familien, etwa 55 Körperteile, 8 Signaturen, 15 besondere aus Kisten und Nebenaufträgen). Demo etwa 30.
 
+### R14 Menüführung: Werkbank, Rad und Karte, kein Raster (entschieden am 20.12.2026)
+
+Der Besitzer bat zu prüfen: klassisches Inventar, Hangar oder Rad (20.12.2026). Claude entscheidet: **jedes für seine Aufgabe, ein Raster-Inventar für keine.**
+
+- **Kein klassisches Raster-Inventar.** Mit festen Einheiten, die man je einmal besitzt (R13), hätte ein Raster nur Nachteile: Sortieren statt Spielen (R7), und es zeigt nicht, worum es geht, den eigenen Körper.
+- **Die Werkbank** (der bisherige Hangar, jetzt im Nest): die Puppe von Null gross in der Mitte, rundherum acht Plätze (Kopf, Torso, Arme, Beine, Rücken, Kern, linke Hand, rechte Hand). Platz wählen, darunter erscheint die Reihe der eigenen Einheiten für diesen Platz, daneben das Blatt (R6) mit Vergleich. Am selben Ort: Ausbauen auf Mk II und III, Fähigkeiten der Waffe wählen, Schnellwahl für das Rad festlegen. Reiter oben: Bau, Sammlung (Arsenal-Seite), Tagebuch (Aufträge), Karte. Die Werkbank gibt es im Nest und an jedem Aufzug, nicht mitten im Kampf.
+- **Das Rad im Kampf** für den schnellen Wechsel der Waffen: Halten öffnet es in Zeitlupe, eines je Hand, mit bis zu acht Waffen der Schnellwahl und der leeren Faust. Gamepad: LB oder RB halten, Stick zeigt, loslassen wählt. Maus und Tastatur: Q oder E halten, Maus zeigt. Touch: lang auf den Waffen-Knopf der Hand drücken, ziehen, loslassen. Körperteile wechselt man nie über das Rad; im Kampf nur über einen Fund (Feldtausch, Vergleichskarte wie heute).
+- **Pause-Menü:** Karte, Tagebuch, Einstellungen. Kein Bau-Menü.
+- **Herkunft:** Das Rad übernimmt Logik und Bedienung des Ringmenüs aus dem eigenen Repo `BanioX/aschenmond` (`src/ui/ring.ts`: ziehen und loslassen, Maus, Mausrad, Stick, Seiten, Einrasten mit Ton und Vibration), mit neuem Aussehen im Stil der Fabrik (Metall, Cyan für den Spieler). Eintrag in `docs/DECISIONS.md`.
+- Alles mit Touch, Maus, Tastatur und Gamepad (`src/ui/nav.ts`), am Handy quer mit Daumen erreichbar.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -236,6 +247,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 3: Feste Einheiten, Waffenblatt und Meisterschaft (R5 bis R7, R13)
 
 - **Fertig, wenn:** Gegenstände feste Einheiten nach R13 sind (Seltenheit, Eigenschaften, Legenden und Gegenstandsstufe aus Code und Daten entfernt, Spielstand zieht um: alte Funde werden zur nächsten festen Einheit ihrer Art oder zu Schrott, mit Test); das Inventar die Sammlung zeigt; Mk I bis Mk III in der Werkstatt gehen; ein Blatt-Muster alle Einheiten zeigt; Fähigkeiten im Nest gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; Simulation, Wiki und `DESIGN.md` nachgeführt sind; alles mit Touch, Maus, Tastatur und Gamepad geht.
+- **Dazu R14:** die Werkbank mit Puppe und acht Plätzen statt der heutigen Hangar-Liste, das Rad im Kampf (aus `BanioX/aschenmond`), Pause-Menü mit Karte und Tagebuch.
 - **Tabu:** neue Zonen und Gegner.
 
 ### Paket 3b: Die Zone als Karte (R10, R11)
