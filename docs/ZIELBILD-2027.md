@@ -132,7 +132,11 @@ Wunsch des Besitzers vom 20.12.2026: «Ich will nicht immer von Raum zu Raum lau
 - **Gescriptete Momente als Daten:** Auslöser (Fläche betreten, Gegner besiegt, Kiste geöffnet, Zeit) starten einen kleinen Ablauf: Funkspruch von KILN, Förderband springt an, Decke bricht ein und öffnet einen Weg, eine Elite bricht durch die Wand, Licht geht aus. Ein Ablauf ist eine Liste von Schritten in `src/data`, kein eigener Code je Moment. Demo: 6 bis 8 solche Momente.
 - **Orientierung:** die Karte des Einsatzes (aufgedeckt, wo man war, mit Kisten und offenen Wegen) und der Wegweiser aus R10. Ziel des Einsatzes steht oben: «Finde den Weg zum Mahlwerk.»
 - **Wiederholung:** Die Karte bleibt gleich, damit man sie lernt und Abkürzungen kennt. Pro Einsatz wechseln Gegner, Elite-Orte, Inhalt der Kisten und einer von zwei Seitenflügeln. Eine erzeugte Karte kommt nicht in die Demo.
-- **Begriffe** neu in `CLAUDE.md` (Tabelle) nachführen: Abschnitt, Arena, Kiste, Abkürzung, Ablauf.
+- **Teile öffnen Wege** (die stärkste Verbindung zum Leitsatz: was ein Gegner trägt, kannst du haben). Was man abreisst, öffnet später Stellen, an denen man vorher vorbei musste: ein Kopf mit Scanner zeigt versteckte Kisten, der Greifhaken eines Rücken-Teils erreicht Anker, ein schwerer Hammer bricht brüchige Wände, Beine mit Sprung erreichen hohe Kanten. Davon lebt das Zurückkommen: man sieht eine Stelle zuerst und kann sie erst Einsätze später nutzen. Eine verschlossene Stelle zeigt, was sie braucht (Umriss des Teils oder der Karte). Demo: zwei solche Stellen (versteckte Kiste, brüchige Wand); Version 1.0 je Zone vier.
+- **Zugangskarten über Einsätze hinweg:** Eine Karte aus einem Einsatz öffnet eine Tür in einem anderen. Eine Tafel im Kodex zeigt, wo eine Karte gefunden und wo sie gebraucht wird. Version 1.0; die Demo hat nur die Karte einer Elite für den Seitenflügel.
+- **Aufzüge:** in jeder Karte zwei bis drei Aufzüge zum Hangar. Wer einen Aufzug erreicht hat, kann den nächsten Einsatz dort beginnen oder ihn verlassen, ohne Funde zu verlieren.
+- **Grösse:** eine Karte ist ein Netz mit einem Hauptweg und Abzweigen, kein Labyrinth; Ausgänge einer Fläche höchstens vier. Vorbild für die Dichte sind die Zonen der späten Iso-Rollenspiele (25 bis 35 Orte je Zone, davon ein Teil Sackgassen mit Belohnung); die Demo bleibt bei 8 bis 12 Abschnitten.
+- **Begriffe** neu in `CLAUDE.md` (Tabelle) nachführen: Abschnitt, Arena, Kiste, Abkürzung, Ablauf, Aufzug, Zugangskarte.
 
 ## 4. Was sich am Auftrag ändert
 
@@ -209,7 +213,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 3b: Die Zone als Karte (R10, R11)
 
 - **Zuerst der Versuch** aus R10, erweitert: drei verbundene Abschnitte mit Ebenen, Treppe, Kletterstelle, Seil, einer Kiste, einer Abkürzung und einem Ablauf.
-- **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 6 bis 8 Abläufe als Daten); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
+- **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 2 Aufzüge, 2 Stellen, die ein Teil öffnet, 6 bis 8 Abläufe als Daten); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
 - **Tabu:** neue Gegner, Waffen, Bosse (Paket 4).
 
 
