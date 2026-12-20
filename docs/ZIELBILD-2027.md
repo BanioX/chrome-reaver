@@ -111,12 +111,15 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
 - **Kung-Fu gehört der Faust.** Die Faust-Familie bekommt das Prügelspiel-Gefühl: schnelle Kette mit Tritt am Ende, Aufwärtshaken (Hochschleudern), Sprungtritt und Wirbeltritt als Fähigkeiten im Baum der Faust (R5). Demo, mit der Faust aus Paket 2 und 3.
 - **Ölspur:** wie R9, Version 1.0.
 - **Klettern und Seile kommen in die Demo** (Besitzer, 20.12.2026: «trotzdem Klettern und Seile schon in die Demo»; Claude hatte sie wegen des Aufwands nach Version 1.0 verschoben). Damit der Juni hält, in der kleinsten Form:
-  - Räume bekommen höchstens zwei Höhen: Boden und Empore. Keine freien Wände zum Klettern.
-  - **Kletterstellen** sind markiert (Leiter, Rohr, Kante mit Griffen). Wer an einer Kletterstelle ausweicht, zieht sich hoch auf die Empore oder springt hinunter. Keine neue Taste.
-  - **Seile** spannen sich zwischen zwei Ankern über eine Lücke oder eine Gefahr (Schmelze, Laser). Am ersten Anker wirft man das Seil mit derselben Aktion, dann läuft man darüber. Auf dem Seil kann man schiessen, nicht ausweichen.
-  - Die Empore hat einen Grund: Fernkampf von oben, eine Abkürzung, ein Fund, den man nur oben erreicht. Gegner können nicht hinauf, Fernkämpfer schiessen hinauf.
-  - Demo: 3 der Räume der Zone mit Empore, zusammen 4 Kletterstellen und 2 Seile.
-  - **Zuerst ein Versuch** (wie `spike/bake/`, am Anfang von Paket 4): ein Raum mit Empore, zwei Kletterstellen und einem Seil. Prüfen: Liest man am Handy, wer oben und wer unten steht? Hält die Bildzeit? Wie viele Tage kostet ein Raum? Geht der Versuch nicht auf, erfährt der Besitzer das in drei Sätzen, mit Vorschlag.
+  - **Räume aus mehreren Flächen wie im frühen Space Explorer X** (Repo `BanioX/A1X`, `src/terrain.ts` und `src/gen.ts`, Stand 50afc01; Wunsch des Besitzers vom 20.12.2026): Jeder Raum ist eine Höhenkarte aus Zeilen (`0` bis `2` Ebene, `#` Mauer, `~` Abgrund). Daraus entstehen Plateaus, Senken, Galerien und Abgründe. Nachbar-Ebenen verbindet eine Treppe oder Rampe, man läuft hinauf. In der Demo höchstens drei Ebenen (0, 1, 2).
+  - **Kletterstellen** sind markiert (Leiter, Rohr, Kante mit Griffen) und verbinden Flächen, zwischen denen keine Treppe liegt. Wer dort ausweicht, zieht sich hoch oder springt hinunter. Keine neue Taste.
+  - **Seile** spannen sich zwischen zwei Ankern über einen Abgrund oder eine Gefahr (Schmelze, Laser). Am ersten Anker wirft man das Seil mit derselben Aktion, dann läuft man darüber. Auf dem Seil kann man schiessen, nicht ausweichen.
+  - **Abgründe sind eine Waffe:** Ein taumelnder Gegner, den ein schwerer Schlag trifft, stürzt hinein (wie der Rammstoss in A1X). Sein Teil fällt dann nicht, so lohnt der Abriss weiter.
+  - Höhe hat einen Grund: Fernkampf von oben, eine Abkürzung, ein Fund, den man nur oben erreicht. Nahkämpfer nehmen die Treppe, Fernkämpfer schiessen hinauf.
+  - **Wegweiser wie in A1X:** Nach dem Säubern zeigen Pfeile am Boden den Weg zur offenen Tür, ein Puls läuft voraus. Ist einige Sekunden kein Gegner zu sehen, zeigen Pfeile in Ofen-Orange zum nächsten. Der Weg folgt den Treppen, Kletterstellen und Seilen.
+  - Die Logik (Höhenkarte, Wegfelder, Sichtlinie) wird aus A1X nach `src/core` übernommen und angepasst, die Darstellung neu in Phaser gebaut. Herkunft in `docs/DECISIONS.md`.
+  - Demo: die Räume der Zone aus mehreren Flächen, zusammen mindestens 4 Kletterstellen und 2 Seile; Wegweiser in jedem Raum.
+  - **Zuerst ein Versuch** (wie `spike/bake/`, am Anfang von Paket 4): ein Raum aus drei Ebenen mit Treppe, zwei Kletterstellen, einem Seil über einem Abgrund und dem Wegweiser. Prüfen: Liest man am Handy, wer oben und wer unten steht? Finden die Gegner ihren Weg? Hält die Bildzeit? Wie viele Tage kostet ein Raum? Geht der Versuch nicht auf, erfährt der Besitzer das in drei Sätzen, mit Vorschlag.
 
 ## 4. Was sich am Auftrag ändert
 
@@ -148,7 +151,7 @@ Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem 
 | Legenden | 8 | etwa 20 | 60 |
 | Protokolle | 10 | 25 | 40 |
 | Lackierungen | 3 | 10 | |
-| Räume mit Empore (Klettern, Seile) | 3 | in jeder Zone | |
+| Räume aus Flächen (Ebenen, Klettern, Seile, Wegweiser) | alle Räume der Zone, bis 3 Ebenen | jede Zone | |
 | Spielzeit | erster Durchgang 20 bis 30 Minuten, danach wiederholbar | 3 bis 5 Stunden bis zum Ende, danach Bedrohung | |
 
 Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
@@ -191,7 +194,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); drei Räume mit Empore, vier Kletterstellen und zwei Seilen stehen (R10, nach dem Versuch); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); die Räume aus mehreren Flächen mit vier Kletterstellen, zwei Seilen und dem Wegweiser stehen (R10, nach dem Versuch); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -234,7 +237,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Eigene Menüs je Waffe** (R6).
 - **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
 - **Mehrere Verwandlungs-Formen, weitere Feld-Paare:** nach Version 1.0, erst eine Form und Öl mit Feuer (R9).
-- **Freies Klettern an jeder Wand, mehr als zwei Höhen:** nach Version 1.0 (R10; die Demo hat Kletterstellen und Seile).
+- **Freies Klettern an jeder Wand, mehr als drei Ebenen:** nach Version 1.0 (R10; die Demo hat Kletterstellen und Seile).
 - **Freie Sprung-Taste:** Höhe gibt es über Hochschleudern, Luftkombo, Aufschlag und Sprung-Fähigkeiten; am Handy sind schon acht Bedienflächen belegt.
 
 ## 9. Für die Sitzung, die baut
@@ -261,4 +264,4 @@ Der Anfang, die Turm-Karte, der Zähler und die Schluss-Karte gehören zu Paket 
 
 ## 11. Zeitrisiko Klettern und Seile
 
-Klettern und Seile in der Demo kosten nach Schätzung von Claude zwei bis drei Wochen (Höhen in Räumen, Kamera, Wegsuche der Gegner, Bedienung, Tests). Sie liegen in Paket 4, dem knappsten Monat vor dem Anmeldeschluss. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Räume mit Empore auf einen. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.
+Klettern und Seile in der Demo kosten nach Schätzung von Claude zwei bis drei Wochen (Höhen in Räumen, Kamera, Wegsuche der Gegner, Bedienung, Tests); die Höhenkarte und die Wegfelder aus A1X sparen davon einen Teil. Sie liegen in Paket 4, dem knappsten Monat vor dem Anmeldeschluss. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Kletterstellen, zuletzt die Ebenen auf zwei. Der Wegweiser bleibt immer. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.
