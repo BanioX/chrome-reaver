@@ -224,6 +224,23 @@ Schon im Spiel: sieben Schadensarten, sieben Zustände (Brand, Schock, Frost, Ko
 - **Kettenreaktionen** (das «Combo Wombo»): Eine Kombo kann die nächste auslösen, auch über die Umgebung. Neue Kombos mit der Welt: Ölbrand (Öl und Feuer), Starkstrom im Kühlbecken (Wasser und Schock: der ganze Becken-Bereich unter Strom), Säure auf Wucht (ein Panzer mit Korrosion bricht beim schweren Schlag ganz), EMP auf den Verdoppler (er platzt als zweiter EMP), explodierende Tanks und Dampfventile. Eine Anzeige zählt mit («KETTENREAKTION x3») und gibt Ladung. Grenze: höchstens 4 Glieder je Kette und höchstens 3 Lichtblitze je Sekunde (Bewegung reduzieren: keine Blitze); die Bildzeit am Handy-Modell wird mit Ketten gemessen.
 - **Blendgranate:** kein weisser Vollbild-Blitz (Lichtblitz-Regel); der Elektro-Blitz wirkt als Ring und lässt Gegner taumeln.
 
+### R17 Verwandlung, Spezialangriffe, Heilen, Kodex, Technik (entschieden am 20.12.2026)
+
+Fragen des Besitzers vom 20.12.2026: Verwandlungen, Spezialangriffe wie in den alten Iso-Rollenspielen, Nahrung, Leben und Mana, Schlüssel und Missionsgegenstände, ein Kodex zum Sammeln, Internet, Shell-Befehle, CPU und GPU, Android, Mensch und Cyborg, eine böse Fabrik-KI, ein Anzug wie ein fliegender Panzer. Fremde Namen kommen nicht ins Spiel, nur die Stimmung.
+
+- **Verwandlung: der Exo-Rahmen** (Auftrag «Ult: Exo-Rahmen»; Ladung statt langer Abklingzeit nach R9). Ein Panzer baut sich in Sekunden um Null: grösser, schwerer, eigene Angriffe, kurz Schweben mit Düsen. Freigeschaltet in der Geschichte: Null reisst dem Glutvogt (Akt 2) den Reaktor heraus und baut ihn als Kern ein. Version 1.0 hat eine Form; die zweite holt man sich vom Endboss für den zweiten Durchgang. Nicht in der Demo; die Demo zeigt ihn am Ende im Bild der Serienfertigung als Ausblick.
+- **Spezialangriffe:** Jede Waffenfamilie hat einen Spezialangriff, freigeschaltet über ihre Meisterschaft (R5). Er kostet die volle Ladeleiste und ist der grosse Moment der Familie (Faust: ein Wirbel aus Tritten; Hammer: Schlag, der den Boden aufreisst; Pulsgewehr: Durchschuss durch alle in einer Linie). Demo: drei Familien. Die Taste legt die bauende Sitzung im Entwurf fest; keine neue Bedienfläche am Handy.
+- **Leben und «Mana»:** Null isst nicht. Leben sind Schild, Panzer und Struktur (wie heute), «Mana» ist die Ladung, dazu die Ladungen der Gadgets (R16). **Heilen:** ein Reparaturspray mit drei Ladungen im Gürtel (immer dabei, im kleinen Rad des Gürtels), aufgefüllt an jedem Aufzug; dazu Reparaturen, die Gegner fallen lassen (wie heute). Keine Vorräte zum Kaufen.
+- **Schlüssel und Missionsgegenstände: ja** (R11): Zugangskarten, Ventile, Codes. Sie liegen in einer eigenen Tasche im Tagebuch, nicht bei den Einheiten. Eine Tür zeigt, was ihr fehlt. Was nicht mehr gebraucht wird, verschwindet von selbst.
+- **Kodex zum Sammeln: ja.** Jede Gegnerart hat einen Eintrag, der sich in drei Stufen füllt: gesehen, besiegt, jedes Teil einmal abgerissen. Er zeigt Schwachstellen, welche Teile sie trägt und wo sie lebt. Ein voller Eintrag gibt jeder Einheit dieser Gegnerart kostenlos Mk II. Dazu im Kodex: Einheiten (Sammlung, R13), Fundstücke, Befreite. Demo: 8 Einträge.
+- **Technik als Spielzeug:**
+  - **Terminals mit Konsole:** An Terminals wählt man Befehle aus einer Liste (auch mit Touch und Gamepad), etwa «ls» zeigt versteckte Türen, «kill» schaltet ein Geschütz ab, «sudo» braucht ein Passwort aus einem Fundstück. Eine Art Rätsel für Nebenaufträge und Wege. Erfundene Ausgaben, kein echtes System.
+  - **Funkmasten des Netzes:** Wer einen Masten hackt, deckt die Karte der Zone auf und hört Funk mit.
+  - **Hacken von Gegnern** gibt es schon (Zustand Hack): ein gehackter Gegner kämpft kurz für Null.
+  - **CPU und GPU als Teile:** Die Kern-Teile heissen schon Nervenchip, Herzpumpe, Synapse, Kühlkreis. Neu als Fähigkeit eines Kern-Teils: **Übertakten** (alles schneller für einige Sekunden, danach Hitze und kurz langsamer).
+- **Android, Cyborg, Mensch:** Gegner und Rahmen sind Androiden oder Cyborgs (Auftrag, Rahmen-Tabelle). **Menschen gibt es im Tiegel nicht mehr.** Die Fundstücke erzählen, wer den Befehl «Nichts verlässt den Tiegel unfertig» geschrieben hat. Die Sammlerin ist ein Cyborg, die letzte der alten Arbeiterinnen. Cyborgs stilisiert, ohne Ekel (Auftrag).
+- **Die böse Fabrik-KI und der fliegende Panzer:** KILN und der Exo-Rahmen sind genau das, mit eigenen Namen und eigenem Aussehen. Keine Namen, Bilder oder Sätze aus Filmen.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -256,6 +273,8 @@ Schon im Spiel: sieben Schadensarten, sieben Zustände (Brand, Schock, Frost, Ko
 | Bosse, Wächter | 1 und 1 | 6 und 5 |
 | Befreite, Fundstücke | 5 und 6 | 20 und 30 |
 | Gadgets (R16) | 4 | 8 |
+| Exo-Formen (R17) | 0 (nur als Ausblick) | 1, dazu 1 im zweiten Durchgang |
+| Spezialangriffe (R17) | 3 | 7 |
 | Kettenreaktionen mit der Umgebung | 2 | 6 |
 | Lackierungen | 3 | 10 |
 
@@ -306,7 +325,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo (Akt 1, erster Teil)
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funke folgt als Begleiter mit Licht, Schweissen und Hinweis (R15); der Wächter ist ein Paar mit einer Kombo, die ein Abriss bricht (R15); vier Gadgets und mindestens zwei Kettenreaktionen mit der Umgebung gehen (R16); der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funke folgt als Begleiter mit Licht, Schweissen und Hinweis (R15); der Wächter ist ein Paar mit einer Kombo, die ein Abriss bricht (R15); vier Gadgets und mindestens zwei Kettenreaktionen mit der Umgebung gehen (R16); Spezialangriffe für drei Familien, Reparaturspray, Schlüssel-Tasche, Kodex mit 8 Einträgen und ein Terminal mit Konsole stehen (R17); der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 

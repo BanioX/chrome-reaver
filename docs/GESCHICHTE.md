@@ -24,7 +24,7 @@ Der **Tiegel** ist eine Fabrik in Form eines Turms über einer Schlackewüste. U
 | **Null** | Ein ausgemusterter Prototyp, der aus dem Schmelzofen gekrochen ist. Spricht wenig. | Die Spielfigur. Baut sich aus den Teilen seiner Jäger neu auf. |
 | **KILN** | Die Fabrik-KI. Höflich, ruhig, nie wütend. Nennt Null je Akt anders: Fremdmaterial, Störfall, Bedrohung. | Spricht über die Lautsprecher der Fabrik. Schickt Jäger, öffnet und schliesst Wege. |
 | **Funke** | Eine kleine Schweiss-Einheit, eingeklemmt in einer Presse der Schrotthalde. Redet zu viel, lacht über alles. | Wird in Akt 1 befreit und folgt Null danach als Begleiter (Zielbild R15): Licht, Schweissen, Hinweise, Funken gegen Gegner. Fehlt in Akt 2 nach seinem Geständnis eine Zeit lang. |
-| **Die Sammlerin** | Eine alte Lade-Einheit, die in der Schlacke ein Versteck für freie Einheiten gebaut hat: das Nest. | Der Hangar ist ihr Nest. Sie nimmt die Befreiten auf und gibt Aufträge. |
+| **Die Sammlerin** | Ein alter Cyborg, die letzte der Arbeiterinnen, die den Tiegel einst bedient haben (Zielbild R17). Hat in der Schlacke ein Versteck für freie Einheiten gebaut: das Nest. Weiss mehr über den alten Befehl, als sie sagt. | Der Hangar ist ihr Nest. Sie nimmt die Befreiten auf und gibt Aufträge. |
 | **Mahlwerk** | Der Recycler-Mech der Schrotthalde. | Boss von Akt 1 (gibt es schon). |
 | **Glutvogt** | Der Aufseher des Hochofens, aus Teilen von hundert Einheiten gebaut (Name aus Auftrag §8). | Boss von Akt 2. |
 | **KILN-Kern** | KILN selbst, in einem Körper. | Endboss. |
@@ -44,7 +44,7 @@ Das Spiel dauert etwa 5 Stunden (Zielbild R12): drei Akte in fünf Zonen, jede Z
 
 - Die Jäger sehen jetzt aus wie Null, mit Teilen, die Null selbst getragen hat. **Was du getragen hast, trägt jetzt der Gegner.** Das ist der Leitsatz umgedreht.
 - In Fundstücken und Funksprüchen zeigt sich: Null ist nicht irgendein Prototyp. Er war der erste Rahmen, auf dem alle Androiden des Tiegels gebaut sind.
-- Der **Glutvogt** hält den Weg nach oben. Er reisst im Kampf Teile von Null ab, und man holt sie sich zurück.
+- Der **Glutvogt** hält den Weg nach oben. Er reisst im Kampf Teile von Null ab, und man holt sie sich zurück. Wer ihn besiegt, reisst ihm den Reaktor heraus: Null bekommt den Exo-Rahmen, die Verwandlung (Zielbild R17).
 - **Wendung am Ende von Akt 2:** Funke gesteht über Funk, dass KILN ihn in die Presse gelegt hat, damit Null ihn findet. Funke sollte Null zum Kern führen. Er hat es getan und will jetzt nicht mehr.
 
 ### Akt 3: Bedrohung (KILN-Kern)
