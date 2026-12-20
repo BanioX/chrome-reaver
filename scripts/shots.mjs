@@ -79,6 +79,8 @@ const SCENES = {
   async title(page) {
     await page.goto(BASE + '/?q=high');
     await page.waitForSelector('.title-screen', { timeout: 60_000 });
+    // the boot splash fades out over the title (0.6 s) and is then removed: wait for that, or its lettering shows through the logo
+    await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 30_000 });
   },
   async hangar(page) {
     await page.goto(BASE + '/?q=high');
