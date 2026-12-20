@@ -4,7 +4,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 ## Stand
 
-Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy fertig: Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
+Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abriss-Finisher, Lade-Rhythmus, erster Einsatz mit Boss und Signaturteil. Offen sind drei Punkte: die Spass-Prüfung durch den Besitzer, die Leistungsrunde für den Stresstest (das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht) und die Messung auf einem echten Handy. Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
 ## Phasen
 
@@ -30,6 +30,11 @@ Phase 1 ist fertig. Phase 2 ist bis auf die Messung auf einem echten Handy ferti
   - [x] F Zusammenbau: Boss auf dem Bildschirm, Signatur-Inszenierung, Abnahme als Prüfungen, Altlasten entfernt, Galerie, Spass-Prüfung, Meldung
   - [x] Feinschliff Bildschirm nach dem Spieltest: Bosskamera auf die Mitte von Spieler und Boss (Boss ganz unter dem HUD am Handy), schmale Boss-Leiste, eigene Figur mit kühlem Rand, Gegner mit warmem Rand, Hangar am Handy ohne Überlauf mit den neuen Funden vorne, Schadenszeilen der Waffen in der Vergleichskarte, Warnflächen hell, gleiche Aufschriften zusammengefasst, Hinweise mit Pause, Schalter aus dem URL-Hash, Debug-Anzeige in den Einstellungen, strenges „Bewegung reduzieren“
   - [x] Feinschliff Abriss (E-047): das Teil fliegt zur sichtbaren Seite und landet nie hinter dem Gegner, in einer Wand oder auf dem Spieler; der Spieler rückt beim Finisher vom Ziel ab; die Nahaufnahme rahmt Spieler, Gegner und Flug im freien Bereich zwischen Anzeige und Bedienung und hält bis zur Landung; Schild, Zahl und „ABGERISSEN“ liegen nie auf Körper oder Teil; kurzer Abriss am Handy grösser
+  - [x] Anzeige nach dem zweiten Spieltest (E-050, E-051): Aktionen eines Funds immer sichtbar, Hinweise nennen die benutzte Taste, Ausweich-Hinweis vor der Elite, Cyan nur für die eigene Figur, keine dunkle Fläche hinter der Anzeige
+  - [x] Lade-Rhythmus (E-048) und Kurve des ersten Einsatzes (E-049): die Ladeleiste ist ein Magazin mit den Signalen GELADEN, ENTLADEN und LEER, der Abzug verzeiht, ein Hinweis erklärt den Zyklus; in den frühen Räumen des ersten Einsatzes leben höchstens drei Gegner zugleich
+  - [x] Boden heller (E-053), Schredderfaust als übergrosse Mahlfaust
+  - [ ] Spass-Prüfung durch den Besitzer: Macht der Wechsel aus Nah- und Fernkampf Freude, fühlt sich der Abriss gut an, will man den Boss nochmal?
+  - [ ] Galerie neu erzeugen und durchsehen (`npm run shots`), Lade-Signale im echten Kampf ansehen, Fahrer ohne Ausweichen wiederholen
   - [ ] 60 Bilder/s im Stresstest auf einem echten Handy messen (hier nur Software-Rendering)
   - Gemessen (Hauptthread je Bild, Leinwand verborgen, 844x390 Touch, Qualität low, Software-Rendering dieses Rechners, Stand 473a39a): normaler Raum, der Bot spielt: CPU 1x p50 2,6 / p95 7,1 ms, CPU-Drossel 4x p50 6,9 / p95 15,4 ms. Stresstest (120 Gegner, 600 Geschosse): CPU 1x p50 6,9 / p95 19,6 ms, CPU-Drossel 4x p50 23,0 / p95 43,3 ms (bei einem Logikschritt je Bild 20,9 / 38,5 ms). Das heisst: das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht. Bilder pro Sekunde einer echten Grafikkarte lassen sich hier nicht messen.
   - [ ] Leistungsrunde: Pools je Gegner erst bei Bedarf, Bitmap-Schrift für Schadenszahlen, günstigeres Zeichnen der Gegner (Ziel: Stresstest im Budget bei CPU-Drossel 4x)
