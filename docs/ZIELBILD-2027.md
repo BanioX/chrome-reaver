@@ -102,6 +102,16 @@ Grundlage: die Recherche «Was gute Loot-Spiele richtig machen» (Claude Doc vom
 - **Kein freier Tausch.** Stattdessen zeigt man seinen Bau (Bild des Baus zum Teilen). Teile weitergeben nur zu zweit am selben Gerät, nach Version 1.0 (Abschnitt 8).
 - **Zuerst drei billige Versuche**, bevor etwas davon gebaut wird (Anfang von Paket 3): Legenden in der Simulation zählen; den Abriss in drei Stärken als Handy-Video; die Fundkarte drei Sekunden lang zeigen und prüfen, ob man sie liest.
 
+### R10 Springen, Haken, Kung-Fu (entschieden am 20.12.2026)
+
+Wünsche des Besitzers vom 20.12.2026: über Laser am Boden springen, mit einem Haken an Wänden hochziehen, Seile zwischen Flächen werfen und darüber laufen, Ölspur legen, Kung-Fu-Schläge wie in alten Prügelspielen. Entschieden von Claude (Auftrag des Besitzers: «Du empfiehlst und arbeitest in Loops»); sein «trotzdem» geht vor.
+
+- **Ausweichen ist ein kleiner Sprung.** Wer ausweicht, springt über Laser und Fallen am Boden. So gibt es das Springen ohne neue Taste (am Handy sind acht Bedienflächen belegt). Demo: eine Bodenfalle (Laser-Linie, die an- und ausgeht) in den Räumen der Zone.
+- **Der Greifhaken ist eine Fähigkeit eines Rücken-Teils.** Er zieht dich zu einem Gegner oder zu einem Ankerpunkt an der Wand, auch über eine Lücke im Boden. Version 1.0, nicht die Demo.
+- **Kung-Fu gehört der Faust.** Die Faust-Familie bekommt das Prügelspiel-Gefühl: schnelle Kette mit Tritt am Ende, Aufwärtshaken (Hochschleudern), Sprungtritt und Wirbeltritt als Fähigkeiten im Baum der Faust (R5). Demo, mit der Faust aus Paket 2 und 3.
+- **Ölspur:** wie R9, Version 1.0.
+- **Nicht in Version 1.0:** an Wänden hochklettern und Seile zum Darüberlaufen. Beides braucht Räume mit mehreren Höhen; die Räume sind heute flach, und jeder Raum müsste neu gebaut werden. Geparkt in Abschnitt 8.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -174,7 +184,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
@@ -217,6 +227,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Eigene Menüs je Waffe** (R6).
 - **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
 - **Mehrere Verwandlungs-Formen, weitere Feld-Paare:** nach Version 1.0, erst eine Form und Öl mit Feuer (R9).
+- **Klettern an Wänden, Seile zwischen Flächen:** braucht Räume mit Höhen; nach Version 1.0 prüfen (R10).
 - **Freie Sprung-Taste:** Höhe gibt es über Hochschleudern, Luftkombo, Aufschlag und Sprung-Fähigkeiten; am Handy sind schon acht Bedienflächen belegt.
 
 ## 9. Für die Sitzung, die baut
