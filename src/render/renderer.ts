@@ -869,6 +869,8 @@ export class Renderer {
       const fade = d.life - 0.25;
       d.tx.setPosition(v.vx(d.x, d.y), v.vy(d.x, d.y) - d.z).setAlpha(d.t > fade ? (d.life - d.t) / 0.25 : 1).setScale(d.s * (d.t < 0.07 && !d.still ? 1.7 - d.t * 10 : 1));
     }
+    // browser tests: the flight record of this frame, now that the texts stand where they are drawn
+    if (this.tearFx.recOn) this.tearFx.recordFrame();
     this.drawLights(dt, hw, hh);
     this.drawFog(dt, hw, hh);
     // Farbsaum

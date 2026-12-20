@@ -174,6 +174,8 @@ export class TearFx {
   /** test record of the last flights; only filled while recOn is set (browser tests), the game never pays for it */
   readonly rec: TearFrame[] = [];
   recOn = false;
+  /** flight frames of this frame that wait for their record (taken at the end of the frame, see recordFrame) */
+  private recQ: [Flight, number, number, number][] = [];
   /** the "ABGERISSEN" label of the last tear (to tell it from other labels) */
   private label: { tx: Phaser.GameObjects.Text } | null = null;
   private landedNow = false;
@@ -356,8 +358,17 @@ export class TearFx {
         r.onSfx('tearLand', { pan: r.pan(f.x1, f.y1) });
         if (f.full) this.landedNow = true;
       }
-      if (k < 1 && this.recOn) this.record(f, k, sx, sy - z);
+      if (k < 1 && this.recOn) this.recQ.push([f, k, sx, sy - z]);
     }
+  }
+  /**
+   * Test record of this frame's flights. The renderer calls it at the end of the frame, after the texts were laid out:
+   * a label born in this frame (ABGERISSEN) gets its string and its place only there, before that its pooled text
+   * object still sits where it was used last.
+   */
+  recordFrame(): void {
+    for (const q of this.recQ) this.record(q[0], q[1], q[2], q[3]);
+    this.recQ.length = 0;
   }
   /** the part landed this frame (full moment) */
   get landed(): boolean { return this.landedNow; }

@@ -126,9 +126,11 @@ test('S4: im Elite-Raum steht der Ausweich-Hinweis, bis einmal ausgewichen wurde
   await expect(page.locator('.h-hint.on')).toContainText('[');
   await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(15));
   await expect(page.locator('.h-hint.on')).toContainText('Perfekt-Ausweichen');
-  // one dodge: the hint is done
-  await page.keyboard.press('Space');
-  await expect.poll(() => page.evaluate(() => document.querySelector('.h-hint.on')?.textContent ?? '')).not.toContain('Perfekt-Ausweichen');
+  // one dodge: the hint is done (pressed until the dash went through: the figure can be busy at the first press)
+  await expect.poll(async () => {
+    await page.keyboard.press('Space');
+    return page.evaluate(() => document.querySelector('.h-hint.on')?.textContent ?? '');
+  }).not.toContain('Perfekt-Ausweichen');
   expect(errs).toEqual([]);
 });
 
