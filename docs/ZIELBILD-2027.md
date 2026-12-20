@@ -1,0 +1,211 @@
+# Zielbild 2027: Nachtrag zum Auftrag
+
+Stand 20.12.2026. Diese Datei hält fest, was der Besitzer am 20.12.2026 als Zielbild genannt hat, was daraus entschieden wurde und in welchen Paketen es gebaut wird. Sie ergänzt `docs/AUFTRAG.md`. Wo sie dem Auftrag widerspricht, gilt diese Datei (Abschnitt 4). Die Regeln aus `CLAUDE.md` gelten unverändert.
+
+Geschrieben in einer Planungs-Sitzung, die kein Stück Spiel geändert hat. Gebaut wird in eigenen Sitzungen, ein Paket je Sitzung (Abschnitt 9).
+
+## 1. Was der Besitzer will
+
+Sinngemäss in seinen Worten (20.12.2026):
+
+- «Jeder macht seinen Wunschbuild.» «Jeder spielt, wie er will.»
+- Nur mit Fäusten kämpfen und sie im Hangar ausbauen. Zwei Hämmer, zwei Schwerter, ein Hammer und ein Schwert. Eine Pistole und ein Gewehr, zwei Gatlings.
+- «Genug Loot. Genug Upgrades. Viel Variabilität. Viel Spass.»
+- Viele sichtbare Varianten. Held und Gegner sehen heute aus «wie Blobs».
+- Ein reiches Inventar, eigene Bäume, Skills und Fähigkeiten, «an die Waffen gebunden am besten und nicht an den Charakter».
+- Offen war für ihn: Story-Spiel, Mehrspieler oder Wellen-Spiel.
+- Ziel: eine Demo am Steam Next Fest im Juni 2027.
+
+## 2. Was es wird
+
+- **Form: Beutezug in Einsätzen**, wie in Auftrag §7. Kurze Einsätze aus Räumen mit Boss, dazwischen der Hangar. Diese Form zahlt am meisten auf das Zielbild ein: Jede neue Waffe wirkt in jedem Raum, und die Wiederholung kommt aus den Bauten, nicht aus teurem Einmal-Inhalt.
+- **Kein Story-Spiel.** Die Geschichte bleibt leicht wie im Auftrag §1 (Funksprüche, 3 Akte, ein Ende).
+- **Kein Mehrspieler in Version 1.0** (Abschnitt 8 nennt den späteren Weg).
+- **Kein eigener Wellen-Modus in Version 1.0.** Räume haben schon Wellen; gekämpft wird aktiv mit zwei Händen.
+- **Zweiter Leitsatz neben dem ersten: Zwei Hände. Nimm, was du willst.**
+- **Grundsatz für alle Inhalte: Vielfalt soll sich multiplizieren, nicht addieren.** 7 Waffenfamilien ergeben 28 Paare, ohne dass ein Paar eigenen Inhalt braucht.
+
+## 3. Die Regeln des Zielbilds
+
+### R1 Zwei Hände
+
+Die Plätze `melee` und `ranged` werden zu zwei Hand-Plätzen (linke Hand, rechte Hand). Jede Waffe passt in jede Hand: zwei Nahkampfwaffen, zwei Fernkampfwaffen oder gemischt. Alle Waffen sind einhändig, auch der Hammer (heute Haltungsklasse `2h`).
+
+- Jede Hand hat ihre Taste (heute `attack` und `fire`). Jede Hand-Taste zeigt das Bild ihrer Waffe.
+- Die Bedienung je Waffenart bleibt: Nahkampf tippen und halten (E-005, E-012), Fernkampf halten.
+- Die vier Fähigkeits-Tasten bleiben: zwei je Hand.
+- Der Rang gehört weiter dem Platz, also der Hand.
+- Spielstand: Umzug in `migrate()` (die alte Nahkampfwaffe in die eine Hand, die alte Fernkampfwaffe in die andere), `SAVE_VERSION` hoch, Test.
+
+### R2 Die leere Hand ist eine Faust
+
+Ist eine Hand leer, schlägt sie als Faust (Familie `fist`; die Haltungsklasse `fist` gibt es schon). Die Faust nimmt ihre Stärke aus dem Arm-Teil (Stufe, Güte und Rang des Platzes Arme); ohne Arm-Teil schlägt die Faust des Rahmens. «Fäuste im Hangar ausbauen» heisst also: Arme aufwerten und den Baum der Familie Faust füllen. Ein Bau ganz ohne Waffen ist ein vollwertiger Bau. Die Schredderfaust bleibt eine Signatur-Waffe der Familie Faust.
+
+### R3 Eine Kette für beide Hände
+
+Es gibt eine Kette mit fünf Schritten. Jeder Druck setzt sie fort, mit der Waffe der gedrückten Hand: Schritt n der Familie dieser Hand (`<familie>.atk<n>`). Links, rechts, links ergibt so von selbst gemischte Kombos, ohne eine Tabelle je Paar. Ein Handwechsel in der Kette wird belohnt (ein Wert in `balance.ts`, zum Beispiel ein schnellerer nächster Hieb). Ein Schuss setzt die Kette wie heute fort. Zwei Fernkampfwaffen feuern unabhängig voneinander.
+
+### R4 Ladung gilt für jedes Paar
+
+Eine Leiste wie heute, mit den Signalen GELADEN, ENTLADEN und LEER (E-048). Neu ist nur, wer lädt und wer entlädt:
+
+- **Leichte Treffer laden:** Nahkampf wie heute, normale Schüsse wenig (neu, damit ein Bau mit zwei Fernkampfwaffen laden kann). Perfekt-Ausweichen lädt wie heute.
+- **Starke Angriffe entladen:** bei Fernkampf die starken Runden (wie heute), bei Nahkampf und Faust ein geladener schwerer Hieb (neu).
+- Mit einer Nahkampf- und einer Fernkampfwaffe spielt sich das Spiel wie heute; der geladene schwere Hieb kommt als Möglichkeit dazu.
+- Beide Tasten halten darf in keinem Bau die beste Spielweise sein (die Lehre aus E-048).
+
+Die Zahlen legt die Simulation fest, nicht diese Datei.
+
+### R5 Fähigkeiten und Baum gehören der Waffenfamilie
+
+Jede Waffenfamilie hat eine Meisterschaft, die durch Benutzen steigt, und einen kleinen Baum. Der Charakter hat keinen Baum.
+
+- Je Familie 4 Fähigkeiten. Je Waffe in der Hand sind 2 aktiv, gewählt im Hangar aus den freigeschalteten. Zwei Hämmer können vier verschiedene Hammer-Fähigkeiten tragen.
+- Je Familie 3 Gabelungen: An jeder wählt man A oder B, jederzeit kostenlos umstellbar. Eine Gabelung ändert, wie sich ein Angriff verhält, nicht nur eine Zahl.
+- Meisterschaft Stufe 1 bis 10 schaltet frei: Fähigkeit 3 und 4, die drei Gabelungen, ein anderes Ketten-Ende, kleine gedeckelte Werte.
+- Ein Fund würfelt keine Fähigkeiten mehr. Er bringt Werte, Eigenschaften und die Legende. Signatur-Waffen behalten ihre zwei festen Boss-Fähigkeiten.
+- Die Meisterschaft gehört der Familie im Spielstand, nie dem einzelnen Fund: Ein besserer Hammer kostet keinen Fortschritt (Auftrag §2, Regel 3).
+- Baum und Stufen sind Daten in `src/data`. Eine Familie hinzufügen heisst eine Tabelle füllen.
+
+### R6 Ein Blatt für alles
+
+Ein Blatt («Waffenblatt») zeigt jeden Gegenstand nach demselben Muster: Bild, Name, Seltenheit, Werte, Legende; bei Waffen dazu die zwei aktiven Fähigkeiten und der Baum der Familie. Keine eigenen Menüs je Waffe oder je Typ: Unterschiede stehen in den Daten, nicht im Aufbau. Im Hangar stehen die beiden Hände oben.
+
+### R7 Reich an Dingen, arm an Verwaltung
+
+Reich heisst: viele verschiedene Dinge, die man finden, tragen und sehen kann. Es heisst nicht: viel aufräumen.
+
+- Das Lager bleibt eine Liste je Platz mit Vergleich. Dazu kommen Filter nach Familie und Seltenheit, Sperren und automatisches Zerlegen nach Seltenheit.
+- Eine Arsenal-Seite im Kodex zeigt alle Familien, Teile, Legenden und Signaturen, Fehlendes als Umriss mit Fundort. Sie ist Sammlung und Liste der Jagdziele zugleich.
+- Das Lager mit 300 Plätzen aus Auftrag §6 kommt erst, wenn Spieler es brauchen.
+
+### R8 Figuren, die man lesen kann
+
+Heute sind die Figuren klein, grau und verrauscht auf dunklem Boden (`media/shots/combat-desktop.png`, `media/shots/hangar-desktop.png`): Kopf, Arme und Waffe sind nicht zu erkennen. `docs/ART_SPEC.md` verlangt selbst: «Davor stehen die Figuren hell und gut lesbar.»
+
+- **Die Technik bleibt:** Teile auf einem Skelett, gebacken in den Laufzeit-Atlas (E-008). Nur so zeigt jede Kombination aus Teilen und zwei Händen sofort ihr eigenes Bild, und gespiegelte Posen für die zweite Hand kosten kein Zeichnen.
+- **Geändert wird, was man sieht:** Grösse im Bild, Proportionen (Kopf, Hände, Füsse und Waffen grösser), ruhige Farbflächen statt Rauschen, ein dunkler Umriss, Figuren deutlich heller als der Boden, Gegner mit grossen Flächen in Ofen-Orange, Waffen gross und in eigener Farbe, die Puppe im Hangar in hoher Auflösung gebacken statt hochgezogen.
+- **Lesbarkeits-Prüfung** (für Null und jeden Gegner): Als einfarbiger Schatten zeigt die Figur in den acht Hauptrichtungen Kopf, beide Arme und beide Waffen als getrennte Formen. Auf einem Handy-Bild in Spielgrösse erkennt eine Person, die das Spiel nicht kennt, welche Waffe in welcher Hand liegt und welche Gegnerart vor ihr steht.
+- **Standbilder dürfen aus Bild-KIs kommen** (Regel des Besitzers vom 20.12.2026): Titelbild, Bilder für den Laden, später Boss-Bilder. Jedes solche Bild steht mit Werkzeug, Datum und Prompt in `docs/RIGHTS.md`. Alles, was sich aus Teilen bewegt, bleibt Code.
+- Sichtbare Varianten kommen aus Teilen, Herstellern und Lackierungen (Auftrag §5), nicht aus Einzelbildern.
+
+## 4. Was sich am Auftrag ändert
+
+| Stelle im Auftrag | Bisher | Neu | Grund |
+|---|---|---|---|
+| §4 Grundregel | Nahkampf lädt, Fernkampf entlädt | Leichte Treffer laden, starke Angriffe entladen (R4) | Gilt für jedes Paar; gemischt bleibt es wie bisher |
+| §4 Fähigkeiten, §5 Plätze 1 und 2 | eine Nahkampf- und eine Fernkampfwaffe | zwei Hände, jede Waffe in jede Hand (R1) | Wunschbau |
+| §5, §6 Hammer | Zweihänder | einhändig | zwei Hämmer |
+| §6 Waffen | ein Fund würfelt 2 Fähigkeiten | Fähigkeiten wählt man aus dem Baum der Familie (R5) | Wahl statt Los, Fortschritt bleibt |
+| §9 Waffenmeisterschaft | Endspiel (Phase 5) | Kern, ab der Demo (R5) | Bäume gehören den Waffen |
+| §9 Kalibrierungsnetz | endloses Netz am Charakter | entfällt für Version 1.0 | ersetzt durch R5 |
+| §6 Lager | 300 Plätze | Liste mit Filtern und Arsenal-Seite (R7) | weniger Verwaltung |
+| §0, §3 Grafik | alles aus Code | bewegte Figuren aus Code, Standbilder auch aus Bild-KIs (R8) | Regel des Besitzers |
+| §13 Phasen 3 bis 8 | voller Umfang | Pakete aus Abschnitt 6, Umfang aus Abschnitt 5 | ein erstes Spiel muss klein bleiben |
+
+## 5. Umfang
+
+| | Demo (Juni 2027) | Version 1.0 (Herbst 2027) | Später |
+|---|---|---|---|
+| Zonen | 1 | 3 | 6 |
+| Waffenfamilien | 7: Faust, Klinge, Hammer, Pistole, Pulsgewehr, Schrotarm, Mehrlauf (Gatling) | 10 bis 12 | 24 |
+| Paare | 28 | 55 bis 78 | 300 |
+| Fähigkeiten je Familie | 3 bis 4 | 4 | 4 bis 6 |
+| Meisterschaft | bis Stufe 5, 1 Gabelung | bis Stufe 10, 3 Gabelungen | |
+| Rahmen (Kämpfer) | 1 | 3 | 6 |
+| Hersteller | 2 | 3 | 6 |
+| Gegner | 8 (die 6 von heute und 2 neue, die Faust und Mehrlauf tragen) | etwa 15 | 24 |
+| Bosse, Wächter | 1 und 1 | 3 bis 4 und 3 | 12 und 6 |
+| Legenden | 8 | etwa 20 | 60 |
+| Protokolle | 10 | 25 | 40 |
+| Lackierungen | 3 | 10 | |
+| Spielzeit | erster Durchgang 20 bis 30 Minuten, danach wiederholbar | 3 bis 5 Stunden bis zum Ende, danach Bedrohung | |
+
+Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
+
+## 6. Pakete
+
+Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `phase2-design.md`), trägt Entscheidungen in `docs/DECISIONS.md` ein und führt `docs/ROADMAP.md` nach. Am Ende stehen Bilder für den Besitzer (Desktop und Handy quer), nie nur Text.
+
+### Paket 0: Der Besitzer spielt
+
+- **Ziel:** Die Spass-Prüfung aus Auftrag §13 findet statt. Sie ist das Tor vor jedem grösseren Umbau.
+- **Fertig, wenn:** der Besitzer das Spiel auf seinem Handy gespielt hat (Vorschau auf Cloudflare nur, wenn er es in der Sitzung ausdrücklich sagt); der Hinweis-Kasten die Nahaufnahme des Abrisses nicht mehr verdeckt; die Bilder pro Sekunde auf dem echten Handy gemessen sind; seine drei Antworten in `docs/DECISIONS.md` stehen.
+- **Tabu:** neue Inhalte.
+
+### Paket 1: Lesbare Figuren (R8)
+
+- **Schritt 1, Bildprobe:** ein Bogen mit derselben Szene in drei Fassungen nebeneinander (heute; neue Darstellung; neue Darstellung mit neuen Proportionen), für Null in drei Bauten und für drei Gegnerarten, in Spielgrösse am Handy und am Desktop. Der Besitzer wählt. Hat er vorher ein Ziel-Aussehen gewählt (Abschnitt 7, Tor 2), ist das die Vorlage.
+- **Schritt 2:** die gewählte Fassung für alle Teile, Waffen, die sechs Gegner und den Boss; die Puppe im Hangar in hoher Auflösung.
+- **Fertig, wenn:** die Lesbarkeits-Prüfung bestanden ist (der Schatten-Bogen wird erzeugt, die Helligkeit der Figuren gegen den Boden ist ein Test); Backzeit, Atlas-Seiten und 16,7 ms je Bild am Handy-Modell halten; die Galerie neu ist.
+- **Tabu:** Kampf-Regeln und Werte.
+
+### Paket 2: Zwei Hände (R1 bis R4)
+
+- **Zuerst ein Versuch** (wie `spike/bake/`): Was kosten gespiegelte Bildsätze und eine Pose mit zwei Fernkampfwaffen an Backzeit und Atlas-Seiten? Vorschlag: Je Bild handelt eine Hand, die andere trägt ihre Waffe in Ruhe; so bleibt E-008 bestehen.
+- **Fertig, wenn:**
+  - jede Waffe in jeder Hand liegt, auch im Feldtausch, und die leere Hand als Faust schlägt;
+  - die Kette über beide Hände läuft und die Ladung R4 folgt;
+  - mindestens ein Gegner zwei Nahkampfwaffen trägt (was er trägt, kann man haben);
+  - der Spielstand umzieht (Test);
+  - der Bot fünf Bauten spielt (Faust und Faust, Klinge und Hammer, Klinge und Pulsgewehr, Pulsgewehr und Schrotarm, zweimal dieselbe Waffe) und kein Bau in der Einsatzzeit mehr als Faktor 1,4 vom besten entfernt ist;
+  - beide Tasten halten in jedem Bau klar langsamer ist als der Zyklus;
+  - die Begriffe in `CLAUDE.md`, Wiki und `DESIGN.md` nachgeführt sind.
+- **Tabu:** neue Waffenfamilien (Paket 4).
+
+### Paket 3: Waffenblatt und Meisterschaft (R5 bis R7)
+
+- **Fertig, wenn:** ein Blatt-Muster alle Gegenstände zeigt; Fähigkeiten im Hangar gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; die Arsenal-Seite und das Lager mit Filtern stehen; `migrate()` die gewürfelten Fähigkeiten als erste Wahl übernimmt; alles mit Touch, Maus, Tastatur und Gamepad geht.
+- **Tabu:** Kalibrierungsnetz, Sternkerne, Sätze.
+
+### Paket 4: Inhalt der Demo
+
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+
+### Paket 5: Auftritt und Desktop
+
+- **Inhalt:** Titelbild und Laden-Bilder (Bild-KI, `docs/RIGHTS.md`), fünf Bilder aus dem Spiel, Trailer von 30 bis 60 Sekunden (`npm run trailer`), Kurztext Deutsch und Englisch, Pakete für Windows und Linux, Gamepad vom Titel bis zum Boss. Vorher die Namensprüfung aus Auftrag §0.
+- **Braucht den Besitzer:** Konto beim Laden, Name, jede Veröffentlichung.
+
+### Paket 6: Schliff und Fremdtest
+
+- **Fertig, wenn:** fünf Personen, die das Spiel nicht kennen, die Demo gespielt haben und die drei grössten Stolpersteine behoben sind; die Leistung auf echten Geräten gemessen ist; das Tutorial in drei Hinweisen steht; die offenen Balance-Punkte aus `docs/ROADMAP.md` (Phase 6) geklärt sind.
+
+### Zeitfenster
+
+| Wann | Was |
+|---|---|
+| Woche ab 21.12.2026 | Planung und Werkzeuge; am Spiel wird in dieser Woche nicht gebaut (Besitzer, 20.12.2026). Ziel-Aussehen wählen (Tor 2) |
+| bis Mitte Januar 2027 | Paket 0 und 1 |
+| bis Mitte Februar | Paket 2 |
+| bis Mitte März | Paket 3; die Seite «Demnächst» im Laden steht (erster Teil von Paket 5) |
+| bis Mitte April | Paket 4; Tor 4 |
+| 25.04.2027 | Anmeldeschluss Steam Next Fest (Steamworks-Seite, über eine Suche am 20.12.2026 gelesen; vor dem Anmelden neu prüfen) |
+| Mai | Paket 5 und 6; Demo und Seite zur Prüfung einreichen (Fristen im Mai neu prüfen) |
+| 14. bis 21.06.2027 | Steam Next Fest |
+
+## 7. Tore: hier entscheidet der Besitzer
+
+1. **Spass-Prüfung** nach Paket 0: Macht der Wechsel der Hände Freude, fühlt sich der Abriss gut an, will man den Boss nochmal?
+2. **Ziel-Aussehen** in der Planungswoche: Bild-KIs malen dieselbe Szene in zwei Richtungen, die beide zur Technik passen: klare Pixel-Figuren mit Umriss (mit dem heutigen Backen erreichbar) und plastische Figuren mit weichem Licht (braucht höhere Auflösung beim Backen, am Handy teurer). Er wählt nach Geschmack; der Bildauftrag dafür ist noch zu schreiben.
+3. **Bildprobe** in Paket 1.
+4. **Anmelden zum Fest** bis Mitte April: Ein Spiel darf nur einmal teilnehmen. Angemeldet wird nur, wenn Fremde die Demo zu Ende spielen und nochmal starten. Sonst die nächste Ausgabe.
+5. **Geld, Name, Veröffentlichen:** immer der Besitzer.
+
+## 8. Geparkt, mit Grund
+
+- **Mehrspieler über das Netz:** braucht eigenen Netzcode und Server; zu teuer und zu riskant vor dem ersten fertigen Spiel.
+- **Zu zweit am selben Gerät:** nach Version 1.0. Der Kern rechnet schon mit festem Tick und Seed, zwei Eingaben in einer Welt sind der kleinere Schritt. Über die Fernspiel-Funktion von Steam ginge das auch über das Netz, ohne eigenen Server.
+- **Story-Spiel:** Jede Minute Handlung wird einmal gespielt; das Zielbild lebt von Wiederholung.
+- **Wellen-Modus (Endlos-Halle):** nach Version 1.0, nutzt alles Vorhandene.
+- **Aus dem Auftrag:** Kalibrierungsnetz, Sternkerne und Gleichtakt, Sätze, Wochen-Operation, Einsatzbefehle, Boss-Jagd, Lager mit 300 Plätzen.
+- **Zweihändige Riesenwaffen**, die beide Hände belegen.
+- **Eigene Menüs je Waffe** (R6).
+- **Freie Sprung-Taste:** Höhe gibt es über Hochschleudern, Luftkombo, Aufschlag und Sprung-Fähigkeiten; am Handy sind schon acht Bedienflächen belegt.
+
+## 9. Für die Sitzung, die baut
+
+- Erste Handlung: diese Datei auf die Hauptlinie übernehmen und in `CLAUDE.md` und `docs/ROADMAP.md` verlinken.
+- Ein Paket je Sitzung, in der Reihenfolge 0 bis 6. Was in keinem Paket steht, wird nicht gebaut; neue Ideen kommen nach Abschnitt 8.
+- Vor dem Bauen der Entwurf mit Gegenprüfung in `docs/plan/`. Nach dem Bauen die Prüfungen aus `CLAUDE.md`, die Simulation, das Wiki und Bilder.
+- Geht ein Paket am Code nicht auf: nicht stillschweigend abweichen. Grund und Vorschlag kommen nach `docs/DECISIONS.md`, und der Besitzer erfährt es in drei Sätzen.
