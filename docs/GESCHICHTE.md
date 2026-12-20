@@ -31,7 +31,7 @@ Der **Tiegel** ist eine Fabrik in Form eines Turms über einer Schlackewüste. U
 
 ## Die drei Akte
 
-Jeder Akt ist eine Zone als Karte (R11) und dauert in Version 1.0 etwa eine bis eineinhalb Stunden.
+Das Spiel dauert etwa 5 Stunden (Zielbild R12): drei Akte in fünf Zonen, jede Zone eine Karte nach R11. Akt 1: Schrotthalde. Akt 2: Hochofen und Gusswerk. Akt 3: Fertigung und KILN-Kern. Die Zonen, Bosse und Nebenaufträge im Einzelnen stehen in `docs/plan/STORYSPIEL-5H.md`.
 
 ### Akt 1: Fremdmaterial (Schrotthalde)
 
@@ -72,8 +72,8 @@ Unterwegs befreit Null ausgemusterte Einheiten (Zielbild, Abschnitt 10): eingekl
 
 | | Demo | Version 1.0 |
 |---|---|---|
-| Funksprüche | höchstens 40 | höchstens 200 |
-| Abläufe mit Geschichte | 6 bis 8 | 25 bis 30 |
+| Funksprüche | höchstens 40 | höchstens 350 |
+| Abläufe mit Geschichte | 6 bis 8 | 40 bis 50 |
 | Fundstücke | 6 | 30 |
 | Befreite | 5 | 20 |
 | Standbilder (Sprecher, Schluss-Karten) | 4 | 12 |
@@ -82,7 +82,7 @@ Texte in Deutsch und Englisch (`t()`), Schweizer Schreibweise mit «ss». Jeder 
 
 ## Was nicht
 
-- Keine langen Zwischensequenzen, keine Dialog-Bäume, keine Entscheidungen mit mehreren Enden in Version 1.0.
+- Keine langen Zwischensequenzen und keine Entscheidungen mit mehreren Enden in Version 1.0. Gespräche im Nest sind kurz: ein bis drei Sätze, höchstens eine Wahl («Nimm den Auftrag an» oder «Später»).
 - Keine Begleiter im Kampf (geparkt nach 1.0, mit dem Spiel zu zweit).
 - Keine Namen, Orte oder Wendungen aus anderen Spielen oder Filmen.
 
@@ -91,4 +91,4 @@ Texte in Deutsch und Englisch (`t()`), Schweizer Schreibweise mit «ss». Jeder 
 - **Paket 3b:** das System für Abläufe, Funksprüche und Fundstücke als Daten (R11).
 - **Paket 4:** Akt 1 für die Demo: der Anfang auf dem Band, Funke, das Nest, die Befreiten des Akts, das Ende mit der Serienfertigung.
 - **Paket 5:** die Standbilder der Sprecher und der Schluss-Karte über `BanioX/art-pipeline`.
-- **Nach der Demo:** Akt 2 und 3 mit Version 1.0.
+- **Nach der Demo:** Akt 2 und 3 in den Paketen 7 bis 11 (Zielbild, Abschnitt 6).

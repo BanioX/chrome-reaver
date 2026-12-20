@@ -18,7 +18,7 @@ Sinngemäss in seinen Worten (20.12.2026):
 
 ## 2. Was es wird
 
-- **Form: Beutezug in Einsätzen**, wie in Auftrag §7. Kurze Einsätze aus Räumen mit Boss, dazwischen der Hangar. Diese Form zahlt am meisten auf das Zielbild ein: Jede neue Waffe wirkt in jedem Raum, und die Wiederholung kommt aus den Bauten, nicht aus teurem Einmal-Inhalt.
+- **Form: ein Story-Spiel von etwa 5 Stunden** in einer zusammenhängenden Welt, mit vielen Nebenaufträgen und viel Beute (Besitzer, 20.12.2026: «Denke das gross, mach ein 5-h-Spiel daraus! Plane es als Story-Spiel mit viel Nebenmissionen und Loot»). Das ersetzt den Beutezug in Einsätzen aus Auftrag §7. Regeln R12 und R13.
 - **Geschichte durch Orte statt Filme** (geändert am 20.12.2026 auf Wunsch des Besitzers: «Solche Spielmechanik mit cooler Story!»): drei Akte mit Figuren und einer Wendung, erzählt über Funk, Abläufe, Fundstücke und das Nest. Kein Story-Spiel mit langen Filmen. Ganz in `docs/GESCHICHTE.md`.
 - **Kein Mehrspieler in Version 1.0** (Abschnitt 8 nennt den späteren Weg).
 - **Kein eigener Wellen-Modus in Version 1.0.** Räume haben schon Wellen; gekämpft wird aktiv mit zwei Händen.
@@ -91,6 +91,8 @@ Heute sind die Figuren klein, grau und verrauscht auf dunklem Boden (`media/shot
 
 ### R9 Beute, die freut (entschieden am 20.12.2026)
 
+*Seit R13 (feste Einheiten) gelten die Punkte zu Rot und Glanz nicht mehr; der Glanz bleibt für Signaturen und besondere Einheiten.*
+
 Grundlage: die Recherche «Was gute Loot-Spiele richtig machen» (Claude Doc vom 20.12.2026) und die Wünsche des Besitzers vom selben Tag (Rot, Glanz, Schrott, Verwandlung, Bewegung, Felder). Der Besitzer hat Claude die Entscheidung überlassen («Du empfiehlst und arbeitest in Loops», 20.12.2026); sein «trotzdem» geht vor.
 
 - **Rot ist seltener und anders, nicht einfach stärker.** Ein legendärer Fund bringt eine Legende, die das Verhalten ändert. Die Grundwerte (Schaden, Tempo, Abklingzeit, Trefferquote) steigen mit der Gegenstandsstufe, nicht mit der Farbe. So wirft niemand die anderen Teile weg, sobald er viel Rot hat. Ziel in der Simulation: die erste Legende nicht vor Minute 8 (heute nach 227 s, `docs/BALANCE.md`).
@@ -142,6 +144,30 @@ Wunsch des Besitzers vom 20.12.2026: «Ich will nicht immer von Raum zu Raum lau
 - **Grösse:** eine Karte ist ein Netz mit einem Hauptweg und Abzweigen, kein Labyrinth; Ausgänge einer Fläche höchstens vier. Vorbild für die Dichte sind die Zonen der späten Iso-Rollenspiele (25 bis 35 Orte je Zone, davon ein Teil Sackgassen mit Belohnung); die Demo bleibt bei 8 bis 12 Abschnitten.
 - **Begriffe** neu in `CLAUDE.md` (Tabelle) nachführen: Abschnitt, Arena, Kiste, Abkürzung, Ablauf, Aufzug, Zugangskarte.
 
+### R12 Ein Story-Spiel von 5 Stunden (entschieden am 20.12.2026)
+
+- **Die Welt ist zusammenhängend.** In der Mitte liegt das Nest (der bisherige Hangar, Versteck der Sammlerin). Von dort führen Aufzüge in fünf Zonen, jede eine von Hand gebaute Karte nach R11 mit etwa 25 Abschnitten. Zonen hängen auch untereinander zusammen; Aufzüge sind Speicherpunkte und Schnellreise.
+- **Was einmal getan ist, bleibt getan:** besiegte Bosse und Wächter, geöffnete Kisten, Abkürzungen, Tore, befreite Einheiten. Normale Gegner kehren zurück, wenn man durchs Nest gegangen ist; so gibt es immer etwas zu kämpfen und abzureissen.
+- **Hauptgeschichte etwa 3 Stunden, Nebenaufträge etwa 2 Stunden.** Ganz in `docs/GESCHICHTE.md` und `docs/plan/STORYSPIEL-5H.md`.
+- **Nebenaufträge** kommen von Befreiten und der Sammlerin: jemanden befreien, ein Teil für jemanden holen, einen benannten Jäger (Kopfgeld) stellen, einen versteckten Ort finden, ein Rätsel mit Schaltern oder Dampf lösen. Jeder Nebenauftrag zahlt mit etwas Festem, das man sonst nicht bekommt (R13). Ziel: 20 bis 25 Nebenaufträge.
+- **Der Auftrag des Moments** steht immer oben (R11), ein Tagebuch im Nest listet Haupt- und Nebenaufträge.
+- **Nach dem Ende:** die Welt bleibt offen zum Aufräumen (fehlende Kisten, Nebenaufträge). Ein zweiter Durchgang mit härteren Gegnern («Bedrohung») kommt nach Version 1.0.
+
+### R13 Feste Einheiten statt Seltenheit (entschieden am 20.12.2026)
+
+Der Besitzer hat es freigestellt: «Wenn es besser ist, kannst du die Legendär-Klassen wegnehmen und einfach Einheiten und Inventar selber haben.» Claude entscheidet: **ja, für ein Story-Spiel ist das besser.** Gewürfelte Seltenheit und Eigenschaften machen tausend ähnliche Funde; ein Story-Spiel lebt von wenigen, die man nie vergisst. Der Leitsatz bleibt und wird sogar klarer: Was ein Gegner trägt, ist genau das, was du bekommst.
+
+- **Jeder Gegenstand ist eine feste Einheit:** eigener Name, eigenes Aussehen, feste Werte und ein eigener Effekt. Keine Farben für Seltenheit, keine gewürfelten Eigenschaften, keine Gegenstandsstufe, keine Legenden zum Würfeln.
+- **Woher sie kommen:**
+  - Jede Gegnerart trägt feste Teile und Waffen; wer sie abreisst, hat genau dieses Teil.
+  - Jeder Boss und Wächter lässt seine mächtige Waffe oder sein Teil fallen (Signatur, wie bisher).
+  - Kisten an besonderen Orten und Nebenaufträge geben Einheiten, die kein Gegner trägt.
+- **Inventar:** Man besitzt jede Einheit einmal, das Inventar ist die eigene Sammlung (nach Platz und Familie geordnet, Fehlendes als Umriss mit Hinweis). Doppelte werden zu Schrott. Kein Lager voller Kram.
+- **Ausbauen:** Jede Einheit lässt sich in der Werkstatt zweimal verbessern (Mk I bis Mk III) mit Schrott und Credits, damit Lieblingsstücke mitwachsen. Mk III macht eine Einheit der ersten Zone nicht so stark wie eine der letzten, aber brauchbar.
+- **Bleibt:** zwei Hände (R1 bis R4), Fähigkeiten und Baum der Waffenfamilie (R5), Ladung, Abriss, Feldtausch.
+- **Fällt weg** (Auftrag §6 und §9): Seltenheit (Normal bis Uralt), Gegenstandsstufe, Güte, Eigenschaften, Legendäre Eigenschaften und Wirkstufe, Abdruck und Archiv der Legenden, Rang und Rang-Übertrag, Sätze, Sternkerne, Leerkern, Legenden-Splitter, Kernstaub, Umschmieden, Protokolle. R9 gilt nur noch, wo es nicht um Seltenheit geht (Schrott, Verwandlung, Bewegung, Felder, kein Tausch). Die Begriffe in `CLAUDE.md` führt die bauende Sitzung nach.
+- **Zahl:** Version 1.0 etwa 120 Einheiten (etwa 45 Waffen in 7 Familien, etwa 55 Körperteile, 8 Signaturen, 15 besondere aus Kisten und Nebenaufträgen). Demo etwa 30.
+
 ## 4. Was sich am Auftrag ändert
 
 | Stelle im Auftrag | Bisher | Neu | Grund |
@@ -155,26 +181,25 @@ Wunsch des Besitzers vom 20.12.2026: «Ich will nicht immer von Raum zu Raum lau
 | §6 Lager | 300 Plätze | Liste mit Filtern und Arsenal-Seite (R7) | weniger Verwaltung |
 | §0, §3 Grafik | alles aus Code | bewegte Figuren aus Code, Standbilder auch aus Bild-KIs (R8) | Regel des Besitzers |
 | §7 Kernschleife, Ein Einsatz | Räume nacheinander, nach jedem Raum 2 bis 3 Türen | eine zusammenhängende Karte je Zone mit Abzweigen, Kisten, Abkürzungen und Abläufen (R11) | Wunsch des Besitzers: Erkunden statt Gang |
+| §6, §9 Beute und Endspiel | Seltenheit, gewürfelte Eigenschaften, Legenden, Rang, Sätze, Sternkerne, Protokolle | feste Einheiten mit Mk I bis III, Sammlung statt Lager (R13) | Story-Spiel: wenige Funde, die man nicht vergisst |
+| §1, §7 Form | leichte Geschichte, Beutezug in Einsätzen, danach endlos | Story-Spiel von 5 Stunden in einer zusammenhängenden Welt mit Nebenaufträgen (R12) | Wunsch des Besitzers |
 | §13 Phasen 3 bis 8 | voller Umfang | Pakete aus Abschnitt 6, Umfang aus Abschnitt 5 | ein erstes Spiel muss klein bleiben |
 
 ## 5. Umfang
 
-| | Demo (Juni 2027) | Version 1.0 (Herbst 2027) | Später |
-|---|---|---|---|
-| Zonen | 1 | 3 | 6 |
-| Waffenfamilien | 7: Faust, Klinge, Hammer, Pistole, Pulsgewehr, Schrotarm, Mehrlauf (Gatling) | 10 bis 12 | 24 |
-| Paare | 28 | 55 bis 78 | 300 |
-| Fähigkeiten je Familie | 3 bis 4 | 4 | 4 bis 6 |
-| Meisterschaft | bis Stufe 5, 1 Gabelung | bis Stufe 10, 3 Gabelungen | |
-| Rahmen (Kämpfer) | 1 | 3 | 6 |
-| Hersteller | 2 | 3 | 6 |
-| Gegner | 8 (die 6 von heute und 2 neue, die Faust und Mehrlauf tragen) | etwa 15 | 24 |
-| Bosse, Wächter | 1 und 1 | 3 bis 4 und 3 | 12 und 6 |
-| Legenden | 8 | etwa 20 | 60 |
-| Protokolle | 10 | 25 | 40 |
-| Lackierungen | 3 | 10 | |
-| Räume aus Flächen (Ebenen, Klettern, Seile, Wegweiser) | alle Räume der Zone, bis 3 Ebenen | jede Zone | |
-| Spielzeit | erster Durchgang 20 bis 30 Minuten, danach wiederholbar | 3 bis 5 Stunden bis zum Ende, danach Bedrohung | |
+| | Demo (Juni 2027) | Version 1.0 |
+|---|---|---|
+| Spielzeit | 30 bis 45 Minuten: Akt 1, erste Zone | etwa 5 Stunden: 3 Stunden Geschichte, 2 Stunden Nebenaufträge |
+| Zonen (Karten nach R11) | 1 (Schrotthalde), etwa 12 Abschnitte | 5, je etwa 25 Abschnitte, und das Nest |
+| Nebenaufträge | 3 | 20 bis 25 |
+| Waffenfamilien | 7: Faust, Klinge, Hammer, Pistole, Pulsgewehr, Schrotarm, Mehrlauf (Gatling) | 7 |
+| Einheiten (R13) | etwa 30 | etwa 120 |
+| Fähigkeiten je Familie | 3 bis 4 | 4 |
+| Meisterschaft | bis Stufe 5, 1 Gabelung | bis Stufe 10, 3 Gabelungen |
+| Gegnerarten | 8 | etwa 20 |
+| Bosse, Wächter | 1 und 1 | 6 und 5 |
+| Befreite, Fundstücke | 5 und 6 | 20 und 30 |
+| Lackierungen | 3 | 10 |
 
 Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
 
@@ -208,11 +233,10 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
   - die Begriffe in `CLAUDE.md`, Wiki und `DESIGN.md` nachgeführt sind.
 - **Tabu:** neue Waffenfamilien (Paket 4).
 
-### Paket 3: Waffenblatt und Meisterschaft (R5 bis R7)
+### Paket 3: Feste Einheiten, Waffenblatt und Meisterschaft (R5 bis R7, R13)
 
-- **Fertig, wenn:** ein Blatt-Muster alle Gegenstände zeigt; Fähigkeiten im Hangar gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; die Arsenal-Seite und das Lager mit Filtern stehen; `migrate()` die gewürfelten Fähigkeiten als erste Wahl übernimmt; alles mit Touch, Maus, Tastatur und Gamepad geht.
-- **Dazu aus R9:** zuerst die drei Versuche; dann Rot seltener und anders, Glanz am Gegner und an Funden, die drei Wege für Schrott.
-- **Tabu:** Kalibrierungsnetz, Sternkerne, Sätze.
+- **Fertig, wenn:** Gegenstände feste Einheiten nach R13 sind (Seltenheit, Eigenschaften, Legenden und Gegenstandsstufe aus Code und Daten entfernt, Spielstand zieht um: alte Funde werden zur nächsten festen Einheit ihrer Art oder zu Schrott, mit Test); das Inventar die Sammlung zeigt; Mk I bis Mk III in der Werkstatt gehen; ein Blatt-Muster alle Einheiten zeigt; Fähigkeiten im Nest gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; Simulation, Wiki und `DESIGN.md` nachgeführt sind; alles mit Touch, Maus, Tastatur und Gamepad geht.
+- **Tabu:** neue Zonen und Gegner.
 
 ### Paket 3b: Die Zone als Karte (R10, R11)
 
@@ -220,7 +244,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Fertig, wenn:** die Demo-Zone als eine Karte steht (8 bis 12 Abschnitte, Arenen, Kisten, mindestens 2 Abkürzungen, 2 Aufzüge, 2 Stellen, die ein Teil öffnet, 6 bis 8 Abläufe als Daten, Aufträge mit Schritten, Hinweise nach Stillstand, ein Boss-Tor); Kletterstellen, Seile, Abgründe und Wegweiser gehen; die Karte des Einsatzes aufdeckt; Gegner ihren Weg über Ebenen finden; der Bot den Einsatz zu Ende spielt; 16,7 ms je Bild am Handy-Modell halten; die Logik aus A1X mit Herkunft in `docs/DECISIONS.md` steht.
 - **Tabu:** neue Gegner, Waffen, Bosse (Paket 4).
 
-
+### Paket 4: Inhalt der Demo (Akt 1, erster Teil)
 
 - **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
@@ -232,6 +256,11 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 6: Schliff und Fremdtest
 
 - **Fertig, wenn:** fünf Personen, die das Spiel nicht kennen, die Demo gespielt haben und die drei grössten Stolpersteine behoben sind; die Leistung auf echten Geräten gemessen ist; das Tutorial in drei Hinweisen steht; die offenen Balance-Punkte aus `docs/ROADMAP.md` (Phase 6) geklärt sind.
+
+### Nach der Demo: Version 1.0
+
+- **Paket 7 bis 10:** je eine Zone (Hochofen, Gusswerk, Fertigung, KILN-Kern; Arbeitsnamen aus `docs/GESCHICHTE.md`) mit Karte, Gegnern, Boss, Wächter, Einheiten, Nebenaufträgen und dem Stück Geschichte. Eine Zone je Paket, eine bis zwei Sitzungen je Paket.
+- **Paket 11:** Ende, Abspann, Schliff des ganzen Spiels, Fremdtest über alle 5 Stunden, Laden-Seite für den Verkauf.
 
 ### Zeitfenster
 
@@ -246,6 +275,8 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 | 25.04.2027 | Anmeldeschluss Steam Next Fest (Steamworks-Seite, über eine Suche am 20.12.2026 gelesen; vor dem Anmelden neu prüfen) |
 | Mai | Paket 5 und 6; Demo und Seite zur Prüfung einreichen (Fristen im Mai neu prüfen) |
 | 14. bis 21.06.2027 | Steam Next Fest |
+| Juli bis Oktober 2027 | Paket 7 bis 10, etwa eine Zone je Monat |
+| November 2027 | Paket 11; Ziel für Version 1.0: Ende 2027. Ehrliche Spanne bis Frühling 2028 (Abschnitt 11) |
 
 ## 7. Tore: hier entscheidet der Besitzer
 
@@ -261,7 +292,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 - **Zu zweit am selben Gerät:** nach Version 1.0. Der Kern rechnet schon mit festem Tick und Seed, zwei Eingaben in einer Welt sind der kleinere Schritt. Über die Fernspiel-Funktion von Steam ginge das auch über das Netz, ohne eigenen Server.
 - **Story-Spiel:** Jede Minute Handlung wird einmal gespielt; das Zielbild lebt von Wiederholung.
 - **Wellen-Modus (Endlos-Halle):** nach Version 1.0, nutzt alles Vorhandene.
-- **Aus dem Auftrag:** Kalibrierungsnetz, Sternkerne und Gleichtakt, Sätze, Wochen-Operation, Einsatzbefehle, Boss-Jagd, Lager mit 300 Plätzen.
+- **Aus dem Auftrag:** Kalibrierungsnetz, Sternkerne und Gleichtakt, Sätze, Wochen-Operation, Einsatzbefehle, Boss-Jagd, Lager mit 300 Plätzen; seit R13 auch Seltenheit, Legenden, Protokolle und Rang.
 - **Zweihändige Riesenwaffen**, die beide Hände belegen.
 - **Eigene Menüs je Waffe** (R6).
 - **Freier Tausch von Beute:** wird zum Handel um Werte statt zum Finden; stattdessen den Bau zeigen (R9).
@@ -296,3 +327,5 @@ Der Anfang, die Turm-Karte, der Zähler und die Schluss-Karte gehören zu Paket 
 ## 11. Zeitrisiko: Karte, Klettern und Seile
 
 Die Zone als Karte mit Ebenen, Klettern, Seilen, Kisten und Abläufen (R10, R11) kostet nach Schätzung von Claude vier bis fünf Wochen; die Höhenkarte und die Wegfelder aus A1X sparen davon einen Teil. Darum hat sie ein eigenes Paket 3b, und Paket 3 und 4 werden enger. Reicht die Zeit Mitte April nicht, gilt diese Reihenfolge beim Kürzen: erst die Seile auf eins, dann die Abläufe auf vier, dann die Kletterstellen, zuletzt die Ebenen auf zwei. Karte, Kisten, Abkürzungen und Wegweiser bleiben immer. Das Fest wird dafür nicht verschoben, und die Kürzung erfährt der Besitzer sofort.
+
+**Zeitrisiko des 5-Stunden-Spiels** (seit 20.12.2026): Der Engpass ist Inhalt, nicht Technik: fünf Karten, zwanzig Gegnerarten, 120 Einheiten, 25 Nebenaufträge. Darum sind alle Inhalte Daten nach einem Muster (Karte aus Zeilen, Abläufe als Schrittlisten, Einheiten als Tabellen), und Bild-KIs liefern Vorlagen über `BanioX/art-pipeline`. Wird die Zeit knapp, gilt beim Kürzen: zuerst Nebenaufträge auf 15, dann Abschnitte je Zone auf 20, dann zwei Zonen zu einer. Die Hauptgeschichte bleibt ganz.
