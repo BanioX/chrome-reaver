@@ -173,7 +173,7 @@ Der Besitzer hat es freigestellt: «Wenn es besser ist, kannst du die Legendär-
 Der Besitzer bat zu prüfen: klassisches Inventar, Hangar oder Rad (20.12.2026). Claude entscheidet: **jedes für seine Aufgabe, ein Raster-Inventar für keine.**
 
 - **Kein klassisches Raster-Inventar.** Mit festen Einheiten, die man je einmal besitzt (R13), hätte ein Raster nur Nachteile: Sortieren statt Spielen (R7), und es zeigt nicht, worum es geht, den eigenen Körper.
-- **Die Werkbank** (der bisherige Hangar, jetzt im Nest): die Puppe von Null gross in der Mitte, rundherum acht Plätze (Kopf, Torso, Arme, Beine, Rücken, Kern, linke Hand, rechte Hand). Platz wählen, darunter erscheint die Reihe der eigenen Einheiten für diesen Platz, daneben das Blatt (R6) mit Vergleich. Am selben Ort: Ausbauen auf Mk II und III, Fähigkeiten der Waffe wählen, Schnellwahl für das Rad festlegen. Reiter oben: Bau, Sammlung (Arsenal-Seite), Tagebuch (Aufträge), Karte. Die Werkbank gibt es im Nest und an jedem Aufzug, nicht mitten im Kampf.
+- **Die Werkbank** (der bisherige Hangar, jetzt im Nest): die Puppe von Null gross in der Mitte, rundherum neun Plätze (Kopf, Torso, Arme, Beine, Rücken, Kern, linke Hand, rechte Hand, Gürtel nach R16). Platz wählen, darunter erscheint die Reihe der eigenen Einheiten für diesen Platz, daneben das Blatt (R6) mit Vergleich. Am selben Ort: Ausbauen auf Mk II und III, Fähigkeiten der Waffe wählen, Schnellwahl für das Rad festlegen. Reiter oben: Bau, Sammlung (Arsenal-Seite), Tagebuch (Aufträge), Karte. Die Werkbank gibt es im Nest und an jedem Aufzug, nicht mitten im Kampf.
 - **Das Rad im Kampf** für den schnellen Wechsel der Waffen: Halten öffnet es in Zeitlupe, eines je Hand, mit bis zu acht Waffen der Schnellwahl und der leeren Faust. Gamepad: LB oder RB halten, Stick zeigt, loslassen wählt. Maus und Tastatur: Q oder E halten, Maus zeigt. Touch: lang auf den Waffen-Knopf der Hand drücken, ziehen, loslassen. Körperteile wechselt man nie über das Rad; im Kampf nur über einen Fund (Feldtausch, Vergleichskarte wie heute).
 - **Pause-Menü:** Karte, Tagebuch, Einstellungen. Kein Bau-Menü.
 - **Herkunft:** Das Rad übernimmt Logik und Bedienung des Ringmenüs aus dem eigenen Repo `BanioX/aschenmond` (`src/ui/ring.ts`: ziehen und loslassen, Maus, Mausrad, Stick, Seiten, Einrasten mit Ton und Vibration), mit neuem Aussehen im Stil der Fabrik (Metall, Cyan für den Spieler). Eintrag in `docs/DECISIONS.md`.
@@ -198,6 +198,31 @@ Frage des Besitzers vom 20.12.2026: Begleiter, Party-Mitglieder, NPCs, die folge
   - Demo: der Wächter der Schrotthalde ist ein Paar (Pressenwart und sein Zwilling).
   - Version 1.0: jeder Wächter ein Paar, und zwei Bosse rufen ihre Schergen im Kampf dazu.
   - Jede Kombo mit Vorwarnung (Auftrag §8), höchstens drei Lichtblitze je Sekunde.
+
+### R16 Gadgets und Kettenreaktionen (entschieden am 20.12.2026)
+
+Wunsch des Besitzers vom 20.12.2026: technische Gadgets (Verdoppler, Elektro-Blendgranate, EMP), Säure, Feuer, verrückte Kombos.
+
+Schon im Spiel: sieben Schadensarten, sieben Zustände (Brand, Schock, Frost, Korrosion, Erschütterung, Hack, Blutung) und sechs Kombos aus zwei Zuständen (`src/data/combos.ts`: Zerspringen, Kurzschluss, Verpuffung, Thermoschock, Kriechstrom, Systemabsturz). Säure ist dort Korrosion, Feuer ist Brand. Darauf wird gebaut, nichts daneben.
+
+- **Ein neuer Platz: der Gürtel** mit bis zu drei Gadgets und einem eigenen Knopf. Tippen wirft das aktive Gadget, Halten öffnet ein kleines Rad (R14) zum Wechseln. Die Werkbank hat damit neun Plätze.
+- **Gadgets verbrauchen nichts,** man kauft keine Vorräte. Jedes hat Ladungen, die sich mit der Zeit füllen, und **jeder Abriss füllt eine Ladung sofort** (Leitsatz: wer abreisst, bekommt Spielzeug).
+- **Gadgets sind feste Einheiten (R13)** und kommen wie alles andere: Gegner werfen sie, und wer einem Werfer die Gürteltasche abreisst, hat sein Gadget.
+- **Die ersten Gadgets** (Arbeitsnamen):
+
+| Gadget | Was es tut | Zustand, Kombo | Demo |
+|---|---|---|---|
+| Verdoppler | ein Hologramm von Null, das 4 s lang die letzte Kette wiederholt; Gegner greifen es an | zieht Feuer, wird mit Fähigkeiten stärker (Baum) | ja |
+| EMP-Blitz | Ring aus Strom: Schilde fallen, Maschinen stehen kurz still | Schock, Hack; mit Erschütterung: Systemabsturz | ja |
+| Säurekanister | Pfütze, die Panzer frisst | Korrosion; mit Schock: Kurzschluss | ja |
+| Brandsatz | Feuerfläche | Brand; entzündet Öl | ja |
+| Ölkanister | Ölspur, Gegner rutschen | mit Brand: Ölbrand (R9) | 1.0 |
+| Kühlgranate | Frost in einem Kreis | Frost; mit Erschütterung: Zerspringen | 1.0 |
+| Magnetmine | zieht Gegner und Teile zusammen | macht Flächen-Kombos leichter | 1.0 |
+| Wurfdrohne | kleiner Helfer, schiesst 6 s | Beschwörung | 1.0 |
+
+- **Kettenreaktionen** (das «Combo Wombo»): Eine Kombo kann die nächste auslösen, auch über die Umgebung. Neue Kombos mit der Welt: Ölbrand (Öl und Feuer), Starkstrom im Kühlbecken (Wasser und Schock: der ganze Becken-Bereich unter Strom), Säure auf Wucht (ein Panzer mit Korrosion bricht beim schweren Schlag ganz), EMP auf den Verdoppler (er platzt als zweiter EMP), explodierende Tanks und Dampfventile. Eine Anzeige zählt mit («KETTENREAKTION x3») und gibt Ladung. Grenze: höchstens 4 Glieder je Kette und höchstens 3 Lichtblitze je Sekunde (Bewegung reduzieren: keine Blitze); die Bildzeit am Handy-Modell wird mit Ketten gemessen.
+- **Blendgranate:** kein weisser Vollbild-Blitz (Lichtblitz-Regel); der Elektro-Blitz wirkt als Ring und lässt Gegner taumeln.
 
 ## 4. Was sich am Auftrag ändert
 
@@ -230,6 +255,8 @@ Frage des Besitzers vom 20.12.2026: Begleiter, Party-Mitglieder, NPCs, die folge
 | Gegnerarten | 8 | etwa 20 |
 | Bosse, Wächter | 1 und 1 | 6 und 5 |
 | Befreite, Fundstücke | 5 und 6 | 20 und 30 |
+| Gadgets (R16) | 4 | 8 |
+| Kettenreaktionen mit der Umgebung | 2 | 6 |
 | Lackierungen | 3 | 10 |
 
 Die Namen der neuen Familien (Pistole, Mehrlauf) sind Arbeitsnamen.
@@ -267,7 +294,8 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 ### Paket 3: Feste Einheiten, Waffenblatt und Meisterschaft (R5 bis R7, R13)
 
 - **Fertig, wenn:** Gegenstände feste Einheiten nach R13 sind (Seltenheit, Eigenschaften, Legenden und Gegenstandsstufe aus Code und Daten entfernt, Spielstand zieht um: alte Funde werden zur nächsten festen Einheit ihrer Art oder zu Schrott, mit Test); das Inventar die Sammlung zeigt; Mk I bis Mk III in der Werkstatt gehen; ein Blatt-Muster alle Einheiten zeigt; Fähigkeiten im Nest gewählt werden; Meisterschaft und Baum als Daten für Faust, Klinge, Hammer, Pulsgewehr und Schrotarm stehen; ein Stufenaufstieg im Kampf zu sehen und zu hören ist; Simulation, Wiki und `DESIGN.md` nachgeführt sind; alles mit Touch, Maus, Tastatur und Gamepad geht.
-- **Dazu R14:** die Werkbank mit Puppe und acht Plätzen statt der heutigen Hangar-Liste, das Rad im Kampf (aus `BanioX/aschenmond`), Pause-Menü mit Karte und Tagebuch.
+- **Dazu R16:** der Gürtel als Platz mit Knopf und kleinem Rad, Ladungen der Gadgets, Abriss füllt eine Ladung.
+- **Dazu R14:** die Werkbank mit Puppe und neun Plätzen statt der heutigen Hangar-Liste, das Rad im Kampf (aus `BanioX/aschenmond`), Pause-Menü mit Karte und Tagebuch.
 - **Tabu:** neue Zonen und Gegner.
 
 ### Paket 3b: Die Zone als Karte (R10, R11)
@@ -278,7 +306,7 @@ Vor dem Bauen schreibt die Sitzung einen kurzen Entwurf nach `docs/plan/` (wie `
 
 ### Paket 4: Inhalt der Demo (Akt 1, erster Teil)
 
-- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funke folgt als Begleiter mit Licht, Schweissen und Hinweis (R15); der Wächter ist ein Paar mit einer Kombo, die ein Abriss bricht (R15); der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
+- **Fertig, wenn:** der Umfang «Demo» aus Abschnitt 5 steht; Funke folgt als Begleiter mit Licht, Schweissen und Hinweis (R15); der Wächter ist ein Paar mit einer Kombo, die ein Abriss bricht (R15); vier Gadgets und mindestens zwei Kettenreaktionen mit der Umgebung gehen (R16); der spielbare Anfang auf dem Band, die Turm-Karte und der Befreiungs-Zähler stehen (Abschnitt 10); Funksprüche für Akt 1 und eine Schluss-Karte der Demo da sind; mindestens ein Teil der Demo Sprung oder Tarnung als Fähigkeit trägt (R9); Ausweichen über die Laser-Falle springt und die Faust ihre Kung-Fu-Fähigkeiten hat (R10); ein neuer Spieler nach 60 Sekunden im Kampf ist und nach 5 Minuten ein abgerissenes Teil angebaut hat (Auftrag §14).
 
 ### Paket 5: Auftritt und Desktop
 
