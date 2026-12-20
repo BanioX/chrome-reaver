@@ -52,7 +52,7 @@ Der Besitzer spielt Chrome Reaver zum ersten Mal auf seinem iPhone 14 Pro Max un
 ## Offen beim Besitzer (nicht in dieser Sitzung lösen)
 
 - Ziel-Aussehen: Bilder zu Auftrag 0002 in `BanioX/art-pipeline` (Figur `reaver-look`, Richtung A oder B).
-- Geschichte: Frage aus `docs/ZIELBILD-2027.md`, Abschnitt 10.
+- Geschichte: am 20.12.2026 entschieden (Zielbild, Abschnitt 10), gebaut wird sie in Paket 4, nicht hier.
 
 ## Meldung an den Besitzer am Ende
 
