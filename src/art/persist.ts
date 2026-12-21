@@ -49,13 +49,23 @@ async function decode(w: number, h: number, v: Blob | ArrayBuffer): Promise<Uint
   return g.getImageData(0, 0, w, h).data;
 }
 
+/**
+ * What is stored of a set. E-083: the resolution `res` belongs to it - without it a set loaded from IndexedDB was drawn
+ * at 1 instead of 1/res (Null at twice his size from the second visit on, the "hero much bigger than the enemies").
+ */
+export function metaOf(s: SetMeta): SetMeta {
+  return { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res ?? 1 };
+}
+/** A stored row is usable only with its resolution (rows of older builds lack it: baked again). */
+export const rowOk = (m: SetMeta): boolean => typeof m.res === 'number' && m.res > 0;
+
 /** Store a baked set (copies the pixels; call before transferring them). */
 export async function saveSet(s: BakedSet): Promise<void> {
   try {
     const d = await db();
     if (!d) return;
     const pages = await Promise.all(s.pixels.map((px, i) => encode(s.pages[i].w, s.pages[i].h, px)));
-    const meta: SetMeta = { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages };
+    const meta = metaOf(s);
     await new Promise<void>((res) => {
       const tx = d.transaction(STORE, 'readwrite');
       tx.objectStore(STORE).put({ meta, pages } satisfies Row, idKey(s.key));
@@ -73,7 +83,7 @@ export async function loadSet(setKey: string): Promise<BakedSet | null> {
       const rq = d.transaction(STORE, 'readonly').objectStore(STORE).get(idKey(setKey));
       rq.onsuccess = () => res(rq.result as Row | undefined); rq.onerror = () => res(undefined);
     });
-    if (!row) return null;
+    if (!row || !rowOk(row.meta)) return null;
     const pixels = await Promise.all(row.pages.map((v, i) => decode(row.meta.pages[i].w, row.meta.pages[i].h, v)));
     return { ...row.meta, pixels };
   } catch { return null; }

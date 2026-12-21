@@ -63,6 +63,8 @@ export interface BodyFrame extends FrameRec {
   use?: number;
   /** weapons: tip or muzzle relative to the grip anchor */
   tip?: [number, number];
+  /** KILN units (src/art/foebake.ts): named points relative to the anchor (top, hit, blink, tear<k>) */
+  pt?: Record<string, [number, number]>;
 }
 export interface SetMeta {
   key: string;

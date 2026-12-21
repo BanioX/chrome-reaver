@@ -16,6 +16,11 @@ import { t } from '../i18n';
 import { eliteNameKeys, AFFIX_COLOR } from '../data/elites';
 import { CAST, castMeta, castData, castFrame, castWeapon, castAnimLen, castInv, dirOf, hasCastKind } from './cast';
 import { FOE } from './feel';
+import { foeAtlas, PRI } from './foeatlas';
+import { fullBits, type FoeReq } from '../art/foebake';
+import { textureKey } from '../art/atlas';
+import type { SetMeta } from '../art/bake';
+import { bodyName } from './body';
 
 /** wrecks kept on the floor (oldest is reused) */
 const WRECKS = 28;
@@ -32,8 +37,23 @@ const BLINK_T = 0.09;
 
 /** parts torn off (normal enemies die with their first part torn: tears stays 0, the part bit is set) */
 const torn = (e: Enemy): number => Math.max(e.tears, e.partMask ? 1 : 0);
+/** E-083: exactly the torn parts (bit 1 << k = part k of the tear order), for the sets baked at runtime */
+const bitsOf = (e: Enemy): number => e.partMask & fullBits(e.def.id);
 
-interface Wreck { on: boolean; kind: string; variant: number; mask: number; dir: number; x: number; y: number; t: number; scale: number; img: Phaser.GameObjects.Image }
+/** texture keys of a runtime set's pages (built once per set, kept on the set) */
+function texOf(m: SetMeta & { tk?: string[] }, p: number): string {
+  return (m.tk ??= m.pages.map((_x, i) => textureKey(m.key, i)))[p];
+}
+/** show a frame: the cheap setFrame while the page stays the same */
+function setImg(im: Phaser.GameObjects.Image, key: string, name: string): void {
+  if (im.texture.key !== key) im.setTexture(key, name);
+  else if (im.frame.name !== name) im.setFrame(name);
+}
+/** weapon frame names of the runtime sets `w/<yaw>/<pitch>` */
+const WN: string[][] = [];
+const wName = (y: number, p: number): string => ((WN[y] ??= [])[p] ??= `w/${y}/${p}`);
+
+interface Wreck { on: boolean; kind: string; variant: number; mask: number; bits: number; ang: number; dir: number; x: number; y: number; t: number; scale: number; img: Phaser.GameObjects.Image }
 
 export class FoeView {
   private wpn: Phaser.GameObjects.Image[] = [];
@@ -52,6 +72,11 @@ export class FoeView {
   readonly combo = { w: 0, h: 0 };
   private beepAt: Float32Array;
   private phase: Float32Array;
+  /** enemy ref whose sets were prefetched: on spawn (death) and on stagger (the torn looks), once each */
+  private prefRef: Int32Array;
+  private prefStag: Int32Array;
+  private prefBits: Int8Array;
+  private req: FoeReq = { kind: '', variant: 0, bits: 0, part: 'live' };
   private wrecks: Wreck[] = [];
   private nextWreck = 0;
   t = 0;
@@ -60,9 +85,12 @@ export class FoeView {
     const n = w.enemies.length;
     this.beepAt = new Float32Array(n).fill(-9);
     this.phase = new Float32Array(n);
+    this.prefRef = new Int32Array(n).fill(-1);
+    this.prefStag = new Int32Array(n).fill(-1);
+    this.prefBits = new Int8Array(n);
     this.ringL = poolLayer(sc, depthDecal + 3);
     for (let i = 0; i < 4; i++) this.plate.push(sc.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#ffb36b', stroke: '#05060c', strokeThickness: 3, resolution: 3 }).setOrigin(0.5, 1).setDepth(5e6 - 2).setVisible(false));
-    for (let i = 0; i < WRECKS; i++) this.wrecks.push({ on: false, kind: '', variant: 0, mask: 0, dir: 0, x: 0, y: 0, t: 0, scale: 1, img: sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false) });
+    for (let i = 0; i < WRECKS; i++) this.wrecks.push({ on: false, kind: '', variant: 0, mask: 0, bits: 0, ang: 0, dir: 0, x: 0, y: 0, t: 0, scale: 1, img: sc.add.image(0, 0, CAST, 'fx/elite_ring').setVisible(false) });
   }
 
   /**
@@ -80,44 +108,93 @@ export class FoeView {
 
   static has(e: Enemy): boolean { return hasCastKind(e.def.id); }
 
-  /** Anim name and frame of a unit from its AI state */
-  private anim(e: Enemy, i: number, mask: number, dt: number): [string, number] {
-    const k = e.def.id;
-    const len = (a: string): number => castAnimLen(k, mask, a);
+  /** anim name and frame of the last anim() call (no tuple per unit and frame) */
+  private an = 'idle'; private fr = 0;
+  /** Anim name and frame of a unit from its AI state; `lens` = frames per anim of its set or cast mask */
+  private anim(e: Enemy, i: number, lens: Record<string, number> | undefined, dt: number): void {
+    const len = (a: string): number => lens?.[a] ?? 0;
     const sp = Math.hypot(e.vx, e.vy);
-    if (e.staggerT > 0) return ['stagger', Math.floor(this.t * 3) % Math.max(1, len('stagger'))];
-    if (e.state === 'windup') { const n = len('windup'); return ['windup', Math.min(n - 1, Math.floor((e.st / Math.max(0.05, e.wind || 0.5)) * n))]; }
-    if (e.state === 'active' || e.state === 'heal') { const n = len('attack'); return ['attack', Math.min(n - 1, Math.floor(e.st * 12) % (n + 1))]; }
-    if (e.state === 'recover') return ['attack', len('attack') - 1];
-    if (e.flinch > 0 || e.stun > 0 || e.state === 'air' || e.state === 'down') return ['hurt', 0];
-    if (sp > 6) { this.phase[i] = (this.phase[i] + (sp * dt) / 9) % len('move'); return ['move', Math.floor(this.phase[i])]; }
-    this.phase[i] = 0;
-    return ['idle', Math.floor(this.t * 2.5 + i) % Math.max(1, len('idle'))];
+    let an: string, fr: number;
+    if (e.staggerT > 0) { an = 'stagger'; fr = Math.floor(this.t * 3) % Math.max(1, len('stagger')); }
+    else if (e.state === 'windup') { const n = len('windup'); an = 'windup'; fr = Math.min(n - 1, Math.floor((e.st / Math.max(0.05, e.wind || 0.5)) * n)); }
+    else if (e.state === 'active' || e.state === 'heal') { const n = len('attack'); an = 'attack'; fr = Math.min(n - 1, Math.floor(e.st * 12) % (n + 1)); }
+    else if (e.state === 'recover') { an = 'attack'; fr = len('attack') - 1; }
+    else if (e.flinch > 0 || e.stun > 0 || e.state === 'air' || e.state === 'down') { an = 'hurt'; fr = 0; }
+    else if (sp > 6) { this.phase[i] = (this.phase[i] + (sp * dt) / 9) % Math.max(1, len('move')); an = 'move'; fr = Math.floor(this.phase[i]); }
+    else { this.phase[i] = 0; an = 'idle'; fr = Math.floor(this.t * 2.5 + i) % Math.max(1, len('idle')); }
+    this.an = an; this.fr = Math.max(0, fr);
+  }
+
+  /**
+   * The runtime set of a humanoid unit (E-083), null while it is baked (the cast atlas draws meanwhile). The sets it
+   * may need soon are asked for ahead: its death when it is half broken; its death and (elites) its look with each part
+   * still worn torn as soon as it staggers - only a staggered unit can be finished, and the stagger plus the choice of
+   * the part (Teil 2.4) last longer than a bake.
+   */
+  private baked(e: Enemy, i: number, part: 'live' | 'end', bits: number): SetMeta | null {
+    const fa = foeAtlas();
+    if (!fa) return null;
+    const r = this.req;
+    r.kind = e.def.id; r.variant = e.variant; r.bits = bits; r.part = part;
+    const set = fa.get(r, PRI.now);
+    // its death once it is half broken (most units die from damage, with nothing torn)
+    if (this.prefRef[i] !== e.ref && (e.poolFrac < 0.5 || e.staggerT > 0)) { this.prefRef[i] = e.ref; fa.prefetch({ ...r, bits: 0, part: 'end' }, PRI.later); }
+    if (e.staggerT > 0 && (this.prefStag[i] !== e.ref || this.prefBits[i] !== bits)) {
+      this.prefStag[i] = e.ref; this.prefBits[i] = bits;
+      const n = castMeta()?.enemies[e.def.id]?.tear.length ?? 0;
+      for (let k = 0; k < n; k++) {
+        if (bits & (1 << k)) continue;
+        // a normal unit dies with the part torn; an elite lives on without it
+        fa.prefetch({ ...r, bits: bits | (1 << k), part: 'end' }, PRI.soon);
+        if (e.elite) fa.prefetch({ ...r, bits: bits | (1 << k), part: 'live' }, PRI.soon);
+      }
+    }
+    return set;
   }
 
   /** Draw one living unit into the pooled body image (returns the head height above the ground in px) */
   draw(e: Enemy, i: number, img: Phaser.GameObjects.Image, sx: number, sy: number, z: number, rot: number, dt: number): number {
     const m = castMeta()!, km = m.enemies[e.def.id];
-    const maxMask = km.tear.length - (km.body === 'humanoid' ? 1 : 0);
-    const mask = Math.max(0, Math.min(maxMask, torn(e)));
-    const dir = dirOf(e.face + rot, km.dirs);
-    const [an, fr] = this.anim(e, i, mask, dt);
-    const name = castFrame(e.def.id, e.variant, mask, an, fr, dir)!;
-    // s: image scale (world scale over the bake resolution); ws: world scale
-    const ws = e.scale || 1, s = ws * castInv(name);
+    this.ensure(i);
+    // ws: world scale (figure scale, E-083); s: image scale (world scale over the bake resolution)
+    const ws = e.scale || 1;
+    const set = km.body === 'humanoid' ? this.baked(e, i, 'live', bitsOf(e)) : null;
+    let s: number, data: { grip?: number[]; use?: number; pt?: Record<string, [number, number]> } | undefined;
+    if (set) {
+      const dir = dirOf(e.face + rot, set.dirs);
+      this.anim(e, i, set.anims, dt);
+      let name = bodyName(this.an, this.fr, dir), f = set.frames[name];
+      if (!f) { name = bodyName('idle', 0, dir); f = set.frames[name]; }
+      s = ws / (set.res ?? 1);
+      setImg(img, texOf(set, f.p), name);
+      data = f;
+    } else {
+      const maxMask = km.tear.length - (km.body === 'humanoid' ? 1 : 0);
+      const mask = Math.max(0, Math.min(maxMask, torn(e)));
+      const dir = dirOf(e.face + rot, km.dirs);
+      this.anim(e, i, km.masks[mask], dt);
+      const name = castFrame(e.def.id, e.variant, mask, this.an, this.fr, dir)!;
+      s = ws * castInv(name);
+      if (img.texture.key !== CAST) img.setTexture(CAST, name); else img.setFrame(name);
+      data = castData(name);
+    }
     const slump = e.staggerT > 0;
-    if (img.texture.key !== CAST) img.setTexture(CAST, name); else img.setFrame(name);
     img.setVisible(true).setPosition(sx, sy - z).setDepth(sy).setScale(s).setRotation(slump ? Math.sin(this.t * 3 + i) * 0.06 : 0)
       .setAlpha(e.phaseOut > 0 ? 0.35 : e.spawnT > 0 ? 0.5 : 1);
-    const data = castData(name);
     // weapon in the hand: its own image at the grip (behind or in front of the body)
-    this.ensure(i);
     const wi = this.wpn[i], vr = km.variants[e.variant] ?? km.variants[0];
     const use = data?.use ?? 0;
     if (vr.weapon && data?.grip && use && !e.disarmed) {
       const mi = use & USE.melee ? 0 : 1, g = data.grip, o = mi * 5;
-      const wn = castWeapon(vr.weapon, vr.maker, g[o + 2], g[o + 3]);
-      if (wn) wi.setVisible(true).setFrame(wn).setPosition(sx + g[o] * s, sy - z + g[o + 1] * s).setScale(s).setDepth(sy + (g[o + 4] ? -0.05 : 0.05)).setTint(img.tintTopLeft).setTintMode(img.tintMode).setAlpha(img.alpha);
+      let ok = false;
+      if (set) {
+        const wn = wName(g[o + 2], g[o + 3]), wf = set.frames[wn];
+        if (wf) { setImg(wi, texOf(set, wf.p), wn); ok = true; }
+      } else {
+        const wn = castWeapon(vr.weapon, vr.maker, g[o + 2], g[o + 3]);
+        if (wn) { if (wi.texture.key !== CAST) wi.setTexture(CAST, wn); else wi.setFrame(wn); ok = true; }
+      }
+      if (ok) wi.setVisible(true).setPosition(sx + g[o] * s, sy - z + g[o + 1] * s).setScale(s).setDepth(sy + (g[o + 4] ? -0.05 : 0.05)).setTint(img.tintTopLeft).setTintMode(img.tintMode).setAlpha(img.alpha);
       else wi.setVisible(false);
     } else if (wi.visible) wi.setVisible(false);
     // elite: glow behind, ring under the feet
@@ -129,7 +206,7 @@ export class FoeView {
     } else { if (gl.visible) gl.setVisible(false); if (rg.visible) rg.setVisible(false); }
     // kamikaze lamp: lit for a moment after every beep
     const lp = this.lamp[i], bp = data?.pt?.blink;
-    if (bp && this.t - this.beepAt[i] < BLINK_T) lp.setVisible(true).setPosition(sx + bp[0] * s, sy - z + bp[1] * s).setDepth(sy + 0.2).setScale(0.9 + e.beepT * 0);
+    if (bp && this.t - this.beepAt[i] < BLINK_T) lp.setVisible(true).setPosition(sx + bp[0] * s, sy - z + bp[1] * s).setDepth(sy + 0.2).setScale(0.9);
     else if (lp.visible) lp.setVisible(false);
     const top = data?.pt?.top;
     return top ? -top[1] * s : 26 * ws;
@@ -162,6 +239,7 @@ export class FoeView {
     const k = this.wrecks[this.nextWreck];
     this.nextWreck = (this.nextWreck + 1) % WRECKS;
     k.on = true; k.kind = e.def.id; k.variant = e.variant; k.mask = Math.min(Object.keys(km.masks).length - 1, torn(e));
+    k.bits = km.body === 'humanoid' ? bitsOf(e) : -1; k.ang = e.face + rot;
     k.dir = dirOf(e.face + rot, km.dirs); k.x = e.x; k.y = e.y; k.t = 0; k.scale = e.scale || 1;
     this.hide(e.idx);
   }
@@ -169,16 +247,33 @@ export class FoeView {
   /** Wrecks, beams and name plates (after the units) */
   update(dt: number, v: View, rot: number, hw: number, hh: number, eImg: Phaser.GameObjects.Image[], gFx: Phaser.GameObjects.Graphics, gTop: Phaser.GameObjects.Graphics): void {
     this.t += dt;
+    foeAtlas()?.tick(performance.now());
     for (const k of this.wrecks) {
       if (!k.on) continue;
       k.t += dt;
       const sx = v.vx(k.x, k.y), sy = v.vy(k.x, k.y);
       if (sx < -hw - 40 || sx > hw + 40 || sy < -hh - 40 || sy > hh + 80) { if (k.img.visible) k.img.setVisible(false); continue; }
-      const n = castAnimLen(k.kind, k.mask, 'death');
-      const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
-      if (!name) continue;
+      // E-083: the runtime set with exactly the torn parts (death and wreck), else the cast atlas
+      let set: SetMeta | null = null;
+      const fa = foeAtlas();
+      if (fa && k.bits >= 0) { const r = this.req; r.kind = k.kind; r.variant = k.variant; r.bits = k.bits; r.part = 'end'; set = fa.get(r, PRI.now); }
+      let sc: number;
+      if (set) {
+        const dir = dirOf(k.ang, set.dirs), n = set.anims.death ?? 0;
+        const name = k.t < DEATH_T && n > 0 ? bodyName('death', Math.min(n - 1, Math.floor((k.t / DEATH_T) * n)), dir) : bodyName('wreck', 0, dir);
+        const f = set.frames[name];
+        if (!f) continue;
+        setImg(k.img, texOf(set, f.p), name);
+        sc = k.scale / (set.res ?? 1);
+      } else {
+        const n = castAnimLen(k.kind, k.mask, 'death');
+        const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
+        if (!name) continue;
+        if (k.img.texture.key !== CAST) k.img.setTexture(CAST, name); else k.img.setFrame(name);
+        sc = k.scale * castInv(name);
+      }
       // wrecks lie under the living (depth of the floor decals), the dying fall at their own depth
-      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale * castInv(name)).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(1).setTint(k.t < DEATH_T ? 0xffffff : WRECK.tint);
+      k.img.setVisible(true).setPosition(sx, sy).setScale(sc).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(1).setTint(k.t < DEATH_T ? 0xffffff : WRECK.tint);
       // a wreck reads as a wreck: scorch under it, embers and a thin smoke trail for a while
       if (k.t >= DEATH_T) this.smoke(gFx, k, sx, sy);
     }

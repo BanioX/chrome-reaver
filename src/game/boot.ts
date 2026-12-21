@@ -5,6 +5,7 @@ import Phaser from 'phaser';
 import { RunScene } from './run';
 import { setMeta, ATLAS, type ArtMeta } from '../render/meta';
 import { preloadStarter, initLookAtlas } from '../render/body';
+import { initFoeAtlas } from '../render/foeatlas';
 import { setCast, CAST } from '../render/cast';
 import type { CastManifest } from '../art/cast';
 
@@ -16,7 +17,7 @@ class BootScene extends Phaser.Scene {
     this.load.multiatlas(CAST, 'assets/gen/cast.json', 'assets/gen/');
     preloadStarter(this.load);
   }
-  create(): void { initLookAtlas(this.game); this.done(); }
+  create(): void { initLookAtlas(this.game); initFoeAtlas(this.game); this.done(); }
 }
 
 /** Spielfläche: Höhe 720 (2× 360), Breite nach Seitenverhältnis */

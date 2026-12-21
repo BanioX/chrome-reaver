@@ -253,8 +253,8 @@ export const KAMIKAZE = { arm: 30, fuse: 0.85, r: 42, dmg: 24, enemyDmg: 60, bee
 export const REPAIR = { beam: 120, heal: 0.1, keep: 150, tick: 0.25, below: 0.98 } as const;
 /** shield guard: front shield half-arc (rad), slow turning (rad/s); a reflected shot into the shield staggers it */
 export const SHIELD_GUARD = { arc: 1.05, turn: 1.5 } as const;
-/** elites (5.2): render scale, name word lists (counts in world_de/en: elite.a.N, elite.b.N) */
-export const ELITE = { scale: 1.25, nameA: 12, nameB: 12 } as const;
+/** elites (5.2): name word lists (counts in world_de/en: elite.a.N, elite.b.N); their size: src/data/figures.ts (E-083) */
+export const ELITE = { nameA: 12, nameB: 12 } as const;
 /** Elite-Eigenschaften as AffixDef numbers (hooks in src/core/affixes.ts) */
 export const AFFIX = {
   /** regenerating shield pool: share of the elite HP budget, regen delay (s), regen per s (share of max) */

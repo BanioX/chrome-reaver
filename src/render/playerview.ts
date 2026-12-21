@@ -95,7 +95,8 @@ export class PlayerView {
     for (const s of src) {
       if (!s.visible) continue;
       const im = this.ghosts[this.gi]; this.ghostT[this.gi] = PERFECT_FX.life; this.gi = (this.gi + 1) % GHOSTS;
-      im.setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setPosition(s.x, s.y).setDepth(s.depth - 0.5)
+      // the body is drawn at 1/res (Fassung D2): the afterimage takes the same scale (E-083: it was twice the size)
+      im.setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(s.scaleX, s.scaleY).setPosition(s.x, s.y).setDepth(s.depth - 0.5)
         .setTint(tint).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setVisible(true);
     }
   }

@@ -84,10 +84,17 @@ export function variantGear(kind: HumanoidKind, v: EnemyVariantArt): { slot: str
 const fp = (name: string, p: Piece, parent: string, socket: string, joint = '_fix'): FigPart =>
   ({ name, vox: p.vox, pivot: p.pivot, parent, socket, joint, sockets: p.sockets, layer: p.layer });
 
-/** Rig of a variant at tear mask m (lights out for wrecks). */
+/** Rig of a variant at tear mask m (the first m parts torn; lights out for wrecks). */
 export function variantRig(kind: HumanoidKind, v: EnemyVariantArt, mask: number, off = false): { rig: FigRig; use: number } {
+  return variantRigTorn(kind, v, kind.tear.slice(0, mask), off);
+}
+
+/** Parts of the tear order torn in a part mask (bit 1 << k = part k, as Enemy.partMask; E-083). */
+export const tornOf = (kind: HumanoidKind, bits: number): TearPart[] => kind.tear.filter((_t, k) => (bits & (1 << k)) !== 0);
+
+/** Rig of a variant with exactly these parts torn (E-083: any part, in any order; lights out for wrecks). */
+export function variantRigTorn(kind: HumanoidKind, v: EnemyVariantArt, torn: readonly TearPart[], off = false): { rig: FigRig; use: number } {
   const look = variantLook(kind, v);
-  const torn = kind.tear.slice(0, mask);
   const parts = { ...look.parts };
   for (const t of torn) if (t.bare) parts[t.bare] = null;
   const style = { maker: v.maker, rarity: 'normal' as const, hostile: true, off };
