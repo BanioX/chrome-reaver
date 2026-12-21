@@ -16,14 +16,6 @@ const ctx = self as unknown as DedicatedWorkerGlobalScope;
 const queue: Job[] = [];
 let busy = false;
 
-/** The pages of a set as ImageBitmaps (null where the Worker cannot make them) */
-async function bitmaps(s: { pages: { w: number; h: number }[]; pixels: Uint8ClampedArray[] }): Promise<ImageBitmap[] | null> {
-  try {
-    if (typeof createImageBitmap !== 'function' || typeof ImageData === 'undefined') return null;
-    return await Promise.all(s.pixels.map((px, i) => createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, s.pages[i].w * s.pages[i].h * 4), s.pages[i].w, s.pages[i].h))));
-  } catch { return null; }
-}
-
 async function pump(): Promise<void> {
   if (busy) return;
   busy = true;
@@ -38,10 +30,8 @@ async function pump(): Promise<void> {
           const fresh = !s;
           if (!s) s = bakeFoe(req);
           const keep = fresh ? { ...s, pixels: s.pixels.map((p) => p.slice()) } : null;
-          // pages as ImageBitmaps made here: the main thread only hands them to the GPU (no putImageData there)
-          const bmp = await bitmaps(s);
-          if (bmp) ctx.postMessage({ t: 'set', id: job.id, set: { ...s, pixels: [] }, bitmaps: bmp }, bmp);
-          else ctx.postMessage({ t: 'set', id: job.id, set: s }, s.pixels.map((p) => p.buffer as ArrayBuffer));
+          // raw pixels, uploaded through a canvas: an ImageBitmap here drew fire-bright blocks around the units
+          ctx.postMessage({ t: 'set', id: job.id, set: s }, s.pixels.map((p) => p.buffer as ArrayBuffer));
           if (keep) await saveSet(keep);
         } catch (e) {
           ctx.postMessage({ t: 'error', id: job.id, msg: String(e) });

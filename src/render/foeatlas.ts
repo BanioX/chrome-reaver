@@ -28,7 +28,7 @@ const HELLO_MS = 2000;
 export const PRI = { now: 0, soon: 1, later: 2 } as const;
 
 interface Entry { meta: SetMeta; bytes: number; last: number }
-interface Incoming { meta: SetMeta; pixels: Uint8ClampedArray[]; bitmaps: ImageBitmap[] | null; next: number; bytes: number }
+interface Incoming { meta: SetMeta; pixels: Uint8ClampedArray[]; next: number; bytes: number }
 interface Want { req: FoeReq; pri: number; seq: number; until: number }
 
 const bytesOf = (m: SetMeta): number => m.pages.reduce((a, p) => a + p.w * p.h * 4, 0);
@@ -115,8 +115,7 @@ export class FoeAtlas {
       const total = inc.meta.pages.length;
       while (n > 0 && inc.next < total) {
         const i = inc.next++, pg = inc.meta.pages[i];
-        if (inc.bitmaps) this.uploadBitmap(textureKey(key, i), inc.bitmaps[i]);
-        else this.uploadPage(textureKey(key, i), pg.w, pg.h, inc.pixels[i]);
+        this.uploadPage(textureKey(key, i), pg.w, pg.h, inc.pixels[i]);
         this.stats.uploaded++;
         this.gap = FOE_BAKE.uploadGap - 1;
         n--;
@@ -128,13 +127,6 @@ export class FoeAtlas {
       }
       if (n <= 0) break;
     }
-  }
-
-  private uploadBitmap(key: string, bmp: ImageBitmap): void {
-    const tm = this.tm;
-    if (!tm) return;
-    if (tm.exists(key)) tm.remove(key);
-    tm.addImage(key, bmp as unknown as HTMLImageElement);
   }
 
   private uploadPage(key: string, w: number, h: number, data: Uint8ClampedArray): void {
@@ -201,16 +193,16 @@ export class FoeAtlas {
     else { this.busyId = this.nextId++; this.worker!.postMessage({ t: 'foe', id: this.busyId, req: w.req }); }
   }
 
-  private accept(s: BakedSet, bitmaps: ImageBitmap[] | null = null): void {
+  private accept(s: BakedSet): void {
     if (this.sets.has(s.key) || this.incoming.has(s.key)) return;
     const meta: SetMeta = { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res ?? 1 };
     this.stats.baked++;
-    this.incoming.set(s.key, { meta, pixels: s.pixels, bitmaps, next: 0, bytes: bytesOf(meta) });
+    this.incoming.set(s.key, { meta, pixels: s.pixels, next: 0, bytes: bytesOf(meta) });
   }
 
-  private onMsg(m: { t: string; id?: number; set?: BakedSet; bitmaps?: ImageBitmap[] }): void {
+  private onMsg(m: { t: string; id?: number; set?: BakedSet }): void {
     if (m.t === 'hello') { this.workerOk = true; return; }
-    if (m.t === 'set' && m.set) this.accept(m.set, m.bitmaps?.length === m.set.pages.length ? m.bitmaps : null);
+    if (m.t === 'set' && m.set) this.accept(m.set);
     else if (m.t === 'done') { if (m.id === this.busyId) this.busy = null; }
     else if (m.t === 'error') this.toFallback();
   }

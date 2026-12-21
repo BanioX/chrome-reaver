@@ -641,3 +641,7 @@ Die zwei Versuche aus R9 (Videos in `media/shots/teil-3-2/`, neu erzeugt mit `no
 - **Das Blatt eines Funds, drei Sekunden** (`blatt-3-sekunden.mp4`): Der erste Durchgang fiel durch. Der Effekt stand als «Bei Nahkampftreffer (jedes 5. Mal): Explosion: 90 % Wucht-Schaden im Radius 30 px» da, zusammen 16 Wörter bis zur Entscheidung. Jetzt hat jede Einheit mit Wirkung einen geschriebenen Satz mit höchstens neun Wörtern («Jeder fünfte Hieb schlägt eine Wuchtwelle.»), zusammen 10 Wörter; bei etwa vier gelesenen Wörtern je Sekunde passt das in drei Sekunden. Die genauen Zahlen stehen weiter im Wiki. Das ist gezählt, nicht mit Menschen geprüft: Der Fremdentest soll es bestätigen.
 
 Begründung: Zielbild R14 («die Puppe gross in der Mitte»), R6 (ein Aufbau für jede Einheit), R7 (keine Verwaltung), Leitsatz. Die Kampfwerte und die Vorgaben des Bots sind unverändert, darum bleibt `docs/BALANCE.md`, wie es ist.
+
+## E-085
+**Laufzeit-Sätze der Gegner gehen über ein Canvas auf die Grafikkarte, nicht als ImageBitmap (21.12.2026).**
+Seit E-083 zeichnete das Spiel Gegner, Wracks und Teile zum Teil mit hart abgeschnittenen, grell leuchtenden Klötzen. Im Vergleich derselben Szene (Flug-Aufnahme) verschwinden sie ohne die ImageBitmaps; der wahrscheinliche Grund ist, dass WebGL ein ImageBitmap beim Hochladen nicht mit dem Alpha verrechnet. Preis: das Hochladen läuft wieder im Hauptthread (höchstens eine Seite je `FOE_BAKE.uploadGap` Bilder), wie bei Null seit jeher. Ein Test hält ImageBitmaps fern.
