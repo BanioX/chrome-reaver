@@ -257,3 +257,109 @@ test('Spieltest 21.12.: Röntgen-Umriss nur verdeckt und in richtiger Grösse', 
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+/**
+ * Null's light share: the frame with his light minus the frame without it (body, shadow and ring hidden, game loop
+ * asleep, the same frame drawn again), on screen around his feet and on the light and glow maps themselves. Pixels
+ * that differ between two equal frames (pulsing ring, guide arrows) are left out. Returns the darkest change on screen
+ * (his light must never take light away) and per map the darkest change and the biggest change on a band two texels
+ * wide just inside the border of his stamp's square quad: a soft round light has nothing left there, a box shows.
+ */
+type Share = { brightest: number; darkest: number; maps: { darkest: number; border: number }[] };
+async function nullLightShare(page: Page): Promise<Share> {
+  return page.evaluate(async () => {
+    const r = (window as unknown as RV).reaver as any, R = r.scene.rend, g = r.game, w = r.world;
+    const flags = { off: false };
+    const maps = (R.tier.glowMap ? [R.lightTex, R.glowTex] : [R.lightTex]).filter(Boolean);
+    const quad = maps.map(() => ({ x: 0, y: 0, h: 0 }));
+    maps.forEach((t: any, mi: number) => {
+      const st = t.stamp.bind(t);
+      t.stamp = (k: string, f: string, x: number, y: number, o: any) => {
+        if (o.tint !== 0x9fb4e0) return st(k, f, x, y, o);
+        Object.assign(quad[mi], { x, y, h: 64 * o.scale });
+        return flags.off ? t : st(k, f, x, y, o);
+      };
+    });
+    const dp = R.drawPlayer.bind(R);
+    R.drawPlayer = (...a: unknown[]) => { dp(...a); R.pShadow.setVisible(false); R.pRing.setVisible(false); for (const k of ['lower', 'back', 'upper', 'wR', 'wL', 'wTrophy']) R.pv.body[k]?.setVisible(false); R.gBlade.clear(); };
+    g.loop.sleep();
+    const T = performance.now(), cam = R.sc.cameras.main, cv = g.canvas as HTMLCanvasElement;
+    const k = cv.width / g.scale.width;
+    const cx = Math.round((R.view.vx(w.player.x, w.player.y) - cam.worldView.x) * cam.zoom * k), cy = Math.round((R.view.vy(w.player.x, w.player.y) - cam.worldView.y) * cam.zoom * k);
+    const half = Math.round(56 * 1.3 * cam.zoom * k), n = half * 2;
+    const pixels = (img: HTMLImageElement, wd: number, ht: number): Uint8ClampedArray => {
+      const c = document.createElement('canvas'); c.width = wd; c.height = ht;
+      const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+      return x.getImageData(0, 0, wd, ht).data;
+    };
+    const dims: number[][] = [];
+    const grab = async (off: boolean): Promise<{ scr: Float32Array; maps: Uint8ClampedArray[] }> => {
+      flags.off = off;
+      for (const d of R.dyn) d.t = d.life;
+      const scr = new Promise<Float32Array>((res) => g.renderer.snapshotArea(cx - half, cy - half, n, n, (img: HTMLImageElement) => {
+        const px = pixels(img, n, n), l = new Float32Array(n * n);
+        for (let i = 0; i < l.length; i++) l[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+        res(l);
+      }));
+      for (let i = 0; i < 3; i++) g.step(T, 0);
+      const s = await scr;
+      const m: Uint8ClampedArray[] = [];
+      for (const t of maps) m.push(await new Promise<Uint8ClampedArray>((res) => t.snapshot((img: HTMLImageElement) => { dims.push([img.width, img.height]); res(pixels(img, img.width, img.height)); })));
+      return { scr: s, maps: m };
+    };
+    const a = await grab(false), b = await grab(true), a2 = await grab(false);
+    g.loop.wake();
+    let darkest = 0, brightest = 0;
+    for (let i = 0; i < n * n; i++) {
+      if (Math.abs(a.scr[i] - a2.scr[i]) > 2) continue;
+      const d = a.scr[i] - b.scr[i];
+      darkest = Math.min(darkest, d); brightest = Math.max(brightest, d);
+    }
+    const out = maps.map((t: any, mi: number) => {
+      const A = a.maps[mi], B = b.maps[mi], C = a2.maps[mi], W = dims[mi][0], H = dims[mi][1], q = quad[mi];
+      // the corners of his stamp's square, outside its round light: centre = centroid of his share, half side scaled
+      // from the texture to the framebuffer the snapshot reads
+      let sw = 0, mx = 0, my = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, d = Math.abs(A[i * 4] - B[i * 4]) + Math.abs(A[i * 4 + 2] - B[i * 4 + 2]); sw += d; mx += d * x; my += d * y; }
+      const qx = mx / Math.max(1, sw) + 0.5, qy = my / Math.max(1, sw) + 0.5, h = q.h * W / t.width;
+      let dk = 0, border = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        let still = true;
+        for (let c = 0; c < 3; c++) if (Math.abs(A[i * 4 + c] - C[i * 4 + c]) > 1) still = false;
+        if (!still) continue;
+        const dx = x + 0.5 - qx, dy = y + 0.5 - qy;
+        const corner = Math.max(Math.abs(dx), Math.abs(dy)) <= h * 0.97 && Math.hypot(dx, dy) >= h * 1.08;
+        for (let c = 0; c < 3; c++) {
+          const d = A[i * 4 + c] - B[i * 4 + c];
+          dk = Math.min(dk, d);
+          if (corner) border = Math.max(border, Math.abs(d));
+        }
+      }
+      return { darkest: dk, border };
+    });
+    return { brightest, darkest, maps: out };
+  });
+}
+
+// Spieltest 21.12.2026 (E-077 addendum): a box with hard edges ran along with Null. Cause: the glow map started
+// see-through and Phaser's ADD is (ONE, DST_ALPHA), so the square quad of his light dimmed the room's glow inside it
+test('Spieltest 21.12.: um Null kein Viereck, sein Licht nur weich und hell', async ({ browser }) => {
+  for (const q of ['high', 'medium', 'low']) {
+    const page = await newPage(browser, PHONE);
+    const errs = watch(page);
+    await fresh(page, `/?play&room=cache&safe&seed=7&q=${q}`);
+    await waitWorld(page);
+    await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.world.player.x = 140; r.world.player.y = 200; r.fast(0.5); });
+    const s = await nullLightShare(page);
+    // his light is there and never darkens the screen
+    expect(s.brightest, q).toBeGreaterThan(3);
+    expect(s.darkest, q).toBeGreaterThanOrEqual(-2);
+    // on the maps: no texel loses light; on the glow map (high, medium) nothing changes in the corners of his stamp's
+    // square (the light map runs into its ceiling of 1 around him, so the centroid of his share is not his centre there)
+    for (const m of s.maps) expect(m.darkest, q).toBeGreaterThanOrEqual(-1);
+    if (s.maps[1]) expect(s.maps[1].border, q).toBeLessThanOrEqual(1);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  }
+});
