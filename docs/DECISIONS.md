@@ -491,7 +491,7 @@ Messung (Node, dieser Rechner, ein warmer Lauf je Satz; Faktor zu Chromium mit D
 
 Begründung: Auftrag Teil 2.2 (Zielbild R1, R2, R3 «zwei Fernkampfwaffen feuern unabhängig», R8 «gespiegelt beim Backen, nie als umgeklapptes Bild»).
 
-## E-077 Teil 2.3: Kette über beide Hände mit Handwechsel, Ladung für jedes Paar, Schlitzer mit zwei Klingen, Bot mit fünf Bauten (21.12.2026)
+## E-078 Teil 2.3: Kette über beide Hände mit Handwechsel, Ladung für jedes Paar, Schlitzer mit zwei Klingen, Bot mit fünf Bauten (21.12.2026)
 
 Teil 2.3 ist gebaut (Entwurf `docs/plan/paket2-design.md`, Abschnitt 11). Damit ist Paket 2 gebaut. Die Werte der fünf Bauten stehen in `docs/BALANCE.md` (Abschnitt «Fünf Bauten») und in `docs/ROADMAP.md` (Abschnitt «Teil 2.3»). Nichts Neues an Hangar, Lager, Seltenheit, Güte, Rang oder Zerlegen; kein neuer Spielstand.
 

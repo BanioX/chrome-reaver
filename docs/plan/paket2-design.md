@@ -103,7 +103,7 @@ Entscheide und Annahmen in `docs/DECISIONS.md` (E-076), Messungen in `docs/ROADM
 
 ## 11. Teil 2.3 gebaut (21.12.2026)
 
-Entscheide und Annahmen in `docs/DECISIONS.md` (E-077), Werte in `docs/BALANCE.md` (Abschnitt «Fünf Bauten») und `docs/ROADMAP.md` (Abschnitt «Teil 2.3»).
+Entscheide und Annahmen in `docs/DECISIONS.md` (E-078), Werte in `docs/BALANCE.md` (Abschnitt «Fünf Bauten») und `docs/ROADMAP.md` (Abschnitt «Teil 2.3»).
 
 - **Kette (R3):** `useHand` setzt den Merker `swapped`, wenn die Kette die Hand wechselt; `stepTempo` gibt dem nächsten Hieb `HAND_SWAP.tempo` (0,8) und das Signal `handSwap`. Puffer je Hand: `nextHand` in `routeHands`, verbraucht von `takeNext`, wenn der nächste Hieb bereit ist (Befunde der zweiten Sicht aus Abschnitt 9 erledigt).
 - **Ladung (R4):** `Player.shotGain` je Schuss, verbucht beim ersten Treffer (`CS_SHOT`); `chargeHeavy` beim Loslassen eines voll aufgezogenen schweren Hiebs; `unitCost` hält GELADEN ohne Fernkampfwaffe bis unter einen Hieb. Werte in `CHARGE_R4`.
