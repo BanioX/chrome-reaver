@@ -130,11 +130,25 @@ export class RoomView {
     const hw = r.halfW + 80, hh = r.halfH + 90;
     const px = v.vx(p.x, p.y), py = v.vy(p.x, p.y);
     let hidden = false;
+    const bodyTop = py + Math.min(-20, r.playerTop);
+    // a tall piece drawn in front of the player (lower on screen) whose own pixels cover his body: see-through.
+    // Counted only when at least two of four points on the body (head to hips) lie on opaque pixels of the piece, so
+    // standing beside a wall or right in front of the back wall never counts (playtest 21.12.2026, E-077)
     const near = (sx: number, sy: number, img: Phaser.GameObjects.Image): boolean => {
-      // a tall piece in front of the player (lower on screen) that covers him: see-through
       if (sy <= py + 2) return false;
-      const top = sy - img.displayHeight * img.originY, half = img.displayWidth / 2 + 4;
-      return px > sx - half && px < sx + half && py - 18 < sy && py > top;
+      const top = sy - img.displayHeight * img.originY, half = img.displayWidth / 2;
+      if (px < sx - half || px > sx + half || py < top || bodyTop > sy) return false;
+      const m = this.mask(img.frame);
+      if (!m) return false;
+      const f = img.frame, ox = img.originX * img.width - f.x, oy = img.originY * img.height - f.y;
+      let n = 0;
+      for (let i = 0; i < 4; i++) {
+        const wy = bodyTop + (py - 4 - bodyTop) * (i / 3);
+        const lx = Math.floor((px - img.x) / img.scaleX + ox), ly = Math.floor((wy - img.y) / img.scaleY + oy);
+        if (lx < 0 || ly < 0 || lx >= m.w || ly >= m.h) continue;
+        if (m.a[ly * m.w + lx] > 128 && ++n >= 2) return true;
+      }
+      return false;
     };
     for (const q of this.walls) {
       const sx = v.vx(q.x, q.y), sy = v.vy(q.x, q.y);
@@ -244,6 +258,27 @@ export class RoomView {
       this.cache.setVisible(true).setFrame(c.open ? 'p/cache/open/0' : 'p/cache/closed/0').setPosition(sx, sy).setDepth(sy);
       if (!c.open) { const k = (this.t * 0.8) % 1; gg.lineStyle(2, P.molten, 0.6 * (1 - k)).strokeEllipse(sx, sy, 36 + k * 22, 14 + k * 8); }
     }
+  }
+
+  /** alpha of a frame's cut, read once per frame (covering test of tall pieces; null where the source is not readable) */
+  private masks = new WeakMap<Phaser.Textures.Frame, { w: number; h: number; a: Uint8Array } | null>();
+  private mask(f: Phaser.Textures.Frame): { w: number; h: number; a: Uint8Array } | null {
+    let m = this.masks.get(f);
+    if (m !== undefined) return m;
+    m = null;
+    try {
+      const w = Math.max(1, f.cutWidth), h = Math.max(1, f.cutHeight);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, w, h, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+        for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+        m = { w, h, a };
+      }
+    } catch { m = null; }
+    this.masks.set(f, m);
+    return m;
   }
 
   destroy(): void {
