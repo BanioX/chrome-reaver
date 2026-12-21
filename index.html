@@ -13,6 +13,35 @@
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <title>Chrome Reaver</title>
+  <script>
+  // Watchdog for the start: a script that fails to load (old start page after a release) clears the offline cache and
+  // reloads once; a start that stays stuck offers a button. Save games live elsewhere and are not touched.
+  (function () {
+    var de = (navigator.language || 'de').indexOf('de') === 0;
+    function fresh() {
+      var go = function () { location.reload(); };
+      try {
+        caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).then(go, go);
+      } catch (e) { go(); }
+    }
+    window.addEventListener('error', function (e) {
+      if (!e.target || e.target.tagName !== 'SCRIPT') return;
+      try { if (sessionStorage.getItem('reaver-retry')) return; sessionStorage.setItem('reaver-retry', '1'); } catch (x) { return; }
+      fresh();
+    }, true);
+    setTimeout(function () {
+      var splash = document.querySelector('#splash:not(.gone)');
+      if (!splash) return;
+      var b = document.createElement('button');
+      b.id = 'splash-retry';
+      b.type = 'button';
+      b.textContent = de ? 'Lädt noch. Neu laden' : 'Still loading. Reload';
+      b.style.cssText = 'font:600 16px monospace;color:#e8edf2;background:#171c24;border:1px solid #39d5ff;padding:12px 18px;min-height:44px';
+      b.onclick = fresh;
+      splash.appendChild(b);
+    }, 15000);
+  })();
+  </script>
 </head>
 <body class="booting">
   <div id="game"></div>
