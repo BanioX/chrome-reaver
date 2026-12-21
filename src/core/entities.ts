@@ -210,7 +210,7 @@ export class Enemy {
   attacks: readonly EnemyAttack[] = [];
   /** holds one of the world's attack tokens (attacks the player now) */
   token = 0;
-  /** render scale (elites ELITE.scale) and elite glow; generated elite name (word indices, eliteNameKeys) */
+  /** render scale (figureScale, src/data/figures.ts) and elite glow; generated elite name (word indices, eliteNameKeys) */
   scale = 1; glow = false; nameA = 0; nameB = 0;
   /** front shield still mounted (shield_guard until its shield arm is torn) */
   guard = false;

@@ -15,7 +15,8 @@ import { ACTOR_PLAYER, FROM_IDX, resetHit } from '../../src/core/types';
 import { COMBAT_ENEMIES, ENEMY_ATTACKS, ENEMY_IDS, PARTS, variantsOf } from '../../src/data/enemies';
 import { HUMANOIDS } from '../../src/art/cast/enemies';
 import { AFFIX_DEFS, AFFIX_IDS, eliteNameKeys } from '../../src/data/elites';
-import { ATTACK_TOKENS, AFFIX, ELITE, ENEMY_FIRE_RATE_MUL, KAMIKAZE, TELEGRAPH_MIN, WEAPON_BASE } from '../../src/data/balance';
+import { ATTACK_TOKENS, AFFIX, ENEMY_FIRE_RATE_MUL, KAMIKAZE, TELEGRAPH_MIN, WEAPON_BASE } from '../../src/data/balance';
+import { figureScale } from '../../src/data/figures';
 import { has } from '../../src/i18n';
 
 const pools = (a: { shield: number; armor: number; structure: number }): number => a.shield + a.armor + a.structure;
@@ -212,7 +213,8 @@ describe('elites (design 5.2)', () => {
   it('scale, glow, a generated name from the word lists, parts bar of up to three parts', () => {
     const w = mkWorld();
     const e = spawnAt(w, 'slasher', 60, 0, { elite: true });
-    expect(e.scale).toBe(ELITE.scale);
+    expect(e.scale).toBe(figureScale('slasher', true));
+    expect(e.scale).toBeGreaterThan(1);
     expect(e.glow).toBe(true);
     const [a, b] = eliteNameKeys(e.nameA, e.nameB);
     expect(has(a) && has(b)).toBe(true);

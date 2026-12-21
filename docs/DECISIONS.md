@@ -602,6 +602,23 @@ Annahmen:
 
 Begründung: Zielbild R13 und Entwurf Abschnitt 8 («toter Würfel-Code weg, Härte nach Tiefe, Effekte mit Wirkung»), Leitsatz (ein Fund, der etwas tut, freut mehr als eine Zahl). Der Spielstand bricht nicht: jeder alte Fund wird zur Einheit seiner Art, Ausgerüstetes bleibt.
 
+## E-083 Gegner wie Null gebacken, gemeinsamer Massstab (21.12.2026)
+
+Wunsch des Besitzers vom 21.12.2026: «Mein Held ist proportional viel grösser als die Gegner, Gegner brauchen gleiche Technik.» Auftrag über den Orchestrator (Chat 0.1). Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede ändern):
+
+- **Ursache der Grösse ist ein Fehler, nicht der Massstab.** Gemessen (`npm run measure:figures`, deckender Körper im Stand, ohne Waffe) waren Null und ein normaler Gegner schon vorher fast gleich hoch: bei 844x390 Null 57.6 px, Schlitzer 57 bis 65 px. Doppelt so gross wurde Null durch zwei Fehler:
+  - `saveSet` (`src/art/persist.ts`) speicherte die Auflösung `res` nicht. Ein Satz aus IndexedDB (ab dem zweiten Besuch und nach jedem Ausrüstungswechsel) wurde mit 1 statt 1/2 gezeichnet, Null also doppelt so gross. Jetzt wird `res` gespeichert, und alte Zeilen ohne `res` werden neu gebacken (`rowOk`).
+  - Die Nachbilder beim Ausweichen und in der Zeitlupe nahmen den Massstab nicht mit und standen doppelt so gross hinter Null. Das ist die cyanfarbene Riesen-Silhouette im Spieltest-Bild `media/feedback/2026-12-21-silhouette-alt.png`.
+- **Gemeinsamer Massstab in `src/data/figures.ts`:** Grundlage ist die Höhe von Null = 1. Normale Gegner haben 1, Elite das 1.18fache (vorher fest 1.25), die Schildwache als schwerer Typ 1.12, die Kamikaze-Puppe 0.96. Drohnen und Boss bleiben (1). `ELITE.scale` in `balance.ts` entfällt, `setupEnemy` setzt `figureScale(art, elite)`.
+- **Dieselbe Technik wie Null:** Menschenähnliche Gegner (normal und Elite) werden zur Laufzeit gebacken wie Null: Teile je Hersteller (Ferrox, Nivex) aus demselben Register, dasselbe Skelett, Fassung D2 mit Auflösung 2 und 16 Richtungen (vorher Cast-Atlas mit Auflösung 1.5 und 8 Richtungen). Gebacken wird im Worker des Backens (`src/art/foebake.ts`, `src/art/bake.worker.ts`), verwaltet in `src/render/foeatlas.ts`.
+- **Je Kombination zwischengespeichert:** Ein Satz gehört zu Art, Variante und abgerissenen Teilen. `live` enthält Stand bis Taumel, `end` enthält Tod und Wrack, und die Waffenbilder liegen im selben Satz. Jeder Satz liegt im Speicher (Budget `FOE_BAKE.mib` = 48 MiB, verdrängt wird der am längsten nicht gezeichnete) und in IndexedDB. Vorab gebacken wird sparsam: der Tod, sobald ein Gegner unter die Hälfte fällt, und die Abriss-Bilder, sobald er taumelt (nur dann ist ein Finisher möglich).
+- **Jedes getragene Teil ist ein echtes Teil im Bild:** Bit 1 << k von `Enemy.partMask` ist Teil k der Riss-Reihenfolge. Reisst du es ab, fehlt genau dieses Teil, sonst keins. Ein abgerissener Kopf lässt den Waffenarm samt Waffe stehen. Damit ist der offene Punkt aus E-080 behoben (Test `tests/unit/foebake.test.ts`, Browser-Test `tests/e2e/figures.spec.ts`, Bilder `media/shots/gegner-technik/`).
+- **Kein Loch im Bild:** Bis der Satz eines Gegners da ist (gemessen: wenige Zehntelsekunden), zeichnet ihn der Cast-Atlas wie bisher. Er bleibt unverändert als Rückfall, auch ohne Worker (dann wird mit 3 ms je Bild auf dem Hauptthread gebacken).
+- **Budget des Hauptthreads:** Jede Seite geht in einem eigenen Bild auf die Grafikkarte, höchstens eine alle 3 Bilder. Die Seiten sind 512 x 256 gross und kommen als ImageBitmap aus dem Worker. Grosse Seiten (bis 1024 x 1024) kosteten je Upload 2 bis 6 ms, mit 4facher Drossel 20 bis 95 ms. Messwerte vorher und nachher stehen in `docs/ROADMAP.md` (Abschnitt E-083).
+- **Bleibt vorerst:** Drohnen, Boss und die fliegenden abgerissenen Teile kommen weiter aus dem Cast-Atlas des Builds; sie stehen im selben Massstab. Der Cast-Atlas behält seine Präfix-Masken als Rückfall. Ihn zu verkleinern spart Grafikspeicher und ist ein eigener Schritt.
+
+Begründung: Wunsch des Besitzers vom 21.12.2026, offener Punkt aus E-080, Zielbild «Was ein Gegner trägt, kannst du haben».
+
 ## E-084 Teil 3.2: die Werkbank, ein Blatt für alles, Fähigkeiten wählen, das Rad als Daten, Spielstand 6 (21.12.2026)
 
 Auftrag: Teil 3.2 nach `docs/plan/UMBAU-PAKET-3.md` und Zielbild R6, R9, R14 über den Orchestrator (Sätze des Besitzers: «Mach mir mein Spiel fertig», «Triff Annahmen», «mein Spiel muss Triple AAA indie game sein!»). E-083 ist für Chat 2.13 reserviert.

@@ -6,6 +6,7 @@ import type { World } from './world';
 import type { Enemy } from './entities';
 import { actorGen, actorIdx, enemyRef, isEnemy, type ActorRef, type FoeDef } from './types';
 import { ELITE, enemyHp } from '../data/balance';
+import { figureScale } from '../data/figures';
 import { profileOf, variantsOf, type CombatProfile } from '../data/enemies';
 
 /** Living enemy behind a ref, or null (stale gen, dead, not an enemy) */
@@ -49,8 +50,10 @@ export function setupEnemy(w: World, e: Enemy, def: FoeDef, elite: boolean, boss
   e.gear = v.gear;
   e.attacks = boss ? def.attacks : v.attacks;
   e.guard = !!def.shield;
+  // size on screen by kind and rank (E-083, src/data/figures.ts); bosses keep their own
+  if (!boss) e.scale = figureScale(def.id, elite);
   if (elite && !boss) {
-    e.scale = ELITE.scale; e.glow = true;
+    e.glow = true;
     e.nameA = w.rng.int(0, ELITE.nameA - 1); e.nameB = w.rng.int(0, ELITE.nameB - 1);
   }
 }
