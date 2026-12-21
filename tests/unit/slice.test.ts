@@ -17,22 +17,20 @@ import { kitCtxOf } from '../../src/core/meta';
 
 const STEP = 1 / 60;
 
-interface Run { s: Session; tearEquip: number; legend: number; sigDrop: number; sigEquip: number; bossDead: number }
+interface Run { s: Session; tearEquip: number; sigDrop: number; sigEquip: number; bossDead: number }
 
 function firstMission(seed: number): Run {
   const s = Session.start(fresh(1, 'normal'), { seed });
   const mb = new MissionBot(new Bot('average', seed, 'mixed'), seed + 7);
-  const r: Run = { s, tearEquip: -1, legend: -1, sigDrop: -1, sigEquip: -1, bossDead: -1 };
+  const r: Run = { s, tearEquip: -1, sigDrop: -1, sigEquip: -1, bossDead: -1 };
   let t = 0;
   for (; t < 1500 && s.state === 'room'; t += STEP) {
     s.step(STEP, mb.think(s, STEP));
     for (const e of s.takeEvents()) {
       if (e.type === 'equip' && e.base === 'scatter' && r.tearEquip < 0) r.tearEquip = t;
-      if (e.type === 'equip' && e.rarity === 'signature' && r.sigEquip < 0) r.sigEquip = t;
+      if (e.type === 'equip' && e.unit === 'shredder_fist' && r.sigEquip < 0) r.sigEquip = t;
     }
-    if (r.legend < 0 && s.world.fieldItems.some((f) => f.alive && f.seed?.rarity === 'legendary')) r.legend = t;
-    if (r.legend < 0 && s.save.stash.some((i) => i.rarity === 'legendary')) r.legend = t;
-    if (r.sigDrop < 0 && s.world.fieldItems.some((f) => f.alive && f.seed?.rarity === 'signature')) r.sigDrop = t;
+    if (r.sigDrop < 0 && s.world.fieldItems.some((f) => f.alive && f.seed?.unit === 'shredder_fist')) r.sigDrop = t;
     if (r.bossDead < 0 && s.node.kind === 'boss' && (s.save.kills['boss:mahlwerk'] ?? 0) > 0) r.bossDead = t;
   }
   return r;
@@ -40,7 +38,7 @@ function firstMission(seed: number): Run {
 
 describe('slice acceptance (session, average bot, first mission)', () => {
   const runs = [firstMission(1), firstMission(2)];
-  if (process.env.SLICE_LOG) for (const r of runs) console.log('slice', r.tearEquip.toFixed(0), r.legend.toFixed(0), r.sigDrop.toFixed(0), r.sigEquip.toFixed(0), r.bossDead.toFixed(0));
+  if (process.env.SLICE_LOG) for (const r of runs) console.log('slice', r.tearEquip.toFixed(0), r.sigDrop.toFixed(0), r.sigEquip.toFixed(0), r.bossDead.toFixed(0));
 
   it('tears the scatter arm off the first elite and equips it within 300 s of game time', () => {
     for (const r of runs) { expect(r.tearEquip).toBeGreaterThan(0); expect(r.tearEquip).toBeLessThan(300); }
@@ -49,9 +47,8 @@ describe('slice acceptance (session, average bot, first mission)', () => {
   it('finds only fixed units, at least six different ones in the first mission (Teil 3.1a, R13)', () => {
     for (const r of runs) {
       const st = r.s.save.stash;
-      expect(st.every((i) => !!i.unit && (i.rarity === 'normal' || i.rarity === 'signature'))).toBe(true);
+      expect(st.every((i) => !!i.unit && !('rarity' in i) && !('gs' in i))).toBe(true);
       expect(new Set(st.map((i) => i.unit)).size).toBeGreaterThanOrEqual(6);
-      expect(r.legend).toBe(-1);
     }
   });
 

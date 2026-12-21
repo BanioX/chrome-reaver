@@ -90,6 +90,11 @@ export const TAG_IDX = indexOf(TAGS);
 export const SLOT_IDX = indexOf(SLOT_IDS);
 export const PRIMARY_IDX = indexOf(PRIMARY_SLOTS);
 export const RARITY_IDX = indexOf(RARITIES);
+/**
+ * Colour of the tear-off flash (fx 'tearoff' v, Teil 3.1b): a normal unit, an elite's part (the elite colour, not
+ * the old «rare» blue), the signature
+ */
+export const TEAR_GLOW = { unit: 0, elite: 1, signature: 2 } as const;
 export const FROM_IDX = indexOf(FROMS);
 export const ROOM_IDX = indexOf(ROOM_KINDS);
 

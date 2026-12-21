@@ -4,7 +4,7 @@
  * This file imports TYPES only (src/core/types/ids.ts reads LAYER_TABLE at load time, so a runtime import back
  * would be a cycle).
  */
-import type { DmgType, Rarity, SlotId, StatusId } from '../core/types/ids';
+import type { DmgType, StatusId } from '../core/types/ids';
 
 /** Enemy classes of the kill-time budget (EnemyDef.ttk) */
 export type TtkClass = 'normal' | 'tough' | 'elite' | 'guardian' | 'boss';
@@ -15,18 +15,23 @@ export type TtkClass = 'normal' | 'tough' | 'elite' | 'guardian' | 'boss';
 export const TICK = 1 / 60;
 export const MAX_TICKS_PER_FRAME = 3;
 
-/** power(gs) = POWER_GROWTH^(gs-1): player-side scaling of weapon damage and scaled base stats */
-export const POWER_GROWTH = 1.06;
-/** enemy HP grows slightly faster than player power (gear has to keep up) */
+/**
+ * Hardness of a room (Teil 3.1b, E-082): grows with the depth in the mission (later: the section of the map), never
+ * shown as a level. hard = ZONE_HARD_BASE[zone] + depth + THREAT_HARD x (threat - 1); enemy HP x ENEMY_HP_GROWTH^(hard-1).
+ */
 export const ENEMY_HP_GROWTH = 1.065;
-/** Threat levels (phase 4+): HP multiplier per threat level above 1 and item level bonus per level (1.7) */
+/** Threat levels (phase 4+): HP multiplier per threat level above 1 and hardness bonus per level (1.7) */
 export const THREAT_HP_STEP = 0.3;
-export const THREAT_GS = 5;
+export const THREAT_HARD = 5;
+/**
+ * Inner strength of a fixed unit (src/data/units.ts `power`): factor on the weapon hit and on the base stats that grow
+ * (STAT_DEFS `scales`). Start units 1, worn units and the signature above (the old item level 3 and 5 of 3.1a).
+ */
+export const UNIT_POWER = { start: 1, worn: 1.157, boss: 1.338 } as const;
 
-export const power = (gs: number): number => Math.pow(POWER_GROWTH, gs - 1);
 export const threatMul = (threat: number): number => 1 + THREAT_HP_STEP * Math.max(0, threat - 1);
 
-/** Reference DPS: melee chain DPS of a blade at equal gs (gs 1: hit 10, 5 steps = 6 hits in about 1.6 s with the step
+/** Reference DPS: melee chain DPS of a start blade (hit 10, 5 steps = 6 hits in about 1.6 s with the step
  * multipliers of data/melee.ts; tests/unit/refdps.test.ts measures the real chain against it) */
 export const REF_DPS = 24;
 /** Normal shot DPS as share of REF_DPS (no charge, weaker than melee: design 2.2) */
@@ -35,12 +40,12 @@ export const SHOT_DPS_SHARE = 0.9;
  * Strong rounds (E-048, the charge is a magazine): per gun the charge per round (`cost`, before the chargeCost stat),
  * rounds per second while the magazine lasts (`rate`, replaces the gun's normal rate), damage multiplier (`mul`) and
  * posture multiplier (`posture`) on the gun's normal shot. A full bar (100) lasts about 3 s of held fire with both
- * guns and out-damages the melee chain in that time (pulse 12 rounds at 4/s, x5 = 54 DPS; scatter 4 blasts,
- * x2.3 = 56 DPS at 1.25/s; REF_DPS 24). Strong rounds only leave the gun in ranged stance (gun.ts `rangedStance`).
+ * guns and out-damages the melee chain in that time (E-082: pulse 14 rounds at 4/s, x8; scatter 4 blasts, x3.4 at
+ * 1.25/s; REF_DPS 24). Strong rounds only leave the gun in ranged stance (gun.ts `rangedStance`).
  */
 export const STRONG_ROUND = {
-  pulse: { cost: 8, rate: 4, mul: 5.5, posture: 20 },
-  scatter: { cost: 25, rate: 1.25, mul: 2.4, posture: 10 },
+  pulse: { cost: 7, rate: 4, mul: 8, posture: 10 },
+  scatter: { cost: 25, rate: 1.25, mul: 3.4, posture: 6 },
 } as const;
 /**
  * Shots from the shoulder during a melee step or a full-body animation (E-048): always normal shots, at `rate` x the
@@ -59,7 +64,7 @@ export const DUAL_FIRE = { rate: 0.5, side: 4 } as const;
  * Hand swap (Teil 2.3, Zielbild R3): a chain step from the other hand than the step before runs at `tempo` x its step
  * time (left, right, left is faster than one hand alone). Only inside a running chain (step or its grace).
  */
-export const HAND_SWAP = { tempo: 0.8 } as const;
+export const HAND_SWAP = { tempo: 0.65 } as const;
 /**
  * Charge by both hands (Teil 2.3, Zielbild R4): normal shots in ranged stance charge a little (`shotPerSec` per second
  * of held fire at the gun's normal rate, i.e. shotPerSec / rate per shot that hits; shots from the shoulder never
@@ -67,7 +72,7 @@ export const HAND_SWAP = { tempo: 0.8 } as const;
  * bar is GELADEN discharges it (charged heavy): it spends `cost` (x chargeCost), hits with x`mul` damage and x`posture` posture, cue ENTLADEN on the first one;
  * the discharge runs on while the bar holds another `cost`.
  */
-export const CHARGE_R4 = { shotPerSec: 6, heavyCost: 50, heavyMul: 2.5, heavyPosture: 1.6 } as const;
+export const CHARGE_R4 = { shotPerSec: 7, heavyCost: 50, heavyMul: 3.6, heavyPosture: 4 } as const;
 /**
  * ENTLADEN cue (fx 'switch'): the first strong round after the bar filled up (GELADEN) or refilled past this share of
  * max after it was empty; once per fill, so tapping fire between melee hits does not repeat it
@@ -75,7 +80,7 @@ export const CHARGE_R4 = { shotPerSec: 6, heavyCost: 50, heavyMul: 2.5, heavyPos
 export const DISCHARGE_ARM = 0.5;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
-export const TTK: Record<TtkClass, number> = { normal: 2.2, tough: 4, elite: 27, guardian: 57, boss: 185 };
+export const TTK: Record<TtkClass, number> = { normal: 2.6, tough: 5.2, elite: 52, guardian: 57, boss: 185 };
 export const TTK_TARGET: Record<TtkClass, readonly [number, number]> = {
   normal: [1, 3], tough: [3, 5], elite: [15, 25], guardian: [45, 70], boss: [90, 150],
 };
@@ -90,8 +95,6 @@ export const TEARS_TARGET: readonly [number, number] = [8, 14];
 export const FINDS_TARGET: readonly [number, number] = [12, 22];
 /** share of the bot's dodge attempts that land as a perfect dodge, at most (a perfect dodge stays a skill moment) */
 export const PERFECT_SHARE_MAX = 0.75;
-/** first legendary within this much game time (s) */
-export const FIRST_LEGEND_TARGET = 900;
 /** melee and ranged both viable: neither profile needs more than this factor of the other's mission time */
 export const PROFILE_TIME_RATIO = 1.4;
 /** the five builds of Teil 2.3 (Zielbild R1 to R4): the slowest needs at most this factor of the fastest's mission time */
@@ -101,11 +104,11 @@ export const BUILD_TIME_RATIO = 1.4;
  * cycle from GELADEN to GELADEN in real rooms (s; walking and waves included, a duel cycle is about 8 s), and how much faster (mission time) the mixed bot is than pure melee and pure ranged
  */
 export const CYCLE_TARGET = { fullShare: 0.3, cycle: [12, 25] as readonly [number, number], faster: 0.15 } as const;
-/** Total HP budget (all layers) of an enemy: REF_DPS * TTK[class] * ENEMY_HP_GROWTH^(gs-1) * threatMul */
-export const enemyHp = (cls: TtkClass, gs: number, threat = 1): number =>
-  REF_DPS * TTK[cls] * Math.pow(ENEMY_HP_GROWTH, gs - 1) * threatMul(threat);
+/** Total HP budget (all layers) of an enemy: REF_DPS * TTK[class] * ENEMY_HP_GROWTH^(hard-1) * threatMul */
+export const enemyHp = (cls: TtkClass, hard: number, threat = 1): number =>
+  REF_DPS * TTK[cls] * Math.pow(ENEMY_HP_GROWTH, hard - 1) * threatMul(threat);
 
-/** Player pools at gs 1 with starter gear; armor is restored between rooms */
+/** Player pools with starter gear; armor is restored between rooms */
 export const PLAYER_POOLS = { structure: 100, shield: 40, shieldDelay: 4, shieldRegen: 20, armor: 30 } as const;
 export const PLAYER_SPEED = 112;
 export const PLAYER_DASH = { charges: 2, cd: 1.05, dist: 78, t: 0.16, iframes: 0.22 } as const;
@@ -129,24 +132,24 @@ export const PERFECT_WARN = { before: 0.15, after: 0.03, range: 120 } as const;
 export const ANDROID_REPAIR = 2;
 export const OUT_OF_DANGER_T = 3;
 
-/** Weapon bases of the slice (2.8). dmg = damage of one hit/shot at gs 1, quality 50 */
+/** Weapon bases of the slice (2.8). dmg = damage of one hit/shot of a start unit (power 1) */
 export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
-  /** Faust der leeren Hand (R2): Treffer x Faktor des Arm-Teils (ohne Arm-Teil: Faust des Rahmens, FIST_FRAME) */
-  fist: { dmg: 9.5, chainT: 1.4, postureMul: 1.2, dmgType: 'impact' },
+  /** Faust der leeren Hand (R2): Treffer x Faktor des Arm-Teils (ohne Arm-Teil: Faust des Rahmens, FIST_FRAME_POWER) */
+  fist: { dmg: 9.5, chainT: 1.4, postureMul: 1.3, dmgType: 'impact' },
   pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, posture: 1, dmgType: 'energy' },
   scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, posture: 6, dmgType: 'kinetic' },
 } as const;
-/** Faust des Rahmens ohne Arm-Teil (R2): Stufe und Güte, aus denen ihr Faktor kommt (wie ein Start-Gegenstand) */
-export const FIST_FRAME = { gs: 1, quality: 50 } as const;
+/** Faust des Rahmens ohne Arm-Teil (R2): ihr Faktor (wie eine Start-Einheit) */
+export const FIST_FRAME_POWER = UNIT_POWER.start;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
 
 /** Posture (1.9): meter size per class, growth per previous stagger, damage per move */
 /** normal, tough and elite doubled in stage C1a (design: 60/90/110): a chain lands 6 hits per 1.6 s, and a plain chain must not stagger a normal enemy before it dies; heavies (50) and parries (x12) stagger */
-export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 220, boss: 220 };
+export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 560, boss: 220 };
 export const POSTURE_GROWTH = 0.25;
 export const POSTURE_DMG = { chain: 10, heavy: 50, launcher: 18, slam: 35, air: 8, reflect: 25, shot: 1, scatterShot: 6 } as const;
 export const PARRY_POSTURE_MUL = 12;
@@ -170,7 +173,7 @@ export const FINISHER_RANGE = 40;
 /** half-angle (rad) of the finisher lookup when aim assist is off: the finisher never depends on the assist slider */
 export const FINISHER_CONE = 0.6;
 /** elite tear: share of max structure dealt as damage (flag tear) */
-export const TEAR_DMG = 0.2;
+export const TEAR_DMG = 0.1;
 export const ELITE_PARTS_MAX = 3;
 /** hold time that turns a melee press into heavy/launcher (2.1) */
 export const HOLD_T = 0.24;
@@ -350,10 +353,6 @@ export const SLOWMO_SLOTS = 4;
 export const HITSTOP: readonly [number, number] = [0.03, 0.06];
 export const MAX_FLASHES_PER_S = 3;
 
-/** Rank (phase 3): +RANK_BASE per rank on the item's base stats plus RANK_BONUS[slot][floor(rank/10)] */
-export const RANK_BASE = 0.02;
-export const RANK_BONUS: Partial<Record<SlotId, readonly number[]>> = {};
-
 /** World pools (fixed sizes) */
 export const POOL = { enemies: 320, projs: 700, areas: 200, ghosts: 24, pickups: 240, wrecks: 48, dropQ: 64, items: 48 } as const;
 /** Items lying in the field (design 4.3): pick-up radius (walk over) and pick-up delay after the drop, seconds */
@@ -433,68 +432,32 @@ export const SHOT_PROJ = { speed: 420, life: 0.9, r: 2 } as const;
 
 // === ITEMS AND LOOT ===
 
-/** quality 0..100 scales ONLY base stats: lerp(Q_MIN, Q_MAX, quality / 100) */
-export const Q_MIN = 0.85;
-export const Q_MAX = 1.15;
-/** skew exponent of the quality roll per rarity (higher = lower average; 100 stays very rare) */
-export const QUALITY_SKEW: Record<Rarity, number> = {
-  normal: 2.4, reinforced: 2.2, rare: 2, legendary: 1.8, signature: 1.6, set: 1.8, ancient: 1.4,
-};
-/** Skewed quality roll 0..100 (u in 0..1 from the loot rng). P(100) is about 1 - (100/101)^(1/skew) */
-export const qualityRoll = (u: number, rarity: Rarity): number => Math.min(100, Math.floor(101 * Math.pow(u, QUALITY_SKEW[rarity])));
-export const qualityMul = (q: number): number => Q_MIN + (Q_MAX - Q_MIN) * (q / 100);
-
-/** properties per rarity (1.2); legendary/ancient add a legend, signature adds fixed abilities */
-export const PROP_COUNT: Record<Rarity, number> = { normal: 1, reinforced: 2, rare: 3, legendary: 3, signature: 2, set: 3, ancient: 4 };
-export const LEGEND_TIERS: readonly [number, number] = [1, 5];
-export const ANCIENT_TIER = 5;
-/** abilities a weapon find rolls from its pool */
-export const ABILITIES_PER_WEAPON = 2;
-
-/** Drops (4.4) */
+/** Drops (4.4, Teil 3.1b: only fixed units, no rarity roll) */
 export const DROP = {
+  /** item chance of a normal kill without finisher */
   normalItemChance: 0.01,
   /** share of normal-enemy item drops that take what it wears */
   preferWorn: 0.75,
   cacheItems: 3,
-  bossLegendary: 1,
-  bossRare: 0,
+  /** units from a boss kill (from the zone's drop pool) */
+  bossItems: 1,
+  /** signature tear after the first kill: chance, guaranteed again after this many misses */
   sigChance: 0.25,
   sigPity: 4,
   credits: { normal: 4, tough: 7, elite: 30, guardian: 80, boss: 150 },
   scrap: { normal: 1, tough: 2, elite: 8, guardian: 20, boss: 40 },
 } as const;
-/** minimum rarities */
-export const MIN_RARITY = { tear: 'normal', eliteTear: 'rare', eliteDeath: 'rare', bossTear: 'rare' } as const satisfies Record<string, Rarity>;
-/** rarity weights per drop source (signature, set and ancient never come from these tables) */
-export const RARITY_WEIGHTS: Record<'enemy' | 'tear' | 'elite' | 'cache' | 'boss', Partial<Record<Rarity, number>>> = {
-  enemy: { normal: 70, reinforced: 22, rare: 7, legendary: 1 },
-  tear: { normal: 55, reinforced: 30, rare: 12, legendary: 3 },
-  elite: { rare: 80, legendary: 20 },
-  cache: { reinforced: 40, rare: 45, legendary: 15 },
-  boss: { rare: 70, legendary: 30 },
-};
-/** pity: a legendary is guaranteed after this many rare-or-better drops without one */
-export const LEGEND_PITY = 12;
-/** salvage yields scrap per rarity */
-export const SALVAGE_SCRAP: Record<Rarity, number> = { normal: 2, reinforced: 5, rare: 12, legendary: 30, signature: 60, set: 30, ancient: 80 };
-/** Stash: cap of unequipped items, save debounce (s) */
-export const STASH_CAP = 300;
-/** legend potency 1..5: weights by tier (index = tier - 1) */
-export const LEGEND_TIER_WEIGHTS: readonly number[] = [34, 28, 20, 12, 6];
 /** item chance of a kill without finisher, by kill-time class */
 export const ITEM_CHANCE: Record<TtkClass, number> = { normal: DROP.normalItemChance, tough: 0.03, elite: 1, guardian: 1, boss: 1 };
-/** credit and scrap drops grow with the zone level: x CURRENCY_GROWTH^(gs-1), jitter +-CURRENCY_JITTER */
+/** credit and scrap drops grow with the hardness of the room: x CURRENCY_GROWTH^(hard-1), jitter +-CURRENCY_JITTER */
 export const CURRENCY_GROWTH = 1.04;
 export const CURRENCY_JITTER = 0.25;
 /** cache room: credits besides the items */
 export const CACHE_CREDITS = 25;
-/** signature tear without the signature: scrap and legend shards instead */
-export const SIG_MISS = { scrap: 30, shards: 5 } as const;
-/** salvage of a legendary or better also gives legend shards */
-export const SALVAGE_SHARDS: Partial<Record<Rarity, number>> = { legendary: 2, signature: 5, ancient: 8 };
-/** zones (src/data/zones.ts): item level base and the weights of what enemies wear (base id -> weight) */
-export const ZONE_GS_BASE = { scrapyard: 1 } as const;
+/** signature tear without the signature: scrap instead */
+export const SIG_MISS_SCRAP = 30;
+/** zones (src/data/zones.ts): hardness base and the weights of what enemies wear (base id -> weight) */
+export const ZONE_HARD_BASE = { scrapyard: 1 } as const;
 /**
  * Kinds that also come with the same melee weapon in both hands (Teil 2.3, Zielbild R1 for enemies: an outfit of an
  * existing kind, no new kind): maker and weapon of the pair, wear weight against the one-handed variants (ZONE_WEAR).
@@ -502,23 +465,21 @@ export const ZONE_GS_BASE = { scrapyard: 1 } as const;
 export const DUAL_WEAR: Readonly<Record<string, readonly { maker: string; base: 'blade'; weight: number }[]>> = {
   slasher: [{ maker: 'ferrox', base: 'blade', weight: 4 }],
 };
-export const ZONE_WEAR: Record<keyof typeof ZONE_GS_BASE, Record<string, number>> = {
+export const ZONE_WEAR: Record<keyof typeof ZONE_HARD_BASE, Record<string, number>> = {
   scrapyard: {
     blade: 10, hammer: 6, pulse: 10, scatter: 6, reactor_mk1: 3,
     ferrox_head: 3, ferrox_torso: 3, ferrox_arms: 3, ferrox_legs: 3, ferrox_back: 3,
     nivex_head: 3, nivex_torso: 3, nivex_arms: 3, nivex_legs: 3, nivex_back: 3,
   },
 };
-/** saves: builds per save, starter build item level */
+/** saves: builds per save */
 export const BUILD_COUNT = 5;
-export const STARTER_GS = 1;
-export const STARTER_QUALITY = 50;
 export const SAVE_DEBOUNCE = 1;
 /** Sim target: seconds between reward events [min, max], median at most REWARD_MEDIAN */
 export const REWARD_INTERVAL: readonly [number, number] = [20, 40];
 export const REWARD_MEDIAN = 30;
 
-// --- item bases (B1): stats of a base at gs 1, quality 50 (x qualityMul, scaled with power(gs) where STAT_DEFS says so) ---
+// --- item bases (B1): stats of a base at unit power 1 (x the unit's power where STAT_DEFS says `scales`) ---
 
 /** Weapon base stats besides the hit damage (WEAPON_BASE): small identity bonuses */
 export const WEAPON_STATS = {
@@ -554,14 +515,6 @@ export const PART_STATS = {
     back: { shield: 15, shieldRegen: 3, dashCd: -0.12 },
   },
 } as const;
-/** Property ranges at gs 1 (PropDef.range = lerp by roll; x power(gs) when the property scales) */
-export const PROP_RANGES = {
-  structure: [8, 16], shield: [6, 12], armor: [5, 10], shieldRegen: [2, 5],
-  meleeDmg: [0.04, 0.09], rangedDmg: [0.04, 0.09], abilityDmg: [0.05, 0.1],
-  critChance: [0.02, 0.05], critDmg: [0.1, 0.25], attackSpeed: [0.03, 0.07], postureDmg: [0.05, 0.12],
-  speed: [4, 9], cdr: [0.03, 0.06], chargeGain: [0.05, 0.12], res_kinetic: [0.04, 0.08], res_energy: [0.04, 0.08],
-} as const satisfies Record<string, readonly [number, number]>;
-
 /** Frames (A section 5): base stats per species and frame, dash per frame, passive numbers */
 export const FRAME_STATS = {
   shade: { repair: ANDROID_REPAIR, speed: 6 },
@@ -599,15 +552,15 @@ export const MISSION_ROOMS = 6;
 export const DOORS_PER_STEP: readonly [number, number] = [2, 3];
 /** Room budget (4.2) and target room time (s) */
 export const ROOM_BUDGET = {
-  fight: { waves: 4, perWave: [10, 12] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
-  elite: { elites: 1, waves: 3, perWave: [5, 6] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
+  fight: { waves: 4, perWave: [11, 13] as readonly [number, number], nextAtAlive: 1, nextAfter: 15 },
+  elite: { elites: 1, waves: 3, perWave: [6, 7] as readonly [number, number], nextAtAlive: 1, nextAfter: 14 },
   /** first room of a new save: short fight */
-  first: { waves: 2, perWave: [3, 4] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
+  first: { waves: 2, perWave: [4, 5] as readonly [number, number], nextAtAlive: 1, nextAfter: 10 },
   /**
    * room 3 of the fixed first mission (E-041): lighter, so a player who only attacks and shoots gets through; at most
    * `aliveCap` enemies alive at once (E-049): the rest of a wave waits for room
    */
-  light: { waves: 2, perWave: [6, 7] as readonly [number, number], nextAtAlive: 1, nextAfter: 14, aliveCap: 3 },
+  light: { waves: 2, perWave: [7, 8] as readonly [number, number], nextAtAlive: 1, nextAfter: 14, aliveCap: 3 },
   /**
    * room 2 of the fixed first mission (E-049): the elite first, its adds only after its first tear or `addsAfter` s
    * after it landed; at most `aliveCap` enemies (the elite included) alive at once; every torn part of the elite drops
@@ -623,9 +576,9 @@ export const ROOM_BUDGET = {
 } as const;
 /**
  * The elite of room 2 of the first mission (E-041, E-049): attack cooldown x cd (back to 1 in E-049, it was 0.8) and
- * its posture x posture, so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
+ * its posture x posture (about 120, as before E-082), so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
  */
-export const FIRST_ELITE_TUNE = { cd: 1, posture: 0.55 } as const;
+export const FIRST_ELITE_TUNE = { cd: 1, posture: 0.21 } as const;
 export const ROOM_TIME: readonly [number, number] = [45, 90];
 /** drop pod telegraph (s), door entry (stand still s), fade (s), first room load limit (s) */
 export const DROP_POD_T = 1.2;
@@ -723,14 +676,14 @@ export const GATE_WAVE_CHANCE = 0.3;
 /** Press: crush window (s) after the telegraph; damage to enemies x of the player value */
 export const PRESS_CRUSH_T = 0.15;
 export const PRESS_ENEMY_MUL = 3;
-/** Room clear reward of a door preview: currencies of a 'credits' / 'scrap' preview, item rarity floor of 'items' */
-export const CLEAR_REWARD = { credits: 60, scrap: 12, itemMin: 'reinforced' } as const;
+/** Room clear reward of a door preview: currencies of a 'credits' / 'scrap' preview ('items': one unit of the previewed slot) */
+export const CLEAR_REWARD = { credits: 60, scrap: 12 } as const;
 /** Field swap offer: reach (px) of the nearest item that becomes an offer */
 export const OFFER_REACH = 26;
 /** Interact hold (s) that opens the full compare card while enemies are alive */
 export const CARD_HOLD_T = 0.5;
 /** Staging queue (design 4.4): step durations (s) */
-export const STAGING = { snap: 0.12, finisher: 0.45, tear: 0.35, drop: 0.6, legendary: 1.2, legendFreeze: 0.4, signature: 1.6 } as const;
+export const STAGING = { snap: 0.12, finisher: 0.45, tear: 0.35, sigFreeze: 0.4, signature: 1.6 } as const;
 /** Debounced save after a pickup or equip (s) */
 export const SAVE_DEBOUNCE_T = 1;
 /** Waves: at least this many seconds between two wave starts; conveyor gate: seconds between two enemies */

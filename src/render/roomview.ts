@@ -24,7 +24,7 @@ import { HallView } from './hallview';
 /** belt texture scroll speed (px/s) and spacing of the arrow lights (px) */
 const BELT_SPEED = 26, ARROW_GAP = 40;
 const DOOR_SCALE = 1.25;
-const REWARD_COL: Record<string, number> = { items: P.chromeL, elite: P.hostileL, legend: 0xff3b3b, credits: P.molten, scrap: P.steel, boss: P.red };
+const REWARD_COL: Record<string, number> = { items: P.chromeL, elite: P.hostileL, credits: P.molten, scrap: P.steel, boss: P.red };
 
 interface Piece { img: Phaser.GameObjects.Image; x: number; y: number; tall: boolean }
 interface Belt { p: RoomProp; tile: Phaser.GameObjects.TileSprite; arrows: Phaser.GameObjects.Image[] }

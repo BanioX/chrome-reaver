@@ -1,13 +1,15 @@
 /**
  * First balance pass of stage C1a (design 1.9, 5): the starter kit against a target that stands still and does not
  * fight back. Normal enemies die in 1 to 3 s, a plain blade chain kills them before they stagger, heavies and
- * parries stagger them; elites (humanoids, torn through their parts bar) take 15 to 25 s.
+ * parries stagger them; elites (humanoids, torn through their parts bar) take about their class budget TTK.elite.
+ * Teil 3.1b (E-082): the elite target of 15 to 25 s belongs to the real fight of the simulation (chain, abilities,
+ * charged shots, unit effects and the tears together); a plain blade chain against a still elite takes longer.
  */
 import { describe, expect, it } from 'vitest';
 import { mkWorld, STEP } from './helpers';
 import { emptyIntent } from '../../src/core/intent';
 import { windupOf } from '../../src/core/ai';
-import { TTK_TARGET } from '../../src/data/balance';
+import { TTK, TTK_TARGET } from '../../src/data/balance';
 
 type Mode = 'blade' | 'heavy';
 function duel(id: string, mode: Mode, elite = false): { t: number; staggers: number } {
@@ -49,11 +51,11 @@ describe('enemy balance with the starter kit', () => {
     expect(p.parries).toBe(1);
     expect(e.staggerT).toBeGreaterThan(0);
   });
-  it('elites: 15 to 25 s with the blade chain, torn through their parts', () => {
+  it('elites: about the class budget with a plain blade chain (the real fight is faster), torn through their parts', () => {
     for (const id of ['slasher', 'gunner']) {
       const r = duel(id, 'blade', true);
       expect(r.t, id).toBeGreaterThanOrEqual(TTK_TARGET.elite[0]);
-      expect(r.t, id).toBeLessThanOrEqual(TTK_TARGET.elite[1]);
+      expect(r.t, id).toBeLessThanOrEqual(TTK.elite * 1.1);
       expect(r.staggers, id).toBeGreaterThanOrEqual(2);
     }
   });

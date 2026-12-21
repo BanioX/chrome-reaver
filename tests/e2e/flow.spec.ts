@@ -39,7 +39,7 @@ test('Hangar: Ausruesten aendert das Aussehen der Puppe; feste Einheiten ohne Ze
   await page.evaluate(() => {
     const app = (window as unknown as RV).reaver.app as any, s = app.save;
     const blade = s.stash.find((i: any) => i.slot === 'melee');
-    s.stash.push({ ...blade, uid: s.nextUid++, base: 'hammer', unit: 'press_bolt', gs: 3, abilities: ['quake', 'leap_smash'] }, { ...blade, uid: s.nextUid++ });
+    s.stash.push({ ...blade, uid: s.nextUid++, base: 'hammer', unit: 'press_bolt', abilities: ['quake', 'leap_smash'] }, { ...blade, uid: s.nextUid++ });
     app.hangar();
   });
   const look0 = await page.locator('canvas.doll').getAttribute('data-look');
@@ -69,7 +69,7 @@ test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die
   await page.evaluate(() => {
     const r = (window as unknown as RV).reaver as any, s = r.session, w = s.world, p = w.player;
     const it = s.save.stash.find((i: any) => i.slot === 'melee');
-    const seed = { ...it, unit: 'rust_edge', gs: 3, quality: 60, abilities: ['whirl_cut', 'leap_strike'] }; delete seed.uid;
+    const seed = { ...it, unit: 'rust_edge', abilities: ['whirl_cut', 'leap_strike'] }; delete seed.uid;
     w.dropItem(seed, p.x + 6, p.y + 4);
   });
   await expect(page.locator('.h-offer.on')).toBeVisible({ timeout: 30_000 });

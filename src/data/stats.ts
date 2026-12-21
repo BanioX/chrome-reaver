@@ -3,7 +3,7 @@
  * - 'add': value = base + sum of contributions (percent stats like meleeDmg have base 1, +0.1 = +10 %).
  * - 'mul': value = base * product of (1 + contribution) (dmgTaken, chargeCost, spread, recoil, range).
  * Then soft cap (above `knee`, the excess counts `k`), then clamp to [min, cap]; applied ONCE at the end of buildKit.
- * `scales`: the base stat of an item grows with power(gs) (src/data/balance.ts). Display name: t(`stat.<id>`).
+ * `scales`: the base stat of an item grows with the power of its unit (src/data/units.ts). Display name: t(`stat.<id>`).
  * Numbers (bases, caps) come from balance.ts.
  */
 import { BASE_STAT_IDS, DMG_TYPES, STATUS_IDS, TAGS, type StatId, type Stats } from '../core/types';

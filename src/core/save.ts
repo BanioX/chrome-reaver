@@ -4,28 +4,29 @@
  * Neues Feld: Standardwert in fresh()/freshSettings() und, falls nötig, Umzug in migrate() mit neuer Version + Test.
  */
 import { DEFAULT_KEYS, type Action } from '../input/keys';
-import type { BuildDef, EquipSlot, Item, PrimarySlot, Rarity, RunState, SaveDataV2 } from './types';
-import { PRIMARY_SLOTS, RARITIES, fitsSlot, homeSlot } from './types';
-import { BUILD_COUNT, LEGEND_TIERS } from '../data/balance';
+import type { BuildDef, EquipSlot, Item, RunState, SaveDataV2 } from './types';
+import { fitsSlot, homeSlot } from './types';
+import { BUILD_COUNT } from '../data/balance';
 import { STARTER_FRAME, STARTER_ITEMS } from '../data/starter';
 import { RENAMED } from '../data/renamed';
 import { findBase } from '../data/bases';
-import { findAbility } from '../data/abilities';
-import { findLegend } from '../data/legends';
-import { findProp } from '../data/props';
 import { isMaker } from '../data/makers';
 import { FRAMES } from '../data/frames';
-import { UNIT_SCRAP } from '../data/units';
+import { UNIT_SCRAP, findUnit, startUnit, wornUnit, type UnitDef } from '../data/units';
 import { validateItem } from './items';
-import { scrapSurplusInto, unitOf, unitSeed } from './units';
+import { scrapSurplusInto, unitSeed } from './units';
 
 /**
  * 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL`.
  * 4: feste Einheiten (Zielbild R13, Teil 3.1a, E-081): jeder Fund wird zur nächsten Einheit seiner Art (`unit`),
  *    Doppelte über der Grenze, Sekundärteile und Unbekanntes werden Schrott, Rang, Sternkerne, Archiv und Pity leer,
  *    Leerkerne, Splitter und Kernstaub 1:1 in Schrott.
+ * 5: alter Würfel weg (Teil 3.1b, E-082): ein Fund speichert nur noch uid und Einheit (Grundform, Platz, Hersteller,
+ *    Fähigkeiten kommen aus der Tabelle), Rang, Sternkerne, Archiv, Pity, Leerkerne, Splitter, Kernstaub, höchste
+ *    Stufe und die Kern-Plätze der Bauten sind aus dem Spielstand gelöscht; die Fehlversuche der Signatur heissen
+ *    `sigMiss` (aus `pity['sig:<boss>']`).
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SETTINGS_VERSION = 6;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
@@ -84,9 +85,7 @@ export function freshStats(): LifeStats {
   return { kills: 0, finishers: 0, perfects: 0, counters: 0, maxCombo: 0, dashes: 0, runs: 0, wins: 0, deaths: 0, bosses: 0, launches: 0, airHits: 0, playTime: 0 };
 }
 /** An empty build with the starter frame */
-export const emptyBuild = (): BuildDef => ({ name: '', frame: STARTER_FRAME, equip: {}, cores: [] });
-const zeroRank = (): Record<PrimarySlot, number> =>
-  Object.fromEntries(PRIMARY_SLOTS.map((k) => [k, 0])) as Record<PrimarySlot, number>;
+export const emptyBuild = (): BuildDef => ({ name: '', frame: STARTER_FRAME, equip: {} });
 
 /** New save: the starter build (design 2.8) as real items in the stash, equipped in build 0 */
 export function fresh(slot = 0, difficulty: DifficultyId = 'normal'): SaveData {
@@ -97,12 +96,12 @@ export function fresh(slot = 0, difficulty: DifficultyId = 'normal'): SaveData {
   return {
     version: SAVE_VERSION, slot, created: now, updated: now, name: 'Null', difficulty,
     stats: freshStats(), last: null,
-    stash, builds, activeBuild: 0, rank: zeroRank(), starcores: [], archive: {}, pity: {},
+    stash, builds, activeBuild: 0, sigMiss: {},
     kills: {}, counters: {}, unlocked: [],
-    credits: 0, scrap: 0, blanks: 0, shards: 0, dust: 0,
-    maxGs: 1, threat: { max: 1, cur: 1 },
+    credits: 0, scrap: 0,
+    threat: { max: 1, cur: 1 },
     mastery: {}, calib: { points: 0, nodes: {} }, orders: {}, trackers: {}, weekly: { week: '', best: 0 },
-    flags: { firstMission: 0, firstLegend: 0 },
+    flags: { firstMission: 0 },
     nextUid: stash.length + 1, codex: {}, run: null,
   };
 }
@@ -138,56 +137,36 @@ function numRecord(v: unknown): Record<string, number> {
 }
 const ren = (table: Record<string, string>, id: unknown): string => (typeof id === 'string' ? table[id] ?? id : '');
 
-/** One stored item made valid against the data (renamed ids, unknown parts dropped); null = unusable */
+/**
+ * The unit of an item stored before version 4 (no `unit` field): same base and maker, GS 1 = the start unit of this
+ * base, otherwise the worn one (E-081).
+ */
+function oldUnit(base: string, maker: string, gs: number): UnitDef | undefined {
+  if (gs <= 1) { const st = startUnit(base, maker); if (st) return st; }
+  return wornUnit(base, maker);
+}
+/**
+ * One stored item made valid against the data (renamed ids, unknown parts dropped); null = unusable. Only uid and
+ * unit are read (and, for saves before version 4, base, maker and item level to find the unit); everything else
+ * comes fresh from the unit's row.
+ */
 export function sanitizeItem(raw: unknown): Item | null {
   if (!isObj(raw)) return null;
-  const base = findBase(ren(RENAMED.bases, raw.base));
   const uid = num(raw.uid, 0);
-  if (!base || uid <= 0 || !Number.isInteger(uid)) return null;
-  const rarity: Rarity = base.sig ? 'signature'
-    : (RARITIES as readonly string[]).includes(raw.rarity as string) && raw.rarity !== 'signature' ? raw.rarity as Rarity : 'normal';
-  let maker = ren(RENAMED.makers, raw.maker);
-  if (base.family && isMaker(base.family) && ['head', 'torso', 'arms', 'legs', 'back'].includes(base.slot)) maker = base.family;
-  if (!isMaker(maker)) maker = 'ferrox';
-  const it: Item = {
-    uid, base: base.id, slot: base.slot, maker, rarity,
-    gs: Math.max(1, Math.round(num(raw.gs, 1))),
-    quality: Math.max(0, Math.min(100, Math.round(num(raw.quality, 50)))),
-    props: [],
-  };
-  const seen = new Set<string>();
-  for (const p of Array.isArray(raw.props) ? raw.props : []) {
-    if (!isObj(p)) continue;
-    const d = findProp(ren(RENAMED.props, p.id));
-    if (!d || !d.slots.includes(it.slot) || seen.has(d.id)) continue;
-    seen.add(d.id);
-    it.props.push({ id: d.id, roll: Math.max(0, Math.min(1, num(p.roll, 0.5))) });
+  if (uid <= 0 || !Number.isInteger(uid)) return null;
+  let u = typeof raw.unit === 'string' ? findUnit(ren(RENAMED.units, raw.unit)) : undefined;
+  if (!u) {
+    const base = findBase(ren(RENAMED.bases, raw.base));
+    if (!base) return null;
+    let maker = ren(RENAMED.makers, raw.maker);
+    if (base.family && isMaker(base.family) && ['head', 'torso', 'arms', 'legs', 'back'].includes(base.slot)) maker = base.family;
+    if (!isMaker(maker)) maker = 'ferrox';
+    u = oldUnit(base.id, maker, num(raw.gs, 1));
   }
-  if (base.sig) it.abilities = base.sig.abilities.slice();
-  else if (base.abilityPool && Array.isArray(raw.abilities)) {
-    const ab = raw.abilities.map((a) => ren(RENAMED.abilities, a)).filter((a) => findAbility(a) && base.abilityPool!.includes(a));
-    it.abilities = [...new Set(ab)];
-  }
-  const leg = (v: unknown): { id: string; tier: number } | undefined => {
-    if (!isObj(v)) return undefined;
-    const d = findLegend(ren(RENAMED.legends, v.id));
-    if (!d || d.slot !== it.slot) return undefined;
-    return { id: d.id, tier: Math.max(LEGEND_TIERS[0], Math.min(LEGEND_TIERS[1], Math.round(num(v.tier, 1)))) };
-  };
-  if (rarity === 'legendary' || rarity === 'ancient') { const l = leg(raw.legend); if (l) it.legend = l; }
-  const imp = leg(raw.imprint);
-  if (imp) it.imprint = imp;
-  if (raw.locked === true) it.locked = true;
-  if (raw.seen === true) it.seen = true;
-  if (typeof raw.reforged === 'number') it.reforged = num(raw.reforged, 0);
-  if (typeof raw.set === 'string') it.set = raw.set;
-  if (Array.isArray(raw.sockets)) it.sockets = raw.sockets.map((x) => num(x, 0));
-  // feste Einheit (Version 4): Werte, Effekt und Fähigkeiten kommen immer frisch aus der Tabelle
-  const u = unitOf({ base: it.base, maker: it.maker, gs: it.gs, unit: typeof raw.unit === 'string' ? raw.unit : undefined });
   if (!u) return null;
-  const fixed: Item = { ...unitSeed(u), uid };
-  if (raw.seen === true) fixed.seen = true;
-  return validateItem(fixed).length ? null : fixed;
+  const it: Item = { ...unitSeed(u), uid };
+  if (raw.seen === true) it.seen = true;
+  return validateItem(it).length ? null : it;
 }
 /** Version 2 had one weapon slot per kind; version 3 has two hands (old melee weapon right, old ranged weapon left) */
 const V2_SLOT: Record<string, EquipSlot> = { melee: 'handR', ranged: 'handL' };
@@ -205,7 +184,6 @@ function sanitizeBuild(raw: unknown, items: Map<number, Item>, version: number):
       if (it && !used.has(it.uid) && fitsSlot(it.slot, slot)) { b.equip[slot] = it.uid; used.add(it.uid); }
     }
   }
-  if (Array.isArray(raw.cores)) b.cores = raw.cores.map((x) => num(x, 0));
   return b;
 }
 function sanitizeRun(raw: unknown): RunState | null {
@@ -215,7 +193,7 @@ function sanitizeRun(raw: unknown): RunState | null {
 
 /**
  * Bring any older save to the current version (design 1.8): deep merge of every record with fresh(), ids through
- * RENAMED, unknown bases/abilities/legends/props dropped, builds pointing only at owned items of the right slot.
+ * RENAMED, unknown units and bases dropped, builds pointing only at owned items of the right slot.
  * Version 1 (scaffold) had no items: it gets the starter build of fresh() and keeps credits, scrap and stats.
  */
 export function migrate(raw: unknown, slot = 0): SaveData {
@@ -239,24 +217,35 @@ export function migrate(raw: unknown, slot = 0): SaveData {
     s.builds = Array.from({ length: BUILD_COUNT }, (_, i) => sanitizeBuild(rb[i], byUid, v));
   }
   s.activeBuild = Math.max(0, Math.min(BUILD_COUNT - 1, Math.round(num(s.activeBuild, 0))));
-  for (const k of PRIMARY_SLOTS) s.rank[k] = Math.max(0, Math.round(num(s.rank[k], 0)));
-  for (const k of Object.keys(s.rank)) if (!(PRIMARY_SLOTS as readonly string[]).includes(k)) delete (s.rank as Record<string, number>)[k];
-  s.archive = numRecord(s.archive);
-  for (const k of Object.keys(s.archive)) { const n = RENAMED.legends[k]; if (n) { s.archive[n] = Math.max(s.archive[n] ?? 0, s.archive[k]); delete s.archive[k]; } }
-  for (const k of Object.keys(s.archive)) if (!findLegend(k)) delete s.archive[k];
-  s.pity = numRecord(s.pity); s.kills = numRecord(s.kills); s.counters = numRecord(s.counters);
+  s.sigMiss = numRecord(s.sigMiss); s.kills = numRecord(s.kills); s.counters = numRecord(s.counters);
   s.flags = { ...base.flags, ...numRecord(s.flags) };
   s.orders = numRecord(s.orders); s.trackers = numRecord(s.trackers); s.codex = numRecord(s.codex);
   s.unlocked = s.unlocked.filter((x): x is string => typeof x === 'string');
-  s.starcores = s.starcores.filter((c) => isObj(c) && num(c.uid, 0) > 0 && typeof c.id === 'string');
   s.stats = { ...base.stats, ...numRecord(s.stats) } as LifeStats;
   s.last = isObj(s.last) ? s.last : null;
   s.run = sanitizeRun(s.run);
   const maxUid = s.stash.reduce((m, it) => Math.max(m, it.uid), 0);
   s.nextUid = Math.max(Math.round(num(s.nextUid, 1)), maxUid + 1);
-  for (const k of ['credits', 'scrap', 'blanks', 'shards', 'dust'] as const) s[k] = Math.max(0, num(s[k], 0));
+  for (const k of ['credits', 'scrap'] as const) s[k] = Math.max(0, num(s[k], 0));
   if (v < 4) toUnits(s, raw);
+  dropDice(s, raw, v);
   return s;
+}
+/** Fields of the old dice that version 5 removes from the save (deepMerge keeps unknown keys) */
+const DICE_FIELDS = ['rank', 'starcores', 'archive', 'pity', 'blanks', 'shards', 'dust', 'maxGs'] as const;
+/**
+ * Version 5 (Teil 3.1b): the old dice leaves the save (on every load, so stray old keys never come back). Signature
+ * misses of a version 4 save move from `pity['sig:<boss>']` to `sigMiss`; the flag of the first legendary goes;
+ * builds lose their core sockets.
+ */
+function dropDice(s: SaveData, raw: Record<string, unknown>, v: number): void {
+  // version 4 had already cleared the pity of older saves; version 5 has none
+  const pity = v === 4 ? numRecord(raw.pity) : {};
+  for (const k of Object.keys(pity)) if (k.startsWith('sig:') && !(k in s.sigMiss)) s.sigMiss[k] = pity[k];
+  const o = s as unknown as Record<string, unknown>;
+  for (const k of DICE_FIELDS) delete o[k];
+  delete s.flags.firstLegend;
+  for (const b of s.builds) delete (b as unknown as Record<string, unknown>).cores;
 }
 /**
  * Umzug auf feste Einheiten (Version 4, R13). sanitizeItem hat jeden Fund schon zur nächsten Einheit gemacht; hier:
@@ -266,11 +255,7 @@ export function migrate(raw: unknown, slot = 0): SaveData {
 function toUnits(s: SaveData, raw: Record<string, unknown>): void {
   const kept = new Set(s.stash.map((i) => i.uid));
   const lost = (Array.isArray(raw.stash) ? raw.stash : []).filter((r) => isObj(r) && !kept.has(num(r.uid, 0))).length;
-  s.scrap += lost * UNIT_SCRAP.unit + s.blanks + s.shards + s.dust;
-  s.blanks = 0; s.shards = 0; s.dust = 0;
-  for (const k of PRIMARY_SLOTS) s.rank[k] = 0;
-  s.starcores = []; s.archive = {}; s.pity = {};
-  for (const b of s.builds) b.cores = [];
+  s.scrap += lost * UNIT_SCRAP.unit + num(raw.blanks, 0) + num(raw.shards, 0) + num(raw.dust, 0);
   scrapSurplusInto(s);
 }
 /**

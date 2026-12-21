@@ -1,17 +1,18 @@
 /**
- * Items on the ground (design 3.8): the ground form of the base rotates in a light pillar in the rarity colour,
- * with the shape marker of the rarity above it (legendary diamond, signature crown: shapes for colour-blind players).
+ * Items on the ground (design 3.8): the ground form of the base rotates in a light pillar (plain chrome for a unit,
+ * the signature colour with its crown marker: a shape for colour-blind players).
  */
 import Phaser from 'phaser';
 import type { World } from '../core/world';
 import type { View } from './view';
 import { P, RARITY } from '../art/palette';
+import { isSig } from '../core/units';
 import { ATLAS } from './meta';
 import { CAST, groundFrame } from './cast';
 
-/** pillar height by rarity index (normal .. ancient) */
-const PILLAR_H = [26, 34, 46, 70, 84, 58, 90];
-const RANK: Record<string, number> = { normal: 0, reinforced: 1, rare: 2, legendary: 3, signature: 4, set: 5, ancient: 6 };
+/** pillar step and height: a unit low, the signature tall (the old steps in between are gone, Teil 3.1b) */
+const PILLAR_H: Record<number, number> = { 0: 26, 4: 84 };
+const RANK: Record<string, number> = { normal: 0, signature: 4 };
 /** body-part slots use the slot ground form (head, torso ...), weapons their base */
 const groundKey = (base: string, slot: string): string => (slot === 'melee' || slot === 'ranged' ? base : slot);
 
@@ -43,7 +44,7 @@ export class LootView {
         if (fm.visible) { fm.setVisible(false); this.beam[i].setVisible(false); this.core[i].setVisible(false); this.pool[i].setVisible(false); this.mark[i].setVisible(false); }
         continue;
       }
-      const it = q.seed, rk = RANK[it.rarity] ?? 0, col = RARITY[it.rarity]?.color ?? P.chromeL;
+      const it = q.seed, gl = isSig(it) ? 'signature' : 'normal', rk = RANK[gl] ?? 0, col = RARITY[gl]?.color ?? P.chromeL;
       const h = PILLAR_H[rk], pulse = Math.sin(this.t * 3 + i);
       // pool of light on the floor, a wide soft pillar and a thin bright core
       this.pool[i].setVisible(true).setPosition(sx, sy).setDepth(sy - 2).setTint(col).setScale(0.9 + rk * 0.08, 0.45 + rk * 0.04).setAlpha(0.55);
@@ -55,9 +56,9 @@ export class LootView {
       const fy = sy - q.z - 9 - pulse * 1.5;
       if (name) fm.setVisible(true).setFrame(name).setOrigin(0.5, 0.5).setPosition(sx, fy).setDepth(sy + 0.5).setScale(1.4);
       else fm.setVisible(false);
-      // rarity shape marker over the pillar (signature and ancient keep their own colour)
-      const own = it.rarity === 'signature' || it.rarity === 'ancient';
-      this.mark[i].setVisible(true).setFrame(`m/${it.rarity}`).setPosition(sx, sy - h * 0.55 - 6 + pulse * 1.5).setDepth(sy + 0.6)
+      // shape marker over the pillar (the signature keeps its own colour)
+      const own = gl === 'signature';
+      this.mark[i].setVisible(true).setFrame(`m/${gl}`).setPosition(sx, sy - h * 0.55 - 6 + pulse * 1.5).setDepth(sy + 0.6)
         .setTint(own ? 0xffffff : col).setScale(rk >= 3 ? 1.1 : 0.85);
     }
   }

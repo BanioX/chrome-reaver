@@ -72,10 +72,11 @@ export const BOT_DODGE_LEAD = 0.1;
 /** a parry press this much before the hit (s): the last 0.2 s of a windup are the counter window */
 export const BOT_PARRY_LEAD = 0.1;
 /** door preference by reward preview (higher first) */
-export const BOT_DOOR_PREF: Record<string, number> = { legend: 5, items: 4, elite: 3, boss: 2, credits: 1, scrap: 1 };
+export const BOT_DOOR_PREF: Record<string, number> = { items: 4, elite: 3, boss: 2, credits: 1, scrap: 1 };
 /**
- * A weapon of a higher rarity than the worn one is tried even when kitPower calls it a little worse (down to this
- * score delta): players want the shinier thing they just tore off (design 0: "did I just get something that pleases
- * me?"); the first elite's torn scatter arm is the case the slice acceptance checks.
+ * A weapon unit stronger than the worn one (a worn unit instead of a start unit, the signature) is tried even when
+ * kitPower calls it a little worse (down to this score delta): players want the new thing they just tore off (design
+ * 0: "did I just get something that pleases me?"); the first elite's torn scatter arm is the case the slice
+ * acceptance checks.
  */
-export const BOT_TRY_RARER = 5;
+export const BOT_TRY_NEW = 5;

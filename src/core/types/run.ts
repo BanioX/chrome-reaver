@@ -1,5 +1,5 @@
 /** Loot, mission and save contracts (design 1.7, 1.8, 4.1). */
-import type { PrimarySlot, Rarity, RoomKind, SlotId } from './ids';
+import type { RoomKind, SlotId } from './ids';
 import type { GearRef } from './actors';
 import type { Item } from './items';
 import type { BuildDef } from './kit';
@@ -10,38 +10,34 @@ import type { DifficultyId, LifeStats, RunResult } from '../save';
 export type DropSource =
   /** enemy killed without a finisher: chance drop that prefers what it wears */
   | { kind: 'enemy'; enemy: string; ttk: 'normal' | 'tough' | 'elite' | 'guardian' | 'boss'; gear: readonly GearRef[] }
-  /** tear-off finisher: the torn part's worn item ALWAYS drops (elite: at least rare) */
+  /** tear-off finisher: the torn part's worn unit ALWAYS drops */
   | { kind: 'tear'; enemy: string; elite: boolean; gear: GearRef }
-  /** elite died with parts left: 1 worn item, at least rare */
+  /** elite died with parts left: 1 worn unit */
   | { kind: 'eliteDeath'; enemy: string; gear: readonly GearRef[] }
-  /** cache room: DROP.cacheItems items; `legend` = guaranteed legendary (first mission) */
-  | { kind: 'cache'; legend: boolean }
-  /** boss weak-point tear (rare part) or the signature tear (sig = true; pity 'sig:<boss>') */
+  /** cache room: DROP.cacheItems units from the zone's drop pool */
+  | { kind: 'cache' }
+  /** boss weak-point tear (the part's unit) or the signature tear (sig = true; misses counted in `sig:<boss>`) */
   | { kind: 'bossTear'; boss: string; part: string; gear: GearRef | null; sig: boolean }
-  /** boss kill: DROP.bossLegendary legendary + DROP.bossRare rare */
+  /** boss kill: DROP.bossItems units from the zone's drop pool */
   | { kind: 'boss'; boss: string };
 
 export interface LootCtx {
   zone: string;
-  /** gs = ZONES[z].gsBase + depth + THREAT_GS * (threat - 1) */
-  gs: number;
+  /** hardness of the room: ZONES[z].hardBase + depth + THREAT_HARD * (threat - 1) (enemy HP and currencies) */
+  hard: number;
   threat: number;
   rules: string[];
 }
-/** What rollItem should make; base+maker given = exactly that (what the enemy wore) */
-export interface ItemSpec {
-  base?: string; slot?: SlotId; maker?: string;
-  rarity?: Rarity; minRarity?: Rarity;
-  gs?: number;
-}
+/** What a find should be: base+maker given = exactly the unit the enemy wore; else from the zone pool (slot filter) */
+export interface ItemSpec { base?: string; slot?: SlotId; maker?: string }
 /** An item without uid (the save assigns uids on pickup) */
 export type ItemSeed = Omit<Item, 'uid'>;
 export interface DropResult {
   items: ItemSeed[];
-  /** updated pity counters (new object, input untouched) */
-  pity: Record<string, number>;
-  /** currencies of this drop event (added in chain B stage 2) */
-  credits: number; scrap: number; shards: number;
+  /** updated signature-miss counters (new object, input untouched) */
+  sigMiss: Record<string, number>;
+  /** currencies of this drop event */
+  credits: number; scrap: number;
 }
 
 // --- mission ---
@@ -54,7 +50,7 @@ export interface MissionSpec {
   seed: number;
 }
 /** Reward preview shown on a door */
-export interface RewardPreview { kind: 'items' | 'elite' | 'legend' | 'credits' | 'scrap' | 'boss'; slot?: SlotId; n?: number }
+export interface RewardPreview { kind: 'items' | 'elite' | 'credits' | 'scrap' | 'boss'; slot?: SlotId; n?: number }
 export interface MissionNode {
   id: number;
   /** step (0 = first room) */
@@ -91,9 +87,6 @@ export interface RunState {
   path: number[];
 }
 
-/** One owned star core (phase 3) */
-export interface StarCoreState { uid: number; id: string; stars: number; rank: number }
-
 /** Save shape version 2 (design 1.8). save.ts adopts it in chain B; the old fields stay. */
 export interface SaveDataV2 {
   version: number;
@@ -103,29 +96,24 @@ export interface SaveDataV2 {
   difficulty: DifficultyId;
   stats: LifeStats;
   last: RunResult | null;
-  /** all owned items incl. equipped; STASH_CAP counts unequipped */
+  /** the collection: all owned units incl. equipped (at most unitCap per unit, src/data/units.ts) */
   stash: Item[];
   /** 5 builds */
   builds: BuildDef[];
   activeBuild: number;
-  rank: Record<PrimarySlot, number>;
-  starcores: StarCoreState[];
-  /** legend id -> best tier */
-  archive: Record<string, number>;
-  /** 'legendRare', 'sig:<boss>', ... */
-  pity: Record<string, number>;
+  /** signature tears without the signature per boss ('sig:<boss>'; guaranteed again after DROP.sigPity) */
+  sigMiss: Record<string, number>;
   kills: Record<string, number>;
   counters: Record<string, number>;
   unlocked: string[];
-  credits: number; scrap: number; blanks: number; shards: number; dust: number;
-  maxGs: number;
+  credits: number; scrap: number;
   threat: { max: number; cur: number };
   mastery: Record<string, { xp: number; ender?: string }>;
   calib: { points: number; nodes: Record<string, number> };
   orders: Record<string, number>;
   trackers: Record<string, number>;
   weekly: { week: string; best: number };
-  /** firstMission, firstLegend, hints ... */
+  /** firstMission, hints ... */
   flags: Record<string, number>;
   nextUid: number;
   codex: Record<string, number>;

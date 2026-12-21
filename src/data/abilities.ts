@@ -5,7 +5,7 @@
  *
  * Numbers: `p.dmg` and `p.posture` are MULTIPLIERS of the source weapon's reference hit (melee abilities: the
  * melee weapon's chain hit and chain posture incl. its posture multiplier; ranged abilities: RANGED_ABILITY_REF
- * and POSTURE_DMG.chain), both at the item's gs/quality/rank. Everything else is absolute (px, px/s, s, rad, 0..1).
+ * and POSTURE_DMG.chain), both at the unit's power. Everything else is absolute (px, px/s, s, rad, 0..1).
  * For whirls and fields `dmg` is per tick (`tick` s, for `dur` s); for shots per projectile.
  * Cost ranges: melee abilities cost 0 and cool down MELEE_ABILITY_CD; ranged abilities cost RANGED_ABILITY_COST
  * and cool down RANGED_ABILITY_CD (a content test checks this).
@@ -118,19 +118,19 @@ const DEFS: Record<AbilityId, Row> = {
   // --- fist (impact): the empty hand carries these itself (Zielbild R2) ---
   rocket_jab: {
     from: 'melee', tags: ['thrust'], kind: 'thrust', dmgType: 'impact', cd: 7, cost: 0, lock: 0.3,
-    p: { dmg: 2.8, posture: 2.4, range: 80, speed: 560, pierce: 99, knock: 150 }, flags: ['iframes'],
+    p: { dmg: 3.0, posture: 2.4, range: 80, speed: 560, pierce: 99, knock: 150 }, flags: ['iframes'],
   },
   ground_pound: {
     from: 'melee', tags: ['area'], kind: 'blast', dmgType: 'impact', cd: 9, cost: 0, lock: 0.5,
-    p: { dmg: 2.2, posture: 2.2, radius: 80, knock: 160 }, status: 'concussion',
+    p: { dmg: 2.4, posture: 2.2, radius: 80, knock: 160 }, status: 'concussion',
   },
   shock_palm: {
     from: 'melee', tags: ['projectile'], kind: 'shots', dmgType: 'impact', cd: 6, cost: 0, lock: 0.3,
-    p: { dmg: 2.0, posture: 1.6, count: 1, speed: 340, range: 150, pierce: 8, radius: 16, knock: 180 },
+    p: { dmg: 2.2, posture: 1.6, count: 1, speed: 340, range: 150, pierce: 8, radius: 16, knock: 180 },
   },
   fist_flurry: {
     from: 'melee', tags: ['whirl'], kind: 'whirl', dmgType: 'impact', cd: 10, cost: 0, lock: 0.7,
-    p: { dmg: 0.6, posture: 0.6, radius: 40, dur: 0.7, tick: 0.09, knock: 30 }, flags: ['followAim'],
+    p: { dmg: 0.66, posture: 0.6, radius: 40, dur: 0.7, tick: 0.09, knock: 30 }, flags: ['followAim'],
   },
 };
 

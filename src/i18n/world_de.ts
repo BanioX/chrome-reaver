@@ -28,9 +28,9 @@ export const worldDe: Record<string, string> = {
   // rooms and doors
   'room.fight': 'Kampf', 'room.elite': 'Elite', 'room.cache': 'Vorrat', 'room.boss': 'Boss', 'room.guardian': 'Wächter',
   'room.fieldshop': 'Feldwerkstatt', 'room.merchant': 'Händler', 'room.event': 'Ereignis', 'room.bounty': 'Kopfgeld',
-  'reward.items': 'Gegenstand', 'reward.elite': 'Elite-Beute', 'reward.legend': 'Legendär', 'reward.credits': 'Credits', 'reward.scrap': 'Schrott', 'reward.boss': 'Boss-Beute',
+  'reward.items': 'Gegenstand', 'reward.elite': 'Elite-Beute', 'reward.credits': 'Credits', 'reward.scrap': 'Schrott', 'reward.boss': 'Boss-Beute',
   'room.clear': 'Raum gesäubert', 'room.locked': 'Tür verriegelt', 'cache.open': 'Container öffnen',
-  'stage.legendary': 'LEGENDE', 'stage.signature': 'SIGNATUR GEBORGEN',
+  'stage.signature': 'SIGNATUR GEBORGEN',
   // Boss Mahlwerk (C2a)
   'b.mahlwerk.name': 'Mahlwerk',
   'b.mahlwerk.desc': 'Recycler von KILN auf zwei Ketten, mit Mahlmaul vorn. Steht in der Schredderhalle, wo Förderbänder alles zum Mahlschlund an der Rückwand ziehen. Klaue (linke Schulter) und Trichter (hinten) sind freie Schwachpunkte: Treffer dort füllen ihre Haltung, voll taumelt er und das Teil lässt sich abreissen. Bei einem Drittel reisst du ihm die Schredderfaust ab, die Signatur, und erledigst ihn damit.',

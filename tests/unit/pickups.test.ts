@@ -1,3 +1,4 @@
+import { unitItem } from '../../src/core/units';
 import { describe, expect, it } from 'vitest';
 import { mkWorld, run } from './helpers';
 import { PICKUP_MAGNET, PICKUP_LIFE } from '../../src/core/world';
@@ -42,9 +43,8 @@ describe('full field item pool', () => {
   it('a drop into a full pool goes straight to the bag, never lost', () => {
     const w = mkWorld();
     const p = w.player;
-    const seed = { base: 'blade', slot: 'melee' as const, maker: 'ferrox', rarity: 'normal' as const, gs: 1, quality: 50, props: [] };
     const n = POOL.items + 12;
-    for (let i = 0; i < n; i++) w.dropItem({ ...seed, gs: i + 1 }, p.x + 300, p.y + 300);
+    for (let i = 0; i < n; i++) w.dropItem({ ...unitItem('rust_edge') }, p.x + 300, p.y + 300);
     const lying = w.fieldItems.filter((q) => q.alive).length;
     expect(lying + w.found.length).toBe(n);
   });

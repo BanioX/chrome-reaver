@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ROOT, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable } from './doclib';
-import { weaponTable, abilityTable, makerTable, partTable, propTable, unitTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
+import { weaponTable, abilityTable, makerTable, partTable, unitTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
 import { MELEE } from '../src/data/melee';
 import { SAVE_VERSION } from '../src/core/save';
 import { starterKit } from '../src/core/starter';
@@ -45,14 +45,13 @@ const L: string[] = [
   '### Fähigkeiten', '', ...abilityTable('de'), '',
   '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
   '## Körperteile und Hersteller', '', ...makerTable('de'), '', ...partTable('de'), '',
-  '## Feste Einheiten (Teil 3.1a, R13)', '', ...unitTable('de'), '',
-  '## Eigenschaften (innere Rechnung der Effekte, hinter der Naht)', '', ...propTable('de'), '',
+  '## Feste Einheiten (Teil 3.1a, R13; Wirkung Teil 3.1b)', '', ...unitTable('de'), '',
   '## Signaturen', '', ...signatureTable('de'), '',
   '## Gegner', '', ...enemyTable('de'), '',
   '### Getragene Ausrüstung', '', ...wearTable(), '',
   '### Elite-Eigenschaften', '', ...affixTable('de'), '',
   '## Bosse', '', ...bossTable('de'), '', ...bossAttackTable('de'), '', ...bossPartTable('de'), '',
-  '## Beute (alter Würfel, stillgelegt seit Teil 3.1a; Quellen und Mengen gelten weiter)', '', ...dropTable('de'), '',
+  '## Beute (feste Einheiten, Teil 3.1b)', '', ...dropTable('de'), '',
   '## Schwierigkeit', '', ...difficultyTable('de'), '',
   '## Räume', '', ...roomTable('de'), '',
   '## Erster Einsatz', '', ...firstMissionTable('de'), '',

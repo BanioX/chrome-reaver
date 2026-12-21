@@ -43,7 +43,7 @@ export interface CampaignStats {
   chargeBy: number[];
   /** game time (s, over all missions) of reward events: item drops staged, tears, equips, containers */
   rewards: number[];
-  firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
+  firstTear: number; firstEquip: number; firstSig: number;
   dodges: number; parries: number; perfects: number; deaths: number; equips: number;
   /** dashes of the player (every dash, also those not meant as a dodge) */
   dashes: number;
@@ -125,7 +125,6 @@ class Tracker {
       if (e.type === 'stage' && e.k !== 'finisher') {
         this.c.rewards.push(now);
         if ((e.k === 'tear' || e.k === 'snap') && this.c.firstTear < 0) this.c.firstTear = now;
-        if (e.k === 'legendary' && this.c.firstLegend < 0) this.c.firstLegend = now;
         if (e.k === 'signature' && this.c.firstSig < 0) this.c.firstSig = now;
       }
     }
@@ -170,11 +169,12 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
 export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number, missions = 2, hands?: readonly string[]): CampaignStats {
   const c: CampaignStats = {
     skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, dmgHeavyCharged: 0, chargeBy: [0, 0, 0, 0, 0, 0],
-    rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
+    rewards: [], firstTear: -1, firstEquip: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
     fightT: 0, fullT: 0, cycles: [], cues: [0, 0, 0], handSwaps: 0, heaviesCharged: 0,
   };
   let save = fresh(1, 'normal');
-  if (hands) save = withHands(save, hands);
+  // the five builds: every family as it is found (worn units, Teil 3.1b)
+  if (hands) save = withHands(save, hands, true);
   const bot = new Bot(skill, hash2(seed, 0xb07) || 1, profile);
   const mb = new MissionBot(bot, hash2(seed, 0xd00) || 1, !!hands);
   for (let k = 0; k < missions; k++) save = mission(c, save, hash2(seed, k + 1) || 1, mb);

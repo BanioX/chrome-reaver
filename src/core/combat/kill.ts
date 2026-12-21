@@ -28,8 +28,8 @@ export function killEnemy(w: World, e: Enemy, dir: number, how = 0, h: Hit | nul
   w.fx.emit('kill', e.x, e.y, dir, how, e.def.id, e.affixes.length ? AFFIXES[e.affixes[0]].color : 0, e.z, e.partMask, 0, e.idx);
   if (e.def.role !== 'special') w.wreck(e);
   if (how !== 2 && e.prof.finisher !== 'none') {
-    if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
-    else w.pushDrop('enemy', e, -1, 'normal');
+    if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1); }
+    else w.pushDrop('enemy', e, -1);
   }
   const xp = e.def.xp * (e.elite ? 3 : 1);
   w.xpGot += xp;

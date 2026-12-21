@@ -6,14 +6,14 @@
  * - hangar: Hangar nach dem ersten Einsatz (der Bot hat ihn gespielt), mit getragenen Funden und der Signatur
  * - combat: Kampf in einem Raum
  * - tearoff: der Abriss-Moment (der Bot reisst der Elite das erste Teil ab)
- * - legend: ein legendärer Fund in seiner Lichtsäule
+ * - signature: die Signatur des Mahlwerks in ihrer goldenen Lichtsäule (Teil 3.1b: es gibt keine legendären Funde mehr)
  * - boss: das Mahlwerk in der Schredderhalle
  *
  *   npm run shots
  *
  * Startet einen eigenen Vite-Dev-Server (Port 5192, ohne HMR) und Chromium mit Software-WebGL und stoppt beides am Ende.
  * Jede Szene wird mit festem Startwert aufgebaut. Gewartet wird nie eine feste Zeit: das Skript bewegt die Spielzeit
- * mit window.reaver.fast und fragt den Spielstand ab, bis der Moment da ist. Kurze Momente (Abriss, Legende, Boss)
+ * mit window.reaver.fast und fragt den Spielstand ab, bis der Moment da ist. Kurze Momente (Abriss, Signatur, Boss)
  * werden Bild für Bild gestellt: die Spielschleife schläft (game.loop.sleep), das Skript rechnet und zeichnet jedes
  * Bild selbst (game.step) bis genau zu dem Bild, das gezeigt werden soll; so läuft zwischen Moment und Aufnahme nichts
  * weiter.
@@ -112,10 +112,10 @@ const SCENES = {
     await stepUntil(page, (r) => r.scene.rend.tearFx.started > 0, 60 * 60);
     await stepUntil(page, (r) => { const f = r.scene.rend.tearFx.fl.find((q) => q.live && q.full); return !f || f.t >= 0.16 + 0.75 * 0.42; }, 120);
   },
-  async legend(page) {
-    // fast up to the legendary drop of the fixed first mission, then by hand to the risen red pillar with LEGENDE
-    await fight(page, '/?bot&seed=1');
-    await until(page, (r) => r.session.staging.waiting.some((s) => s.kind === 'legendary') || r.session.staging.current?.kind === 'legendary' || r.world.fieldItems.some((f) => f.alive && f.seed?.rarity === 'legendary'), 0.02, 900);
+  async signature(page) {
+    // fast up to the signature tear at the boss, then by hand to the risen gold pillar with SIGNATUR GEBORGEN
+    await fight(page, '/?bot&room=boss&seed=3');
+    await until(page, (r) => r.session.staging.waiting.some((s) => s.kind === 'signature') || r.session.staging.current?.kind === 'signature' || r.world.fieldItems.some((f) => f.alive && f.seed?.unit === 'shredder_fist'), 0.02, 900);
     await sleep(page);
     await stepUntil(page, (r) => { const v = r.scene.stage; return v.shown > 0 && v.dur > 0 && v.t >= v.dur * 0.3; }, 60 * 8);
   },

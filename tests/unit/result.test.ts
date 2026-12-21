@@ -7,11 +7,11 @@ import { Rng } from '../../src/core/rng';
 
 describe('mission result (result screen data)', () => {
   it('lists the finds of the mission, the rooms and the earnings; the finds stay in the stash', () => {
-    const sv = fresh(1, 'normal'); sv.flags.firstMission = 1; sv.flags.firstLegend = 1;
+    const sv = fresh(1, 'normal'); sv.flags.firstMission = 1;
     const s = Session.start(sv, { seed: 3 });
     const ctx = lootCtx('scrapyard', 1, 1), w = s.world, p = w.player;
-    w.dropItem(rollItem({ base: 'hammer', maker: 'ferrox', rarity: 'rare' }, ctx, new Rng(5)), p.x + 200, p.y);
-    w.dropItem(rollItem({ base: 'pulse', maker: 'nivex', rarity: 'normal' }, ctx, new Rng(6)), p.x - 200, p.y);
+    w.dropItem(rollItem({ base: 'hammer', maker: 'ferrox' }, ctx, new Rng(5)), p.x + 200, p.y);
+    w.dropItem(rollItem({ base: 'pulse', maker: 'nivex' }, ctx, new Rng(6)), p.x - 200, p.y);
     w.creditsGot = 25;
     expect(s.result).toBeNull();
     p.shield = 0; p.armor = 0; p.structure = 1;

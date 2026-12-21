@@ -146,57 +146,34 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,
 | Nivex-Düsen | Rücken | Nivex | Schild 15, Schild-Erholung 3, Dash-Abklingzeit -0,1 | Schubdüsen, die den Dash schneller aufladen. |
 | Reaktor Mk1 | Kern | – | Ladungsgewinn 5 %, Schild 5 | Einfacher Ladungskern. Noch ohne Exo-Rahmen. |
 
-## Feste Einheiten (Teil 3.1a, R13)
+## Feste Einheiten (Teil 3.1a, R13; Wirkung Teil 3.1b)
 
 | Einheit | Art | Hersteller | Fähigkeiten | Effekt | Woher |
 |---|---|---|---|---|---|
-| Prototyp-Klinge | Klinge | Ferrox | Wirbelschnitt, Sturmstich | Haltungsschaden 9,2 % | Start |
+| Prototyp-Klinge | Klinge | Ferrox | Wirbelschnitt, Sturmstich | Haltungsschaden 9 % | Start |
 | Prototyp-Puls | Pulsgewehr | Nivex | Fächersalve, Stasismine | Fernkampfschaden 7 % | Start |
-| Rostschneide | Klinge | Ferrox | Wirbelschnitt, Sprunghieb | Haltungsschaden 9,2 % | von Gegnern getragen |
-| Glasklinge | Klinge | Nivex | Sprunghieb, Klingenwelle | Kritische Trefferchance 3,8 % | von Gegnern getragen |
-| Pressbolzen | Hammer | Ferrox | Beben, Sprungschmetterer | Haltungsschaden 9,2 % | von Gegnern getragen |
-| Stossbär | Hammer | Nivex | Hammerwirbel, Schockfeld | Fähigkeitsschaden 8 % | von Gegnern getragen |
-| Funkenpuls | Pulsgewehr | Nivex | Fächersalve, Überlaststrahl | Kritischer Schaden 19 % | von Gegnern getragen |
-| Nietpuls | Pulsgewehr | Ferrox | Wachdrohne, Stasismine | Fernkampfschaden 7 % | von Gegnern getragen |
-| Streukanone | Schrotarm | Ferrox | Wuchtschuss, Rückstosssprung | Fernkampfschaden 7 % | von Gegnern getragen |
-| Splitterarm | Schrotarm | Nivex | Splittermine, Glutatem | Fähigkeitsschaden 8 % | von Gegnern getragen |
-| Schredderfaust | Schredderfaust | Ferrox | Mahlstrom, Schrottschuss | Nahkampfschaden 7,5 %, Haltungsschaden 9,9 % | Boss |
+| Rostschneide | Klinge | Ferrox | Wirbelschnitt, Sprunghieb | Haltungsschaden 9 %. Bei Nahkampftreffer (jedes 5. Mal): Explosion: 90 % Wucht-Schaden im Radius 30 px. | von Gegnern getragen |
+| Glasklinge | Klinge | Nivex | Sprunghieb, Klingenwelle | Kritische Trefferchance 4 %. Bei kritischem Treffer (durch Nahkampf, höchstens alle 0.3 s): Blitz: 80 % Elektro-Schaden, springt 2-mal weiter. | von Gegnern getragen |
+| Pressbolzen | Hammer | Ferrox | Beben, Sprungschmetterer | Haltungsschaden 9 %. Bei schwerem Treffer: Explosion: 140 % Wucht-Schaden im Radius 44 px. | von Gegnern getragen |
+| Stossbär | Hammer | Nivex | Hammerwirbel, Schockfeld | Fähigkeitsschaden 8 %. Wenn ein Gegner taumelt: 100 % Chance auf Schock für 3 s. | von Gegnern getragen |
+| Funkenpuls | Pulsgewehr | Nivex | Fächersalve, Überlaststrahl | Kritischer Schaden 19 %. Bei Fernkampftreffer (jedes 8. Mal): Blitz: 90 % Elektro-Schaden, springt 1-mal weiter. | von Gegnern getragen |
+| Nietpuls | Pulsgewehr | Ferrox | Wachdrohne, Stasismine | Fernkampfschaden 7 %. Bei Fernkampftreffer (12 % Chance): 100 % Chance auf Korrosion für 4 s. | von Gegnern getragen |
+| Streukanone | Schrotarm | Ferrox | Wuchtschuss, Rückstosssprung | Fernkampfschaden 7 %. Bei Abschuss (durch Fernkampf): Explosion: 120 % Explosiv-Schaden im Radius 40 px. | von Gegnern getragen |
+| Splitterarm | Schrotarm | Nivex | Splittermine, Glutatem | Fähigkeitsschaden 8 %. Bei Perfekt-Ausweichen: 5 Geschosse mit je 70 % Kinetisch-Schaden. | von Gegnern getragen |
+| Schredderfaust | Schredderfaust | Ferrox | Mahlstrom, Schrottschuss | Nahkampfschaden 7,5 %, Haltungsschaden 10 % | Boss |
 | Notreaktor | Kern | Ferrox | – | Ladungsgewinn 8,5 % | Start |
 | Nietkopf | Kopf | Ferrox | – | Panzer 9 | von Gegnern getragen |
-| Kesselbrust | Torso | Ferrox | – | Struktur 14,4 | von Gegnern getragen |
+| Kesselbrust | Torso | Ferrox | – | Struktur 14 | von Gegnern getragen |
 | Pressarme | Arme | Ferrox | – | Nahkampfschaden 7 % | von Gegnern getragen |
 | Stampfbeine | Beine | Ferrox | – | Widerstand Kinetisch 6,4 % | von Gegnern getragen |
 | Schlotrücken | Rücken | Ferrox | – | Fähigkeitsschaden 8 % | von Gegnern getragen |
 | Glasvisier | Kopf | Nivex | – | Kritische Trefferchance 3,8 % | von Gegnern getragen |
-| Schalenbrust | Torso | Nivex | – | Schild 10,8 | von Gegnern getragen |
+| Schalenbrust | Torso | Nivex | – | Schild 11 | von Gegnern getragen |
 | Spulenarme | Arme | Nivex | – | Angriffstempo 5,4 % | von Gegnern getragen |
 | Gleitbeine | Beine | Nivex | – | Tempo 7 | von Gegnern getragen |
 | Funkenrücken | Rücken | Nivex | – | Schild-Erholung 4,3 | von Gegnern getragen |
 
 Jeder Fund ist eine feste Einheit mit immer denselben Werten. Von jeder Waffe darfst du 2 Stück besitzen (eine je Hand), von allem anderen 1. Was darüber hinausgeht, wird nach dem Einsatz von selbst Schrott.
-
-## Eigenschaften (innere Rechnung der Effekte, hinter der Naht)
-
-| Eigenschaft | Spanne (GS 1) | wächst mit GS | Plätze |
-|---|---|---|---|
-| Struktur | 8 – 16 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
-| Schild | 6 – 12 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
-| Panzer | 5 – 10 | ja | Kopf, Torso, Arme, Beine, Rücken |
-| Schild-Erholung | 2 – 5 | ja | Torso, Rücken, Kern |
-| Nahkampfschaden | 4 % – 9 % | nein | Nahkampfwaffe, Arme, Torso |
-| Fernkampfschaden | 4 % – 9 % | nein | Fernkampfwaffe, Arme, Kopf |
-| Fähigkeitsschaden | 5 % – 10 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kern, Rücken |
-| Kritische Trefferchance | 2 % – 5 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kopf |
-| Kritischer Schaden | 10 % – 25 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kopf |
-| Angriffstempo | 3 % – 7 % | nein | Nahkampfwaffe, Arme |
-| Haltungsschaden | 5 % – 12 % | nein | Nahkampfwaffe, Arme |
-| Tempo | 400 % – 900 % | nein | Beine, Rücken |
-| Abklingzeit-Verkürzung | 3 % – 6 % | nein | Kopf, Kern, Rücken |
-| Ladungsgewinn | 5 % – 12 % | nein | Kern, Nahkampfwaffe, Arme |
-| Widerstand Kinetisch | 4 % – 8 % | nein | Torso, Beine, Arme |
-| Widerstand Energie | 4 % – 8 % | nein | Torso, Kopf, Rücken |
-
-Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Signatur 2, Satzteil 3, Uralt 4.
 
 ## Signaturen
 
@@ -260,18 +237,18 @@ Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Sign
 
 Phasen bei 100, 66 und 33 % Struktur, keine wird übersprungen. Taumel 4 s. Phase 1: Trichter offen. Die Bänder drehen. Phase 2: Notbetrieb. Die Faust liegt frei.
 
-## Beute (alter Würfel, stillgelegt seit Teil 3.1a; Quellen und Mengen gelten weiter)
+## Beute (feste Einheiten, Teil 3.1b)
 
-| Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
-|---|---|---|---|---|
-| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1 % | ja |
-| Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
-| Elite besiegt | Selten 80 %, Legendär 20 % | Selten | 1 | ja |
-| Vorrats-Container | Verstärkt 40 %, Selten 45 %, Legendär 15 % | Verstärkt | 3 | nein |
-| Abriss am Boss | Selten 70 %, Legendär 30 % | Selten | 1 | ja |
-| Boss besiegt | Selten 70 %, Legendär 30 % | Selten | 1 | nein |
+| Quelle | Funde | Welche Einheit |
+|---|---|---|
+| Gegner besiegt | 1 % (zäh 3 %) | meist was er trug |
+| Abriss | 1 | genau das abgerissene Teil |
+| Elite besiegt | 1 | ein Teil, das sie noch trug |
+| Vorrats-Container | 3 | aus der Tragetabelle der Zone |
+| Abriss am Boss | 1 | das Teil der Schwachstelle; an der Faust die Signatur |
+| Boss besiegt | 1 | aus der Tragetabelle der Zone |
 
-Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
+Ein Abriss lässt immer das abgerissene Teil fallen. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit 25 % und spätestens nach 4 Fehlversuchen.
 
 ## Schwierigkeit
 
@@ -285,8 +262,8 @@ Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 
 
 | Raum | Grösse (Kacheln) | Wellen | Kisten | Kühltanks | Bänder | Pressen | Gewicht |
 |---|---|---|---|---|---|---|---|
-| Kampf | 38–44 × 28–32 | 4 × 10–12 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
-| Elite | 34–38 × 26–28 | 1 Elite + 3 × 5–6 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
+| Kampf | 38–44 × 28–32 | 4 × 11–13 | 4–7 | 1–2 | 0–2 | 0–2 | 55 |
+| Elite | 34–38 × 26–28 | 1 Elite + 3 × 6–7 | 3–5 | 1–2 | 0–1 | 1–2 | 30 |
 | Vorrat | 24 × 20 | – | 2–4 | 0 | 0 | 0 | 15 |
 | Boss | 44 × 34 | – | 0 | 0 | 0 | 0 | – |
 
@@ -307,4 +284,4 @@ Gegner in den Wellen (Gewicht): Schlitzer 30, Schütze 24, Brecher-Drohne 14, Sc
 
 ## Spielstand
 
-- Version 4, 3 Plätze
+- Version 5, 3 Plätze

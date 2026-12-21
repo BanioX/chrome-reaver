@@ -1,7 +1,7 @@
 /**
  * Staging queue (design 4.4, A§6): finisher -> tear effect -> drop staging run strictly one after another, never
- * overlapping, one full-screen flash per step at most. A legendary drop freezes the enemies for
- * STAGING.legendFreeze s; a signature drop adds an extra step (camera move to the drop when no telegraph is near,
+ * overlapping, one full-screen flash per step at most. Only the signature is staged (Teil 3.1b: every other find
+ * is a plain unit and just lands): its step freezes the enemies for STAGING.sigFreeze s (camera move to the drop when no telegraph is near,
  * text "SIGNATUR GEBORGEN"). The queue only times the steps and emits fx 'stage' when a step starts; the renderer
  * draws them. Pure: no DOM.
  */
@@ -10,7 +10,7 @@ import type { Rarity } from './types';
 import { RARITY_IDX } from './types';
 import { STAGING } from '../data/balance';
 
-export type StageKind = 'snap' | 'finisher' | 'tear' | 'drop' | 'legendary' | 'signature';
+export type StageKind = 'snap' | 'finisher' | 'tear' | 'signature';
 
 export interface Stage {
   /** running number (unique per session) */
@@ -27,11 +27,8 @@ export interface Stage {
 }
 
 const DUR: Record<StageKind, number> = {
-  snap: STAGING.snap, finisher: STAGING.finisher, tear: STAGING.tear, drop: STAGING.drop, legendary: STAGING.legendary, signature: STAGING.signature,
+  snap: STAGING.snap, finisher: STAGING.finisher, tear: STAGING.tear, signature: STAGING.signature,
 };
-/** Only drops from rare upwards are staged (the many normal drops just land) */
-const STAGE_FROM = RARITY_IDX.rare;
-
 export class StagingQueue {
   /** waiting steps (FIFO) */
   readonly waiting: Stage[] = [];
@@ -47,13 +44,9 @@ export class StagingQueue {
     this.waiting.push(s);
     return s;
   }
-  /** A dropped item: staged from rare up; legendary and signature get their own steps */
-  pushDrop(x: number, y: number, rarity: Rarity, base: string): void {
-    const r = RARITY_IDX[rarity];
-    if (r < STAGE_FROM) return;
-    if (rarity === 'signature') { this.push('legendary', x, y, rarity, base); this.push('signature', x, y, rarity, base); }
-    else if (rarity === 'legendary' || rarity === 'ancient') this.push('legendary', x, y, rarity, base);
-    else this.push('drop', x, y, rarity, base);
+  /** A dropped item: only the signature is staged (one step that freezes the enemies) */
+  pushDrop(x: number, y: number, sig: boolean, base: string): void {
+    if (sig) this.push('signature', x, y, 'signature', base);
   }
   get busy(): boolean { return this.current !== null || this.waiting.length > 0; }
 
@@ -68,8 +61,7 @@ export class StagingQueue {
     if (!s) return;
     this.current = s;
     this.started++;
-    if (s.kind === 'legendary') w.freezeT = Math.max(w.freezeT, STAGING.legendFreeze);
-    if (s.kind === 'signature') s.camera = !telegraphNear(w, s.x, s.y, 200);
+    if (s.kind === 'signature') { w.freezeT = Math.max(w.freezeT, STAGING.sigFreeze); s.camera = !telegraphNear(w, s.x, s.y, 200); }
     w.fx.emit('stage', s.x, s.y, 0, s.dur, s.kind, s.rarity ? RARITY_IDX[s.rarity] : 0, 0, s.camera ? 1 : 0, 0, s.id);
   }
   clear(): void { this.waiting.length = 0; this.current = null; }

@@ -1,4 +1,4 @@
-/** Ausrüstung (Deutsch): Waffen, Teile, Kerne, Hersteller, Fähigkeiten, Legenden, Rahmen, Bausteine von describeMod. */
+/** Ausrüstung (Deutsch): Waffen, Teile, Kerne, Hersteller, Fähigkeiten, Rahmen, Bausteine von describeMod. */
 export const itemsDe: Record<string, string> = {
   // Waffen
   'w.blade': 'Klinge', 'w.blade.desc': 'Schnelle Energieklinge. Fünf Hiebe in kaum mehr als einer Sekunde.',
@@ -45,8 +45,7 @@ export const itemsDe: Record<string, string> = {
   'ab.dragon_breath.name': 'Glutatem', 'ab.dragon_breath.desc': 'Speit einen Kegel aus Glut, der Gegner in Brand setzt.',
   'ab.maelstrom.name': 'Mahlstrom', 'ab.maelstrom.desc': 'Ein Sog aus Schrott: zieht Gegner heran und zermahlt sie.',
   'ab.scrap_shot.name': 'Schrottschuss', 'ab.scrap_shot.desc': 'Spuckt eine Ladung Schrott. Kostet keine Ladung.',
-  // Legenden und Passiven
-  'leg.beam_ender': 'Lichtschnitt', 'leg.dash_mine': 'Fussangel', 'leg.crit_mark': 'Zielsucher', 'leg.whirl_vortex': 'Sogwirbel',
+  // Passiven
   'mod.sig_shredder_fist': 'Mahlwerk-Erbe',
   'sum.sentry_drone': 'Wachdrohne',
   // Rahmen

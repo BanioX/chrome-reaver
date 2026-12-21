@@ -18,7 +18,7 @@ import { BUILD_TIME_RATIO, DUAL_FIRE, HAND_SWAP, CHARGE_R4, CYCLE_TARGET, TTK_TA
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
 const arg = (k: string, d: string): string => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const RUNS = Number(arg('runs', '8'));
+const RUNS = Number(arg('runs', '16'));
 const MISSIONS = Number(arg('missions', '2'));
 const OUT = arg('out', '');
 
@@ -41,7 +41,7 @@ interface Cell {
   wins: number; missions: number; firstWins: number; deaths: number;
   kills: Record<KillClass, number>; roomFight: number; roomElite: number; roomAll: number; finPerRoom: number;
   tearsPerElite: number; boss: number; bossN: number; rewardGap: number;
-  firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
+  firstTear: number; firstEquip: number; firstSig: number;
   dmg: { melee: number; heavyCharged: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
   handSwaps: number; heaviesCharged: number;
   charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
@@ -76,11 +76,11 @@ function cell(skill: BotSkillId, profile: BotProfileId, hands?: readonly string[
     tearsPerElite: mean(ms.flatMap((m) => m.eliteTears)),
     boss: median(bosses), bossN: bosses.length, rewardGap: median(gaps),
     firstTear: firstOf((r) => r.firstTear), firstEquip: firstOf((r) => r.firstEquip),
-    firstLegend: firstOf((r) => r.firstLegend), firstSig: firstOf((r) => r.firstSig),
+    firstSig: firstOf((r) => r.firstSig),
     handSwaps: sum((r) => r.handSwaps), heaviesCharged: sum((r) => r.heaviesCharged),
     dmg: { melee: d(0) - heavyCharged, heavyCharged, shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
     charge, perfectShare: charge[1] / cAll, meleeShare: charge[0] / cAll,
-    dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean(ms.map((m) => m.time)),
+    dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean((ms.some((m) => m.win) ? ms.filter((m) => m.win) : ms).map((m) => m.time)),
     dashes: sum((r) => r.dashes), firstElite: median(runs.map((r) => r.missions[0].firstElite).filter((v) => v >= 0)),
     firstTears: mean(runs.map((r) => r.missions[0].tears)), firstFinds: mean(runs.map((r) => r.missions[0].finds)),
     // the signature came out of the first boss kill: within the first mission, which was won
@@ -143,7 +143,7 @@ L.push(
   '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstSig)} |`),
   '',
-  'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
+  'Einsatzzeit: Mittel der gewonnenen Einsätze (ein Tod beendet den Einsatz früh und zählt nie als schneller, E-082). Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
   '',
   '## Schaden und Ladung nach Quelle',
   '',

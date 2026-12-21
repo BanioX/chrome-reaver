@@ -5,7 +5,7 @@
  * - typeMul(type) = (1 + dmg_<type>) x layerAvg(type), layerAvg = sum of vs.layers share x LAYER_MUL[type][layer]
  *   divided by the share sum; crit = 1 + critChance x (critDmg - 1); vsMul = 1 + eliteDmg (elite) + bossDmg (boss).
  * - melee chain dps = melee.dmg x (REF_DPS / blade hit) / melee.speed x attackSpeed x meleeDmg x typeMul
- *   (so a gs 1 blade at quality 50 deals REF_DPS before stats).
+ *   (so a start blade deals REF_DPS before stats).
  * - shot dps = gun.dmg x pellets x rate x fireRate x rangedDmg x typeMul.
  * - weapon dps = per hand (Teil 2.3: both hands, a fist is a melee hand), time-weighted by POWER_MIX among the
  *   hands; two melee hands alternate (every step a hand swap: / HAND_SWAP.tempo); two guns fire together at
@@ -28,7 +28,6 @@ import { buildKit } from './kit';
 /** What the kit is measured against */
 export interface EnemyProfile {
   ttk: TtkClass;
-  gs: number;
   /** share of the HP budget per layer (EnemyDef.layers) */
   layers: { shield: number; armor: number; structure: number };
   elite?: boolean; boss?: boolean;
@@ -43,7 +42,7 @@ export interface KitPower {
 }
 
 /** Reference enemy of the compare card and the bot: a normal enemy with mixed layers */
-export const REF_ENEMY: EnemyProfile = { ttk: 'normal', gs: 1, layers: { ...POWER_REF_LAYERS } };
+export const REF_ENEMY: EnemyProfile = { ttk: 'normal', layers: { ...POWER_REF_LAYERS } };
 
 function typeMul(kit: Kit, type: number, vs: EnemyProfile): number {
   const l = vs.layers, tot = l.shield + l.armor + l.structure || 1;

@@ -9,10 +9,10 @@ import type { Bot } from './bot';
 import type { Session } from './session';
 import type { Intent } from './intent';
 import type { FieldItem } from './entities';
-import { BOT_DOOR_PREF, BOT_TRY_RARER } from '../data/bot';
+import { BOT_DOOR_PREF, BOT_TRY_NEW } from '../data/bot';
 import { compareSeed, equippedIn } from './fieldswap';
 import { HAND_SLOTS, type EquipSlot } from './types';
-import { rarityRank } from './items';
+import { isSig, unitOf } from './units';
 
 /** in the fight: items closer than this (px) are worth a detour when nothing threatens */
 const FIGHT_ITEM_R = 110;
@@ -59,8 +59,8 @@ export class MissionBot {
       return false;
     }
     const worn = equippedIn(s.save, o.slot);
-    const rarer = (o.slot === 'melee' || o.slot === 'ranged') && rarityRank(o.seed.rarity) > rarityRank(worn?.rarity ?? 'normal') && o.score > -BOT_TRY_RARER;
-    if (o.score > 0 || rarer || o.seed.rarity === 'signature') { i.interact = true; this.equips++; return true; }
+    const stronger = (o.slot === 'melee' || o.slot === 'ranged') && (unitOf(o.seed)?.power ?? 0) > (worn ? unitOf(worn)?.power ?? 0 : 0) && o.score > -BOT_TRY_NEW;
+    if (o.score > 0 || stronger || isSig(o.seed)) { i.interact = true; this.equips++; return true; }
     this.judged.add(o.seed);
     return false;
   }
@@ -79,8 +79,8 @@ export class MissionBot {
       if (this.judge(s, i)) return i;
       // a signature is worth the walk from anywhere in the room (Leitsatz: what the boss wears, you can have)
       const near = this.item(s, FIGHT_ITEM_R);
-      const q = near ?? w.fieldItems.find((f) => f.alive && f.seed?.rarity === 'signature' && f.z <= 2 && !this.judged.has(f.seed)) ?? null;
-      if (q && (q.seed!.rarity === 'signature' || q.seed!.rarity === 'legendary' || this.rnd() < 0.5)) {
+      const q = near ?? w.fieldItems.find((f) => f.alive && !!f.seed && isSig(f.seed) && f.z <= 2 && !this.judged.has(f.seed)) ?? null;
+      if (q && (isSig(q.seed!) || this.rnd() < 0.5)) {
         const v = this.bot.steer(w, q.x, q.y); i.mx = v[0]; i.my = v[1];
       }
       return i;

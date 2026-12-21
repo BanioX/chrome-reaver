@@ -1,50 +1,55 @@
 /**
- * Shared item presentation for the DOM screens (offer card, compare card, result, hangar): name, rarity by colour AND
- * shape, icon from the cast atlas (ground form, read through Phaser's texture manager as a data URL, cached),
+ * Shared item presentation for the DOM screens (offer card, compare card, result, hangar): name of the unit, its tag
+ * (kind and maker, the signature with crown and colour), effect lines, icon from the cast atlas (ground form, read through Phaser's texture manager as a data URL, cached),
  * signed stat deltas, the power change in percent.
  */
 import type Phaser from 'phaser';
-import type { ItemSeed, Rarity, StatId } from '../core/types';
+import type { ItemSeed, StatId } from '../core/types';
 import type { ItemCompare, StatDelta } from '../core/power';
 import type { WeaponLine } from '../core/fieldswap';
 import { statDef } from '../data/stats';
-import { findProp } from '../data/props';
-import { propValue } from '../core/items';
+import { findUnit } from '../data/units';
+import { findBase } from '../data/bases';
 import { RARITY } from '../art/palette';
 import { CAST, groundFrame } from '../render/cast';
 import { h } from './dom';
 import { t } from '../i18n';
 
-/** Display name of an item: the name of its fixed unit (Teil 3.1a), else the base name */
-export const itemName = (it: { base: string; unit?: string }): string => (it.unit ? t('u.' + it.unit) : t('w.' + it.base));
-export const rarityCss = (r: Rarity): string => `var(--r-${r})`;
-/** Rarity tag: shape sign + name, in the rarity colour (shape for colour-blind players, A§10) */
-export function rarityTag(r: Rarity): HTMLElement {
-  return h('span.rtag', { 'data-r': r }, h('i', RARITY[r]?.shape ?? ''), t('rar.' + r));
-}
+/** Display name of an item: the name of its fixed unit */
+export const itemName = (it: { unit: string }): string => t('u.' + it.unit);
+/** Glow of an item for CSS and icons: the signature shines, every other unit is plain chrome ('normal') */
+export const glowOf = (it: { base: string }): 'signature' | 'normal' => (findBase(it.base)?.sig ? 'signature' : 'normal');
 /**
- * Tag of a fixed unit (Teil 3.1a, R13): no rarity any more. A signature keeps its glow tag; every other unit shows
- * its slot and maker ("Klinge · Ferrox").
+ * Tag of a fixed unit (R13): a signature keeps its glow tag (crown + name, in its colour: shape for colour-blind
+ * players, A§10); every other unit shows its kind and maker ("Klinge · Ferrox").
  */
-export function unitTag(it: { rarity: Rarity; maker: string; base: string; slot: string }): HTMLElement {
-  if (it.rarity === 'signature') return rarityTag('signature');
+export function unitTag(it: { maker: string; base: string; slot: string }): HTMLElement {
+  if (glowOf(it) === 'signature') return h('span.rtag', { 'data-r': 'signature' }, h('i', RARITY.signature.shape), t('rar.signature'));
   const kind = it.slot === 'melee' || it.slot === 'ranged' ? t('w.' + it.base) : t('slot.' + it.slot);
   return h('span.rtag.unit', { 'data-r': 'normal' }, kind + ' · ' + t('mk.' + it.maker));
 }
-/** The fixed effect of a unit as text: "+9 % Haltungsschaden · +4 Panzer" (its fixed properties) */
-export function effectText(it: Pick<ItemSeed, 'props' | 'gs'>): string {
+/** The fixed number effect of a unit as text: "+9 % Haltungsschaden" */
+export function effectText(it: Pick<ItemSeed, 'unit'>): string {
+  const u = findUnit(it.unit);
   const out: string[] = [];
-  for (const p of it.props ?? []) {
-    const d = findProp(p.id);
-    if (!d) continue;
-    out.push(deltaStr(d.stat, 0, propValue(d, p.roll, it.gs)) + ' ' + t('stat.' + d.stat));
+  for (const k in u?.bonus ?? {}) {
+    const v = u!.bonus[k as StatId] ?? 0;
+    out.push(deltaStr(k as StatId, 0, v) + ' ' + t('stat.' + k));
   }
   return out.join(' · ');
 }
 /** Effect line of a unit card (null when it has none) */
-export function effectLine(it: Pick<ItemSeed, 'props' | 'gs'>): HTMLElement | null {
+export function effectLine(it: Pick<ItemSeed, 'unit'>): HTMLElement | null {
   const tx = effectText(it);
   return tx ? h('p.cc-fx', h('small.dim', t('card.effect') + ' '), tx) : null;
+}
+/** The acting effect of a unit (its name and what it does; Teil 3.1b), null when it has none */
+export function fxLine(text: string | null, glow: string): HTMLElement | null {
+  return text ? h('p.cc-legend', { 'data-r': glow }, text) : null;
+}
+/** «wird Schrott»: this find goes over the collection cap and becomes scrap after the mission (R13) */
+export function scrapLine(scrap: boolean): HTMLElement | null {
+  return scrap ? h('p.cc-scrap', t('card.scrap')) : null;
 }
 
 let tex: Phaser.Textures.TextureManager | null = null;
@@ -65,7 +70,7 @@ const groundKey = (it: { base: string; slot: string }): string => (it.slot === '
 /** Item icon: its ground form in a frame of the rarity colour */
 export function itemIcon(it: ItemSeed, size = 40): HTMLElement {
   const u = castUrl(groundFrame(groundKey(it), it.maker, 1));
-  const box = h('span.icon', { 'data-r': it.rarity, style: `width:${size}px;height:${size}px` });
+  const box = h('span.icon', { 'data-r': glowOf(it), style: `width:${size}px;height:${size}px` });
   if (u) box.append(h('img', { src: u, alt: '', draggable: 'false' }));
   return box;
 }
@@ -118,18 +123,3 @@ export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max 
 }
 /** a damage number: one decimal below 10, whole above */
 const fmtDmg = (v: number): string => (v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
-/**
- * What makes a legendary or signature find better when it has no special text of its own (lead note H4): item
- * level, quality and number of properties against the equipped item; null when there is nothing to say.
- */
-export function edgeLine(find: ItemSeed, eq: ItemSeed | null): HTMLElement | null {
-  // Teil 3.1a: fixed units have no item level, quality or rolled properties to compare; the effect line says it
-  if (find.unit) return null;
-  if (find.rarity !== 'legendary' && find.rarity !== 'signature' && find.rarity !== 'ancient') return null;
-  const parts: string[] = [];
-  const np = (i: ItemSeed): number => i.props?.length ?? 0;
-  if (!eq || find.gs > eq.gs) parts.push(t('card.gs', { n: find.gs }) + (eq ? ' (' + eq.gs + ')' : ''));
-  if (!eq || find.quality > eq.quality) parts.push(t('card.quality', { n: find.quality }) + (eq ? ' (' + eq.quality + ')' : ''));
-  if (!eq || np(find) > np(eq)) parts.push(t('card.props', { n: np(find) }) + (eq ? ' (' + np(eq) + ')' : ''));
-  return parts.length ? h('p.cc-edge', '▲ ' + parts.join(' · ')) : null;
-}
