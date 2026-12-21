@@ -221,6 +221,13 @@ export const FULL: Record<string, AnimDef> = {
     pose({ torso: [0, -10, 0], head: [0, 10, 0], armR: [0, -150, 10], armL: [0, -30, -30], melee: [0, 100, 0], legL: [0, -10, -6], legR: [0, 20, 6] }, 1.5),
     pose({ torso: [0, -16, 0], head: [0, 12, 0], armR: [0, -175, 10], armL: [0, -40, -30], melee: [0, 95, 0], legL: [0, -30, -6], legR: [0, 10, 6] }, 3),
   ], sub: 1 },
+  // jet flight (Prototyp): the whole body tips into the flight direction (`lean` turns the root), head up,
+  // left fist stretched ahead, right arm with the blade trailing, legs streaming behind
+  fly: { keys: [
+    pose({ torso: [0, 4, 0], head: [0, -24, 0], armL: [0, -95, -12], armR: [0, 25, 22], melee: [0, 80, 0], legL: [0, -18, -5], legR: [0, 20, 6] }, 2, [0, 30, 0]),
+    pose({ torso: [0, 0, 0], head: [0, -52, 0], armL: [0, -158, -8], armR: [0, 18, 18], melee: [0, 90, 0], legL: [0, -6, -4], legR: [0, 18, 5] }, 3, [0, 58, 0]),
+    pose({ torso: [0, -6, 0], head: [0, -68, 0], armL: [0, -174, -6], armR: [0, 12, 14], melee: [0, 90, 0], legL: [0, 0, -3], legR: [0, 16, 4] }, 3, [0, 74, 0]),
+  ], sub: 1 },
   air1: { keys: [
     pose({ torso: [40, 0, 0], armR: [0, -80, 75], armL: [0, -30, -40], melee: [0, 90, 0], legL: [0, -60, -10], legR: [0, -20, 10] }, 2),
     pose({ torso: [-40, 10, 0], armR: [0, -90, -40], armL: [0, 20, -40], melee: [0, 90, 0], legL: [0, -50, -10], legR: [0, -30, 10] }, 2),

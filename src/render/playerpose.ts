@@ -109,7 +109,14 @@ export class PoseState {
         else ps.fullF = step ? timelineFrame(n, STRIKE_FULL[anim] ?? 1, p.st, step.hits[0] * k, step.dur * k) : 0;
         break;
       }
-      case 'air': case 'jet': ps.full = 'launch'; ps.fullF = 99; break;
+      case 'air': ps.full = 'launch'; ps.fullF = 99; break;
+      case 'jet': {
+        // hovering stands upright, the faster Null flies the flatter the body lies
+        const v = Math.hypot(p.vx, p.vy);
+        if (v < 45 || p.jetFall || !count('full', 'fly')) { ps.full = 'launch'; ps.fullF = 99; break; }
+        ps.full = 'fly'; ps.fullF = v < 85 ? 0 : v < 125 ? 1 : 2; ps.dirF = dirOf(p.face + rot);
+        break;
+      }
       case 'dash': ps.full = 'dash'; ps.fullF = p.st < 0.08 ? 0 : 1; ps.dirF = dirOf(Math.atan2(p.dashDy, p.dashDx) + rot); break;
       case 'hurt': ps.full = 'hurt'; ps.fullF = p.st < 0.1 ? 0 : 1; break;
       case 'dead': ps.full = 'death'; ps.fullF = Math.floor(Math.min(0.999, p.st / 0.7) * count('full', 'death')); break;

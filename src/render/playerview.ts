@@ -37,18 +37,18 @@ export class PlayerView {
   }
 
   /** Draw the body; returns false when the caller must draw the fallback figure */
-  draw(w: World, dt: number, sx: number, sy: number, alpha: number): boolean {
+  draw(w: World, dt: number, sx: number, sy: number, alpha: number, lift = 0): boolean {
     const p = w.player, b = this.body;
     b.follow(p.kit?.look, (p.stance === 1 ? p.gHand : p.mHand) ? 1 : 0);
     this.ps.fill(w, dt, this.r.rot, this.pose, (role, an) => b.count(role, an));
-    this.ok = b.draw(this.pose, sx, sy - p.z, sy, alpha);
+    this.ok = b.draw(this.pose, sx, sy - p.z - lift, sy, alpha);
     if (b.switched) { b.switched = false; this.equipSpark(p.x, p.y); }
     // tint: slow motion keeps Null bright and cold, hit flash white
     if (this.ok) {
       if (p.overclock > 0) b.tint(0x1a3040, Phaser.TintModes.ADD);
       else b.tint(0x000000, Phaser.TintModes.ADD);
     }
-    this.charge(w, dt, sx, sy - p.z);
+    this.charge(w, dt, sx, sy - p.z - lift);
     this.afterimages(w, dt);
     return this.ok;
   }
