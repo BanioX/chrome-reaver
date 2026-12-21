@@ -10,7 +10,7 @@ import type { BossRt } from './bossrt';
 
 export type PState =
   | 'move' | 'attack' | 'heavyCharge' | 'heavy' | 'launcher' | 'air' | 'airAttack' | 'slam' | 'dash' | 'skill' | 'hurt'
-  | 'dead' | 'finisher' | 'victory';
+  | 'dead' | 'finisher' | 'victory' | 'jet';
 
 /** Anzahl der sieben Zustände (STATUS_IDS) */
 export const N_STATES = 7;
@@ -54,6 +54,15 @@ export class Player {
   dashT = 0;
   dashDx = 0; dashDy = 0;
   dashSx = 0; dashSy = 0;
+  /** Düsensprung (E-078): Balken 0..JET.fuel, Haltezeit des Ausweichen-Knopfs, ein Sprung je Halten, Flug */
+  jet = 0;
+  dashHold = 0;
+  jetArmed = true;
+  jetT = 0; jetDur = 0; jetDist = 0;
+  jetDx = 0; jetDy = 0;
+  jetSx = 0; jetSy = 0;
+  /** Sprünge in diesem Raum (Hinweis, Tests) */
+  jets = 0;
   /** angekündigter Angriff in Reichweite (Perfekt-Ausweichen beim Dash-Start) */
   threat = 0;
   threatRef: ActorRef = -1;

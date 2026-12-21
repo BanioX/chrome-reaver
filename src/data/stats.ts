@@ -79,6 +79,7 @@ const plain: Record<(typeof BASE_STAT_IDS)[number], StatDef> = {
   magnet: D('magnet', 'loot', 1, 'pct', { min: 0.5 }),
   creditFind: D('creditFind', 'loot', 1, 'pct', { min: 0 }),
   scrapFind: D('scrapFind', 'loot', 1, 'pct', { min: 0 }),
+  jetPower: D('jetPower', 'mobility', 1, 'pct', { min: 0.5, cap: 2 }),
 };
 
 function build(): StatDef[] {

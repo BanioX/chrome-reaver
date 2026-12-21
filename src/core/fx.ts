@@ -17,6 +17,8 @@ export type FxType =
   | 'loaded' | 'switch' | 'dry'
   // two hands (Teil 2.3): the chain changed hands (a = face, v = hand of the new step, 0 right, 1 left)
   | 'handSwap'
+  // jet jump (E-078): k 'up' = lift-off (a = direction, v = distance), k 'land' = touchdown (v = impact radius)
+  | 'jet'
   // phase 2 abilities, states, effects: cast start (k = ability id), placed field/trap (v = radius, x2 = life),
   // trap blast, summon in/out, state applied (k = StatusId), mark, buff (k = BuffDef id), free ability ready
   | 'cast' | 'abField' | 'abTrap' | 'abBoom' | 'summon' | 'summonEnd' | 'state' | 'mark' | 'buff' | 'free' | 'noCharge'

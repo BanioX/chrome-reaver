@@ -33,6 +33,7 @@ import { PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from 
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
 import { OwnRim, RIM, foeRim, foeRimImage } from './rim';
+import { XRayOutline } from './xray';
 import { dmgFont, bitmapable, DMG_SIZES } from './dmgfont';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
@@ -168,7 +169,8 @@ export class Renderer {
   }
   private pRim!: OwnRim;
   private pImg!: Phaser.GameObjects.Image;
-  private pSil!: Phaser.GameObjects.Image;
+  /** see-through outline of Null behind tall pieces (E-077) */
+  private pSil!: XRayOutline;
   private pShadow!: Phaser.GameObjects.Image;
   /** Leuchtring unter der Spielerfigur: macht ihn im Gewühl sofort auffindbar */
   private pRing!: Phaser.GameObjects.Image;
@@ -186,6 +188,8 @@ export class Renderer {
   aimTarget = -1;
   /** the room view hides the player behind a tall prop: show the silhouette */
   playerHidden = false;
+  /** top of Null's drawn body over his feet (screen px, negative), for the covering test of the room */
+  get playerTop(): number { return this.pv.body.top; }
   private gTel!: Phaser.GameObjects.Graphics;
   private gGround!: Phaser.GameObjects.Graphics;
   private gBlade!: Phaser.GameObjects.Graphics;
@@ -230,7 +234,7 @@ export class Renderer {
     this.pImg = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0));
     this.pv = new PlayerView(this, scene);
     this.pRim = new OwnRim(scene, 3);
-    this.pSil = scene.add.image(0, 0, ATLAS, figFrame('hero', 'idle', 0, 0)).setTint(0x3ff0ff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45).setDepth(DEPTH_GLOW - 10).setVisible(false);
+    this.pSil = new XRayOutline(scene, DEPTH_GLOW - 10, 0x3ff0ff);
     for (let i = 0; i < world.ghosts.length; i++) this.gImg.push(scene.add.image(0, 0, ATLAS, 'fx/px').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
     this.boltBatch = new BoltBatch(scene, world.projs.length, DEPTH_GLOW, DEPTH_GLOW + 1.9, FOE.core, 0.9);
     this.projL = poolLayer(scene, DEPTH_GLOW);
@@ -406,6 +410,25 @@ export class Renderer {
         break;
       case 'launch': this.ring(e.x, e.y, 0.5, kcol, 0.2); this.onSfx('launch'); break;
       case 'land': this.ring(e.x, e.y, 0.3, P.graph4, 0.2, false); this.onSfx('land', { vol: 0.5 }); break;
+      case 'jet': {
+        // jet jump (E-078): dust on the floor at lift-off and touchdown, a flame burst at lift-off, a ring on impact
+        const land = e.k === 'land', n = calm ? 8 : 16;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + Math.random() * 0.3, sp = (land ? 120 : 80) + Math.random() * 50;
+          this.parts.spawn({ x: e.x + Math.cos(a) * 4, y: e.y + Math.sin(a) * 4, z: 1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 8 + Math.random() * 22, life: 0.45 + Math.random() * 0.25, frame: 'fx/glow', color: 0x8b8f95, s0: 0.35, s1: 0.9, a0: 0.55, drag: 0.04, grav: 40, add: false });
+        }
+        if (land) {
+          this.ring(e.x, e.y, (e.v || 40) / 30, P.orange, 0.3);
+          for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, vz: 60 + Math.random() * 70, life: 0.45, frame: 'fx/shard', color: P.graph4, grav: 420, add: false, orient: 2, spin: 10 }); }
+          this.onSfx('slam', { vol: 0.6, pan: this.pan(e.x, e.y) });
+          this.onRumble(0.6, 100);
+        } else {
+          this.ring(e.x, e.y, 0.55, P.cyan, 0.22);
+          for (let i = 0; i < 10; i++) this.parts.spawn({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + (Math.random() - 0.5) * 6, z: 6, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50, vz: -40 - Math.random() * 40, life: 0.25, frame: 'fx/glowS', color: i & 1 ? 0xffc46b : 0x7ff3ff, s0: 0.8, s1: 0 });
+          this.onSfx('launch');
+        }
+        break;
+      }
       case 'quake': case 'slam':
         this.ring(e.x, e.y, (e.v || 40) / 30, e.k ? P.orange : kcol, 0.35);
         this.ring(e.x, e.y, (e.v || 40) / 45, 0xffffff, 0.2);
@@ -1080,14 +1103,22 @@ export class Renderer {
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
     this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
+    // jet flame (E-078): two short tongues under the back, light on the floor
+    if (s === 'jet') {
+      for (let i = 0; i < 3; i++) this.parts.spawn({ x: p.x - p.jetDx * 4 + (Math.random() - 0.5) * 4, y: p.y - p.jetDy * 4 + (Math.random() - 0.5) * 4, z: z + 10, vx: -p.jetDx * 40, vy: -p.jetDy * 40, vz: -170 - Math.random() * 60, life: 0.2 + Math.random() * 0.08, frame: i === 2 ? 'fx/glowS' : 'fx/glow', color: i === 1 ? 0xffb347 : i ? 0xffffff : 0x7ff3ff, s0: i === 2 ? 1.2 : 0.55, s1: 0.05, stretch: 1, orient: 1 });
+      this.addLight(p.x, p.y, 56, 0xff9a3a, 0.05);
+    }
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
     const b = this.pv.body;
     if (ok && s !== 'dead' && RIM.ownOn) { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
     const hidden = this.playerHidden || this.bossCovers(sx, sy);
     if (ok) {
       this.pImg.setVisible(false);
-      const u = this.pv.body.upper;
-      this.pSil.setVisible(hidden).setTexture(u.texture.key, u.frame.name).setOrigin(u.originX, u.originY).setPosition(u.x, u.y);
+      // only when Null is really covered: a thin line around the whole figure at its true size (E-077)
+      const sil = this.pSil;
+      sil.begin();
+      if (hidden) { sil.add(b.lower); sil.add(b.back); sil.add(b.upper); sil.add(b.wR); sil.add(b.wL); sil.add(b.wTrophy); }
+      sil.end(hidden, sx, sy - 18 - z, DEPTH_GLOW - 10, blink ? 0.45 : 0.85);
       this.gBlade.clear();
       this.addLight(p.x, p.y, 34, P.cyan, 0.02);
       return;
@@ -1114,7 +1145,7 @@ export class Renderer {
         break;
       }
       case 'heavyCharge': an = 'heavyCharge'; t01 = (this.t * 4) % 1; break;
-      case 'air': an = 'air'; t01 = 0.9; break;
+      case 'air': case 'jet': an = 'air'; t01 = 0.9; break;
       case 'dash': an = 'dash'; t01 = 0; break;
       case 'hurt': an = 'hurt'; break;
       case 'dead': an = 'death'; t01 = clamp(p.st / 0.6, 0, 1); break;
@@ -1130,7 +1161,8 @@ export class Renderer {
     this.pImg.setFrame(frame).setPosition(sx, sy - z).setDepth(sy).setAlpha(blink ? 0.5 : 1);
     if (p.overclock > 0) this.pImg.setTint(0xbff8ff).setTintMode(Phaser.TintModes.ADD); else this.pImg.setTint(0x000000).setTintMode(Phaser.TintModes.ADD);
     // Röntgen-Silhouette, wenn eine hohe Requisite davor steht
-    this.pSil.setVisible(hidden).setTexture(ATLAS, frame).setOrigin(0.5).setPosition(sx, sy - z);
+    this.pSil.begin(); if (hidden) this.pSil.add(this.pImg);
+    this.pSil.end(hidden, sx, sy - 18 - z, DEPTH_GLOW - 10, 0.85);
     // Overclock-Nachbilder
     if (p.overclock > 0 && Math.floor(this.t * 30) % 3 === 0) this.parts.spawn({ x: p.x, y: p.y, z, life: 0.2, frame, color: P.cyan, s0: 1, s1: 1, a0: 0.35 });
     // ---- Energieklinge
@@ -1468,7 +1500,7 @@ export class Renderer {
     this.offQuality();
     this.boltBatch.destroy();
     this.parts.clear(); this.debris.clear();
-    this.pv.destroy(); this.pRim.destroy();
+    this.pv.destroy(); this.pRim.destroy(); this.pSil.destroy();
     this.tearFx.destroy();
     this.bv.destroy();
     if (this.lightTex) this.sc.textures.remove('lightmap');

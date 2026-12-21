@@ -169,7 +169,11 @@ Was die Zahlen sagen: Der teuerste Fall aus Teil 2.1 (zwei Hämmer, geschätzt +
 
 ### Spieltest 21.12.2026 am iPhone (E-077)
 
-Rückmeldung des Besitzers nach Teil 1.2: rote Ziel-Linien der Gegner stören, um Null ein grauer eckiger Kasten. Behoben: Linien standardmässig aus (Einstellung «Ziel-Linien der Gegner»), statt dessen ein kurzes Aufblitzen am Gegner vor dem Schuss; Licht- und Scheinkarte tasten bilinear statt in Pixelblöcken ab. Der Vorrats-Container hat am Handy jetzt seine Aufheben-Taste und auf jedem Gerät den Hinweis «Vorrat öffnen». Offen: Zielen von Hand statt automatischem Ziel (eigene Sitzung).
+Rückmeldung des Besitzers nach Teil 1.2: rote Ziel-Linien der Gegner stören, um Null ein grauer eckiger Kasten. Behoben: Linien standardmässig aus (Einstellung «Ziel-Linien der Gegner»), statt dessen ein kurzes Aufblitzen am Gegner vor dem Schuss; Licht- und Scheinkarte tasten bilinear statt in Pixelblöcken ab. Der Vorrats-Container hat am Handy jetzt seine Aufheben-Taste und auf jedem Gerät den Hinweis «Vorrat öffnen». Die Röntgen-Silhouette ist ein dünner Umriss in richtiger Grösse und zeigt sich nur, wenn Null wirklich verdeckt ist. Offen: Zielen von Hand statt automatischem Ziel (eigene Sitzung).
+
+### Düsensprung (E-078, 21.12.2026)
+
+Wunsch des Besitzers «fliegen und springen»: Ausweichen halten = Düsensprung über Kisten, Förderbänder, Pressen und Bodenangriffe, Wucht-Aufschlag bei der Landung, Düsen-Balken, jeder Abriss füllt ihn. Bauwert `jetPower` vorbereitet (später aus Beinen und Rücken). Offen: «Schild equippen, ausbrechen».
 
 ### Teil 2.3 Kette und Abgleich: fünf Bauten (21.12.2026)
 

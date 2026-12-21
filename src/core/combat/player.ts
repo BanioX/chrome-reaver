@@ -15,7 +15,7 @@ import { ACTOR_NONE, ACTOR_PLAYER, DMG_TYPES, FROM_IDX, HF, STATUS_IDS, TAGS, re
 import type { PState } from '../entities';
 import { angDiff, clamp, dist2, wrap } from '../math';
 import { movesOf } from '../../data/melee';
-import { CHARGE_R4, COMBO_KEEP, GRAVITY, HOLD_T, MELEE_FEEL, OUT_OF_DANGER_T, PARRY_POSTURE_MUL, POSTURE_DMG, STYLE } from '../../data/balance';
+import { CHARGE_R4, COMBO_KEEP, GRAVITY, HOLD_T, JET, MELEE_FEEL, OUT_OF_DANGER_T, PARRY_POSTURE_MUL, POSTURE_DMG, STYLE } from '../../data/balance';
 import { applyDamage, rankOf } from '../damage';
 import { enemyAt } from '../actors';
 import { meleeTarget } from './aim';
@@ -25,6 +25,7 @@ import { startDash, updateDash } from './dodge';
 import { finisherTarget, startFinisher, updateFinisher } from './finisher';
 import { updateGun } from './gun';
 import { stepTempo, takeNext, useHand } from './hands';
+import { tickJet, updateJet } from './jet';
 import { trig, T } from './triggers';
 import { refreshStats } from '../effects';
 import { playerSlow } from '../status';
@@ -43,7 +44,7 @@ export function setKit(w: World, kit: Kit, fresh = false): void {
   p.structureMax = Math.max(1, s.structure);
   p.structure = Math.max(1, Math.round(p.structureMax * ratio));
   p.shieldMax = s.shield; p.armorMax = s.armor;
-  if (fresh) { p.shield = p.shieldMax; p.armor = p.armorMax; p.dashCharges = s.dashCharges; }
+  if (fresh) { p.shield = p.shieldMax; p.armor = p.armorMax; p.dashCharges = s.dashCharges; p.jet = JET.fuel; }
   else { p.shield = Math.min(p.shield, p.shieldMax); p.armor = Math.min(p.armor, p.armorMax); p.dashCharges = Math.min(p.dashCharges, s.dashCharges); }
   for (let k = 0; k < DMG_TYPES.length; k++) { p.dmgTypeAdd[k] = s[`dmg_${DMG_TYPES[k]}`] ?? 0; p.resType[k] = s[`res_${DMG_TYPES[k]}`] ?? 0; }
   for (let k = 0; k < TAGS.length; k++) { p.tagAdd[k] = s[`tag_${TAGS[k]}_dmg`] ?? 0; p.tagCdr[k] = s[`tag_${TAGS[k]}_cdr`] ?? 0; }
@@ -92,13 +93,15 @@ export function updatePlayer(w: World, dt: number): void {
   updateGun(w, dt);
   const st = p.state;
   const inAttack = st === 'attack' || st === 'heavy' || st === 'launcher' || st === 'slam' || st === 'airAttack' || st === 'skill' || st === 'heavyCharge';
+  // hold dodge = jet jump (E-078): after the dodge of the same press, or alone without a dash charge
+  if (tickJet(w, dt)) return;
   // dash cancels (almost) everything
   const canCancel = st === 'move' || st === 'air' || (inAttack && p.st > 0.04) || (st === 'hurt' && p.st > 0.12);
   if (canCancel && b.has('dash', now) && p.dashCharges > 0 && !(st === 'slam' && p.z > 0)) { b.take('dash', now); p.nextHand = -1; startDash(w); return; }
   // the pending hand (combat/hands.ts) takes over when no melee step runs
-  if (st === 'move' || st === 'air' || st === 'dash' || st === 'hurt' || st === 'skill') useHand(w);
+  if (st === 'move' || st === 'air' || st === 'jet' || st === 'dash' || st === 'hurt' || st === 'skill') useHand(w);
   const kit = p.mw;
-  if (!kit) { if (st === 'move') { move(w, dt, 1); if (b.take('interact', now)) { const f = finisherTarget(w, 80); if (f) startFinisher(w, f); } } else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else if (st === 'skill') skill(w, dt); else setState(w, 'move'); return; }
+  if (!kit) { if (st === 'move') { move(w, dt, 1); if (b.take('interact', now)) { const f = finisherTarget(w, 80); if (f) startFinisher(w, f); } } else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else if (st === 'skill') skill(w, dt); else if (st === 'jet') updateJet(w, dt, () => false); else setState(w, 'move'); return; }
   const m = movesOf(kit.base), mv = kit.moves;
   switch (st) {
     case 'move': {
@@ -179,6 +182,7 @@ export function updatePlayer(w: World, dt: number): void {
       break;
     }
     case 'dash': updateDash(w, dt, moveBy); break;
+    case 'jet': updateJet(w, dt, () => { p.airHits = 0; return airInput(w, m[mv.slam], m[mv.air[0]]); }); break;
     case 'skill': skill(w, dt); break;
     case 'hurt': hurt(w, dt); break;
     case 'finisher': updateFinisher(w); break;

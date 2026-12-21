@@ -21,6 +21,8 @@ export const BASE_STAT_IDS = [
   'summonDmg', 'summonDur', 'summonCount', 'summonInherit',
   // loot
   'magnet', 'creditFind', 'scrapFind',
+  // mobility (appended): jet jump reach (E-078; later from legs and back of enemies)
+  'jetPower',
 ] as const;
 export type BaseStatId = (typeof BASE_STAT_IDS)[number];
 

@@ -164,6 +164,7 @@ export class Input {
     i.launcher = this.hit('launcher') || touch.swipe === 'up';
     i.slam = this.hit('slam') || touch.swipe === 'down';
     i.dash = this.hit('dash');
+    i.dashHeld = this.held('dash');
     i.interact = this.hit('interact');
     i.ab1 = this.hit('ab1'); i.ab2 = this.hit('ab2'); i.ab3 = this.hit('ab3'); i.ab4 = this.hit('ab4'); i.ult = this.hit('ult') || this.padUlt();
     i.abHeld = (this.held('ab1') ? 1 : 0) | (this.held('ab2') ? 2 : 0) | (this.held('ab3') ? 4 : 0) | (this.held('ab4') ? 8 : 0);

@@ -11,6 +11,8 @@ export interface Intent {
   /** Flanken (einmalig gedrückt) */
   attackP: boolean; attackR: boolean;
   launcher: boolean; slam: boolean; dash: boolean;
+  /** Ausweichen gehalten (Halten = Düsensprung, E-078) */
+  dashHeld: boolean;
   /** Finisher-Taste */
   interact: boolean;
   /** Fernkampf: Feuer gehalten, Flanke (Design 2.1) */
@@ -22,7 +24,7 @@ export interface Intent {
 }
 export const emptyIntent = (): Intent => ({
   mx: 0, my: 0, ax: 0, ay: 0, point: false, px: 0, py: 0, attack: false, attackP: false, attackR: false,
-  launcher: false, slam: false, dash: false, interact: false, fire: false, fireP: false,
+  launcher: false, slam: false, dash: false, dashHeld: false, interact: false, fire: false, fireP: false,
   ab1: false, ab2: false, ab3: false, ab4: false, ult: false, abHeld: 0,
 });
 export type BufferedAction = 'attack' | 'launcher' | 'slam' | 'dash' | 'interact';

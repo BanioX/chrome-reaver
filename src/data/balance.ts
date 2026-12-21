@@ -109,6 +109,14 @@ export const enemyHp = (cls: TtkClass, gs: number, threat = 1): number =>
 export const PLAYER_POOLS = { structure: 100, shield: 40, shieldDelay: 4, shieldRegen: 20, armor: 30 } as const;
 export const PLAYER_SPEED = 112;
 export const PLAYER_DASH = { charges: 2, cd: 1.05, dist: 78, t: 0.16, iframes: 0.22 } as const;
+/**
+ * Düsensprung (E-078): Ausweichen-Knopf HALTEN (>= holdT s) hebt ab. Flug t s über dist px in Stick-Richtung
+ * (lenkbar mit steer rad/s), Bogen bis h px (über Kisten, Förderbänder, Pressen und Bodenangriffe). Kosten aus
+ * dem Düsen-Balken (fuel, füllt sich mit regen/s, jeder Abriss füllt ihn sofort). Landung: Wucht-Aufschlag im
+ * Radius landR (dmg, posture, knock, flinch = kurzes Taumeln). Der Bauwert jetPower (Beine, Rücken) streckt Weite
+ * und Dauer (Dauer mit dem halben Anteil).
+ */
+export const JET = { holdT: 0.2, t: 0.75, dist: 140, h: 34, steer: 5, fuel: 100, cost: 50, regen: 14, landR: 46, dmg: 6, posture: 16, knock: 150, flinch: 0.35 } as const;
 export const PERFECT_WINDOW = 0.16;
 /**
  * Dash start counts as a perfect dodge when a telegraphed attack lands within `before` s and the player is within

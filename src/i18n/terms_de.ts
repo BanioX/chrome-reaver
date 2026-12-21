@@ -95,6 +95,7 @@ export const termsDe: Record<string, string> = {
   "stat.critDmg": "Kritischer Schaden",
   "stat.dashCd": "Dash-Abklingzeit",
   "stat.dashCharges": "Dash-Anzahl",
+  "stat.jetPower": "Düsen-Reichweite",
   "stat.dashDist": "Dash-Weite",
   "stat.dmgTaken": "Erlittener Schaden",
   "stat.dmgVs_burn": "Schaden gegen Ziele mit Brand",

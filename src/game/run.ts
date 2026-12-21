@@ -486,6 +486,7 @@ export class RunScene extends Phaser.Scene {
     const list: [string, () => boolean, () => string][] = [
       ['move', () => w.time > 1, () => touchDev ? t('hint.move.touch') : t('hint.move', { m: hud.moveName(), a: k('attack') })],
       ['dash', () => w.time > 8, () => touchDev ? t('hint.dash.touch') : t('hint.dash', { d: k('dash') })],
+      ['jet', () => w.time > 20 && p.jets === 0, () => touchDev ? t('hint.jet.touch') : t('hint.jet', { d: k('dash') })],
       ['air', () => p.kills >= 6, () => touchDev ? t('hint.air.touch') : t('hint.air', { l: k('launcher'), s: k('slam') })],
     ];
     for (const [id, cond, text] of list) {
