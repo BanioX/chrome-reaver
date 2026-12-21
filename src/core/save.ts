@@ -4,8 +4,8 @@
  * Neues Feld: Standardwert in fresh()/freshSettings() und, falls nötig, Umzug in migrate() mit neuer Version + Test.
  */
 import { DEFAULT_KEYS, type Action } from '../input/keys';
-import type { BuildDef, Item, PrimarySlot, Rarity, RunState, SaveDataV2, SlotId } from './types';
-import { PRIMARY_SLOTS, RARITIES, SLOT_IDS } from './types';
+import type { BuildDef, EquipSlot, Item, PrimarySlot, Rarity, RunState, SaveDataV2 } from './types';
+import { PRIMARY_SLOTS, RARITIES, fitsSlot, homeSlot } from './types';
 import { BUILD_COUNT, LEGEND_TIERS } from '../data/balance';
 import { STARTER_FRAME, STARTER_ITEMS } from '../data/starter';
 import { RENAMED } from '../data/renamed';
@@ -17,7 +17,8 @@ import { isMaker } from '../data/makers';
 import { FRAMES } from '../data/frames';
 import { validateItem } from './items';
 
-export const SAVE_VERSION = 2;
+/** 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL` */
+export const SAVE_VERSION = 3;
 export const SETTINGS_VERSION = 4;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
@@ -75,7 +76,7 @@ export function fresh(slot = 0, difficulty: DifficultyId = 'normal'): SaveData {
   const now = new Date().toISOString();
   const stash: Item[] = STARTER_ITEMS.map((it, i) => ({ ...structuredClone(it), uid: i + 1 }));
   const builds = Array.from({ length: BUILD_COUNT }, emptyBuild);
-  for (const it of stash) builds[0].equip[it.slot] = it.uid;
+  for (const it of stash) builds[0].equip[homeSlot(it.slot)] = it.uid;
   return {
     version: SAVE_VERSION, slot, created: now, updated: now, name: 'Null', difficulty,
     stats: freshStats(), last: null,
@@ -166,15 +167,20 @@ export function sanitizeItem(raw: unknown): Item | null {
   if (Array.isArray(raw.sockets)) it.sockets = raw.sockets.map((x) => num(x, 0));
   return validateItem(it).length ? null : it;
 }
-function sanitizeBuild(raw: unknown, items: Map<number, Item>): BuildDef {
+/** Version 2 had one weapon slot per kind; version 3 has two hands (old melee weapon right, old ranged weapon left) */
+const V2_SLOT: Record<string, EquipSlot> = { melee: 'handR', ranged: 'handL' };
+function sanitizeBuild(raw: unknown, items: Map<number, Item>, version: number): BuildDef {
   const b = emptyBuild();
   if (!isObj(raw)) return b;
   if (typeof raw.name === 'string') b.name = raw.name.slice(0, 40);
   if (FRAMES.some((f) => f.id === raw.frame)) b.frame = raw.frame as BuildDef['frame'];
   if (isObj(raw.equip)) {
-    for (const [slot, uid] of Object.entries(raw.equip)) {
+    const used = new Set<number>();
+    for (const [key, uid] of Object.entries(raw.equip)) {
+      const slot = version < 3 && Object.hasOwn(V2_SLOT, key) ? V2_SLOT[key] : key;
       const it = items.get(num(uid, 0));
-      if ((SLOT_IDS as readonly string[]).includes(slot) && it && it.slot === slot) b.equip[slot as SlotId] = it.uid;
+      if (version < 3 && Object.hasOwn(V2_SLOT, key) && it?.slot !== key) continue;
+      if (it && !used.has(it.uid) && fitsSlot(it.slot, slot)) { b.equip[slot] = it.uid; used.add(it.uid); }
     }
   }
   if (Array.isArray(raw.cores)) b.cores = raw.cores.map((x) => num(x, 0));
@@ -208,7 +214,7 @@ export function migrate(raw: unknown, slot = 0): SaveData {
     }
     const byUid = new Map(s.stash.map((it) => [it.uid, it]));
     const rb = Array.isArray(raw.builds) ? raw.builds : [];
-    s.builds = Array.from({ length: BUILD_COUNT }, (_, i) => sanitizeBuild(rb[i], byUid));
+    s.builds = Array.from({ length: BUILD_COUNT }, (_, i) => sanitizeBuild(rb[i], byUid, v));
   }
   s.activeBuild = Math.max(0, Math.min(BUILD_COUNT - 1, Math.round(num(s.activeBuild, 0))));
   for (const k of PRIMARY_SLOTS) s.rank[k] = Math.max(0, Math.round(num(s.rank[k], 0)));

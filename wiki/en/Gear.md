@@ -12,6 +12,7 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 | Shredder Fist | Melee weapon | Posture damage 8%, Armor 10, Scrap find 0.3 | Maelstrom, Scrap Shot (fixed, signature) | The grinding arm of the Grindworks. Sucks in, grinds, spits scrap. |
 | Pulse Rifle | Ranged weapon | Ranged damage 3% | Burst Volley, Overload Beam, Sentry Drone, Stasis Mine | Fast energy bursts with tight spread that grows under sustained fire. |
 | Scatter Arm | Ranged weapon | Posture damage 5%, Armor 5 | Slug Blast, Recoil Jump, Shrapnel Mine, Ember Breath | Mounted on the forearm. Wide cone, hard kick. |
+| Fist | Melee weapon | – | Rocket Jab, Ground Pound, Shock Palm, Fist Flurry | The empty hand. Fast, hard punches; its strength comes from the arms. |
 
 ## Abilities
 
@@ -35,6 +36,10 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 | Ember Breath | Ranged | Area | 8 | 60 | Breathes a cone of embers that sets enemies on fire. |
 | Maelstrom | Melee | Whirl, Area | 12 | – | A scrap vortex: pulls enemies in and grinds them. |
 | Scrap Shot | Melee | Projectile | 7 | – | Spits a load of scrap. Costs no charge. |
+| Rocket Jab | Melee | Thrust | 7 | – | Shoots fist first through the line and throws everything back. |
+| Ground Pound | Melee | Area | 9 | – | Punches the ground. The wave staggers everything around. |
+| Shock Palm | Melee | Projectile | 6 | – | A punch into the air sends a pressure wave forward that passes through enemies. |
+| Fist Flurry | Melee | Whirl | 10 | – | A hail of punches in front of you while it lasts. |
 
 ## Makers and body parts
 

@@ -14,15 +14,15 @@
  * chargeCost are NOT applied here (world / applyDamage do that).
  */
 import {
-  ABILITY_KINDS, ABILITY_PARAMS, DMG_IDX, PRIMARY_IDX, SLOT_IDS, STATUS_IDX, TRIGGERS, tagMask, zeroParams,
+  ABILITY_KINDS, ABILITY_PARAMS, DMG_IDX, EQUIP_SLOTS, PRIMARY_IDX, HAND_SLOTS, STATUS_IDX, TRIGGERS, fitsSlot, isWeaponSlot, tagMask, zeroParams,
   type AbilityParams, type BaseDef, type BodyLook, type CompiledAbility, type CompiledEffect, type CompiledTagMod,
-  type FrameId, type Item, type Kit, type KitCtx, type KitGun, type KitMelee, type LookPart, type LookWeapon,
-  type ModDef, type PrimarySlot, type SlotId, type StatId, type Stats, type AbilityDef,
+  type EquipSlot, type FrameId, type Item, type Kit, type KitCtx, type KitHand, type KitMelee, type LookPart,
+  type LookWeapon, type ModDef, type PrimarySlot, type StatId, type Stats, type AbilityDef,
 } from './types';
-import { CHARGE_GAIN, POSTURE_DMG, RANGED_ABILITY_REF, WEAPON_BASE } from '../data/balance';
+import { CHARGE_GAIN, FIST_FRAME, POSTURE_DMG, RANGED_ABILITY_REF, WEAPON_BASE } from '../data/balance';
 import { STAT_DEFS, capStat, isStatId } from '../data/stats';
 import { findBase } from '../data/bases';
-import { meleeFamily } from '../data/weapons';
+import { FIST_BASE, meleeFamily } from '../data/weapons';
 import { findAbility, abilityIdx } from '../data/abilities';
 import { frameDef } from '../data/frames';
 import { findMod } from '../data/modlist';
@@ -57,6 +57,16 @@ class StatSum {
 }
 
 const BODY = ['head', 'torso', 'arms', 'legs', 'back'] as const;
+interface Equipped { item: Item; base: BaseDef; rank: number }
+
+/** Melee hand of a base at an item factor (fist: FIST_BASE, item 0) */
+function meleeOf(base: BaseDef, item: number, f: number): KitMelee {
+  const fam = meleeFamily(base);
+  return {
+    base: base.id, item, moves: base.melee!, dmg: fam.dmg * f,
+    posture: POSTURE_DMG.chain, dmgType: DMG_IDX[fam.dmgType], speed: fam.chainT / WEAPON_BASE.blade.chainT, postureMul: fam.postureMul,
+  };
+}
 const SRC: Record<AbilityDef['from'], 0 | 1 | 2> = { melee: 0, ranged: 1, core: 2 };
 
 /** Reference hit and posture of a weapon item for its abilities (and legend action damage) */
@@ -93,7 +103,7 @@ function applyParams(p: Partial<AbilityParams>, mods: CompiledTagMod[], ref: { d
 
 /** Compile one ability for a button slot from its source item (tag mods already collected) */
 export function compileAbility(
-  def: AbilityDef, slot: number, itemUid: number, ref: { dmg: number; posture: number }, tagMods: CompiledTagMod[],
+  def: AbilityDef, slot: number, itemUid: number, ref: { dmg: number; posture: number }, tagMods: CompiledTagMod[], hand = -1,
 ): CompiledAbility {
   const idx = abilityIdx(def.id), src = SRC[def.from], tags = tagMask(def.tags);
   const mine = tagMods.filter((m) => matches(m, { idx, tags, src }));
@@ -102,7 +112,7 @@ export function compileAbility(
   const gain = def.gain ?? (def.from === 'melee' ? CHARGE_GAIN.abilityPerTarget : 0);
   return {
     ...applyParams(def.p, mine, ref),
-    id: def.id, idx, slot, src, kind: ABILITY_KINDS.indexOf(def.kind), tags, dmgType: DMG_IDX[def.dmgType],
+    id: def.id, idx, slot, src, hand, kind: ABILITY_KINDS.indexOf(def.kind), tags, dmgType: DMG_IDX[def.dmgType],
     status: def.status ? STATUS_IDX[def.status] : -1, flags,
     cd: def.cd, cost: def.cost, gain, gainCap: gain > 0 ? CHARGE_GAIN.abilityCastMax : 0,
     lock: def.lock, anim: def.anim,
@@ -117,13 +127,13 @@ export function buildKit(ctx: KitCtx): Kit {
   sum.push(frame.stats);
   sum.push(ctx.codexBonus);
 
-  // valid equipped items per slot (unknown base or wrong slot = empty)
-  const items: Partial<Record<SlotId, { item: Item; base: BaseDef; rank: number }>> = {};
-  for (const s of SLOT_IDS) {
+  // valid equipped items per equip slot (unknown base or a slot it does not fit = empty); weapons fit either hand
+  const items: Partial<Record<EquipSlot, Equipped>> = {};
+  for (const s of EQUIP_SLOTS) {
     const it = ctx.items[s];
     const base = it ? findBase(it.base) : undefined;
-    if (!it || !base || base.slot !== s) continue;
-    const rank = s in PRIMARY_IDX ? ctx.rank[s as PrimarySlot] ?? 0 : 0;
+    if (!it || !base || !fitsSlot(base.slot, s)) continue;
+    const rank = base.slot in PRIMARY_IDX ? ctx.rank[base.slot as PrimarySlot] ?? 0 : 0;
     items[s] = { item: it, base, rank };
     sum.push(itemStats(it, rank));
   }
@@ -132,7 +142,7 @@ export function buildKit(ctx: KitCtx): Kit {
   const mods: { def: ModDef; tier: number; ref: number }[] = [];
   const fp = findMod(frame.passive);
   if (fp) mods.push({ def: fp, tier: 1, ref: RANGED_ABILITY_REF });
-  for (const s of SLOT_IDS) {
+  for (const s of EQUIP_SLOTS) {
     const e = items[s];
     if (!e) continue;
     const ref = weaponRef(e.base, e.item, e.rank).dmg;
@@ -151,60 +161,77 @@ export function buildKit(ctx: KitCtx): Kit {
   }
   const stats = sum.resolve();
 
-  // weapons
-  let melee: KitMelee | null = null, gun: KitGun | null = null;
-  const me = items.melee;
-  if (me?.base.melee) {
-    const fam = meleeFamily(me.base);
-    melee = {
-      base: me.base.id, item: me.item.uid, moves: me.base.melee, dmg: fam.dmg * itemFactor(me.item, me.rank),
-      posture: POSTURE_DMG.chain, dmgType: DMG_IDX[fam.dmgType], speed: fam.chainT / WEAPON_BASE.blade.chainT, postureMul: fam.postureMul,
-    };
-  }
-  const ra = items.ranged;
-  if (ra?.base.gun) {
-    const g = ra.base.gun;
-    gun = { base: ra.base.id, item: ra.item.uid, def: g, dmg: g.dmg * itemFactor(ra.item, ra.rank), posture: g.posture, dmgType: DMG_IDX[g.dmgType] };
-  }
+  // hands (R1, R2): a weapon item, else the fist; the fist hits with the arms part's factor (frame fist without one)
+  const arms = items.arms;
+  const fistF = arms ? itemFactor(arms.item, arms.rank) : itemFactor(FIST_FRAME);
+  const hands = HAND_SLOTS.map((h): KitHand => {
+    const e = items[h];
+    if (e?.base.gun) {
+      const g = e.base.gun;
+      return { melee: null, gun: { base: e.base.id, item: e.item.uid, def: g, dmg: g.dmg * itemFactor(e.item, e.rank), posture: g.posture, dmgType: DMG_IDX[g.dmgType] }, fist: false };
+    }
+    if (e?.base.melee) return { melee: meleeOf(e.base, e.item.uid, itemFactor(e.item, e.rank)), gun: null, fist: false };
+    return { melee: meleeOf(FIST_BASE, 0, fistF), gun: null, fist: true };
+  }) as [KitHand, KitHand];
+  const melee = hands[0].melee ?? hands[1].melee, gun = hands[1].gun ?? hands[0].gun;
 
-  // abilities: melee item -> buttons 0,1; ranged item -> 2,3
+  // abilities: right hand -> buttons 0,1; left hand -> 2,3. A second weapon of the same family (two blades, two fists)
+  // swaps abilities the first hand already carries for unused ones of the family pool (R5: two hammers, four hammer
+  // abilities); the fist takes them from its own family list.
   const abilities: (CompiledAbility | null)[] = [null, null, null, null];
-  const fill = (e: { item: Item; base: BaseDef; rank: number } | undefined, first: number): void => {
-    if (!e) return;
-    const ref = weaponRef(e.base, e.item, e.rank);
-    const ids = itemAbilities(e.item).slice(0, 2);
+  const used = new Set<string>();
+  HAND_SLOTS.forEach((h, hi) => {
+    const e = items[h], first = hi * 2;
+    const base = e && (e.base.melee || e.base.gun) ? e.base : FIST_BASE;
+    const ref = e && base !== FIST_BASE ? weaponRef(e.base, e.item, e.rank) : { dmg: WEAPON_BASE.fist.dmg * fistF, posture: POSTURE_DMG.chain * WEAPON_BASE.fist.postureMul };
+    const pool = base.sig ? [] : base.abilityPool ?? [];
+    let ids = e && base !== FIST_BASE ? itemAbilities(e.item).slice(0, 2) : pool.slice(0, 2);
+    if (!base.sig) {
+      const taken = new Set([...used, ...ids]);
+      ids = ids.map((id) => {
+        if (!used.has(id)) return id;
+        const alt = pool.find((x) => !taken.has(x));
+        if (alt) taken.add(alt);
+        return alt ?? id;
+      });
+    }
     ids.forEach((id, i) => {
       const def = findAbility(id);
-      if (def) abilities[first + i] = compileAbility(def, first + i, e.item.uid, ref, tagMods);
+      if (def) abilities[first + i] = compileAbility(def, first + i, e && base !== FIST_BASE ? e.item.uid : 0, ref, tagMods, hi);
+      used.add(id);
     });
-  };
-  fill(items.melee, 0);
-  fill(items.ranged, 2);
+  });
 
-  const kitItems: Partial<Record<SlotId, number>> = {};
-  for (const s of SLOT_IDS) if (items[s]) kitItems[s] = items[s]!.item.uid;
+  const kitItems: Partial<Record<EquipSlot, number>> = {};
+  for (const s of EQUIP_SLOTS) if (items[s]) kitItems[s] = items[s]!.item.uid;
 
   const dash = { ...frame.dash, dist: frame.dash.dist * (stats.dashDist / STAT_DEFS.find((d) => d.id === 'dashDist')!.base) };
 
   return {
-    frame: frame.id, species: frame.species, dash, stats, melee, gun, abilities, ult: null, effects, tagMods,
+    frame: frame.id, species: frame.species, dash, stats, hands, melee, gun, abilities, ult: null, effects, tagMods,
     mods: mods.map((m) => ({ id: m.def.id, tier: m.tier })), items: kitItems,
     look: bodyLook(ctx.frame, ctx.items),
   };
 }
 
-/** Plain look data of a body (consumed by src/art; no art imports here) */
-export function bodyLook(frame: FrameId, items: Partial<Record<SlotId, Item>>): BodyLook {
+/**
+ * Plain look data of a body (consumed by src/art; no art imports here). Until the mirrored sets of part 2.2 the figure
+ * shows one melee weapon (the first melee hand) and one gun (the first gun hand); an empty hand shows the fist.
+ */
+export function bodyLook(frame: FrameId, items: Partial<Record<EquipSlot, Item>>): BodyLook {
   const f = frameDef(frame);
-  const part = (s: SlotId): LookPart | null => {
+  const part = (s: 'head' | 'torso' | 'arms' | 'legs' | 'back'): LookPart | null => {
     const it = items[s], b = it && findBase(it.base);
     return it && b && b.slot === s ? { model: b.model, maker: it.maker, rarity: it.rarity } : null;
   };
-  const weapon = (s: 'melee' | 'ranged'): LookWeapon | null => {
-    const it = items[s], b = it && findBase(it.base);
-    if (!it || !b || b.slot !== s) return null;
-    const poseClass = b.melee?.poseClass ?? b.gun?.poseClass ?? (s === 'melee' ? '1h' : 'gun1h');
-    return { model: b.model, maker: it.maker, rarity: it.rarity, poseClass, mount: b.mount ?? 'hand' };
+  const weapon = (kind: 'melee' | 'ranged'): LookWeapon | null => {
+    for (const h of kind === 'melee' ? HAND_SLOTS : [...HAND_SLOTS].reverse()) {
+      const it = items[h], b = it && findBase(it.base);
+      if (!it || !b || b.slot !== kind || !isWeaponSlot(b.slot)) continue;
+      const poseClass = b.melee?.poseClass ?? b.gun?.poseClass ?? (kind === 'melee' ? '1h' : 'gun1h');
+      return { model: b.model, maker: it.maker, rarity: it.rarity, poseClass, mount: b.mount ?? 'hand' };
+    }
+    return null;
   };
   const parts = {} as BodyLook['parts'];
   for (const s of BODY) parts[s] = part(s);

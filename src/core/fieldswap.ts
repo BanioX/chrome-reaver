@@ -7,7 +7,8 @@
  */
 import type { World } from './world';
 import type { FieldItem } from './entities';
-import type { Item, ItemSeed, SaveDataV2, SlotId } from './types';
+import type { EquipSlot, Item, ItemSeed, SaveDataV2, SlotId } from './types';
+import { homeSlot } from './types';
 import { compareItems, type ItemCompare, type StatDelta } from './power';
 import { equip, kitCtxOf, pickupItem, salvage, salvageValue } from './meta';
 import { kitOf } from './starter';
@@ -28,16 +29,16 @@ export interface Offer {
   score: number; better: number; worse: number;
 }
 
-/** Equipped item of a slot in the active build, or null */
-export function equippedIn(save: SaveDataV2, slot: SlotId): Item | null {
+/** Equipped item of a slot in the active build, or null; an item kind (melee, ranged) means its home hand */
+export function equippedIn(save: SaveDataV2, slot: SlotId | EquipSlot): Item | null {
   const b = save.builds[save.activeBuild] ?? save.builds[0];
-  const uid = b?.equip[slot];
+  const uid = b?.equip[slot === 'melee' || slot === 'ranged' ? targetSlot(save, slot) : slot];
   return uid ? save.stash.find((i) => i.uid === uid) ?? null : null;
 }
 
 /** Comparison of a seed against the active build (a temporary uid 0 item) */
 export function compareSeed(save: SaveDataV2, seed: ItemSeed): ItemCompare {
-  return compareItems(kitCtxOf(save), { ...seed, uid: 0 });
+  return compareItems(kitCtxOf(save), { ...seed, uid: 0 }, undefined, targetSlot(save, seed.slot));
 }
 const LOWER_BETTER = new Set(['dmgTaken', 'chargeCost']);
 const isBetter = (d: StatDelta): boolean => (LOWER_BETTER.has(d.stat) ? d.to < d.from : d.to > d.from);
@@ -74,12 +75,28 @@ function lift(q: FieldItem): ItemSeed | null {
   return s;
 }
 
+/**
+ * Hand a found weapon goes to (until the hangar lets you choose, part 2.2): the hand that holds the same kind, else an
+ * empty hand (a fist), else its home hand. Other items: their slot.
+ */
+export function targetSlot(save: SaveDataV2, slot: SlotId): EquipSlot {
+  if (slot !== 'melee' && slot !== 'ranged') return homeSlot(slot);
+  const b = save.builds[save.activeBuild] ?? save.builds[0];
+  const kind = (h: EquipSlot): SlotId | null => save.stash.find((i) => i.uid === b?.equip[h])?.slot ?? null;
+  const home = homeSlot(slot), other: EquipSlot = home === 'handR' ? 'handL' : 'handR';
+  if (kind(home) === slot) return home;
+  if (kind(other) === slot) return other;
+  if (!kind(home)) return home;
+  if (!kind(other)) return other;
+  return home;
+}
+
 /** Equip at once: stash + bag, equip in the active build, kit rebuilt into the world, i-frames */
 export function equipOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
   const s = lift(o.item);
   if (!s) return save;
   const r = pickupItem(save, s);
-  const out = equip(r.save, r.uid);
+  const out = equip(r.save, r.uid, targetSlot(save, s.slot));
   w.setKit(kitOf(out));
   const p = w.player;
   p.iframes = Math.max(p.iframes, w.real + FIELD_SWAP_IFRAMES);
@@ -135,7 +152,7 @@ function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: 
 function weaponLines(save: SaveDataV2, seed: ItemSeed): WeaponLine[] {
   if (seed.slot !== 'melee' && seed.slot !== 'ranged') return [];
   const ctx = kitCtxOf(save);
-  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [seed.slot]: { ...seed, uid: 0 } } }));
+  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [targetSlot(save, seed.slot)]: { ...seed, uid: 0 } } }));
   const rows: [WeaponLine['key'], number, number][] = seed.slot === 'melee'
     ? [['hit', a.hit, b.hit], ['dps', a.dps, b.dps]]
     : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.strong, b.strong]];

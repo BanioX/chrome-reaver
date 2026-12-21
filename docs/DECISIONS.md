@@ -448,3 +448,17 @@ Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede änd
 - **Renderer:** Bilddaten (Punkte, Griffe, Teile von Mahlwerk) bleiben in Bildpunkten; das Manifest nennt je Bildgruppe die Auflösung (`res`: `e`, `w`, `b` = 1,5), der Renderer zeichnet mit `castInv` und rechnet die Punkte mit dem Massstab des Bilds um (`foeview`, `bossview`, Abriss-Flug, Trümmer).
 
 Begründung: Auftrag Teil 1.3 (Zielbild R8, Abschnitt 6) mit der Pflicht aus E-071 (Seitengrenze, Speicher am Handy); Messungen in `docs/ROADMAP.md` (Abschnitt «Teil 1.3»).
+
+## E-075 Teil 2.1: zwei Hand-Plätze, die Faust als Familie mit vier Fähigkeiten, Tasten je Hand (21.12.2026)
+
+Teil 2.1 ist gebaut (Entwurf `docs/plan/paket2-design.md`, von einer zweiten Sicht geprüft). Spielstand Version 3: statt der Plätze `melee` und `ranged` zwei Hand-Plätze `handR` und `handL`; `migrate()` legt die alte Nahkampfwaffe rechts, die alte Fernkampfwaffe links ab (Test). Jede Waffe passt in jede Hand; eine leere Hand schlägt als Faust. Die Tasten bleiben `attack` (rechte Hand) und `fire` (linke Hand); die Welt übersetzt sie nach den Waffen in den Händen (`src/core/combat/hands.ts`), der Bau von heute bleibt unverändert (Simulation gleich).
+
+Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede ändern):
+- **Jede Familie trägt in Paket 2 vier Fähigkeiten**, die Faust bekommt vier neue (Raketenstoss, Bodenschlag, Schockballen, Faustwirbel). Mit drei hätte «Faust und Faust» eine doppelte oder leere Taste. Trägt die zweite Hand eine Fähigkeit der ersten, nimmt sie die nächste freie der Familie (R5).
+- **Die Faust nimmt den Faktor des Arm-Teils** (wie jede Waffe heute aus Stufe, Güte und Rang); ohne Arm-Teil die Faust des Rahmens (Stufe 1, Güte 50). Werte: Treffer 8, Kette 1,4 s, Haltung x1,2, Wucht; knapp unter der Klinge. Die Faust ist kein Fund und nie im Lager.
+- **Stammhände:** Nahkampf rechts, Fernkampf links, wie das Bild heute. Ein Fund geht in die Hand mit derselben Art, sonst in eine leere Hand. Die Wahl der Hand im Hangar kommt mit 2.2; bis dahin `?play&hands=blade,blade` (frischer Stand, nie gespeichert).
+- **Zwei Fernkampfwaffen** feuern in 2.1 abwechselnd (die zuletzt gedrückte, jede mit eigener Abklingzeit); unabhängiges Feuern zugleich kommt mit 2.2. Der Abriss geht auch ohne Nahkampfwaffe.
+- **Gespiegelte Bildsätze** (gemessen): ein gespiegelter Satz kostet so viel wie sein Vorbild, Spiegeln rund 1 %; teuerster Fall zwei Hämmer mit rund +0,7 s bis zum ersten Bild bei Drossel 4x und +14,7 MiB; eine Pose mit zwei Fernkampfwaffen +0,5 s und +3,9 MiB. Teil 2.2 spiegelt nur, was ein Bau braucht.
+
+Begründung: Auftrag Teil 2.1 (Zielbild R1, R2, R5, Abschnitt 6).
+

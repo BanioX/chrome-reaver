@@ -54,6 +54,18 @@ export const RANGED_BASES: readonly BaseDef[] = [
   },
 ];
 
+/**
+ * Die Faust (Zielbild R2): die Familie der leeren Hand. Kein Fund und nie im Lager (nicht in MELEE_BASES, findBase
+ * kennt sie nicht); buildKit setzt sie in jede leere Hand. Ihre Fähigkeiten trägt sie selbst (FIST_ABILITIES: rechte
+ * Hand die ersten zwei, linke Hand die nächsten zwei), ihre Stärke kommt aus dem Arm-Teil.
+ */
+export const FIST_ABILITIES = ['rocket_jab', 'ground_pound', 'shock_palm', 'fist_flurry'] as const;
+export const FIST_BASE: BaseDef = {
+  id: 'fist', slot: 'melee', family: 'fist', model: 'fist', mount: 'hand', stats: {},
+  abilityPool: [...FIST_ABILITIES], melee: movesOf('fist', 'fist'),
+};
+
+type MeleeFamilyId = 'blade' | 'hammer' | 'shredder_fist' | 'fist';
 /** Weapon family numbers (hit damage, chain time, posture multiplier) for a melee base */
-export const meleeFamily = (b: BaseDef): (typeof WEAPON_BASE)['blade' | 'hammer' | 'shredder_fist'] =>
-  WEAPON_BASE[(b.family ?? b.id) as 'blade' | 'hammer' | 'shredder_fist'];
+export const meleeFamily = (b: BaseDef): (typeof WEAPON_BASE)[MeleeFamilyId] =>
+  WEAPON_BASE[(b.id in WEAPON_BASE ? b.id : b.family ?? b.id) as MeleeFamilyId];

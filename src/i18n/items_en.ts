@@ -2,6 +2,11 @@
 export const itemsEn: Record<string, string> = {
   'w.blade': 'Blade', 'w.blade.desc': 'Fast energy blade. Five cuts in little more than a second.',
   'w.hammer': 'Hammer', 'w.hammer.desc': 'Heavy two-hander. Slow, wide arcs, breaks posture twice as hard.',
+  'w.fist': 'Fist', 'w.fist.desc': 'The empty hand. Fast, hard punches; its strength comes from the arms.',
+  'ab.rocket_jab.name': 'Rocket Jab', 'ab.rocket_jab.desc': 'Shoots fist first through the line and throws everything back.',
+  'ab.ground_pound.name': 'Ground Pound', 'ab.ground_pound.desc': 'Punches the ground. The wave staggers everything around.',
+  'ab.shock_palm.name': 'Shock Palm', 'ab.shock_palm.desc': 'A punch into the air sends a pressure wave forward that passes through enemies.',
+  'ab.fist_flurry.name': 'Fist Flurry', 'ab.fist_flurry.desc': 'A hail of punches in front of you while it lasts.',
   'w.shredder_fist': 'Shredder Fist', 'w.shredder_fist.desc': 'The grinding arm of the Grindworks. Sucks in, grinds, spits scrap.',
   'w.pulse': 'Pulse Rifle', 'w.pulse.desc': 'Fast energy bursts with tight spread that grows under sustained fire.',
   'w.scatter': 'Scatter Arm', 'w.scatter.desc': 'Mounted on the forearm. Wide cone, hard kick.',

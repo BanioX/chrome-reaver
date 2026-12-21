@@ -5,6 +5,7 @@
  */
 import { T, x, num, pct, table, type Lang } from './doclib';
 import { BASES } from '../src/data/bases';
+import { FIST_BASE } from '../src/data/weapons';
 import { ABILITIES, findAbility } from '../src/data/abilities';
 import { MAKERS } from '../src/data/makers';
 import { PROPS } from '../src/data/props';
@@ -22,7 +23,8 @@ const statText = (lang: Lang, id: string, v: number): string => `${T(lang, `stat
 const stats = (lang: Lang, s: Partial<Stats>): string => Object.entries(s).filter(([, v]) => typeof v === 'number' && v !== 0).map(([k, v]) => statText(lang, k, v as number)).join(', ') || '–';
 const abName = (lang: Lang, id: string): string => T(lang, `ab.${id}.name`);
 const rar = (lang: Lang, r: Rarity): string => T(lang, `rar.${r}`);
-const weapons = (): BaseDef[] => BASES.filter((b) => b.slot === 'melee' || b.slot === 'ranged');
+/** Weapons with the fist of the empty hand (Zielbild R2: a family like any other, never a find) */
+const weapons = (): BaseDef[] => [...BASES.filter((b) => b.slot === 'melee' || b.slot === 'ranged'), FIST_BASE];
 
 /** Weapons: slot, hit numbers, ability pool (or the fixed signature abilities) */
 export function weaponTable(lang: Lang): string[] {

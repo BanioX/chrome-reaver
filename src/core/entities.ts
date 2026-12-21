@@ -3,7 +3,7 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, BossDef, AttackStep, Kit, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, BossDef, AttackStep, Kit, KitGun, KitMelee, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
 import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
 import type { CombatProfile } from '../data/enemies';
 import type { BossRt } from './bossrt';
@@ -99,8 +99,19 @@ export class Player {
   heavyK = 0;
   /** Der Druck, der den laufenden Hieb gestartet hat, wird noch gehalten (Halten = grosser Hieb) */
   pressHeld = false;
-  /** Tempo-Faktor der Hiebe (Kit.melee.speed / attackSpeed) */
+  /** Tempo-Faktor der Hiebe (Nahkampf der aktiven Hand: speed / attackSpeed) */
   stepK = 1;
+  /**
+   * Zwei Hände (Zielbild R1, combat/hands.ts): Nahkampf der aktiven Hand (mw, Hand mHand) und Fernkampfwaffe der
+   * aktiven Hand (gw, Hand gHand). pendHand = Hand des letzten Nahkampf-Drucks; sie wird aktiv, wenn der nächste Hieb
+   * beginnt (ein laufender Hieb trifft mit seiner Waffe zu Ende). fireHeld = Taste der linken Hand im letzten Schritt.
+   */
+  mw: KitMelee | null = null;
+  gw: KitGun | null = null;
+  mHand = 0; pendHand = 0; gHand = 1;
+  /** Abklingzeit der ruhenden Fernkampfwaffe beim Wechsel (Rest in s, Zeitpunkt in Welt-Zeit) */
+  gunCdRest = 0; gunCdAt = 0;
+  fireHeld = false;
   /** Schuss-Nummer, deren Treffer schon für Kombo und Haltung zählte (je Schuss, nicht je Schrotkugel) */
   shotHit = -1;
   /** nächste Fernkampf-Fähigkeit kostenlos (Rahmen-Passiv shade nach Perfekt-Ausweichen) */

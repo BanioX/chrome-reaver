@@ -2,18 +2,19 @@
  * Kit (design 1.6): everything the world reads about an equipped body. Built once by buildKit (src/core/kit.ts,
  * pure); at runtime nothing is merged, looked up by string in a hot path or allocated.
  */
-import type { FrameId, PrimarySlot, SlotId, Species, Rarity } from './ids';
+import type { EquipSlot, FrameId, PrimarySlot, Species, Rarity } from './ids';
 import type { DashDef, ExoDef } from './actors';
 import type { GunDef, Item, MeleeMoves } from './items';
 import type { AbilityParams } from './mods';
 import type { Stats } from './stats';
 
-/** Saved build (Bau): frame + item uid per slot + active star cores */
-export interface BuildDef { name: string; frame: FrameId; equip: Partial<Record<SlotId, number>>; cores: number[] }
+/** Saved build (Bau): frame + item uid per equip slot (two hands, body, secondary) + active star cores */
+export interface BuildDef { name: string; frame: FrameId; equip: Partial<Record<EquipSlot, number>>; cores: number[] }
 
 export interface KitCtx {
   frame: FrameId;
-  items: Partial<Record<SlotId, Item>>;
+  /** items per equip slot; a weapon may sit in either hand (handR, handL) */
+  items: Partial<Record<EquipSlot, Item>>;
   rank: Partial<Record<PrimarySlot, number>>;
   /** active star cores (phase 3+; type comes with the star-core contract) */
   cores: unknown[];
@@ -52,8 +53,10 @@ export interface CompiledAbility extends AbilityParams {
   idx: number;
   /** button slot 0..3 (ab1..ab4); -1 for the boss/enemy use and the ult */
   slot: number;
-  /** source: 0 melee, 1 ranged, 2 core */
+  /** source: 0 melee, 1 ranged, 2 core (the kind of the ability, not the hand) */
   src: 0 | 1 | 2;
+  /** hand of the source weapon: 0 right, 1 left, -1 none (core, boss use) */
+  hand: number;
   /** ABILITY_KINDS index (selects the executor) */
   kind: number;
   /** Tag bitmask (tagMask of AbilityDef.tags) */
@@ -152,6 +155,11 @@ export interface KitMelee {
   /** chain duration factor (1 = blade), posture multiplier of the family (hammer 2) */
   speed: number; postureMul: number;
 }
+/**
+ * One hand (Zielbild R1, R2): exactly one of melee and gun is set. An empty hand holds the fist (family `fist`,
+ * `fist` = true, melee.item 0). Hand 0 = right hand (button `attack`), hand 1 = left hand (button `fire`).
+ */
+export interface KitHand { melee: KitMelee | null; gun: KitGun | null; fist: boolean }
 /** Ranged weapon as the world uses it (def carries pattern numbers; dmg/posture final at gs/quality) */
 export interface KitGun {
   base: string; item: number;
@@ -165,9 +173,13 @@ export interface Kit {
   dash: DashDef;
   /** final stats, caps applied (STAT_DEFS); runtime reads go through stat(actor, id) = kit stat + buffs */
   stats: Stats;
+  /** both hands: [right, left] (never empty: an empty hand is a fist) */
+  hands: [KitHand, KitHand];
+  /** first melee hand (right before left), or null when both hands hold guns */
   melee: KitMelee | null;
+  /** first gun hand (left before right), or null when no hand holds a gun */
   gun: KitGun | null;
-  /** up to 4, index = button slot (0,1 melee abilities, 2,3 ranged); null = empty button */
+  /** up to 4, index = button slot (0,1 abilities of the right hand, 2,3 of the left hand); null = empty button */
   abilities: (CompiledAbility | null)[];
   /** exo of the core (phase 4); null hides the ult button */
   ult: ExoDef | null;
@@ -177,7 +189,7 @@ export interface Kit {
   tagMods: CompiledTagMod[];
   /** active ModDef ids with their tier (legends, signature passives, frame passive) */
   mods: { id: string; tier: number }[];
-  /** item uid per slot (0 / missing = empty) */
-  items: Partial<Record<SlotId, number>>;
+  /** item uid per equip slot (0 / missing = empty) */
+  items: Partial<Record<EquipSlot, number>>;
   look: BodyLook;
 }

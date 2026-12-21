@@ -159,7 +159,7 @@ describe('session: mission flow', () => {
     expect(p.iframes).toBeGreaterThan(w.real);
     expect(s.takeEvents().some((e) => e.type === 'equip')).toBe(true);
     const b = s.save.builds[s.save.activeBuild];
-    expect(s.save.stash.find((i) => i.uid === b.equip.ranged)!.base).toBe('scatter');
+    expect(s.save.stash.find((i) => i.uid === b.equip.handL)!.base).toBe('scatter');
   });
 
   it('take and salvage on an offer', () => {

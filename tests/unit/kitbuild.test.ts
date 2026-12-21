@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ABILITY_FLAGS, ACTIONS, TRIGGERS, type Item, type ModDef, type SlotId,
+  ABILITY_FLAGS, ACTIONS, TRIGGERS, homeSlot, type EquipSlot, type Item, type ModDef, type SlotId,
 } from '../../src/core/types';
 import { buildKit, emptyKitCtx } from '../../src/core/kit';
 import { compileMod, describeModStrict, scaled } from '../../src/core/mods';
@@ -23,7 +23,12 @@ function starter(): Partial<Record<SlotId, Item>> {
     core: mk('reactor_mk1', 'core'),
   };
 }
-const ctxOf = (items: Partial<Record<SlotId, Item>>) => ({ ...emptyKitCtx('shade'), items });
+/** Context from items by kind (melee -> right hand, ranged -> left hand, R1) */
+const ctxOf = (items: Partial<Record<SlotId, Item>>) => {
+  const eq: Partial<Record<EquipSlot, Item>> = {};
+  for (const [k, it] of Object.entries(items)) eq[homeSlot(k as SlotId)] = it;
+  return { ...emptyKitCtx('shade'), items: eq };
+};
 
 describe('modifier engine', () => {
   it('scaled() resolves numbers, tier lists and rank growth', () => {
@@ -81,11 +86,13 @@ describe('modifier engine', () => {
 });
 
 describe('buildKit', () => {
-  it('an empty prototype is legal', () => {
+  it('an empty prototype is legal and fights with two fists (R2)', () => {
     const k = buildKit(emptyKitCtx('shade'));
-    expect(k.melee).toBeNull();
+    expect(k.melee?.base).toBe('fist');
+    expect(k.hands.map((h) => h.fist)).toEqual([true, true]);
     expect(k.gun).toBeNull();
-    expect(k.abilities).toEqual([null, null, null, null]);
+    expect(k.abilities.map((a) => a?.id)).toEqual(['rocket_jab', 'ground_pound', 'shock_palm', 'fist_flurry']);
+    expect(k.abilities.map((a) => a?.hand)).toEqual([0, 0, 1, 1]);
     expect(k.effects.length).toBe(TRIGGERS.length);
     expect(k.look.parts.head).toBeNull();
     expect(k.stats.perfectChargeMul).toBe(2);
@@ -109,7 +116,7 @@ describe('buildKit', () => {
     expect(k.effects[TRIGGERS.indexOf('perfect')].length).toBe(1);
     expect(k.look.melee).toMatchObject({ model: 'blade', poseClass: '1h', mount: 'hand' });
     expect(k.look.ranged).toMatchObject({ model: 'pulse', maker: 'nivex' });
-    expect(k.items.melee).toBeGreaterThan(0);
+    expect(k.items.handR).toBeGreaterThan(0);
   });
 
   it('stacks add and mul stats and applies caps once', () => {
@@ -186,18 +193,22 @@ describe('buildKit', () => {
   });
 
   it('unknown or mis-slotted items are skipped', () => {
-    const k = buildKit(ctxOf({ melee: mk('pulse', 'melee'), head: mk('nope', 'head') }));
-    expect(k.melee).toBeNull();
+    const k = buildKit({ ...emptyKitCtx('shade'), items: { head: mk('pulse', 'ranged'), torso: mk('nope', 'torso') } });
+    expect(k.items.head).toBeUndefined();
+    expect(k.items.torso).toBeUndefined();
     expect(k.look.parts.head).toBeNull();
+    expect(k.hands[0].fist).toBe(true);
   });
 });
 
 describe('kitPower', () => {
-  it('is positive for the starter build and zero dps when bare', () => {
+  it('is positive for the starter build and for bare fists (R2), fists below the blade', () => {
     const p = kitPower(buildKit(ctxOf(starter())));
     expect(p.dps).toBeGreaterThan(0);
     expect(p.ehp).toBeGreaterThan(0);
-    expect(kitPower(buildKit(emptyKitCtx('shade'))).dps).toBe(0);
+    const bare = kitPower(buildKit(emptyKitCtx('shade'))).dps;
+    expect(bare).toBeGreaterThan(0);
+    expect(bare).toBeLessThan(p.dps);
   });
 
   it('a strictly better item never lowers the score', () => {
@@ -205,12 +216,12 @@ describe('kitPower', () => {
     const slots: [SlotId, string, string][] = [['melee', 'blade', 'p_melee_dmg'], ['ranged', 'pulse', 'p_ranged_dmg'], ['torso', 'ferrox_torso', 'p_structure'], ['legs', 'nivex_legs', 'p_shield']];
     for (const [slot, base, prop] of slots) {
       const maker = base.startsWith('nivex') ? 'nivex' : 'ferrox';
-      const cur = ctx.items[slot];
+      const cur = ctx.items[homeSlot(slot)];
       const abilities = cur?.abilities;
       let prev = -Infinity;
       for (const step of [0, 1, 2, 3]) {
         const it = mk(base, slot, { maker, abilities, gs: 1 + step * 3, quality: 20 + step * 20, props: [{ id: prop, roll: step / 3 }] });
-        const s = kitPower(buildKit({ ...ctx, items: { ...ctx.items, [slot]: it } })).score;
+        const s = kitPower(buildKit({ ...ctx, items: { ...ctx.items, [homeSlot(slot)]: it } })).score;
         expect(s, `${slot} step ${step}`).toBeGreaterThanOrEqual(prev);
         prev = s;
       }

@@ -154,7 +154,7 @@ export function runAction(w: World, e: CompiledEffect, owner: ActorRef, target: 
   } else if (a === A_PULL) {
     pullTo(w, 1, x, y, e.n0, Math.min(e.n1, ACTION_EXEC.pullMax));
   } else if (a === A_SUMMON) {
-    const g = p.kit.gun, n = Math.max(1, Math.round(e.n1));
+    const g = p.gw, n = Math.max(1, Math.round(e.n1));
     const dmg = (g ? g.dmg : 2) * ACTION_EXEC.summonDmgMul;
     for (let k = 0; k < n; k++) spawnSummon(w, ACTOR_PLAYER, 1, 1, dmg, 1, g ? g.dmgType : 0, ACTION_EXEC.summonTick, ACTION_EXEC.summonRange, e.n0 * p.stats.summonDur, -1, 0, k / n);
   } else if (a === A_BUFF) {
@@ -253,5 +253,5 @@ export function refreshStats(w: World): void {
   for (let k = 0; k < TAGS.length; k++) { p.tagAdd[k] = s[TAG_DMG[k]] ?? 0; p.tagCdr[k] = s[TAG_CDR[k]] ?? 0; }
   for (let k = 0; k < DMG_TYPES.length; k++) { p.dmgTypeAdd[k] = s[DMG_ADD[k]] ?? 0; p.resType[k] = s[RES[k]] ?? 0; }
   for (let k = 0; k < STATUS_IDS.length; k++) p.vsState[k] = s[VS[k]] ?? 0;
-  p.stepK = (p.kit.melee ? p.kit.melee.speed : 1) / Math.max(0.5, s.attackSpeed);
+  p.stepK = (p.mw ? p.mw.speed : 1) / Math.max(0.5, s.attackSpeed);
 }

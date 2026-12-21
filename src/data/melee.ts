@@ -61,6 +61,8 @@ export const MOVE_SETS: Readonly<Record<string, MoveSet>> = {
   blade: toSet('blade', meleeSteps(1, 1, 20)),
   hammer: toSet('hammer', meleeSteps(1, 1.2, 50, 1.6)),
   shredder_fist: toSet('shredder_fist', meleeSteps(1, 0.9, 30, 1.4)),
+  // Faust der leeren Hand (R2): kurze, schnelle Schläge mit etwas mehr Wucht als die Klinge
+  fist: toSet('fist', meleeSteps(1, 0.85, 10, 1.15)),
 };
 /** Hiebe einer Basis (unbekannte Basis: Klinge) */
 export const movesOf = (base: string): MoveSet => MOVE_SETS[base] ?? MOVE_SETS.blade;

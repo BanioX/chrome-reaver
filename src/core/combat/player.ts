@@ -24,6 +24,7 @@ import { parry, parryable, reflectArc } from './counter';
 import { startDash, updateDash } from './dodge';
 import { finisherTarget, startFinisher, updateFinisher } from './finisher';
 import { updateGun } from './gun';
+import { useHand } from './hands';
 import { trig, T } from './triggers';
 import { refreshStats } from '../effects';
 import { playerSlow } from '../status';
@@ -50,7 +51,13 @@ export function setKit(w: World, kit: Kit, fresh = false): void {
   for (const list of kit.effects) for (const e of list) { e.count = 0; e.icdUntil = 0; }
   refreshStats(w);
   for (let k = 0; k < STATUS_IDS.length; k++) p.vsState[k] = s[`dmgVs_${STATUS_IDS[k]}`] ?? 0;
-  p.stepK = (kit.melee ? kit.melee.speed : 1) / Math.max(0.5, s.attackSpeed);
+  // hands (R1): keep the active hands when they still hold a melee weapon / gun, else the first one of the kit
+  if (!kit.hands[p.mHand]?.melee) p.mHand = kit.hands[0].melee ? 0 : 1;
+  p.mw = kit.hands[p.mHand].melee; p.pendHand = p.mHand;
+  if (!kit.hands[p.gHand]?.gun) p.gHand = kit.hands[1].gun ? 1 : 0;
+  p.gw = kit.hands[p.gHand].gun;
+  p.gunCdRest = 0; p.gunCdAt = 0;
+  p.stepK = (p.mw ? p.mw.speed : 1) / Math.max(0.5, s.attackSpeed);
 }
 
 function setState(w: World, s: PState): void { const p = w.player; p.state = s; p.st = 0; p.hitIdx = 0; }
@@ -89,8 +96,10 @@ export function updatePlayer(w: World, dt: number): void {
   // dash cancels (almost) everything
   const canCancel = st === 'move' || st === 'air' || (inAttack && p.st > 0.04) || (st === 'hurt' && p.st > 0.12);
   if (canCancel && b.has('dash', now) && p.dashCharges > 0 && !(st === 'slam' && p.z > 0)) { b.take('dash', now); startDash(w); return; }
-  const kit = p.kit.melee;
-  if (!kit) { if (st === 'move') move(w, dt, 1); else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else if (st === 'skill') skill(w, dt); else setState(w, 'move'); return; }
+  // the pending hand (combat/hands.ts) takes over when no melee step runs
+  if (st === 'move' || st === 'air' || st === 'dash' || st === 'hurt' || st === 'skill') useHand(w);
+  const kit = p.mw;
+  if (!kit) { if (st === 'move') { move(w, dt, 1); if (b.take('interact', now)) { const f = finisherTarget(w, 80); if (f) startFinisher(w, f); } } else if (st === 'dash') updateDash(w, dt, moveBy); else if (st === 'hurt') hurt(w, dt); else if (st === 'finisher') updateFinisher(w); else if (st === 'skill') skill(w, dt); else setState(w, 'move'); return; }
   const m = movesOf(kit.base), mv = kit.moves;
   switch (st) {
     case 'move': {
@@ -200,6 +209,10 @@ function airInput(w: World, slam: AttackStep, air: AttackStep): boolean {
   if (w.intent.attack && p.pressHeld && p.heavyHold >= HOLD_T) { p.pressHeld = false; startSlam(w, slam); return true; }
   if (b.has('attack', now)) {
     b.take('attack', now);
+    // the pressed hand (R3): its slam and air hit
+    useHand(w);
+    const mv = p.mw!.moves, ms = movesOf(p.mw!.base);
+    slam = ms[mv.slam]; air = ms[mv.air[0]];
     if (p.airHits >= MELEE_FEEL.airHits) { startSlam(w, slam); return true; }
     p.airHits++;
     startStep(w, 'airAttack', air);
@@ -216,7 +229,8 @@ function meleePress(w: World, next: number): void {
   const p = w.player;
   const f = finisherTarget(w, 80);
   if (f) { startFinisher(w, f); return; }
-  const kit = p.kit.melee!;
+  useHand(w);
+  const kit = p.mw!;
   const m = movesOf(kit.base);
   p.chainIdx = next;
   startStep(w, 'attack', m[kit.moves.chain[next]]);
@@ -295,7 +309,7 @@ const buf = new Int32Array(96);
 
 /** Hit frame of a melee step: sector around the player, parry, reflection, charge */
 function doHit(w: World, st: AttackStep): void {
-  const p = w.player, kit = p.kit.melee!;
+  const p = w.player, kit = p.mw!;
   const range = st.range;
   const half = (st.arc / 2) * (Math.PI / 180);
   const state = p.state;

@@ -40,6 +40,25 @@ export const SECONDARY_SLOTS = ['chip', 'pump', 'synapse', 'coolant'] as const;
 export type SecondarySlot = (typeof SECONDARY_SLOTS)[number];
 export const SLOT_IDS = [...PRIMARY_SLOTS, ...SECONDARY_SLOTS] as const;
 export type SlotId = PrimarySlot | SecondarySlot;
+/**
+ * Zwei Hände (Zielbild R1, Teil 2.1): `SlotId` bleibt die Art eines Gegenstands (`melee`, `ranged` = Nahkampf- oder
+ * Fernkampfwaffe); ausgerüstet wird in Plätze (`EquipSlot`). Statt der Plätze `melee` und `ranged` gibt es zwei
+ * Hand-Plätze: rechte Hand (`handR`, Taste `attack`) und linke Hand (`handL`, Taste `fire`). Jede Waffe passt in jede
+ * Hand; eine leere Hand schlägt als Faust (R2). Alle anderen Plätze heissen wie die Art ihres Gegenstands.
+ */
+export const HAND_SLOTS = ['handR', 'handL'] as const;
+export type HandSlot = (typeof HAND_SLOTS)[number];
+export const BODY_EQUIP = ['head', 'torso', 'arms', 'legs', 'back', 'core'] as const;
+export const EQUIP_SLOTS = [...HAND_SLOTS, ...BODY_EQUIP, ...SECONDARY_SLOTS] as const;
+export type EquipSlot = (typeof EQUIP_SLOTS)[number];
+/** Gegenstandsart einer Waffe */
+export const isWeaponSlot = (s: SlotId): s is 'melee' | 'ranged' => s === 'melee' || s === 'ranged';
+/** Plätze, in die ein Gegenstand dieser Art passt (Waffen: beide Hände) */
+export const equipSlotsOf = (s: SlotId): readonly EquipSlot[] => (isWeaponSlot(s) ? HAND_SLOTS : [s as EquipSlot]);
+/** Stammplatz einer Art: Nahkampf rechts, Fernkampf links (wie vor den zwei Händen); sonst der gleichnamige Platz */
+export const homeSlot = (s: SlotId): EquipSlot => (s === 'melee' ? 'handR' : s === 'ranged' ? 'handL' : s);
+/** Passt ein Gegenstand der Art `s` in den Platz `e`? */
+export const fitsSlot = (s: SlotId, e: string): e is EquipSlot => (equipSlotsOf(s) as readonly string[]).includes(e);
 
 export const RARITIES = ['normal', 'reinforced', 'rare', 'legendary', 'signature', 'set', 'ancient'] as const;
 export type Rarity = (typeof RARITIES)[number];

@@ -14,6 +14,7 @@ import { audio } from './audio/audio';
 import { createGame } from './game/boot';
 import { missionRunConfig } from './game/mission';
 import { Session } from './core/session';
+import { withHands } from './core/starter';
 import { renderQuality, qualitySeam } from './render/quality';
 import { switches } from './game/switches';
 
@@ -42,8 +43,9 @@ async function boot(): Promise<void> {
     const stress = sw.stress, bot = sw.bot;
     // ?play plays the build of save slot ?slot= (default 1st) and writes its finds back; without a save (and for the
     // bot and the stress test) a fresh save that is never written. The bot plays the fixed first mission.
-    const slot = stress || bot ? null : await loadSlot(Math.max(0, (sw.slot ?? 1) - 1));
-    const base: SaveData = slot ?? fresh();
+    // ?hands=blade,blade (or fist,fist ...) plays a fresh save with these weapons in the hands, never written
+    const slot = stress || bot || sw.hands ? null : await loadSlot(Math.max(0, (sw.slot ?? 1) - 1));
+    const base: SaveData = sw.hands ? withHands(fresh(), sw.hands) : slot ?? fresh();
     if (!bot && !slot) base.flags.firstMission = 1;
     const run = (session: Session): void => {
       const cfg = missionRunConfig(session, settings, {

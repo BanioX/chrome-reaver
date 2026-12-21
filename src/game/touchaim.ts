@@ -43,7 +43,10 @@ export class TouchAim {
     }
     if (this.keepT > 0) this.keepT -= dt;
     const busy = p.state === 'attack' || p.state === 'heavy' || p.state === 'heavyCharge' || p.state === 'launcher' || p.state === 'airAttack' || p.state === 'slam' || p.state === 'finisher';
-    if (autoFire && e && !busy && !i.fire) i.fire = true;
+    // auto fire presses the button of a hand that holds a gun (Zielbild R1): never the fist or a blade
+    const gunHand = p.kit.hands[1].gun ? 1 : p.kit.hands[0].gun ? 0 : -1;
+    if (autoFire && e && !busy && gunHand === 1 && !i.fire) i.fire = true;
+    else if (autoFire && e && !busy && gunHand === 0 && !i.attack) i.attack = true;
     // fire at the target unless the player drags the fire control by hand
     if (i.fire && e && !t.fireX && !t.fireY) { i.ax = e.x - p.x; i.ay = e.y - p.y; }
     // a released ability: dragged = that point, tapped = the target

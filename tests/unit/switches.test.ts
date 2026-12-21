@@ -25,7 +25,7 @@ describe('URL switches (query and hash, lead note H1)', () => {
     }
   });
   it('no switches without query and hash', () => {
-    expect(parseSwitches('', '')).toEqual({ play: false, bot: false, stress: false, safe: false, q: null, seed: null, slot: null, room: null });
+    expect(parseSwitches('', '')).toEqual({ play: false, bot: false, stress: false, safe: false, q: null, seed: null, slot: null, room: null, hands: null });
   });
 });
 
@@ -35,5 +35,9 @@ describe('short renderer name of the debug display', () => {
     expect(shortRenderer('Adreno (TM) 650')).toBe('Adreno 650');
     expect(shortRenderer('Apple GPU')).toBe('Apple GPU');
     expect(shortRenderer('')).toBe('?');
+  });
+  it('?hands= nennt die Waffen der rechten und linken Hand (Zielbild R1)', () => {
+    expect(parseSwitches('?play&hands=blade,blade', '').hands).toEqual(['blade', 'blade']);
+    expect(parseSwitches('?play&hands=fist, fist,x', '').hands).toEqual(['fist', 'fist']);
   });
 });

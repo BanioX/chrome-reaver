@@ -10,6 +10,8 @@ export interface Switches {
   /** forced render quality (?q= or #stress-<q>) */
   q: QualityName | null;
   seed: number | null; slot: number | null; room: string | null;
+  /** ?hands=blade,blade: weapon base ids of the right and left hand ('fist' = empty hand), Zielbild R1 */
+  hands: string[] | null;
 }
 
 const QS: readonly string[] = ['low', 'medium', 'high'];
@@ -33,6 +35,7 @@ export function parseSwitches(search: string, hash: string): Switches {
     safe: p.has('safe'),
     q: isQ(qq) ? qq : hq,
     seed: num('seed'), slot: num('slot'), room: p.get('room'),
+    hands: p.get('hands') ? p.get('hands')!.split(',').map((x) => x.trim()).slice(0, 2) : null,
   };
 }
 

@@ -4,8 +4,8 @@ import { validateItem } from '../../src/core/items';
 import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION, SETTINGS_VERSION } from '../../src/core/save';
 
 describe('Spielstand', () => {
-  it('Version 2, neuer Stand hat Startwerte', () => {
-    expect(SAVE_VERSION).toBe(2);
+  it('Version 3, neuer Stand hat Startwerte', () => {
+    expect(SAVE_VERSION).toBe(3);
     const s = fresh(1, 'hard');
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.slot).toBe(1);
@@ -76,7 +76,7 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(s.stash[0].abilities).toEqual(['whirl_cut', 'storm_thrust']);
     expect(s.stash[1].abilities).toEqual(['burst_volley', 'stasis_mine']);
     expect(s.builds.length).toBe(5);
-    expect(s.builds[0].equip).toEqual({ melee: 1, ranged: 2, core: 3 });
+    expect(s.builds[0].equip).toEqual({ handR: 1, handL: 2, core: 3 });
     expect(s.nextUid).toBe(4);
     expect(s.flags).toEqual({ firstMission: 0, firstLegend: 0 });
     expect(s.run).toBeNull();
@@ -92,7 +92,7 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(m.stats.kills).toBe(321);
     expect(m.last?.rank).toBe('A');
     expect(m.stash.length).toBe(3);
-    expect(m.builds[0].equip.melee).toBe(1);
+    expect(m.builds[0].equip.handR).toBe(1);
     expect(m.shards).toBe(0);
   });
   it('Rundreise: speichern und laden ergibt denselben Stand', () => {
@@ -140,5 +140,42 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(m.builds[2].equip).toEqual({});
     expect(m.nextUid).toBe(9);
     expect(m.run).toBeNull();
+  });
+});
+
+describe('Spielstand Version 3: zwei Hände (Zielbild R1)', () => {
+  /** Ein Stand in Version 2: Bau 0 mit Klinge (melee), Pulsgewehr (ranged) und Kern, Bau 1 mit zweiter Klinge */
+  const v2 = (): Record<string, unknown> => {
+    const s = JSON.parse(JSON.stringify(fresh())) as Record<string, unknown> & { stash: { uid: number }[]; builds: unknown[] };
+    s.version = 2;
+    s.stash.push({ ...JSON.parse(JSON.stringify(s.stash[0])), uid: 4 });
+    s.builds[0] = { name: 'Alt', frame: 'shade', equip: { melee: 1, ranged: 2, core: 3 }, cores: [] };
+    s.builds[1] = { name: '', frame: 'shade', equip: { melee: 4, ranged: 1 }, cores: [] };
+    s.nextUid = 5;
+    return s;
+  };
+  it('Umzug 2 -> 3: alte Nahkampfwaffe in die rechte, alte Fernkampfwaffe in die linke Hand', () => {
+    const m = migrate(v2());
+    expect(m.version).toBe(3);
+    expect(m.builds[0].equip).toEqual({ handR: 1, handL: 2, core: 3 });
+    expect(m.builds[0].name).toBe('Alt');
+    // Version 2 erlaubte im Platz ranged nur Fernkampfwaffen: eine Klinge dort fällt weg, die Hand bleibt leer (Faust)
+    expect(m.builds[1].equip).toEqual({ handR: 4 });
+    expect(m.stash.length).toBe(4);
+  });
+  it('Version 3: jede Waffe in jeder Hand, zweimal dieselbe Art, ein Gegenstand nur einmal je Bau', () => {
+    const s = JSON.parse(JSON.stringify(migrate(v2())));
+    s.builds[2] = { name: 'Zwei Klingen', frame: 'shade', equip: { handR: 1, handL: 4 }, cores: [] };
+    s.builds[3] = { name: 'Getauscht', frame: 'shade', equip: { handR: 2, handL: 1, melee: 4, head: 1 }, cores: [] };
+    s.builds[4] = { name: 'Doppelt', frame: 'shade', equip: { handR: 1, handL: 1 }, cores: [] };
+    const m = migrate(s);
+    expect(m.builds[2].equip).toEqual({ handR: 1, handL: 4 });
+    // alte Schlüssel gelten ab Version 3 nicht mehr, und eine Klinge passt nicht auf den Kopf
+    expect(m.builds[3].equip).toEqual({ handR: 2, handL: 1 });
+    expect(m.builds[4].equip).toEqual({ handR: 1 });
+  });
+  it('Rundreise nach dem Umzug bleibt gleich', () => {
+    const m = migrate(v2());
+    expect(migrate(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
 });

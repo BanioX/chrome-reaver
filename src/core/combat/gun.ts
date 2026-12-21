@@ -40,7 +40,7 @@ export function canFire(p: Player): boolean {
 
 /** Per tick: cooldown, bloom decay, recoil decay, firing while held */
 export function updateGun(w: World, dt: number): void {
-  const p = w.player, g = p.kit.gun;
+  const p = w.player, g = p.gw;
   // the trigger (E-048): true exactly when the latest press of fire came after the latest melee press. A fire press
   // during a swing or a held heavy counts, the strong rounds then start by themselves in ranged stance; a fire button
   // held from before the chain never fires them (its press is older). A press of both in one tick: melee wins.
@@ -78,7 +78,7 @@ export function updateGun(w: World, dt: number): void {
 
 /** One shot (all pellets). Returns true when it was a charged shot. */
 export function fireShot(w: World): boolean {
-  const p = w.player, g = p.kit.gun!, def = g.def, s = p.stats;
+  const p = w.player, g = p.gw!, def = g.def, s = p.stats;
   const cost = def.chargeCost * s.chargeCost;
   const stance = rangedStance(p);
   const charged = w.autoCharged && cost > 0 && stance && p.trigger && p.charge >= cost;

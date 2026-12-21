@@ -23,6 +23,8 @@ export const ABILITY_IDS = [
   'slug_blast', 'recoil_jump', 'shrapnel_mine', 'dragon_breath',
   // signature shredder_fist (boss mahlwerk)
   'maelstrom', 'scrap_shot',
+  // fist (the empty hand, Zielbild R2)
+  'rocket_jab', 'ground_pound', 'shock_palm', 'fist_flurry',
 ] as const;
 export type AbilityId = (typeof ABILITY_IDS)[number];
 
@@ -112,6 +114,23 @@ const DEFS: Record<AbilityId, Row> = {
   scrap_shot: {
     from: 'melee', tags: ['projectile'], kind: 'shots', dmgType: 'kinetic', cd: 7, cost: 0, lock: 0.35,
     p: { dmg: 0.9, posture: 0.6, count: 5, spread: 0.35, speed: 420, range: 240, radius: 4 }, flags: ['noCharge'],
+  },
+  // --- fist (impact): the empty hand carries these itself (Zielbild R2) ---
+  rocket_jab: {
+    from: 'melee', tags: ['thrust'], kind: 'thrust', dmgType: 'impact', cd: 7, cost: 0, lock: 0.3,
+    p: { dmg: 2.8, posture: 2.4, range: 80, speed: 560, pierce: 99, knock: 150 }, flags: ['iframes'],
+  },
+  ground_pound: {
+    from: 'melee', tags: ['area'], kind: 'blast', dmgType: 'impact', cd: 9, cost: 0, lock: 0.5,
+    p: { dmg: 2.2, posture: 2.2, radius: 80, knock: 160 }, status: 'concussion',
+  },
+  shock_palm: {
+    from: 'melee', tags: ['projectile'], kind: 'shots', dmgType: 'impact', cd: 6, cost: 0, lock: 0.3,
+    p: { dmg: 2.0, posture: 1.6, count: 1, speed: 340, range: 150, pierce: 8, radius: 16, knock: 180 },
+  },
+  fist_flurry: {
+    from: 'melee', tags: ['whirl'], kind: 'whirl', dmgType: 'impact', cd: 10, cost: 0, lock: 0.7,
+    p: { dmg: 0.6, posture: 0.6, radius: 40, dur: 0.7, tick: 0.09, knock: 30 }, flags: ['followAim'],
   },
 };
 

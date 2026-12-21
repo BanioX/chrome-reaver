@@ -46,7 +46,7 @@ export function swingCharge(w: World, state: string, targets: number): void {
 
 /** Charge per strong round of the worn gun (chargeCost stat applied); 0 when no strong rounds can fire */
 export function strongCost(w: World): number {
-  const p = w.player, g = p.kit.gun;
+  const p = w.player, g = p.gw;
   return g && w.autoCharged ? g.def.chargeCost * p.stats.chargeCost : 0;
 }
 /** The bar no longer holds a strong round: the GELADEN state ends (the glow at the gun dies) */

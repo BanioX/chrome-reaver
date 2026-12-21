@@ -3,6 +3,11 @@ export const itemsDe: Record<string, string> = {
   // Waffen
   'w.blade': 'Klinge', 'w.blade.desc': 'Schnelle Energieklinge. Fünf Hiebe in kaum mehr als einer Sekunde.',
   'w.hammer': 'Hammer', 'w.hammer.desc': 'Schwerer Zweihänder. Langsam, breite Bögen, bricht Haltung doppelt.',
+  'w.fist': 'Faust', 'w.fist.desc': 'Die leere Hand. Schnelle, harte Schläge; ihre Stärke kommt aus den Armen.',
+  'ab.rocket_jab.name': 'Raketenstoss', 'ab.rocket_jab.desc': 'Schiesst mit der Faust voran durch die Reihe und wirft alles zurück.',
+  'ab.ground_pound.name': 'Bodenschlag', 'ab.ground_pound.desc': 'Schlägt mit der Faust in den Boden. Die Welle erschüttert alles ringsum.',
+  'ab.shock_palm.name': 'Schockballen', 'ab.shock_palm.desc': 'Ein Schlag ins Leere schickt eine Druckwelle nach vorn, die durch Gegner geht.',
+  'ab.fist_flurry.name': 'Faustwirbel', 'ab.fist_flurry.desc': 'Ein Hagel aus Schlägen vor dir, solange er dauert.',
   'w.shredder_fist': 'Schredderfaust', 'w.shredder_fist.desc': 'Der Mahlarm des Mahlwerks. Saugt an, zermahlt, spuckt Schrott.',
   'w.pulse': 'Pulsgewehr', 'w.pulse.desc': 'Schnelle Energiesalven mit enger Streuung, die im Dauerfeuer wächst.',
   'w.scatter': 'Schrotarm', 'w.scatter.desc': 'Am Unterarm montiert. Breiter Kegel, harter Rückstoss.',

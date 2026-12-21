@@ -59,7 +59,7 @@ describe('slice acceptance (session, average bot, first mission)', () => {
       expect(r.bossDead).toBeGreaterThan(r.sigEquip);
       const save = r.s.save;
       const b = save.builds[save.activeBuild];
-      const uid = b.equip.melee;
+      const uid = b.equip.handR;
       expect(save.stash.find((i) => i.uid === uid)?.base).toBe('shredder_fist');
       // the hangar draws the look of the active build: the fist is part of it, its two abilities are in the kit
       const look = bodyLook(kitCtxOf(save).frame, kitCtxOf(save).items);

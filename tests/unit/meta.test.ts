@@ -37,16 +37,16 @@ describe('meta: hangar operations', () => {
   it('equip, unequip, kitCtxOf and buildKit', () => {
     let s = pickup(fresh(), seed());
     s = equip(s, 4);
-    expect(s.builds[0].equip.melee).toBe(4);
-    expect(equip(s, 4, 'ranged')).toBe(s);
+    expect(s.builds[0].equip.handR).toBe(4);
+    expect(equip(s, 4, 'core')).toBe(s);
     expect(equip(s, 99)).toBe(s);
     const kc = kitCtxOf(s);
-    expect(kc.items.melee?.base).toBe('hammer');
-    expect(kc.items.ranged?.base).toBe('pulse');
+    expect(kc.items.handR?.base).toBe('hammer');
+    expect(kc.items.handL?.base).toBe('pulse');
     expect(buildKit(kc).abilities.length).toBeGreaterThan(0);
-    s = unequip(s, 'melee');
-    expect(s.builds[0].equip.melee).toBeUndefined();
-    expect(kitCtxOf(s).items.melee).toBeUndefined();
+    s = unequip(s, 'handR');
+    expect(s.builds[0].equip.handR).toBeUndefined();
+    expect(kitCtxOf(s).items.handR).toBeUndefined();
   });
   it('salvage: scrap, never equipped or locked', () => {
     let s = pickup(fresh(), seed());

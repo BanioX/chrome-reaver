@@ -26,6 +26,7 @@ import { applyDamage } from './damage';
 import { killEnemy as killEnemyImpl } from './combat/kill';
 import { tickEnemyPools } from './combat/posture';
 import { updatePlayer, setKit as applyKit } from './combat/player';
+import { routeHands } from './combat/hands';
 import { updateSlow } from './combat/slowmo';
 import { Cast, Summon } from './abilities/entities';
 import { updateAbilities, useAbility } from './abilities';
@@ -129,6 +130,8 @@ export class World {
   readonly grid: Grid;
   readonly buffer = new InputBuffer();
   intent: Intent = emptyIntent();
+  /** the routed intent of this step (combat/hands.ts) */
+  private readonly routed: Intent = emptyIntent();
   hitstop = 0;
   /** Einstellungen: Trefferstopp-Stärke, Zielhilfe, Ladeschuss automatisch */
   hitstopK = 1;
@@ -189,6 +192,8 @@ export class World {
   // ------------------------------------------------------------------ Schritt
   step(dt: number, intent: Intent): void {
     this.real += dt;
+    // two hands (R1): the device buttons become melee and gun intents by the weapons in the hands
+    intent = routeHands(this, intent, this.routed);
     this.intent = intent;
     this.buffer.feed(intent, this.real);
     this.shake = Math.max(0, this.shake - dt * 14);

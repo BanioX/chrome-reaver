@@ -39,6 +39,10 @@ export const AB_LOOK: Record<string, AbLook> = {
   dragon_breath: { col: HEAT, core: 0xffffff, sfx: 'abFire' },
   maelstrom: { col: SIG, core: P.red, sfx: 'abHammer' },
   scrap_shot: { col: STEEL, core: P.cyan, sfx: 'abGun' },
+  rocket_jab: { col: P.cyanL, core: 0xffffff, sfx: 'abHammer' },
+  ground_pound: { col: STEEL, core: P.cyan, sfx: 'abHammer' },
+  shock_palm: { col: P.cyan, core: 0xffffff, sfx: 'abField' },
+  fist_flurry: { col: STEEL, core: P.cyanL, sfx: 'abBlade' },
 };
 const lookOf = (id: string, team: number): AbLook => {
   const l = AB_LOOK[id] ?? AB_LOOK.whirl_cut;
@@ -99,7 +103,7 @@ export function abilityEvent(r: Renderer, e: FxEvent): boolean {
     default: return false;
   }
 }
-const PITCH: Record<string, number> = { whirl_cut: 1.2, storm_thrust: 1.4, leap_strike: 1.1, blade_wave: 1.3, quake: 0.7, hammer_whirl: 0.8, leap_smash: 0.6, shock_field: 1, burst_volley: 1.2, overload_beam: 0.9, sentry_drone: 1.3, stasis_mine: 1.5, slug_blast: 0.7, recoil_jump: 1, shrapnel_mine: 1.1, dragon_breath: 0.9, maelstrom: 0.55, scrap_shot: 0.85 };
+const PITCH: Record<string, number> = { whirl_cut: 1.2, storm_thrust: 1.4, leap_strike: 1.1, blade_wave: 1.3, quake: 0.7, hammer_whirl: 0.8, leap_smash: 0.6, shock_field: 1, burst_volley: 1.2, overload_beam: 0.9, sentry_drone: 1.3, stasis_mine: 1.5, slug_blast: 0.7, recoil_jump: 1, shrapnel_mine: 1.1, dragon_breath: 0.9, maelstrom: 0.55, scrap_shot: 0.85, rocket_jab: 1.2, ground_pound: 0.75, shock_palm: 1.1, fist_flurry: 1.4 };
 
 function castShape(r: Renderer, e: FxEvent, L: AbLook): void {
   const a = e.a;

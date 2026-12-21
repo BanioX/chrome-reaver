@@ -5,8 +5,9 @@
  */
 import type { Rng } from './rng';
 import type {
-  DropResult, DropSource, Item, ItemSeed, KitCtx, LootCtx, MissionGraph, MissionSpec, Rarity, RunState, SaveDataV2, SlotId,
+  DropResult, DropSource, EquipSlot, Item, ItemSeed, KitCtx, LootCtx, MissionGraph, MissionSpec, Rarity, RunState, SaveDataV2,
 } from './types';
+import { fitsSlot, homeSlot } from './types';
 import { SALVAGE_SCRAP, SALVAGE_SHARDS, STASH_CAP } from '../data/balance';
 import { dropRng, rollDrop } from './loot';
 import { rarityRank } from './items';
@@ -18,7 +19,7 @@ const byUid = (s: SaveDataV2, uid: number): Item | undefined => s.stash.find((i)
 /** All uids equipped in any build */
 export function equippedUids(s: SaveDataV2): Set<number> {
   const out = new Set<number>();
-  for (const b of s.builds) for (const k in b.equip) { const u = b.equip[k as SlotId]; if (u) out.add(u); }
+  for (const b of s.builds) for (const k in b.equip) { const u = b.equip[k as EquipSlot]; if (u) out.add(u); }
   return out;
 }
 /** Items of the stash that count against STASH_CAP (not equipped in any build) */
@@ -41,17 +42,23 @@ export function pickupItem(save: SaveDataV2, seed: ItemSeed): { save: SaveDataV2
 /** Take a found item (see pickupItem) */
 export function pickup(save: SaveDataV2, seed: ItemSeed): SaveDataV2 { return pickupItem(save, seed).save; }
 
-/** Equip item `uid` in the active build (slot from the item); uid 0 with `slot` clears the slot. Unknown = no change */
-export function equip(save: SaveDataV2, uid: number, slot?: SlotId): SaveDataV2 {
+/**
+ * Equip item `uid` in the active build: in `slot` when given (a weapon fits either hand), else in its home slot
+ * (melee: right hand, ranged: left hand, R1). An item sits in one slot only: moving it to the other hand leaves the
+ * first one empty (a fist). uid 0 with `slot` clears the slot. Unknown or not fitting = no change.
+ */
+export function equip(save: SaveDataV2, uid: number, slot?: EquipSlot): SaveDataV2 {
   if (!uid) return slot ? unequip(save, slot) : save;
   const it = byUid(save, uid);
-  if (!it || (slot && slot !== it.slot)) return save;
+  if (!it || (slot && !fitsSlot(it.slot, slot))) return save;
   const s = clone(save);
-  s.builds[s.activeBuild].equip[it.slot] = uid;
+  const eq = s.builds[s.activeBuild].equip;
+  for (const k in eq) if (eq[k as EquipSlot] === uid) delete eq[k as EquipSlot];
+  eq[slot ?? homeSlot(it.slot)] = uid;
   return s;
 }
-/** Clear a slot of the active build */
-export function unequip(save: SaveDataV2, slot: SlotId): SaveDataV2 {
+/** Clear a slot of the active build (an empty hand fights as a fist) */
+export function unequip(save: SaveDataV2, slot: EquipSlot): SaveDataV2 {
   const s = clone(save);
   delete s.builds[s.activeBuild].equip[slot];
   return s;
@@ -108,8 +115,8 @@ export function kitCtxOf(save: SaveDataV2): KitCtx {
   const b = save.builds[save.activeBuild] ?? save.builds[0];
   const ctx = emptyKitCtx(b.frame);
   for (const k in b.equip) {
-    const it = byUid(save, b.equip[k as SlotId] ?? 0);
-    if (it && it.slot === k) ctx.items[it.slot] = it;
+    const it = byUid(save, b.equip[k as EquipSlot] ?? 0);
+    if (it && fitsSlot(it.slot, k)) ctx.items[k] = it;
   }
   ctx.rank = { ...save.rank };
   ctx.mastery = save.mastery;

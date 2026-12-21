@@ -16,7 +16,7 @@
  * - score = dps^POWER_SCORE_DPS_EXP x ehp^(1 - POWER_SCORE_DPS_EXP): strictly monotonic in both, so an item that
  *   is better in every number never lowers the score.
  */
-import { DMG_TYPES, LAYER_MUL, TAGS, tagBit, type CompiledAbility, type Item, type Kit, type KitCtx, type StatId } from './types';
+import { DMG_TYPES, LAYER_MUL, TAGS, homeSlot, tagBit, type CompiledAbility, type EquipSlot, type Item, type Kit, type KitCtx, type StatId } from './types';
 import {
   POWER_EHP_REGEN_T, POWER_MIX, POWER_REF_LAYERS, POWER_SCORE_DPS_EXP, REF_DPS, WEAPON_BASE, type TtkClass,
 } from '../data/balance';
@@ -100,9 +100,9 @@ export interface ItemCompare {
 }
 
 /** Compare equipping `item` (in its slot) against the current context: stat deltas and power before/after */
-export function compareItems(ctx: KitCtx, item: Item, vs: EnemyProfile = REF_ENEMY): ItemCompare {
+export function compareItems(ctx: KitCtx, item: Item, vs: EnemyProfile = REF_ENEMY, slot: EquipSlot = homeSlot(item.slot)): ItemCompare {
   const a = buildKit(ctx);
-  const b = buildKit({ ...ctx, items: { ...ctx.items, [item.slot]: item } });
+  const b = buildKit({ ...ctx, items: { ...ctx.items, [slot]: item } });
   const deltas: StatDelta[] = [];
   for (const d of STAT_DEFS) {
     const x = a.stats[d.id], y = b.stats[d.id];

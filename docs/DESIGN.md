@@ -85,6 +85,7 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot st
 | Schredderfaust | Nahkampfwaffe | Haltungsschaden 8 %, Panzer 10, Schrott-Fund 0,3 | Mahlstrom, Schrottschuss (fest, Signatur) | Der Mahlarm des Mahlwerks. Saugt an, zermahlt, spuckt Schrott. |
 | Pulsgewehr | Fernkampfwaffe | Fernkampfschaden 3 % | Fächersalve, Überlaststrahl, Wachdrohne, Stasismine | Schnelle Energiesalven mit enger Streuung, die im Dauerfeuer wächst. |
 | Schrotarm | Fernkampfwaffe | Haltungsschaden 5 %, Panzer 5 | Wuchtschuss, Rückstosssprung, Splittermine, Glutatem | Am Unterarm montiert. Breiter Kegel, harter Rückstoss. |
+| Faust | Nahkampfwaffe | – | Raketenstoss, Bodenschlag, Schockballen, Faustwirbel | Die leere Hand. Schnelle, harte Schläge; ihre Stärke kommt aus den Armen. |
 
 ### Fähigkeiten
 
@@ -108,6 +109,10 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot st
 | Glutatem | Fernkampf | Fläche | 8 | 60 | Speit einen Kegel aus Glut, der Gegner in Brand setzt. |
 | Mahlstrom | Nahkampf | Wirbel, Fläche | 12 | – | Ein Sog aus Schrott: zieht Gegner heran und zermahlt sie. |
 | Schrottschuss | Nahkampf | Geschoss | 7 | – | Spuckt eine Ladung Schrott. Kostet keine Ladung. |
+| Raketenstoss | Nahkampf | Stoss | 7 | – | Schiesst mit der Faust voran durch die Reihe und wirft alles zurück. |
+| Bodenschlag | Nahkampf | Fläche | 9 | – | Schlägt mit der Faust in den Boden. Die Welle erschüttert alles ringsum. |
+| Schockballen | Nahkampf | Geschoss | 6 | – | Ein Schlag ins Leere schickt eine Druckwelle nach vorn, die durch Gegner geht. |
+| Faustwirbel | Nahkampf | Wirbel | 10 | – | Ein Hagel aus Schlägen vor dir, solange er dauert. |
 
 ## Starter-Build (aus buildKit)
 
@@ -282,4 +287,4 @@ Gegner in den Wellen (Gewicht): Schlitzer 30, Schütze 24, Brecher-Drohne 14, Sc
 
 ## Spielstand
 
-- Version 2, 3 Plätze
+- Version 3, 3 Plätze

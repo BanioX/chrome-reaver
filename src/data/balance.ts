@@ -103,9 +103,13 @@ export const WEAPON_BASE = {
   blade: { dmg: 10, chainT: 1.6, postureMul: 1, dmgType: 'energy' },
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
+  /** Faust der leeren Hand (R2): Treffer x Faktor des Arm-Teils (ohne Arm-Teil: Faust des Rahmens, FIST_FRAME) */
+  fist: { dmg: 8, chainT: 1.4, postureMul: 1.2, dmgType: 'impact' },
   pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, posture: 1, dmgType: 'energy' },
   scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, posture: 6, dmgType: 'kinetic' },
 } as const;
+/** Faust des Rahmens ohne Arm-Teil (R2): Stufe und Güte, aus denen ihr Faktor kommt (wie ein Start-Gegenstand) */
+export const FIST_FRAME = { gs: 1, quality: 50 } as const;
 /** Core of the slice */
 export const REACTOR_MK1 = { chargeMax: 100 } as const;
 

@@ -78,7 +78,7 @@ test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die
   expect(box && box.y >= 0 && box.y + box.height <= 390).toBe(true);
   await page.locator('.compare [data-act=equip]').tap();
   await expect(page.locator('.compare')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; const b = s.save.builds[s.save.activeBuild]; return s.save.stash.find((i: any) => i.uid === b.equip.melee)?.rarity; })).toBe('rare');
+  await expect.poll(() => page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; const b = s.save.builds[s.save.activeBuild]; return s.save.stash.find((i: any) => i.uid === b.equip.handR)?.rarity; })).toBe('rare');
   expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.paused)).toBe(false);
   expect(errs).toEqual([]);
   await page.context().close();
