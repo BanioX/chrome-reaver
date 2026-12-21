@@ -1,6 +1,8 @@
 # Bildsprache (Art Spec)
 
-Verbindliche Regeln für Grafik, Farben und Oberfläche von Chrome Reaver. Alles entsteht aus Code (`src/art`, `src/render`, `scripts/build-art.ts`, `scripts/brand.ts`). Keine fremden Assets, Namen oder typischen Looks.
+Verbindliche Regeln für Grafik, Farben und Oberfläche von Chrome Reaver. Alles, was sich aus Teilen bewegt, entsteht aus Code (`src/art`, `src/render`, `scripts/build-art.ts`, `scripts/brand.ts`). Keine fremden Assets, Namen oder typischen Looks.
+
+**Stand:** Diese Datei beschreibt das Aussehen von heute. Sie wird nach der Wahl in der Bildprobe (Tor 3) in Teil 1.3 neu geschrieben (Auflösung, Richtungen, Umriss, Farben, Formsprache je Hersteller, Seitenzahlen). Bis dahin gilt bei Widerspruch `docs/plan/ZIEL-AUSSEHEN.md` und E-068 in `docs/DECISIONS.md`.
 
 ## Welt
 
@@ -54,11 +56,11 @@ Folge für die Oberfläche: Stil-Rang, Erfolge, Währungen und Zustände nutzen 
 
 ## Null
 
-Entlaufener Prototyp auf dem Rahmen `shade` (schlank, schnell). Ohne Teile zeigt sich das Skelett: Chromschädel mit einer Kühlmittel-Visierlinie, offene Gelenke, Platten, die nicht zusammenpassen (eine Seite Chrom, die andere Grundierung), Kühlmittel im offenen Rückgrat. Mit Teilen trägt Null, was er Gegnern abgerissen hat; das Start-Aussehen mischt Teile von `ferrox` und `nivex`. Die alte Figur aus `humanRig(NULL_STYLE)` (`src/art/humanoid.ts`) bleibt nur, bis der Renderer auf den Laufzeit-Atlas umgestellt ist.
+Entlaufener Prototyp auf dem Rahmen `shade` (schlank, schnell). Ohne Teile zeigt sich das Skelett: Chromschädel mit einer Kühlmittel-Visierlinie, offene Gelenke, Platten, die nicht zusammenpassen (eine Seite Chrom, die andere Grundierung), Kühlmittel im offenen Rückgrat. Mit Teilen trägt Null, was er Gegnern abgerissen hat; das Start-Aussehen mischt Teile von `ferrox` und `nivex`. Die Figur aus `humanRig(NULL_STYLE)` (`src/art/humanoid.ts`) dient nur noch als Ersatzfigur, bis der Körper-Atlas geladen ist, sowie für Nachbilder und die Silhouette des verdeckten Spielers (`src/art/models.ts`).
 
 ## Gegner und Halle
 
-- Gegner der Phase 2: Schlitzer, Schütze, Schildwache, Kamikaze-Puppe, Brecher-Drohne, Reparatur-Drohne und der Boss Mahlwerk (Abschnitt Besetzung). Die alten Gegner im Atlas `atlas` bleiben, bis die Spieldaten umgestellt sind. Alle mit orangem Leuchten und Warnstreifen.
+- Gegner der Phase 2: Schlitzer, Schütze, Schildwache, Kamikaze-Puppe, Brecher-Drohne, Reparatur-Drohne und der Boss Mahlwerk (Abschnitt Besetzung). Gegner, Boss, Wände und Beute kommen aus dem Cast-Atlas (`src/art/cast`); im alten Atlas `atlas` stehen nur noch der Kühlmitteltank, das Übungsziel und die Ersatzfigur des Spielers (`src/art/models.ts`). Alle mit orangem Leuchten und Warnstreifen.
 - Deckung: Stahlkiste, Warnkiste, Betonsperre, Rohrstutzen, Kühlmitteltank, Förderband, Presse (glüht, wirft Licht), Schrottmulde, Steuerpult von KILN.
 - Halle: Stahlträger-Säulen, Wandplatten mit Rippen, Lüftungsgitter mit Ofenglut, Schott, niedrige Wand mit Warnkante.
 - Boden (`M` in `src/core/level.ts`): Stahlplatten, Gitterrost, Beton, Warnstreifen, Schlacke.
