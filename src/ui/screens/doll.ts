@@ -69,17 +69,19 @@ export function doll(look: BodyLook): Doll {
     shown = step;
     const d = dollImage(look, step);
     const src = toCanvas(d);
-    ctx.imageSmoothingEnabled = false;
+    // the doll is baked finely (d.res image px per world px): drawn smooth, about one image px per screen px
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, W, H);
-    // whole factors only (crisp pixels); the figure from its feet to its top fills about 80 % of the height
-    // (about half the screen height at most, lead note H3b)
-    const bx = boxOf(d), figH = Math.max(8, bx.bot - bx.top), half = Math.max(d.ax - bx.l, bx.r - d.ax, 8);
-    const sc = Math.max(1, Math.floor(Math.min((H * 0.8) / figH, (W * 0.46) / half, (window.innerHeight * dpr * 0.55) / figH)));
+    // the figure from its feet to its top fills about 80 % of the height (about half the screen height at most,
+    // lead note H3b); `sc` is screen px per image px, `wp` screen px per world px
+    const bx = boxOf(d), figH = Math.max(8, bx.bot - bx.top), half = Math.max(d.ax - bx.l, bx.r - d.ax, 8 * d.res);
+    const sc = Math.min((H * 0.8) / figH, (W * 0.46) / half, (window.innerHeight * dpr * 0.55) / figH), wp = sc * d.res;
     const cx = W / 2, by = H * 0.92 - (bx.bot - d.ay) * sc;
     ctx.fillStyle = 'rgba(0,0,0,.55)';
-    ctx.beginPath(); ctx.ellipse(cx, by, sc * 12, sc * 4.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(63,224,255,.55)'; ctx.lineWidth = Math.max(1, sc * 0.5);
-    ctx.beginPath(); ctx.ellipse(cx, by, sc * 16, sc * 5.8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, by, wp * 12, wp * 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(63,224,255,.55)'; ctx.lineWidth = Math.max(1, wp * 0.5);
+    ctx.beginPath(); ctx.ellipse(cx, by, wp * 16, wp * 5.8, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.drawImage(src, Math.round(cx - d.ax * sc), Math.round(by - d.ay * sc), src.width * sc, src.height * sc);
   };
   requestAnimationFrame(draw);

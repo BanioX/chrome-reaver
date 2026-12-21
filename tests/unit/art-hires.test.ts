@@ -37,6 +37,8 @@ describe('Bildprobe: feinere Aufloesung als Option', () => {
   });
 
   it('backt bei k = 2 etwa doppelt so grosse Bilder', () => {
+    // Fassung A ausdruecklich (ohne Einstellung backt Null seit Teil 1.2 in D2, src/art/nullres.ts)
+    setArtRes({ tag: 'A' });
     const a = bakeSet(STARTER_LOOK, 'lower');
     setArtRes({ k: 2, smooth: true, stack: { soft: 4, ink: 3 } });
     const b = bakeSet(STARTER_LOOK, 'lower');

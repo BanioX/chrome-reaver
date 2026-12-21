@@ -15,7 +15,7 @@ export type BodySlot = keyof BodyLook['parts'];
 export const BODY_SLOTS: readonly BodySlot[] = ['head', 'torso', 'arms', 'legs', 'back'];
 
 /** Art version: bump when part builders, poses or the bake format change (persisted caches are keyed by it). */
-export const ART_VERSION = 1;
+export const ART_VERSION = 2;
 
 const ref = (r: LookPart | null): string => (r ? `${r.model}:${r.maker}:${r.rarity}` : '-');
 

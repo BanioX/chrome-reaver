@@ -32,7 +32,7 @@ import { PlayerView } from './playerview';
 import { PICKUP_LOOK, BUDGET, CAMERA, SHAKE, FLASH_LIMIT, OWN, FOE, TEAR } from './feel';
 import { isTouchDevice } from '../input/touch';
 import { FoeView } from './foeview';
-import { OwnRim, foeRim, foeRimImage } from './rim';
+import { OwnRim, RIM, foeRim, foeRimImage } from './rim';
 import { dmgFont, bitmapable, DMG_SIZES } from './dmgfont';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
@@ -1074,7 +1074,7 @@ export class Renderer {
     this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
     const b = this.pv.body;
-    if (ok && s !== 'dead') { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
+    if (ok && s !== 'dead' && RIM.ownOn) { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
     const hidden = this.playerHidden || this.bossCovers(sx, sy);
     if (ok) {
       this.pImg.setVisible(false);

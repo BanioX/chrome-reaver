@@ -15,10 +15,10 @@ export function bakeFassung(id: FassungId): ProbeTimes {
   bakeLook(STARTER_LOOK);
   const fullMs = performance.now() - t;
   t = performance.now();
-  bakeSet(SWAP, 'melee:1h'); bakeSet(SWAP, 'ranged:gun1h');
+  bakeSet(SWAP, 'melee:1h'); bakeSet(SWAP, 'ranged:gun1h'); // Stand und Lauf beider Haltungen: das neue Bild steht
   const swapMs = performance.now() - t;
   t = performance.now();
-  bakeSet(SWAP, 'full');
+  bakeSet(SWAP, 'melee:1h+'); bakeSet(SWAP, 'ranged:gun1h+'); bakeSet(SWAP, 'full');
   const swapFullMs = performance.now() - t;
   setArtRes({});
   return { id, fullMs: Math.round(fullMs), swapMs: Math.round(swapMs), swapFullMs: Math.round(swapFullMs) };

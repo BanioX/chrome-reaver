@@ -16,7 +16,8 @@
  */
 import { Img, type Pose, type V3 } from './voxel';
 import { renderStackTrimmed, outlineTrim, inkTrim } from './raster';
-import { ART_RES, kLen } from './hires';
+import { ART_RES, kLen, withRes } from './hires';
+import { NULL_RES } from './nullres';
 import { poseInto, projectRel, type FigRig, type Posed } from './figure';
 import { fullRig, lowerRig, upperRig, MOUNTS, SHADE } from './rig';
 import { FULL, LOWER, MELEE_SETS, RANGED_SETS, USE, expand, type AnimDef } from './anims';
@@ -33,7 +34,11 @@ export const WEAPON_PITCHES = [-75, -45, -20, 0, 20, 45, 75] as const;
 /** voxels further behind the body axis than this (px) and below the waist go to the upper back layer */
 const BACK_DEPTH = 1.5;
 
-export type SetId = 'lower' | 'melee:1h' | 'melee:2h' | 'melee:fist' | 'ranged:gun1h' | 'ranged:armgun' | 'full' | 'wpn:melee' | 'wpn:ranged' | 'wpn:trophy';
+/** Upper stance sets: `melee:1h` holds idle and run (the look switches as soon as these are baked), `melee:1h+` the rest. */
+export type StanceSet = 'melee:1h' | 'melee:2h' | 'melee:fist' | 'ranged:gun1h' | 'ranged:armgun';
+export type SetId = 'lower' | StanceSet | `${StanceSet}+` | 'full' | 'wpn:melee' | 'wpn:ranged' | 'wpn:trophy';
+/** Animations of the stance core set (Teil 1.2, Spar-Hebel: stand and run first). */
+export const CORE_ANIMS: readonly string[] = ['idle', 'run'];
 export type SetKind = 'lower' | 'upper' | 'full' | 'weapon';
 
 /** Image rectangle on a page and the anchor inside it (ground point for bodies, grip point for weapons). */
@@ -61,6 +66,8 @@ export interface SetMeta {
   /** `<anim>/<frame>/<dir>`; weapons `<yaw>/<pitch>` */
   frames: Record<string, BodyFrame>;
   pages: { w: number; h: number }[];
+  /** image pixels per screen pixel (Null in Fassung D2: 2); missing = 1 */
+  res?: number;
 }
 export interface BakedSet extends SetMeta {
   /** RGBA bytes per page (w * h * 4), transferable */
@@ -70,13 +77,17 @@ export interface BakedSet extends SetMeta {
 export const frameName = (anim: string, frame: number, dir: number): string => `${anim}/${frame}/${dir}`;
 export const angleOf = (dir: number, dirs = DIRS): number => (dir / dirs) * Math.PI * 2;
 
-/** Default sets of a look in progressive order: lower, weapons, active stance, other stance, trophy, full. */
+/**
+ * Default sets of a look in progressive order: lower, weapons, active stance core, other stance core (the look can
+ * switch here), active stance actions, other stance actions, trophy, full.
+ */
 export function setsFor(look: BodyLook, active: 'melee' | 'ranged' = 'melee'): SetId[] {
-  const m = `melee:${meleeClass(look.melee)}` as SetId, r = `ranged:${rangedClass(look.ranged)}` as SetId;
+  const m = `melee:${meleeClass(look.melee)}` as StanceSet, r = `ranged:${rangedClass(look.ranged)}` as StanceSet;
+  const [a, b] = active === 'melee' ? [m, r] : [r, m];
   const out: SetId[] = ['lower'];
   if (look.melee) out.push('wpn:melee');
   if (look.ranged) out.push('wpn:ranged');
-  out.push(...(active === 'melee' ? [m, r] : [r, m]), 'wpn:trophy', 'full');
+  out.push(a, b, `${a}+`, `${b}+`, 'wpn:trophy', 'full');
   return out;
 }
 
@@ -100,9 +111,10 @@ export function kindOf(set: SetId): SetKind {
 function animsOf(set: SetId): Record<string, AnimDef> {
   if (set === 'lower') return LOWER;
   if (set === 'full') return FULL;
-  if (set.startsWith('melee:')) return MELEE_SETS[set.slice(6) as keyof typeof MELEE_SETS];
-  if (set.startsWith('ranged:')) return RANGED_SETS[set.slice(7) as keyof typeof RANGED_SETS];
-  return {};
+  const act = set.endsWith('+'), id = act ? set.slice(0, -1) : set;
+  const all = id.startsWith('melee:') ? MELEE_SETS[id.slice(6) as keyof typeof MELEE_SETS] : id.startsWith('ranged:') ? RANGED_SETS[id.slice(7) as keyof typeof RANGED_SETS] : null;
+  if (!all) return {};
+  return Object.fromEntries(Object.entries(all).filter(([n]) => CORE_ANIMS.includes(n) !== act));
 }
 
 // ------------------------------------------------------------------------------------------- body frames
@@ -229,9 +241,19 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
 
 /**
  * Bake one set progressively: yields after every rendered image (slice it on the main thread), returns the set.
- * Pure: the same look and set always give the same bytes.
+ * Pure: the same look and set always give the same bytes. Null is baked at NULL_RES (Fassung D2); every step sets
+ * the resolution and restores it before yielding, so other art code between the steps keeps k = 1.
  */
 export function* bakeSteps(look: BodyLook, set: SetId, dirs = DIRS): Generator<void, BakedSet> {
+  const it = bakeAt(look, set, dirs);
+  for (;;) {
+    const r = withRes(NULL_RES, () => it.next());
+    if (r.done) return r.value;
+    yield;
+  }
+}
+
+function* bakeAt(look: BodyLook, set: SetId, dirs: number): Generator<void, BakedSet> {
   const kind = kindOf(set);
   const packer = new ShelfPacker();
   const frames: Record<string, BodyFrame> = {};
@@ -256,7 +278,7 @@ export function* bakeSteps(look: BodyLook, set: SetId, dirs = DIRS): Generator<v
         }
       }
     }
-    return { key: setKey(look, set), set, kind, dirs: WEAPON_YAWS, anims, frames, ...pagesOf(packer) };
+    return { key: setKey(look, set), set, kind, dirs: WEAPON_YAWS, anims, frames, ...pagesOf(packer), res: ART_RES.k };
   }
   const defs = animsOf(set);
   const rig = kind === 'lower' ? lowerRig(look) : kind === 'upper' ? upperRig(look) : fullRig(look);
@@ -286,7 +308,7 @@ export function* bakeSteps(look: BodyLook, set: SetId, dirs = DIRS): Generator<v
       }
     }
   }
-  return { key: setKey(look, set), set, kind, dirs, anims, frames, ...pagesOf(packer) };
+  return { key: setKey(look, set), set, kind, dirs, anims, frames, ...pagesOf(packer), res: ART_RES.k };
 }
 const subOf = (def: AnimDef, i: number): number => (!def.sub ? 1 : typeof def.sub === 'number' ? def.sub : def.sub[i] ?? 1);
 /** frame index of key k after expand() */
@@ -305,7 +327,7 @@ function pagesOf(packer: ShelfPacker): { pages: { w: number; h: number }[]; pixe
 function useBits(look: BodyLook, set: SetId): number {
   const fM = look.melee?.mount === 'forearm', fR = look.ranged?.mount === 'forearm';
   if (set.startsWith('ranged:')) return USE.ranged | (fM ? USE.melee : 0);
-  if (set === 'melee:2h') return USE.melee | (fR ? USE.ranged : 0);
+  if (set.startsWith('melee:2h')) return USE.melee | (fR ? USE.ranged : 0);
   return USE.melee | (fR ? USE.ranged : 0);
 }
 

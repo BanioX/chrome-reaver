@@ -129,7 +129,7 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
       writeFileSync(join(OUT, f), encodePng(s.pages[i].w, s.pages[i].h, new Uint8Array(px.buffer)));
       return f;
     });
-    return { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, files };
+    return { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res, files };
   });
   writeFileSync(join(OUT, 'look.json'), JSON.stringify({ sig, key: lookKey(STARTER_LOOK), look: STARTER_LOOK, sets: metas }));
   console.log(`Start-Aussehen: ${sets.length} Saetze, ${n} Seiten in ${((Date.now() - t1) / 1000).toFixed(2)} s`);

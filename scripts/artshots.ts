@@ -59,11 +59,12 @@ function framed(w: number, h: number, draw: (dst: Img, x: number, y: number) => 
 export function wikiPictures(): Map<string, Pic> {
   const out = new Map<string, Pic>();
   const add = (p: Pic) => { if (out.has(p.name)) throw new Error('Bild doppelt: ' + p.name); out.set(p.name, p); };
-  // Spielerfigur: Starter-Aussehen, Drehung, Aussehen aus Funden
-  add(finish('hero', body(STARTER_LOOK), 3));
-  add(finish('hero_turn', strip(Array.from({ length: 8 }, (_, i) => body(STARTER_LOOK, i * 4))), 2));
+  // Spielerfigur: Starter-Aussehen, Drehung, Aussehen aus Funden. Die Puppe ist seit Teil 1.2 fein gebacken
+  // (vierfach, src/art/nullres.ts): ohne Vergroesserung
+  add(finish('hero', body(STARTER_LOOK), 1, 12));
+  add(finish('hero_turn', strip(Array.from({ length: 8 }, (_, i) => body(STARTER_LOOK, i * 4)), 12), 1, 12));
   const looks = ['starter', 'ferrox', 'nivexRare', 'ferroxLegendary', 'signature'];
-  add(finish('hero_looks', strip(looks.map((k) => body(SAMPLE_LOOKS[k]))), 2));
+  add(finish('hero_looks', strip(looks.map((k) => body(SAMPLE_LOOKS[k])), 12), 1, 12));
   // Gegner (das Übungsziel hat kein Bild)
   const m = cast().m;
   for (const e of ENEMIES) {

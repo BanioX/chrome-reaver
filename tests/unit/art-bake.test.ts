@@ -9,10 +9,11 @@ import { composeSplit, blitFrame } from '../../src/art/compose';
 import { LookAtlas } from '../../src/art/atlas';
 import { fullRig } from '../../src/art/rig';
 import { poseInto } from '../../src/art/figure';
-import { renderStackTrimmed } from '../../src/art/raster';
+import { withRes } from '../../src/art/hires';
+import { NULL_RES } from '../../src/art/nullres';
 import { LOWER, MELEE_SETS, expand } from '../../src/art/anims';
 import { Img } from '../../src/art/voxel';
-import { INK } from '../../src/art/bake';
+import { renderBody } from '../../src/art/bake';
 
 const sum = (s: BakedSet): number => s.pixels.reduce((h, p) => p.reduce((a, v, i) => (a + v * ((i % 251) + 1)) % 2147483647, h), 7);
 
@@ -101,17 +102,20 @@ describe('art: bake', () => {
     let diff = 0, opaque = 0;
     for (const lk of [SAMPLE_LOOKS.ferrox, SAMPLE_LOOKS.nivex, SAMPLE_LOOKS.mixed]) {
       const lower = bakeSet(lk, 'lower'), upper = bakeSet(lk, `melee:${lk.melee!.poseClass}` as 'melee:1h');
+      // Teil 1.2: Null is baked in Fassung D2, the reference image is rendered the same way
+      withRes(NULL_RES, () => {
       const rig = fullRig(lk);
       const lp = expand(LOWER.idle)[0], up = expand(MELEE_SETS[lk.melee!.poseClass as '1h'].idle)[0];
       const posed = poseInto(rig, { j: { ...lp.j, ...up.j }, lift: lp.lift, lean: lp.lean });
       for (let d = 0; d < 16; d++) {
-        const a = new Img(80, 80), b = new Img(80, 80);
-        composeSplit(a, 40, 64, { lower, upper }, `idle/0/${d}`, `idle/0/${d}`);
-        const r = renderStackTrimmed(posed.vox, (d / 16) * Math.PI * 2, { outline: INK, ao: 0.3, cols: posed.cols });
+        const a = new Img(160, 160), b = new Img(160, 160);
+        composeSplit(a, 80, 128, { lower, upper }, `idle/0/${d}`, `idle/0/${d}`);
+        const r = renderBody(posed.vox, (d / 16) * Math.PI * 2, posed.cols, 0.3);
         const pages = [new Uint8ClampedArray(r.img.px.buffer)];
-        blitFrame(b, { key: '', set: 'full', kind: 'full', dirs: 16, anims: {}, frames: {}, pages: [{ w: r.img.w, h: r.img.h }], pixels: pages }, { p: 0, x: 0, y: 0, w: r.img.w, h: r.img.h, ax: r.ax, ay: r.ay }, 40, 64);
+        blitFrame(b, { key: '', set: 'full', kind: 'full', dirs: 16, anims: {}, frames: {}, pages: [{ w: r.img.w, h: r.img.h }], pixels: pages }, { p: 0, x: 0, y: 0, w: r.img.w, h: r.img.h, ax: r.ax, ay: r.ay }, 80, 128);
         for (let i = 0; i < a.px.length; i++) { if ((a.px[i] | b.px[i]) >>> 24) opaque++; if ((a.px[i] >>> 24) !== (b.px[i] >>> 24)) diff++; }
       }
+      });
     }
     expect(diff / opaque).toBeLessThan(0.08);
   });

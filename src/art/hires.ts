@@ -21,11 +21,13 @@ export interface ArtRes {
   prop?: Partial<Record<string, V3>>;
   /** replacement recipes (built at resolution k, already including prop) */
   recipe?: RoundRecipe;
+  /** Null's materials (Teil 1.2): darker iron, no rust grain (src/art/parts/style.ts) */
+  round?: boolean;
   /** cache tag of this setting (part cache key) */
   tag: string;
 }
 
-export const ART_RES: ArtRes = { k: 1, smooth: false, stack: {}, tag: '' };
+export const ART_RES: ArtRes = { k: 1, smooth: false, stack: {}, prop: undefined, recipe: undefined, round: undefined, tag: '' };
 
 export function setArtRes(r: Partial<Omit<ArtRes, 'tag'>> & { tag?: string }): void {
   ART_RES.k = r.k ?? 1;
@@ -33,7 +35,8 @@ export function setArtRes(r: Partial<Omit<ArtRes, 'tag'>> & { tag?: string }): v
   ART_RES.stack = r.stack ?? {};
   ART_RES.prop = r.prop;
   ART_RES.recipe = r.recipe;
-  ART_RES.tag = r.tag ?? (ART_RES.k === 1 && !ART_RES.smooth && !ART_RES.prop && !ART_RES.recipe ? '' : `k${ART_RES.k}${ART_RES.smooth ? 's' : ''}${r.prop ? 'p' : ''}${r.recipe ? 'r' : ''}`);
+  ART_RES.round = r.round;
+  ART_RES.tag = r.tag ?? (ART_RES.k === 1 && !ART_RES.smooth && !ART_RES.prop && !ART_RES.recipe ? '' : `k${ART_RES.k}${ART_RES.smooth ? 's' : ''}${r.prop ? 'p' : ''}${r.recipe ? 'r' : ''}${r.round ? 'n' : ''}`);
 }
 
 /** Voxel length in the current resolution. */
@@ -88,4 +91,19 @@ export function atRes(model: string, name: string, s: PartStyle, side: Side, bui
   if (r.k === 1 && !extra && !r.smooth) return build();
   const f: V3 = extra ? [r.k * extra[0], r.k * extra[1], r.k * extra[2]] : [r.k, r.k, r.k];
   return scalePiece(build(), f, r.smooth);
+}
+
+/**
+ * Run `f` at resolution `r` and restore the previous setting afterwards (Teil 1.2: Null is baked in Fassung D2,
+ * everything else stays at k = 1). A setting made by a script (ART_RES.tag set: probe, benches, tests) wins: then
+ * `f` runs as it is.
+ */
+export function withRes<T>(r: Partial<Omit<ArtRes, 'tag'>> & { tag: string }, f: () => T): T {
+  if (ART_RES.tag) return f();
+  const keep: ArtRes = { ...ART_RES };
+  setArtRes(r);
+  try { return f(); } finally {
+    ART_RES.k = keep.k; ART_RES.smooth = keep.smooth; ART_RES.stack = keep.stack; ART_RES.prop = keep.prop;
+    ART_RES.recipe = keep.recipe; ART_RES.round = keep.round; ART_RES.tag = keep.tag;
+  }
 }

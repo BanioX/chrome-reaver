@@ -23,7 +23,7 @@ try {
   // same bake on the page thread, the Worker numbers show the unthrottled time in the game's path
   for (const id of ids) for (const mode of ['main', 'worker']) {
     const r = await page.evaluate(([x, m]) => window.__probe(x, m), [id, mode]);
-    console.log(`Chromium ${mode === 'main' ? 'Seiten-Thread, CPU-Drossel 4x' : 'Worker, ohne Drossel'}, Fassung ${id}: ganzer Bau ${r.fullMs} ms, Teiletausch (bis das neue Bild steht) ${r.swapMs} ms, danach Ganzkoerper ${r.swapFullMs} ms`);
+    console.log(`Chromium ${mode === 'main' ? 'Seiten-Thread, CPU-Drossel 4x' : 'Worker, ohne Drossel'}, Fassung ${id}: ganzer Bau ${r.fullMs} ms, Teiletausch (bis das neue Bild steht) ${r.swapMs} ms, danach Aktionen und Ganzkoerper ${r.swapFullMs} ms`);
   }
 } finally {
   await browser.close();

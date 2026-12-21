@@ -3,7 +3,8 @@
  * Main-thread cost per frame of the stress scene (?stress: 120 enemies, 600 projectiles, player immune), measured in
  * real time. Needs a build (dist/); serves it with vite preview. Chromium with SwiftShader (software GL, like CI).
  *
- *   npm run build && npm run bench:frame [-- --port 5291 --frames 150 --q low --cases phone1,phone4,desk1,desk4 --hidden --dist dir]
+ *   npm run build && npm run bench:frame [-- --port 5291 --frames 150 --q low --cases phone1,phone4,desk1,desk4 --hidden --dist dir --scene stress|bot]
+ * `--scene bot`: a normal room, the bot plays (the budget of 16.7 ms per frame holds here, E-069), instead of ?stress.
  *
  * Per case: update (Phaser prestep -> prerender: input, logic ticks, sprite updates), of it renderer.update (sprite
  * and effect updates) and the logic step, render (prerender -> postrender: Phaser's draw call), each p50 / p95 in ms,
@@ -19,6 +20,7 @@ const opt = (k, d) => { const i = argv.indexOf(k); return i > 0 ? argv[i + 1] : 
 const HIDE = argv.includes('--hidden');
 /** --dist <dir>: serve another build (compare two builds) */
 const DIST = opt('--dist', '');
+const SCENE = opt('--scene', 'stress');
 const PORT = Number(opt('--port', 5291)), FRAMES = Number(opt('--frames', 150)), Q = opt('--q', 'low');
 const ROOT = new URL('..', import.meta.url).pathname;
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
@@ -31,11 +33,12 @@ async function measure(browser, [size, ctxOpts, rate]) {
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   try {
-    await page.goto(`http://127.0.0.1:${PORT}/?stress&seed=4${Q ? '&q=' + Q : ''}`);
+    await page.goto(`http://127.0.0.1:${PORT}/?${SCENE === 'bot' ? 'bot' : 'stress'}&seed=4${Q ? '&q=' + Q : ''}`);
     await page.waitForFunction(() => !!window.reaver?.world?.player && !!window.reaver.scene?.rend, null, { timeout: 90_000 });
     if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     // warm-up: the stress scene is full
-    await page.waitForFunction(() => window.reaver.world.alive >= 100 && window.reaver.world.projPool.n >= 400, null, { timeout: 180_000, polling: 250 }).catch(() => {});
+    if (SCENE === 'bot') await page.waitForFunction(() => window.reaver.world.alive >= 2, null, { timeout: 60_000, polling: 250 }).catch(() => {});
+    else await page.waitForFunction(() => window.reaver.world.alive >= 100 && window.reaver.world.projPool.n >= 400, null, { timeout: 180_000, polling: 250 }).catch(() => {});
     // --hidden: the canvas is not shown, so the software GPU process does not rasterise and present it; what stays is
     // the main thread's own cost without back-pressure from the GPU process (the number a real GPU would leave)
     if (HIDE) await page.evaluate(() => { document.querySelector('canvas').style.visibility = 'hidden'; });
@@ -68,7 +71,7 @@ async function measure(browser, [size, ctxOpts, rate]) {
       };
       g.events.on('prestep', pre); g.events.on('prerender', prr); g.events.on('postrender', post);
     }), FRAMES);
-    return { size: size + (HIDE ? ' hidden' : ''), throttle: rate + 'x', ...m };
+    return { size: size + (HIDE ? ' hidden' : '') + (SCENE === 'bot' ? ' bot' : ''), throttle: rate + 'x', ...m };
   } finally {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
     await ctx.close();

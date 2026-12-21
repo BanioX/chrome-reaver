@@ -6,7 +6,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 Ab dem 20.12.2026 gilt das Zielbild 2027 (`docs/ZIELBILD-2027.md`). Stand: Korrekturrunde 1 vom 21.12.2026 nach der Prüfung der Pläne; Entscheide E-060 bis E-068 in `docs/DECISIONS.md`. Die Phasen 3 bis 8 sind ersetzt durch die Pakete 0 bis 6 (mit 3b und 5a, die Zone als Karte und die Laden-Seite) des Zielbilds, mit kleinerem Umfang für die Demo (Steam Next Fest, Juni 2027) und Version 1.0. Version 1.0 wird nach der Demo mit den gemessenen Zahlen aus den Paketen 1 bis 4 neu geplant. Seit dem 20.12.2026 wird Version 1.0 ein Story-Spiel von etwa 5 Stunden mit festen Einheiten statt Seltenheit (Zielbild R12, R13; `docs/GESCHICHTE.md`, `docs/plan/STORYSPIEL-5H.md`).
 
-**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0 und Teil 1.1 sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071). Nächster Schritt: **Teil 1.2, Null im gewählten Aussehen** (Fassung D2, E-071); die Übergabe schreibt der Plan-Chat.
+**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0, Teil 1.1 und Teil 1.2 sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071; Teil 1.2: E-072). Nächster Schritt: **Teil 1.3, sechs Gegner und Mahlwerk im neuen Aussehen** (Vorlage `docs/plan/UEBERGABE-PAKET-1.md`).
 
 Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abriss-Finisher, Lade-Rhythmus, erster Einsatz mit Boss und Signaturteil. Offen sind drei Punkte: die Spass-Prüfung durch den Besitzer, die Leistungsrunde für den Stresstest (das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht) und die Messung auf einem echten Handy. Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
@@ -68,7 +68,7 @@ Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abris
 Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig, wenn» aus dem Muss und etwas, das der Besitzer spielen oder ansehen kann. Ab Paket 2 zeigt jede Meldung ein Bild oder kurzes Video der Desktop-Fassung mit Gamepad. Reihenfolge der Pakete: 0, 1, 2, 3, 5a, 3b, 4, 5, 6.
 
 - [x] **Paket 0 Der Besitzer spielt** (Woche ab 21.12.2026, Tor 1): auf `main` seit 21.12.2026, Tor 1 als Annahme (E-069)
-- [ ] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen, 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder. Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve.
+- [ ] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen (erledigt am 21.12.2026, E-072, Messungen unten), 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder. Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve.
 - [ ] **Paket 2 Zwei Hände** (18.01. bis 31.01.): 2.1 Kern, 2.2 Bild und Bedienung, 2.3 Kette, Ladung, Bot mit fünf Bauten. Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen.
 - [ ] **Paket 3 Feste Einheiten** (01.02. bis 14.02.): 3.1 Entwurf, altes Beute-System stilllegen, feste Einheiten (zwei Sitzungen), 3.2 Werkbank, 3.3 Meisterschaft bis Stufe 5.
 - [ ] **Paket 5a Laden-Seite** (01.02. bis 14.02., neben Paket 3): Namensprüfung, Bilder, Kurztext, Liste für den Besitzer; Konto, Name und jede Veröffentlichung entscheidet der Besitzer (Konto und Seite «Demnächst» bis 28.02., nur mit seinem Ja).
@@ -109,6 +109,27 @@ Bildzeit: Im Wegwerf-Build zeichnet das Spiel Null und die menschenähnlichen Ge
 Was die Zahlen sagen: Die Kosten wachsen mit der Fläche und der Tiefe (2x rund das 7-fache Backzeit und 3,5-fache Speicher, 3x das 17- bis 19-fache und 7- bis 8-fache). Im echten Massstab sieht C kaum besser aus als B: das Handy zeigt einen Voxel mit rund 2,8 Bildpunkten, mehr als zweifach bringt dort wenig. Der sichtbare Schritt zum Ziel kommt aus Tusche, weichem Licht und den runden Rezepten mit neuen Proportionen (D und D2 fast gleich). Spar-Hebel für Teil 1.2 (nicht entschieden): zuerst Stand und Lauf backen, weniger Zwischenbilder, Gegnerbilder je Zone laden, Null-Richtungen prüfen.
 
 Aufwand je neues Teil im neuen Aussehen (geschätzt aus dieser Sitzung, nicht gemessen): die vier runden Rezepte (Kopf, Faust, Klinge, Pistole, `src/art/parts/round.ts`) zusammen etwa eine Stunde, je Teil rund 15 Minuten ohne Abstimmung.
+
+### Teil 1.2 Null in D2: Messungen (21.12.2026)
+
+Gleicher Rechner wie Teil 1.1 (Cloud-Container, 4 Kerne, Chromium mit SwiftShader). «Vorher» ist `main` vor Teil 1.2 (Fassung A im Spiel), gemessen im selben Lauf. Null wird in D2 mit Nulls Farben gebacken (E-072); der Teiletausch nimmt den Spar-Hebel «Stand und Lauf zuerst».
+
+| | vorher (A) | Teil 1.2 (D2) |
+|---|---|---|
+| Null, ganzes Aussehen (Start-Bau): Bilder, Seiten, MiB RGBA, PNG | 2518, 9, 8,6, 0,8 MiB | 2515, 13, 32,9, 4,4 MiB |
+| Seiten je Satz (MiB): Unterkörper, Klinge, Pulsgewehr, Nahkampf Stand und Lauf, Fernkampf Stand und Lauf, Nahkampf-Aktionen, Fernkampf-Aktionen, Trophäe, Ganzkörper | je 1 | 1 (2,0), 1 (2,3), 1 (1,0), 1 (2,9), 1 (2,8), 3 (9,0), 1 (1,2), 1 (0,8), 3 (10,8) |
+| Null zur Laufzeit (altes und neues Aussehen beim Wechsel) | 17 MiB | 66 MiB |
+| Backzeit ganzer Bau: Node / Chromium Drossel 4x / Worker ohne Drossel | 0,17 / 1,07 / 0,17 s | 1,27 / 6,2 / 1,5 s |
+| Teiletausch (anderer Kopf) bis das neue Bild steht: Node / Drossel 4x / Worker | 0,03 / 0,18 / 0,04 s | 0,24 / 1,0 / 0,28 s (D2 ohne Spar-Hebel in Teil 1.1: 0,63 / 3,2 bis 4,4 / 0,85 s) |
+| danach Aktionen und Ganzkörper: Node / Drossel 4x / Worker | 0,10 / 0,49 / 0,11 s | 0,87 / 4,0 / 0,93 s |
+| `npm run art` gesamt (davon Start-Aussehen) | 6,6 s (0,7 s) | 9,8 s (3,5 s) |
+| Gegnerbilder (`cast*.png`) | | bildpunktgleich (bleiben für Teil 1.3) |
+| Puppe im Hangar | 1x, in ganzen Faktoren hochgezogen | 4x gebacken, rund 110x250 Bildpunkte je Winkel |
+| Bildzeit Handy-Modell, normaler Raum mit Bot (`npm run bench:frame -- --cases phone4 --hidden --scene bot`), Hauptthread Update+Render p50/p95, vier Läufe | 10,7/23,8, 10,3/22,4, 8,9/18,4, 9,3/17,9 ms | 10,2/24,3, 10,0/28,5, 11,9/24,0, 9,0/21,4 ms |
+| dasselbe ohne Drossel | 2,5/5,5, 2,3/5,0 ms | 2,5/5,3, 2,0/4,7 ms |
+| Stresstest (120 Gegner, 600 Geschosse), Drossel 4x, zwei Läufe | 37,8/79,6, 25,9/56,1 ms | 33,2/68,9, 31,1/56,9 ms |
+
+Was die Zahlen sagen: Der Spar-Hebel kürzt den Teiletausch um rund das 3-fache; bei Drossel 4x steht das neue Bild nach rund 1 s (vorher 0,2 bis 0,6 s), Aktionen und Ganzkörper folgen nach weiteren rund 4 s und kommen bis dahin aus dem vorigen Aussehen. Die Bildzeit im Mittel bleibt im Budget von 16,7 ms (p50 9 bis 12 ms bei Drossel 4x). Die langsamsten Bilder (p95) liegen an diesem Rechner schon vorher über 16,7 ms (18 bis 24 ms) und mit D2 1 bis 5 ms höher (21 bis 29 ms), vor allem im Render (p95 8,8 bis 11,1 gegen 7,5 bis 9,9 ms): grössere Bilder, die verkleinert gezeichnet werden. Das Rauschen zwischen zwei Läufen derselben Fassung ist 3 bis 6 ms. Messen am echten Handy: Paket 6 (E-069). Spar-Hebel für später, falls das Handy es verlangt: Mipmaps oder eine halbierte Kopie für kleine Zoomstufen, weniger Richtungen für die Aktionen.
 
 ### Ausgangswerte (Stand `2b57e58`, nachgezählt)
 

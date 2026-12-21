@@ -55,19 +55,19 @@ const WARM = makerLook('nivex', 'hammer', 'scatter');
 const SWAP = { ...STARTER_LOOK, parts: { ...STARTER_LOOK.parts, head: part('shade_head', 'ferrox') } };
 
 const out: Record<string, unknown> = {};
-for (const id of (process.argv.find((a) => /^[A-D2,]+$/.test(a))?.split(',') ?? ['A', 'B', 'C', 'D', 'D2']) as FassungId[]) {
+for (const id of (process.argv.find((a) => /^[A-DN2,]+$/.test(a))?.split(',') ?? ['A', 'B', 'C', 'D', 'D2']) as FassungId[]) {
   setArtRes({ ...FASSUNGEN[id].res, tag: 'bench' + id });
   bakeLook(WARM); // JIT and part cache warm (another maker than the measured look)
   const [full, fullMs] = t(() => bakeLook(STARTER_LOOK));
   const ls = lookStats(full.sets);
   // part swap: another head changes upperKey; the look switches once both stance sets are baked
   const [, swapMs] = t(() => { bakeSet(SWAP, 'melee:1h'); bakeSet(SWAP, 'ranged:gun1h'); });
-  const [, swapFullMs] = t(() => bakeSet(SWAP, 'full'));
+  const [, swapFullMs] = t(() => { bakeSet(SWAP, 'melee:1h+'); bakeSet(SWAP, 'ranged:gun1h+'); bakeSet(SWAP, 'full'); });
   const sl = slasher();
   setArtRes({});
   const r = { fullMs: Math.round(fullMs), perSet: Object.fromEntries(Object.entries(full.ms).map(([k, v]) => [k, Math.round(v)])), swapMs: Math.round(swapMs), swapFullMs: Math.round(swapFullMs), look: ls, slasher: sl, order: setsFor(STARTER_LOOK) };
   out[id] = r;
-  console.log(`Fassung ${id}: ganzer Bau ${r.fullMs} ms, Teiletausch ${r.swapMs} ms (+ Ganzkoerper ${r.swapFullMs} ms) | Null: ${ls.images} Bilder, ${ls.pageCount} Seiten, ${ls.mib.toFixed(1)} MiB RGBA, PNG ${ls.pngMiB.toFixed(2)} MiB | Schlitzer: ${sl.images} Bilder, ${sl.pages} Seiten ${sl.pageSizes.join(' ')}, ${sl.mib.toFixed(1)} MiB, PNG ${sl.pngMiB.toFixed(2)} MiB, ${Math.round(sl.ms)} ms`);
+  console.log(`Fassung ${id}: ganzer Bau ${r.fullMs} ms, Teiletausch ${r.swapMs} ms (+ Aktionen und Ganzkoerper ${r.swapFullMs} ms) | Null: ${ls.images} Bilder, ${ls.pageCount} Seiten, ${ls.mib.toFixed(1)} MiB RGBA, PNG ${ls.pngMiB.toFixed(2)} MiB | Schlitzer: ${sl.images} Bilder, ${sl.pages} Seiten ${sl.pageSizes.join(' ')}, ${sl.mib.toFixed(1)} MiB, PNG ${sl.pngMiB.toFixed(2)} MiB, ${Math.round(sl.ms)} ms`);
   console.log('   Seiten je Satz: ' + Object.entries(ls.pages).map(([k, v]) => `${k} ${v}`).join(', '));
 }
 const json = process.argv.indexOf('--json');

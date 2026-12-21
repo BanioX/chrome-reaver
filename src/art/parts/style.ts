@@ -6,6 +6,7 @@ import { col, glow, hash3, mix, Vox } from '../voxel';
 import { P, RARITY } from '../palette';
 import type { Rarity } from '../../core/types/ids';
 import type { MakerPal, PartStyle } from './types';
+import { ART_RES } from '../hires';
 
 export const MAKERS: Record<string, MakerPal> = {
   /** heavy riveted industrial iron: iron grey, rust, off-white stencils */
@@ -24,6 +25,14 @@ export const MAKERS: Record<string, MakerPal> = {
     stencil: P.chromeL, dark: 0x1c1f24, joint: 0x30343b, light: P.cyan, eye: P.cyan,
   },
 };
+/**
+ * Null's materials (Teil 1.2, ART_RES.round): dark iron like the target look (plates read by light and ink, not by
+ * grain), ceramic and frame as before. Enemies keep MAKERS until Teil 1.3.
+ */
+export const ROUND_MAKERS: Record<string, MakerPal> = {
+  ...MAKERS,
+  ferrox: { ...MAKERS.ferrox, base: 0x5c626b, baseD: 0x40444b, baseL: 0x8d949e, dark: 0x1d1f23, joint: 0x2f3238, stencil: 0x8d949e },
+};
 /** colour of a light that is out (wrecks) */
 export const OFF = 0x2e2420;
 export const MAKER_IDS = ['ferrox', 'nivex'] as const;
@@ -37,7 +46,9 @@ export function trimOf(r: Rarity): { rgb: number; glow: boolean; accent: number 
 
 /** Palette and voxel colour helpers for one style. */
 export function paint(s: PartStyle) {
-  const base = MAKERS[s.maker] ?? MAKERS.ferrox;
+  const round = !!ART_RES.round;
+  const makers = round ? ROUND_MAKERS : MAKERS;
+  const base = makers[s.maker] ?? makers.ferrox;
   let pal: MakerPal = s.hostile ? { ...base, light: s.maker === 'ferrox' ? base.light : P.hostile, eye: P.hostile } : base;
   // wreck: every light is out (dark ember instead of the team colour)
   if (s.off) pal = { ...pal, light: s.maker === 'ferrox' ? pal.light : OFF, eye: OFF };
@@ -57,6 +68,7 @@ export function paint(s: PartStyle) {
     team: (dark = false) => (s.off ? col(OFF) : glow(s.hostile ? (dark ? P.hostileD : P.hostile) : dark ? P.cyanD : P.cyan)),
     /** weathered surface: base colour with rust / wear speckles by hash */
     worn: (rgb: number, seed: number, rust = 0.16) => (x: number, y: number, z: number) => {
+      if (round) return col(rgb); // smooth plates (no rust grain)
       const h = hash3(x, y, z, seed);
       if (h < rust) return col(mix(rgb, pal.accent, 0.5 + h));
       if (h > 0.93) return col(mix(rgb, 0xffffff, 0.14));

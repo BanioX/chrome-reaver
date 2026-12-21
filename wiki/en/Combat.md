@@ -25,7 +25,7 @@ Combat is about flow: chain strikes, dodge at the right moment, tear off stagger
 
 ## Moves
 
-<img src="../img/hero_looks.png" alt="Looks from finds: starter, Ferrox, Nivex rare, legendary, signature" width="376" height="122">
+<img src="../img/hero_looks.png" alt="Looks from finds: starter, Ferrox, Nivex rare, legendary, signature" width="758" height="238">
 
 - **Chain:** press attack repeatedly, up to five strikes; the fifth is a whirl.
 - **Heavy strike:** hold attack and release.

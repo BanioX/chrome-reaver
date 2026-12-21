@@ -7,7 +7,8 @@
 import Phaser from 'phaser';
 
 /** colours and strength of the rims; offsets in world px (the camera zooms them to about 1.5 to 2.5 screen px) */
-export const RIM = { own: 0x7ff4ff, ownAlpha: 0.85, ownOff: 0.75, foe: 0xff8a3a, foeAlpha: 0.7, foeOff: 0.7 } as const;
+/** `ownOn`: Null's cool rim; off since Teil 1.2 (E-071: thick ink instead, Null reads by the cyan in visor, lines and blade) */
+export const RIM = { own: 0x7ff4ff, ownAlpha: 0.85, ownOff: 0.75, ownOn: false, foe: 0xff8a3a, foeAlpha: 0.7, foeOff: 0.7 } as const;
 
 /** shifts of the player's rim copies: left, right, up */
 const OWN_SHIFT: readonly (readonly [number, number])[] = [[-1, 0], [1, 0], [0, -1]];

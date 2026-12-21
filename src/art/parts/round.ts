@@ -14,6 +14,9 @@ export const ROUND_PROP: Record<string, V3> = {
   pelvis: [1.15, 1.2, 1], leg: [1.3, 1.3, 0.84], torso: [1.08, 1.12, 0.95], arm: [1.35, 1.35, 0.9], armUpper: [1.35, 1.35, 0.9], back: [1, 1, 1],
 };
 
+/** hand-held weapons without their own round recipe (forearm mounts replace the hand, they have no grip fist) */
+const HAND_HELD = new Set(['hammer']);
+
 type Fill = number | ((x: number, y: number, z: number) => number);
 
 /** A grid of w x d x h voxels of today's size, built at resolution k (shapes in today's voxel units). */
@@ -67,6 +70,55 @@ function head(s: PartStyle, k: number): Piece {
     u.paint((x, y, z) => z > 8.3 && Math.abs(y - 4) < 0.5 && x < 6, p.trim(pal.baseL)); // crest
   }
   return u.piece([4, 4, 0], { center: [4, 4, 5], eye: [7.7, 4, 4.5] }, LAYER.head);
+}
+
+/** A scaled piece moved into a grid with `pad` voxels of room on every side (and below). */
+function padded(sc: Piece, pad: number): { v: Vox; mv: (q: V3) => V3; sockets: Record<string, V3> } {
+  const v = new Vox(sc.vox.w + 2 * pad, sc.vox.d + 2 * pad, sc.vox.h + pad);
+  for (let z = 0; z < sc.vox.h; z++) for (let y = 0; y < sc.vox.d; y++) for (let x = 0; x < sc.vox.w; x++) {
+    const c = sc.vox.get(x, y, z); if (c) v.set(x + pad, y + pad, z + pad, c);
+  }
+  const mv = (q: V3): V3 => [q[0] + pad, q[1] + pad, q[2] + pad];
+  const sockets: Record<string, V3> = {};
+  for (const [n, q] of Object.entries(sc.sockets)) sockets[n] = mv(q);
+  return { v, mv, sockets };
+}
+
+/**
+ * Leg of today's recipe, shorter and stronger (ROUND_PROP.leg), standing in a big round boot (Teil 1.2: grosse
+ * Fuesse). The boot reaches forward past the shin; the sole is dark, the cap in the leg's colour.
+ */
+function leg(s: PartStyle, k: number, base: Piece): Piece {
+  const p = paint(s), { pal, C } = p;
+  const f = ROUND_PROP.leg;
+  const sc = scalePiece(base, [k * f[0], k * f[1], k * f[2]], true);
+  const pad = Math.ceil(1.6 * k);
+  const { v, mv, sockets } = padded(sc, pad);
+  // the boot stands on the ground (z = pad is today's sole), centred under the pivot, toe forward
+  const pv = mv(sc.pivot);
+  const cx = pv[0] + 0.9 * k, cy = pv[1], cz = pad + 0.95 * k;
+  const cap = s.maker === 'nivex' ? pal.base : s.maker === 'frame' ? pal.baseD : pal.baseD;
+  v.ell(cx, cy, cz, 2.8 * k, 1.85 * k, 1.35 * k, (_x, _y, z) => C(z < cz - 0.35 * k ? pal.dark : cap));
+  // drop the padding below the sole again: the grid's bottom stays the ground
+  const out = new Vox(v.w, v.d, v.h - pad);
+  for (let z = pad; z < v.h; z++) for (let y = 0; y < v.d; y++) for (let x = 0; x < v.w; x++) { const c = v.get(x, y, z); if (c) out.set(x, y, z - pad, c); }
+  const up = (q: V3): V3 => [q[0], q[1], q[2] - pad];
+  const so: Record<string, V3> = {};
+  for (const [n, q] of Object.entries(sockets)) so[n] = up(q);
+  return { vox: out, pivot: up(pv), sockets: so, layer: base.layer };
+}
+
+/** Any hand-held weapon without its own round recipe: today's shape at k, the fist closed around the grip. */
+function gripped(s: PartStyle, k: number, base: Piece): Piece {
+  const sc = scalePiece(base, [k, k, k], true);
+  const g = sc.sockets.grip;
+  if (!g) return sc;
+  const pad = Math.ceil(1.6 * k);
+  const { v, mv, sockets } = padded(sc, pad);
+  const { pal, C } = paint(s);
+  const c = mv(g), r = 1.45 * k;
+  v.ell(c[0], c[1], c[2], r, r * 1.05, r, (_x, _y, z) => C(z > c[2] + 0.3 * k ? pal.baseD : pal.joint));
+  return { vox: v, pivot: mv(sc.pivot), sockets, layer: base.layer };
 }
 
 /** Arm of today's recipe, new proportions, the one-voxel hand replaced by a round fist (always visible). */
@@ -137,5 +189,7 @@ export function roundRecipe(model: string, name: string, s: PartStyle, _side: Si
   if (name === 'arm') return arm(s, k, base());
   if (model === 'blade') return blade(s, k);
   if (model === 'pulse') return pulse(s, k);
+  if (name === 'leg') return leg(s, k, base());
+  if (name === 'weapon' && HAND_HELD.has(model)) return gripped(s, k, base());
   return null;
 }

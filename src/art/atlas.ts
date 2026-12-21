@@ -33,7 +33,7 @@ export interface AtlasOpts extends AtlasEvents {
   budgetMs?: number;
 }
 /** Role of a set inside a look. */
-export type Role = 'lower' | 'melee' | 'ranged' | 'full' | 'wMelee' | 'wRanged' | 'trophy';
+export type Role = 'lower' | 'melee' | 'ranged' | 'meleeAct' | 'rangedAct' | 'full' | 'wMelee' | 'wRanged' | 'trophy';
 export interface ResolvedLook {
   look: BodyLook;
   key: string;
@@ -51,12 +51,16 @@ export function createBakeWorker(): Worker {
 export const textureKey = (setKey: string, page: number): string => `look:${hash(setKey)}:${page}`;
 
 export function rolesOf(look: BodyLook): Record<Role, SetId | null> {
+  const m = `melee:${meleeClass(look.melee)}` as const, r = `ranged:${rangedClass(look.ranged)}` as const;
   return {
-    lower: 'lower', melee: `melee:${meleeClass(look.melee)}` as SetId, ranged: `ranged:${rangedClass(look.ranged)}` as SetId, full: 'full',
+    lower: 'lower', melee: m, ranged: r, meleeAct: `${m}+`, rangedAct: `${r}+`, full: 'full',
     wMelee: look.melee ? 'wpn:melee' : null, wRanged: look.ranged ? 'wpn:ranged' : null, trophy: 'wpn:trophy',
   };
 }
+/** roles a look needs to switch (stand and run of both stances, weapons); the others follow */
 const READY_ROLES: Role[] = ['lower', 'melee', 'ranged', 'wMelee', 'wRanged'];
+/** roles that fall back to the previous look's own set until their own is baked */
+const LATE_ROLES: Role[] = ['meleeAct', 'rangedAct', 'full'];
 
 interface Pending { id: number; look: BodyLook; key: string; sets: SetId[] }
 
@@ -125,10 +129,13 @@ export class LookAtlas {
     return f && s ? { ...f, set: s } : undefined;
   }
 
-  private resolve(look: BodyLook): ResolvedLook {
+  private resolve(look: BodyLook, prev: ResolvedLook | null = null): ResolvedLook {
     const roles = rolesOf(look), sets: ResolvedLook['sets'] = {};
+    const pr = prev ? rolesOf(prev.look) : null;
     for (const [role, id] of Object.entries(roles) as [Role, SetId | null][]) {
-      const m = id ? this.sets.get(setKey(look, id)) : undefined;
+      let m = id ? this.sets.get(setKey(look, id)) : undefined;
+      // late roles: the previous look's own set (never a set it borrowed itself, that one may be evicted)
+      if (!m && prev && pr && LATE_ROLES.includes(role)) { const pid = pr[role]; m = pid ? this.sets.get(setKey(prev.look, pid)) : undefined; }
       if (m) sets[role] = m;
     }
     return { look, key: lookKey(look), sets };
@@ -139,20 +146,21 @@ export class LookAtlas {
   }
 
   private accept(s: BakedSet): void {
-    const meta: SetMeta = { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages };
+    const meta: SetMeta = { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res };
     if (!this.sets.has(s.key)) s.pixels.forEach((data, i) => this.o.onPage?.({ setKey: s.key, page: i, w: s.pages[i].w, h: s.pages[i].h, data }));
     this.sets.set(s.key, meta);
     this.check();
-    if (this.cur && !this.pending) this.cur = this.resolve(this.cur.look); // late full set
+    if (this.cur && !this.pending) this.cur = this.resolve(this.cur.look, this.prev); // late sets
   }
 
   /** Switch when the ready roles of the pending look are resident. */
   private check(): void {
     const p = this.pending;
     if (!p) return;
-    const r = this.resolve(p.look), roles = rolesOf(p.look);
-    if (READY_ROLES.some((role) => roles[role] && !r.sets[role])) return;
-    if (this.cur && this.cur.key !== r.key) this.prev = this.cur;
+    const roles = rolesOf(p.look);
+    if (READY_ROLES.some((role) => roles[role] && !this.sets.has(setKey(p.look, roles[role]!)))) return;
+    if (this.cur && this.cur.key !== p.key) this.prev = this.cur;
+    const r = this.resolve(p.look, this.prev);
     this.cur = r;
     this.pending = null;
     this.evict();

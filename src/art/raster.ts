@@ -253,10 +253,10 @@ function softLight(diag: number, r: { x0: number; y0: number; x1: number; y1: nu
     let sp = nx * Hx + ny * Hy + nz * Hz;
     if (sp < 0) sp = 0;
     const s2 = sp * sp, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
-    const spec = s16 * s8 * s4 * 0.42; // sp^28
+    const spec = s16 * s8 * s4 * 0.55; // sp^28: one clear highlight per surface
     const z = depth[si];
     const zf = 1 - ao + ao * (h > 1 ? z / (h - 1) : 1);
-    const f = zf * (0.5 + 0.62 * diff);
+    const f = zf * (0.62 + 0.6 * diff);
     const c = out[si];
     const rr = Math.min(255, Math.round((c & 255) * f + (255 - (c & 255) * f) * spec));
     const gg = Math.min(255, Math.round(((c >>> 8) & 255) * f + (255 - ((c >>> 8) & 255) * f) * spec));

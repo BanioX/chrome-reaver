@@ -146,7 +146,11 @@ export class PlayerBody {
   }
 
   /** Count of frames of an anim in a role of the current look (0 = missing) */
-  count(role: Role, anim: string): number { return this.cur?.sets[role]?.anims[anim] ?? 0; }
+  count(role: Role, anim: string): number {
+    const s = this.cur?.sets;
+    if (!s) return 0;
+    return s[role]?.anims[anim] ?? (role === 'melee' ? s.meleeAct?.anims[anim] : role === 'ranged' ? s.rangedAct?.anims[anim] : 0) ?? 0;
+  }
 
   hide(): void { for (const im of this.all) im.setVisible(false); }
 
@@ -168,7 +172,9 @@ export class PlayerBody {
       if (body) { this.lower.setVisible(false); this.back.setVisible(false); }
     }
     if (!body) {
-      const ls = r.sets.lower, us = ps.stance ? r.sets.ranged : r.sets.melee;
+      const ls = r.sets.lower, core = ps.stance ? r.sets.ranged : r.sets.melee, act = ps.stance ? r.sets.rangedAct : r.sets.meleeAct;
+      // stand and run come from the stance core set, the actions from its second set (baked after the switch)
+      const us = core?.anims[ps.upper] || !act || !frameSet(act) || !act.anims[ps.upper] ? core : act;
       if (!ls || !us) { this.hide(); return false; }
       const nl = ls.anims[ps.lower] ?? 1, lName = bodyName(ps.lower, Math.min(nl - 1, ps.lowerF), ps.dirL);
       const L = ls.frames[lName];
@@ -177,31 +183,34 @@ export class PlayerBody {
       uName = bodyName(uAnim, uF, ps.dirU);
       const U = us.frames[uName];
       if (!L || !U) { this.hide(); return false; }
-      const lw = L.waist ?? ZERO, uw = U.waist ?? ZERO;
-      ux = sx + lw[0] - uw[0]; uy = sy + lw[1] - uw[1];
-      put(this.lower, textureKey(ls.key, L.p), lName, L, sx, sy, d - 0.02, alpha);
-      if (U.back) put(this.back, textureKey(us.key, U.back.p), backName(uAnim, uF, ps.dirU), U.back, ux, uy, d - 0.03, alpha);
+      const lw = L.waist ?? ZERO, uw = U.waist ?? ZERO, il = 1 / (ls.res ?? 1), iu = 1 / (us.res ?? 1);
+      ux = sx + lw[0] * il - uw[0] * iu; uy = sy + lw[1] * il - uw[1] * iu;
+      put(this.lower, textureKey(ls.key, L.p), lName, L, sx, sy, d - 0.02, alpha, il);
+      if (U.back) put(this.back, textureKey(us.key, U.back.p), backName(uAnim, uF, ps.dirU), U.back, ux, uy, d - 0.03, alpha, iu);
       else this.back.setVisible(false);
       body = U; bodySet = us;
     }
-    put(this.upper, textureKey(bodySet!.key, body.p), uName, body, ux, uy, d, alpha);
-    this.top = uy - body.ay - sy;
+    const ib = 1 / (bodySet!.res ?? 1);
+    put(this.upper, textureKey(bodySet!.key, body.p), uName, body, ux, uy, d, alpha, ib);
+    // top of the figure read from the image (Fassung D2 draws at 1/res)
+    this.top = uy - body.ay * ib - sy;
     // weapons at the grips
     const g = body.grip, use = body.use ?? USE.melee;
-    this.weapon(this.wMelee, r.sets.wMelee, g, use & USE.melee ? 0 : 2, ux, uy, d, alpha, use & USE.melee ? 1 : 0);
-    this.weapon(this.wRanged, r.sets.wRanged, g, use & USE.ranged ? 1 : 3, ux, uy, d, alpha, use & USE.ranged ? 2 : 0);
-    if (use & USE.trophy) this.weapon(this.wTrophy, r.sets.trophy, g, 4, ux, uy, d, alpha, 0);
+    this.weapon(this.wMelee, r.sets.wMelee, g, ib, use & USE.melee ? 0 : 2, ux, uy, d, alpha, use & USE.melee ? 1 : 0);
+    this.weapon(this.wRanged, r.sets.wRanged, g, ib, use & USE.ranged ? 1 : 3, ux, uy, d, alpha, use & USE.ranged ? 2 : 0);
+    if (use & USE.trophy) this.weapon(this.wTrophy, r.sets.trophy, g, ib, 4, ux, uy, d, alpha, 0);
     else this.wTrophy.setVisible(false);
-    if (g) { const m = ps.stance ? 1 : 0; this.gripX = ux + g[m * 5] - sx; this.gripY = uy + g[m * 5 + 1] - sy; }
+    if (g) { const m = ps.stance ? 1 : 0; this.gripX = ux + g[m * 5] * ib - sx; this.gripY = uy + g[m * 5 + 1] * ib - sy; }
     return true;
   }
 
-  private weapon(im: Phaser.GameObjects.Image, ws: SetMeta | undefined, g: number[] | undefined, m: number, x: number, y: number, d: number, alpha: number, held: number): void {
+  /** `ig`: screen px per image px of the grip data (body set) */
+  private weapon(im: Phaser.GameObjects.Image, ws: SetMeta | undefined, g: number[] | undefined, ig: number, m: number, x: number, y: number, d: number, alpha: number, held: number): void {
     if (!ws || !g || !framed.has(ws.key) && !frameSet(ws)) { im.setVisible(false); return; }
     const o = m * 5, name = WNAMES[(g[o + 2] & 31) * N_PITCH + Math.max(0, Math.min(N_PITCH - 1, g[o + 3]))];
     const f = ws.frames[name];
     if (!f) { im.setVisible(false); return; }
-    put(im, textureKey(ws.key, f.p), name, f, x + g[o], y + g[o + 1], d + (g[o + 4] ? -0.04 : 0.01 + held * 0.001), alpha);
+    put(im, textureKey(ws.key, f.p), name, f, x + g[o] * ig, y + g[o + 1] * ig, d + (g[o + 4] ? -0.04 : 0.01 + held * 0.001), alpha, 1 / (ws.res ?? 1));
   }
 
   /** Tint all images (hit flash, slow motion); mode as Phaser.TintModes */
@@ -215,8 +224,10 @@ export class PlayerBody {
 }
 
 const ZERO: [number, number] = [0, 0];
-function put(im: Phaser.GameObjects.Image, key: string, name: string, f: FrameRec, x: number, y: number, d: number, alpha: number): void {
+/** `sc`: draw scale (1 / res of the set) */
+function put(im: Phaser.GameObjects.Image, key: string, name: string, f: FrameRec, x: number, y: number, d: number, alpha: number, sc = 1): void {
   if (im.texture.key !== key || im.frame.name !== name) im.setTexture(key, name);
   const w = Math.max(1, f.w), h = Math.max(1, f.h);
+  if (im.scaleX !== sc) im.setScale(sc);
   im.setOrigin(f.ax / w, f.ay / h).setPosition(x, y).setDepth(d).setAlpha(alpha).setVisible(true);
 }
