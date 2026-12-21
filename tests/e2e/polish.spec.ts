@@ -235,3 +235,25 @@ test('Spieltest 21.12.: am Handy öffnet die Aufheben-Taste den Vorrat', async (
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+// Spieltest 21.12.2026 (E-077): the see-through view of Null is a thin outline at his true size, only when covered
+test('Spieltest 21.12.: Röntgen-Umriss nur verdeckt und in richtiger Grösse', async ({ browser }) => {
+  const page = await newPage(browser, PHONE);
+  const errs = watch(page);
+  await fresh(page, '/?play&room=cache&safe&seed=7&q=low');
+  await waitWorld(page);
+  const sil = () => page.evaluate(() => { const rend = ((window as unknown as RV).reaver as any).scene.rend, im = rend.pSil.img, b = rend.pv.body.lower; return { on: im.visible, hidden: rend.playerHidden, n: rend.pSil.n, scale: rend.pSil.helpers[0].scaleX / b.scaleX }; });
+  await expect.poll(async () => (await sil()).on).toBe(false);
+  // behind the pillar of this room (seed 7: one pillar), then back in the open
+  const ok = await page.evaluate(() => { const r = (window as unknown as RV).reaver as any, q = r.world.level.props.find((p: any) => p.model === 'pillar'); if (!q) return false; const p = r.world.player; p.x = q.x; p.y = q.y - 14; r.fast(0.3); p.x = q.x; p.y = q.y - 14; return true; });
+  expect(ok).toBe(true);
+  await expect.poll(async () => { const s = await sil(); return s.on && s.hidden; }).toBe(true);
+  const s = await sil();
+  // the whole figure (legs and upper body at least), at the scale of the body images (3x texture resolution)
+  expect(s.n).toBeGreaterThanOrEqual(2);
+  expect(s.scale).toBe(3);
+  await page.evaluate(() => { const r = (window as unknown as RV).reaver as any, p = r.world.player; p.x -= 70; p.y += 40; r.fast(0.3); });
+  await expect.poll(async () => (await sil()).on).toBe(false);
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
