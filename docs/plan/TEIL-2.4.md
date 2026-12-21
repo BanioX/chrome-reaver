@@ -40,5 +40,5 @@ Grund: Spieltest des Besitzers am 21.12.2026. «Schiessen ist immer Auto-Target,
 - [ ] Der Wegweiser zeigt in einem Raum mit Hindernis den kürzesten Weg (Unit-Test für `nav.ts`) und lässt sich abschalten (E2E).
 - [ ] Der Autopilot lässt sich im Pausenmenü schalten und beendet einen Raum allein (E2E mit `window.reaver.fast`).
 - [ ] Der Spielstand bricht nicht: neue Einstellungen haben einen Standardwert, und `migrateSettings` ist getestet.
-- [ ] Texte de und en, kein ss. Wiki und Design-Dokument sind neu erzeugt. `npm run sim` zeigt keine Verschlechterung gegenüber `docs/BALANCE.md`.
+- [ ] Texte de und en, ohne scharfes s. Wiki und Design-Dokument sind neu erzeugt. `npm run sim` zeigt keine Verschlechterung gegenüber `docs/BALANCE.md`.
 - [ ] Bilder 844x390 Touch und 1280x720 mit `q=high`, dazu eine kurze Bildfolge der Abriss-Wahl.
