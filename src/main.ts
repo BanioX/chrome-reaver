@@ -72,6 +72,15 @@ async function boot(): Promise<void> {
   // an embedded (sandboxed) frame may throw on reading navigator.serviceWorker: never let that stop the boot
   try {
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !/Electron/.test(navigator.userAgent)) {
+      // cache-first worker: a new release only showed after the second reload. When a newer worker takes over
+      // shortly after the start (still on the title), reload once so the player sees the new version right away.
+      const hadController = !!navigator.serviceWorker.controller, bootAt = performance.now();
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded || performance.now() - bootAt > 30000) return;
+        reloaded = true;
+        location.reload();
+      });
       navigator.serviceWorker.register('sw.js').catch(() => undefined);
     }
   } catch { /* no offline cache in this frame */ }
