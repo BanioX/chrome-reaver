@@ -171,9 +171,9 @@ Was die Zahlen sagen: Der teuerste Fall aus Teil 2.1 (zwei Hämmer, geschätzt +
 
 Rückmeldung des Besitzers nach Teil 1.2: rote Ziel-Linien der Gegner stören, um Null ein grauer eckiger Kasten. Behoben: Linien standardmässig aus (Einstellung «Ziel-Linien der Gegner»), statt dessen ein kurzes Aufblitzen am Gegner vor dem Schuss; Licht- und Scheinkarte tasten bilinear statt in Pixelblöcken ab. Der Vorrats-Container hat am Handy jetzt seine Aufheben-Taste und auf jedem Gerät den Hinweis «Vorrat öffnen». Die Röntgen-Silhouette ist ein dünner Umriss in richtiger Grösse und zeigt sich nur, wenn Null wirklich verdeckt ist. Offen: Zielen von Hand statt automatischem Ziel (eigene Sitzung).
 
-### Düsensprung (E-078, 21.12.2026)
+### Düsenflug (E-078, 21.12.2026)
 
-Wunsch des Besitzers «fliegen und springen»: Ausweichen halten = Düsensprung über Kisten, Förderbänder, Pressen und Bodenangriffe, Wucht-Aufschlag bei der Landung, Düsen-Balken, jeder Abriss füllt ihn. Bauwert `jetPower` vorbereitet (später aus Beinen und Rücken). Offen: «Schild equippen, ausbrechen».
+Wunsch des Besitzers «fliegen und springen», «jetpack mässig», Schubstrahl mit Wirkung: Ausweichen halten = Düsenflug (schweben und frei lenken, rund 2,6 s), über Kisten, Förderbänder, Pressen und Nahkampf. Schubstrahl je Düsenart aus dem Rückenteil (Feuer mit Brand, Blitz mit Schock, Druck mit Stoss; Frost und Säure nur in der Tabelle), Landung mit Aufschlag der Art. Wer einen Rücken abreisst, bekommt dessen Düsenart; jeder Abriss füllt den Balken. Bauwert `jetPower` vorbereitet. Offen: «Schild equippen, ausbrechen».
 
 ### Worker-Paket verkleinern (E-074, 21.12.2026)
 

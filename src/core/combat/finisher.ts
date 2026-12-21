@@ -19,6 +19,7 @@ import { gainCharge, mixAbility, CS_FINISHER } from './charge';
 import { assistTarget, lookDir, meleeTarget } from './aim';
 import { finishable } from './posture';
 import { trig, T } from './triggers';
+import { kitJetKind } from './jet';
 import { bossTear } from '../boss';
 
 /**
@@ -218,6 +219,8 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
     // which worn item the part carries
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
+    // Leitsatz: a torn-off back gives its jet kind (E-078, until the next room)
+    if (g && part.wears === 'back') { p.jetKindTorn = kitJetKind(g.maker); w.fx.emit('jet', p.x, p.y, 0, 0, 'gain', p.jetKindTorn); }
     if (g) {
       landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), fa, fd, true);
       w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, fd, e.idx);

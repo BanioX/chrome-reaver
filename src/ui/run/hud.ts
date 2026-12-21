@@ -225,7 +225,7 @@ export class Hud {
       this.dashes.innerHTML = h;
     });
     // Düsen-Balken: voll genug für einen Sprung = hell (E-078)
-    const jf = Math.max(0, Math.min(1, p.jet / JET.fuel)), jOk = p.jet >= JET.cost;
+    const jf = Math.max(0, Math.min(1, p.jet / JET.fuel)), jOk = p.jet >= JET.minFuel;
     this.set('jet', Math.round(jf * 40) + (jOk ? 100 : 0) + (p.state === 'jet' ? 1000 : 0), () => {
       this.jetFill.style.width = jf * 100 + '%';
       this.jetBox.classList.toggle('ok', jOk);

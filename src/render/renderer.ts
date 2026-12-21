@@ -38,6 +38,8 @@ import { dmgFont, bitmapable, DMG_SIZES } from './dmgfont';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
+import { JETS, JET_KINDS } from '../data/jets';
+import { jetDef as jetDefOf } from '../core/combat/jet';
 import { CAST, castPart, castMeta, castInv, dirOf } from './cast';
 import { LootView } from './lootview';
 import { TearFx } from './tearfx';
@@ -411,20 +413,32 @@ export class Renderer {
       case 'launch': this.ring(e.x, e.y, 0.5, kcol, 0.2); this.onSfx('launch'); break;
       case 'land': this.ring(e.x, e.y, 0.3, P.graph4, 0.2, false); this.onSfx('land', { vol: 0.5 }); break;
       case 'jet': {
-        // jet jump (E-078): dust on the floor at lift-off and touchdown, a flame burst at lift-off, a ring on impact
+        // jet flight (E-078): k 'up' lift-off, 'land' touchdown (v = radius), 'gain' = new jet kind from a torn back
+        const d = JETS[JET_KINDS[e.c] ?? 'thermal'];
+        if (e.k === 'gain') { this.dmgText(p.x, p.y, 34, 0, '#' + d.core.toString(16).padStart(6, '0'), true, t('hud.jetKind', { k: t('jet.' + d.id) })); break; }
         const land = e.k === 'land', n = calm ? 8 : 16;
         for (let i = 0; i < n; i++) {
           const a = (i / n) * TAU + Math.random() * 0.3, sp = (land ? 120 : 80) + Math.random() * 50;
-          this.parts.spawn({ x: e.x + Math.cos(a) * 4, y: e.y + Math.sin(a) * 4, z: 1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 8 + Math.random() * 22, life: 0.45 + Math.random() * 0.25, frame: 'fx/glow', color: 0x8b8f95, s0: 0.35, s1: 0.9, a0: 0.55, drag: 0.04, grav: 40, add: false });
+          this.parts.spawn({ x: e.x + Math.cos(a) * 4, y: e.y + Math.sin(a) * 4, z: 1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 8 + Math.random() * 22, life: 0.45 + Math.random() * 0.25, frame: 'fx/glow', color: d.id === 'thermal' ? 0x8b8f95 : d.edge, s0: 0.35, s1: 0.9, a0: 0.55, drag: 0.04, grav: 40, add: false });
         }
         if (land) {
-          this.ring(e.x, e.y, (e.v || 40) / 30, P.orange, 0.3);
-          for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, vz: 60 + Math.random() * 70, life: 0.45, frame: 'fx/shard', color: P.graph4, grav: 420, add: false, orient: 2, spin: 10 }); }
+          const r = (e.v || 40) / 30;
+          this.ring(e.x, e.y, r, d.id === 'thermal' ? P.orange : d.edge, 0.3);
+          if (d.id === 'thermal') {
+            // ring of fire on the floor
+            for (let i = 0; i < (calm ? 10 : 22); i++) { const a = (i / (calm ? 10 : 22)) * TAU; this.parts.spawn({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, z: 2, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, vz: 30 + Math.random() * 40, life: 0.45, frame: 'fx/glow', color: i & 1 ? 0xffb347 : 0xff6a1f, s0: 0.7, s1: 0.1, drag: 0.02 }); }
+          } else if (d.id === 'kinetic') {
+            this.ring(e.x, e.y, r * 1.5, 0xffffff, 0.22);
+            for (let i = 0; i < 10; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, vz: 60 + Math.random() * 70, life: 0.45, frame: 'fx/shard', color: P.graph4, grav: 420, add: false, orient: 2, spin: 10 }); }
+          } else {
+            for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, z: 3, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.3, frame: 'fx/spark', color: d.core, orient: 1, stretch: 1 }); }
+          }
+          this.addLight(e.x, e.y, 90, d.id === 'thermal' ? 0xff8a2a : d.edge, 0.25);
           this.onSfx('slam', { vol: 0.6, pan: this.pan(e.x, e.y) });
           this.onRumble(0.6, 100);
         } else {
-          this.ring(e.x, e.y, 0.55, P.cyan, 0.22);
-          for (let i = 0; i < 10; i++) this.parts.spawn({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + (Math.random() - 0.5) * 6, z: 6, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50, vz: -40 - Math.random() * 40, life: 0.25, frame: 'fx/glowS', color: i & 1 ? 0xffc46b : 0x7ff3ff, s0: 0.8, s1: 0 });
+          this.ring(e.x, e.y, 0.55, d.edge, 0.22);
+          for (let i = 0; i < 10; i++) this.parts.spawn({ x: e.x + (Math.random() - 0.5) * 6, y: e.y + (Math.random() - 0.5) * 6, z: 6, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50, vz: -40 - Math.random() * 40, life: 0.25, frame: 'fx/glowS', color: i & 1 ? d.core : 0xffffff, s0: 0.8, s1: 0 });
           this.onSfx('launch');
         }
         break;
@@ -455,7 +469,7 @@ export class Renderer {
       case 'spark':
         for (let i = 0; i < 6; i++) { const a = Math.random() * TAU; this.parts.spawn({ x: e.x, y: e.y, z: 8, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, life: 0.22, frame: 'fx/spark', color: e.c || 0xffffff, orient: 1 }); }
         break;
-      case 'chain': this.addBolt(e.x, e.y, e.z || 10, e.x2, e.y2, e.z || 10, e.c || kcol, 0.2, 1.5); if (e.k !== 'hack') this.onSfx('chain', { vol: 0.6, pan: this.pan(e.x, e.y) }); break;
+      case 'chain': if (e.k === 'jet' && calm) { this.addBolt(e.x, e.y, e.z || 10, e.x2, e.y2, 6, e.c, 0.1, 1); break; } this.addBolt(e.x, e.y, e.z || 10, e.x2, e.y2, e.k === 'jet' ? 6 : e.z || 10, e.c || kcol, 0.2, 1.5); if (e.k !== 'hack') this.onSfx('chain', { vol: 0.6, pan: this.pan(e.x, e.y) }); break;
       case 'boss':
         // Auftritt (v=0) oder Zusammenbruch (v=1) eines Wächters
         if (e.v === 1) { this.ring(e.x, e.y, 3, P.hostile, 1.2); this.ring(e.x, e.y, 2, 0xffffff, 0.8); this.flash(0xffffff, calm ? 0.08 : 0.35); this.onSfx('bossDie'); this.onRumble(1, 600); this.aberrate(1); }
@@ -1097,17 +1111,49 @@ export class Renderer {
     }
     return false;
   }
+  private jetScorchT = 0; private jetRingT = 0; private jetFrameN = 0;
+  /**
+   * The thrust under Null's back while the jets run (E-078): stream in the kind's colours, smoke or steam rising from
+   * the floor, a scorch mark on the floor, pressure rings of the kinetic jet; the falling jet only sputters.
+   */
+  private jetFrame(dt: number, z: number): void {
+    const p = this.w.player, d = jetDefOf(this.w), calm = this.settings.calm, on = !p.jetFall && p.jet > 0;
+    const ox = p.x - Math.cos(p.face) * 3, oy = p.y - Math.sin(p.face) * 3, z0 = z + 12;
+    const R = Math.random;
+    if (!on) { if (R() < 0.4) this.parts.spawn({ x: ox, y: oy, z: z0, vz: -60, life: 0.15, frame: 'fx/glowS', color: d.core, s0: 0.5, s1: 0 }); return; }
+    // the stream: from the back down to the floor, a white core inside the kind's colours
+    const fx = p.x - p.jetDx * 6, fy = p.y - p.jetDy * 6;
+    // budget (E-078): the stream is continuous, it must leave room for hits and the landing; low quality: half
+    const lean = this.parts.limit < 500, skip = lean && (this.jetFrameN++ & 1) === 1;
+    if (skip) return;
+    const n = d.id === 'electric' ? 2 : 3;
+    for (let i = 0; i < n; i++) this.parts.spawn({ x: ox + (R() - 0.5) * 4, y: oy + (R() - 0.5) * 4, z: z0, vx: -p.jetDx * 40 + (R() - 0.5) * 24, vy: -p.jetDy * 40 + (R() - 0.5) * 24, vz: -190 - R() * 80, life: 0.16 + R() * 0.08, frame: i === 0 ? 'fx/glowS' : 'fx/glow', color: i === 0 ? 0xffffff : i & 1 ? d.core : d.edge, s0: i === 0 ? 1.4 : 0.9, s1: 0.15, stretch: 1.4, orient: 1 });
+    if (d.id === 'thermal') for (let i = 0; i < 1; i++) this.parts.spawn({ x: ox + (R() - 0.5) * 5, y: oy + (R() - 0.5) * 5, z: z0 - 2, vz: -160 - R() * 70, life: 0.22, frame: 'fx/glow', color: R() < 0.5 ? 0xff5a14 : 0xffc04a, s0: 1.1, s1: 0.2 });
+    // where the stream hits the floor: a splash of the kind
+    if (d.id === 'thermal' && R() < 0.5) for (let i = 0; i < 1; i++) { const a = R() * TAU; this.parts.spawn({ x: fx, y: fy, z: 1, vx: Math.cos(a) * (60 + R() * 50), vy: Math.sin(a) * (60 + R() * 50), vz: 10 + R() * 20, life: 0.3, frame: 'fx/glow', color: i ? 0xff8a2a : 0xffd27a, s0: 0.8, s1: 0.1, drag: 0.05 }); }
+    if (d.id === 'electric' && R() < 0.5) { const a = R() * TAU; this.parts.spawn({ x: fx, y: fy, z: 2, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, life: 0.14, frame: 'fx/spark', color: R() < 0.5 ? 0xffffff : d.core, orient: 1, stretch: 1.5 }); }
+    // smoke (thermal), steam or mist (others) rising from the floor
+    if (R() < (calm ? 0.3 : 0.6)) {
+      const a = R() * TAU, sp = 30 + R() * 40;
+      this.parts.spawn({ x: fx + (R() - 0.5) * 6, y: fy + (R() - 0.5) * 6, z: 3, vx: Math.cos(a) * sp - p.vx * 0.3, vy: Math.sin(a) * sp - p.vy * 0.3, vz: 22 + R() * 26, life: 1 + R() * 0.5, frame: 'fx/glow', color: d.id === 'thermal' ? 0x8a8078 : d.id === 'kinetic' ? 0xb8bec6 : d.edge, s0: 0.6, s1: 2.0, a0: d.id === 'thermal' ? 0.55 : 0.4, drag: 0.1, add: false });
+    }
+    // pressure rings of the kinetic jet
+    if (d.id === 'kinetic' && (this.jetRingT -= dt) <= 0) { this.jetRingT = 0.12; this.ring(fx, fy, 0.9, 0xffffff, 0.22, false); this.ring(fx, fy, 0.5, d.edge, 0.16); }
+    // the floor gets singed for a moment (thermal: glowing embers on top)
+    if ((this.jetScorchT -= dt) <= 0) {
+      this.jetScorchT = 0.09;
+      this.parts.spawn({ x: fx + (R() - 0.5) * 5, y: fy + (R() - 0.5) * 5, life: 2.4, frame: 'fx/glow', color: 0x000000, s0: 0.9, s1: 1.0, a0: d.id === 'thermal' ? 0.75 : 0.45, add: false, ground: true });
+      if (d.id === 'thermal') this.parts.spawn({ x: fx + (R() - 0.5) * 6, y: fy + (R() - 0.5) * 6, life: 0.9, frame: 'fx/glowS', color: 0xff5a14, s0: 0.9, s1: 0.2, ground: true });
+    }
+    this.addLight(fx, fy, 80, d.id === 'thermal' ? 0xff8a2a : d.edge, 0.06);
+  }
   private drawPlayer(dt: number, sx: number, sy: number): void {
     const w = this.w, p = w.player, z = p.z, s = p.state;
     const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && !this.tearFx.cu.on && Math.floor(this.t * 30) % 2 === 0;
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.25, z / 160), 0.5).setAlpha(0.95 - Math.min(0.4, z / 100));
     this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
-    // jet flame (E-078): two short tongues under the back, light on the floor
-    if (s === 'jet') {
-      for (let i = 0; i < 3; i++) this.parts.spawn({ x: p.x - p.jetDx * 4 + (Math.random() - 0.5) * 4, y: p.y - p.jetDy * 4 + (Math.random() - 0.5) * 4, z: z + 10, vx: -p.jetDx * 40, vy: -p.jetDy * 40, vz: -170 - Math.random() * 60, life: 0.2 + Math.random() * 0.08, frame: i === 2 ? 'fx/glowS' : 'fx/glow', color: i === 1 ? 0xffb347 : i ? 0xffffff : 0x7ff3ff, s0: i === 2 ? 1.2 : 0.55, s1: 0.05, stretch: 1, orient: 1 });
-      this.addLight(p.x, p.y, 56, 0xff9a3a, 0.05);
-    }
+    if (s === 'jet' || p.jetting) this.jetFrame(dt, z);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1);
     const b = this.pv.body;
     if (ok && s !== 'dead' && RIM.ownOn) { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();

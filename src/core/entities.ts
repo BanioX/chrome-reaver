@@ -54,15 +54,24 @@ export class Player {
   dashT = 0;
   dashDx = 0; dashDy = 0;
   dashSx = 0; dashSy = 0;
-  /** Düsensprung (E-078): Balken 0..JET.fuel, Haltezeit des Ausweichen-Knopfs, ein Sprung je Halten, Flug */
+  /**
+   * Düsenflug (E-078): Balken 0..JET.fuel, Haltezeit des Ausweichen-Knopfs, ein Start je Halten, Flugzeit, Richtung
+   * des Strahls, sinkt (losgelassen oder leer), Flug läuft (auch während eines Luftschlags), Takt des Strahls,
+   * Düsenart (JET_KINDS-Index) aus dem Bau und aus einem abgerissenen Rücken (-1 = keiner, gilt bis zum nächsten Raum)
+   */
   jet = 0;
   dashHold = 0;
   jetArmed = true;
-  jetT = 0; jetDur = 0; jetDist = 0;
-  jetDx = 0; jetDy = 0;
-  jetSx = 0; jetSy = 0;
-  /** Sprünge in diesem Raum (Hinweis, Tests) */
+  jetT = 0;
+  jetDx = 1; jetDy = 0;
+  jetFall = false;
+  jetting = false;
+  jetTick = 0;
+  jetKind = 0;
+  jetKindTorn = -1;
+  /** Flüge in diesem Raum (Hinweis, Tests), Blitzbögen (Tests: höchstens 3 je s) */
   jets = 0;
+  jetArcs = 0;
   /** angekündigter Angriff in Reichweite (Perfekt-Ausweichen beim Dash-Start) */
   threat = 0;
   threatRef: ActorRef = -1;

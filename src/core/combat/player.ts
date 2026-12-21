@@ -25,7 +25,7 @@ import { startDash, updateDash } from './dodge';
 import { finisherTarget, startFinisher, updateFinisher } from './finisher';
 import { updateGun } from './gun';
 import { useHand } from './hands';
-import { tickJet, updateJet } from './jet';
+import { jetHold, kitJetKind, tickJet, updateJet } from './jet';
 import { trig, T } from './triggers';
 import { refreshStats } from '../effects';
 import { playerSlow } from '../status';
@@ -58,6 +58,8 @@ export function setKit(w: World, kit: Kit, fresh = false): void {
   if (!kit.hands[p.gHand]?.gun) p.gHand = kit.hands[1].gun ? 1 : 0;
   p.gw = kit.hands[p.gHand].gun;
   p.stepK = (p.mw ? p.mw.speed : 1) / Math.max(0.5, s.attackSpeed);
+  // jet kind from the back part (E-078; a torn-off back of an enemy goes first, see finisher.ts)
+  p.jetKind = kitJetKind(kit.look?.parts.back?.maker);
 }
 
 function setState(w: World, s: PState): void { const p = w.player; p.state = s; p.st = 0; p.hitIdx = 0; }
@@ -93,7 +95,7 @@ export function updatePlayer(w: World, dt: number): void {
   updateGun(w, dt);
   const st = p.state;
   const inAttack = st === 'attack' || st === 'heavy' || st === 'launcher' || st === 'slam' || st === 'airAttack' || st === 'skill' || st === 'heavyCharge';
-  // hold dodge = jet jump (E-078): after the dodge of the same press, or alone without a dash charge
+  // hold dodge = jet flight (E-078): after the dodge of the same press, or alone without a dash charge
   if (tickJet(w, dt)) return;
   // dash cancels (almost) everything
   const canCancel = st === 'move' || st === 'air' || (inAttack && p.st > 0.04) || (st === 'hurt' && p.st > 0.12);
@@ -161,12 +163,14 @@ export function updatePlayer(w: World, dt: number): void {
       break;
     }
     case 'airAttack': {
-      p.vz -= GRAVITY * 0.25 * dt; p.z = Math.max(0, p.z + p.vz * dt);
+      // out of a jet flight the height holds while the dodge button stays held (E-078)
+      const jetting = jetHold(w, dt);
+      if (!jetting) { p.vz -= GRAVITY * 0.25 * dt; p.z = Math.max(0, p.z + p.vz * dt); }
       stepAttack(w, dt);
       const step = p.step!;
       if (p.pressHeld && p.heavyHold >= HOLD_T) { p.pressHeld = false; startSlam(w, m[mv.slam]); return; }
       if (p.st >= step.dur * p.stepK * (step.chainAt ?? 0.4) && p.hitIdx >= step.hits.length && airInput(w, m[mv.slam], m[mv.air[0]])) return;
-      if (p.st >= step.dur * p.stepK) setState(w, p.z > 0 ? 'air' : 'move');
+      if (p.st >= step.dur * p.stepK) setState(w, jetting ? 'jet' : p.z > 0 ? 'air' : 'move');
       break;
     }
     case 'slam': {
@@ -225,7 +229,7 @@ function airInput(w: World, slam: AttackStep, air: AttackStep): boolean {
   }
   return false;
 }
-function startSlam(w: World, slam: AttackStep): void { startStep(w, 'slam', slam); w.player.vz = MELEE_FEEL.slamV; }
+function startSlam(w: World, slam: AttackStep): void { startStep(w, 'slam', slam); w.player.vz = MELEE_FEEL.slamV; w.player.jetting = false; }
 
 /** A melee press: finisher > counter > chain step `next` */
 function meleePress(w: World, next: number): void {

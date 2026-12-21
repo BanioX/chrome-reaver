@@ -95,13 +95,14 @@ export const PLAYER_POOLS = { structure: 100, shield: 40, shieldDelay: 4, shield
 export const PLAYER_SPEED = 112;
 export const PLAYER_DASH = { charges: 2, cd: 1.05, dist: 78, t: 0.16, iframes: 0.22 } as const;
 /**
- * Düsensprung (E-078): Ausweichen-Knopf HALTEN (>= holdT s) hebt ab. Flug t s über dist px in Stick-Richtung
- * (lenkbar mit steer rad/s), Bogen bis h px (über Kisten, Förderbänder, Pressen und Bodenangriffe). Kosten aus
- * dem Düsen-Balken (fuel, füllt sich mit regen/s, jeder Abriss füllt ihn sofort). Landung: Wucht-Aufschlag im
- * Radius landR (dmg, posture, knock, flinch = kurzes Taumeln). Der Bauwert jetPower (Beine, Rücken) streckt Weite
- * und Dauer (Dauer mit dem halben Anteil).
+ * Düsenflug (E-078): Ausweichen-Knopf HALTEN (>= holdT s, Balken >= minFuel) hebt ab. Solange gehalten und Balken
+ * übrig: Null steigt in rise s auf die Schwebehöhe h px (über Kisten, Förderbändern, Pressen und Nahkampf am Boden,
+ * Geschosse treffen noch) und fliegt frei mit speed x Laufgeschwindigkeit (Trägheit acc). Der Balken (fuel) sinkt um
+ * drain je s, ohne Flug füllt er sich mit regen je s, jeder Abriss füllt ihn ganz. Loslassen oder leer: Null sinkt
+ * (fall px/s²) und landet mit Aufschlag (Radius landR, Werte je Düsenart in src/data/jets.ts, flinch = kurzes Taumeln).
+ * Der Bauwert jetPower (später aus Beinen und Rücken) streckt die Flugzeit (drain / jetPower) und das Tempo (halber Anteil).
  */
-export const JET = { holdT: 0.2, t: 0.75, dist: 140, h: 34, steer: 5, fuel: 100, cost: 50, regen: 14, landR: 46, dmg: 6, posture: 16, knock: 150, flinch: 0.35 } as const;
+export const JET = { holdT: 0.2, minFuel: 15, rise: 0.18, h: 18, speed: 1.25, acc: 7, fuel: 100, drain: 38, regen: 14, fall: 900, landR: 46, flinch: 0.35 } as const;
 export const PERFECT_WINDOW = 0.16;
 /**
  * Dash start counts as a perfect dodge when a telegraphed attack lands within `before` s and the player is within
