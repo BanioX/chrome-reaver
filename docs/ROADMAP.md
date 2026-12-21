@@ -151,6 +151,16 @@ Gleicher Rechner wie Teil 1.1 und 1.2 (Cloud-Container, 4 Kerne, Chromium mit Sw
 
 Was die Zahlen sagen: Der Speicher ist der Preis des neuen Aussehens. Die Verkleinerung auf 1,5 spart 44 % gegenüber k = 2 (85 statt 148 MiB Textur) und ist im echten Massstab kaum zu sehen. Im Browser kostet Teil 1.3 rund 95 MiB mehr, davon rund 47 im GPU-Prozess (Texturen) und 23 im Seitenprozess (die entpackten PNG, die Phaser für einen Kontextverlust behält). Die Bildzeit bleibt im Rauschen (p50 im normalen Raum 7 bis 8 ms bei Drossel 4x, Budget 16,7 ms). Offen: das echte Handy (Paket 6); der grössere Download (die Grenze des Workers vor dem nächsten Ausrollen prüfen); `npm run art` dauert rund 30 s länger (die CI baut mit). Spar-Hebel, falls das Handy es verlangt: Gegnerbilder je Zone laden (ab Version 1.0 nötig), Mahlwerk erst vor dem Boss-Raum laden, die entpackten PNG nach dem Hochladen freigeben, Mahlwerk in 8 statt 16 Richtungen (rund 14 MiB weniger). Version 1.0 passt ohne Laden je Zone nicht in ein Handy.
 
+### Worker-Paket verkleinern (E-074, 21.12.2026)
+
+| Schritt | gzip des Pakets |
+|---|---|
+| Stand nach Teil 1.3 (ein Worker, PNG) | 22638 KiB |
+| Seiten als verlustfreies WebP, gleiche Bilder geteilt | 14662 KiB |
+| Aufgeteilt: Haupt-Worker / Teil 1 / Teil 2 | 5771 / 4879 / 4011 KiB |
+
+Grenze je Worker 10240 KiB gzip. Gemessen mit `node scripts/cf-embed.mjs` und `npx wrangler@4 deploy --dry-run` in `.cf`, `.cf/s1`, `.cf/s2`. Typecheck, 446 Unit-Tests, Build und 33 Browser-Tests grün. Nicht ausgerollt.
+
 ### Ausgangswerte (Stand `2b57e58`, nachgezählt)
 
 - 173 Commits auf `main`: 74 am 14.12., 68 am 15.12., 31 am 20.12.2026.

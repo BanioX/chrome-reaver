@@ -448,3 +448,16 @@ Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede änd
 - **Renderer:** Bilddaten (Punkte, Griffe, Teile von Mahlwerk) bleiben in Bildpunkten; das Manifest nennt je Bildgruppe die Auflösung (`res`: `e`, `w`, `b` = 1,5), der Renderer zeichnet mit `castInv` und rechnet die Punkte mit dem Massstab des Bilds um (`foeview`, `bossview`, Abriss-Flug, Trümmer).
 
 Begründung: Auftrag Teil 1.3 (Zielbild R8, Abschnitt 6) mit der Pflicht aus E-071 (Seitengrenze, Speicher am Handy); Messungen in `docs/ROADMAP.md` (Abschnitt «Teil 1.3»).
+
+## E-074 Worker-Paket unter der Grenze: verlustfreies WebP, gleiche Bilder teilen sich einen Platz, Paket auf drei Worker verteilt (21.12.2026)
+
+Seit Teil 1.3 war `dist/` 28 MB gross, das Worker-Paket gzip 22638 KiB (Grenze eines Worker-Skripts: 10 MiB gzip). Gewählt, in dieser Reihenfolge (alles nur Ausliefern und Verpacken, kein Bild ändert sich):
+
+- **WebP statt PNG für `look<N>` und `cast<N>`** (`scripts/png.ts`: `encodeWebp`, mit `sharp` als Entwicklungs-Abhängigkeit): verlustfrei (`lossless`, `exact`), Bildpunkte bleiben gleich, auch die Farbe unter Alpha 0. Etwa 40 % kleiner als das PNG (cast0: 2,94 auf 1,72 MB Probe; Seiten cast0 bis cast5 gesamt 12,7 MB). Der Atlas der Effekte (`atlas0.png`) bleibt PNG (0,46 MB). Phaser und der Browser lesen WebP ohne Änderung am Lader, weil die Dateinamen aus `cast.json` und `look.json` kommen.
+- **Gleiche Bilder teilen sich einen Platz** (`packCast`): in der Besetzung sind 1644 von 8062 Bildern (19 % der Fläche) bildpunktgleich zu einem anderen (z. B. gespiegelte oder wiederholte Posen). Sie zeigen auf dasselbe Rechteck, nur der Ankerpunkt bleibt je Name. Das spart auch Speicher am Handy: sieben Seiten wurden sechs.
+- **Drei Worker statt einem** (`scripts/cf-embed.mjs`, `scripts/cf-deploy.mjs`): nach den zwei Schritten blieb das Paket bei gzip 14662 KiB, verlustfrei geht es nicht weiter (Probe mit fast verlustfreier Stufe: nur 14 % mehr, und nicht pixelgleich). Das Skript verteilt die Dateien nach gepackter Grösse: Haupt-Worker (Seite, Skripte, kleine Bilder) bis 6 MiB, der Rest auf Teil-Worker `chrome-reaver-s1`, `-s2` (je höchstens 6 MiB). Der Haupt-Worker leitet deren Pfade per Service-Binding weiter (Pfad, Cache-Kopf und ETag kommen unverändert vom Teil-Worker). `npm run deploy` rollt erst die Teile aus, zuletzt den Haupt-Worker.
+- **Nicht gewählt:** Gegnerbilder beim Start backen (Backzeit der Besetzung rund 120 s auf dem Build-Rechner, am Handy untragbar); kürzere Schlüssel in den JSON-Dateien (gzip packt sie schon auf einen Bruchteil, Gewinn klein).
+
+Messung (`wrangler deploy --dry-run`, gzip): Haupt-Worker 5771 KiB, Teil 1 4879 KiB, Teil 2 4011 KiB, jeder weit unter 10 MiB (Ziel unter 8 MiB je Worker erfüllt); vorher ein Worker mit 22638 KiB. Ladezeit am Handy: der Spieler lädt dieselben Pfade, jetzt etwa 40 % weniger Bytes für die Bilder. Der Sprung über den Teil-Worker kostet im selben Rechenzentrum nur einen internen Aufruf.
+
+Begründung: Auftrag des Orchestrators (Paket unter die Grenze, ohne sichtbare Änderung und ohne schlechtere Ladezeit). Hinweis für das Ausrollen: beim ersten Mal entstehen zwei neue Worker `chrome-reaver-s1` und `-s2`; die Cache-Version in `public/sw.js` vorher hochzählen (neue Dateinamen `*.webp`).

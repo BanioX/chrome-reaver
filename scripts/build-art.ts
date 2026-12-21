@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { encodePng } from './png';
+import { encodePng, encodeWebp } from './png';
 import { Canvas2, Img, lerpPose, pose, projectPoint, type Pose, type V3 } from '../src/art/voxel';
 import { renderStack } from '../src/art/raster';
 import { HUMAN_ANIMS, ENEMY_ANIMS } from '../src/art/humanoid';
@@ -121,16 +121,18 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
 {
   const t1 = Date.now();
   const sets = setsFor(STARTER_LOOK).map((id) => bakeSet(STARTER_LOOK, id));
-  for (const f of readdirSync(OUT)) if (/^look\d+\.png$/.test(f)) unlinkSync(join(OUT, f));
+  for (const f of readdirSync(OUT)) if (/^look\d+\.(png|webp)$/.test(f)) unlinkSync(join(OUT, f));
   let n = 0;
-  const metas = sets.map((s) => {
-    const files = s.pixels.map((px, i) => {
-      const f = `look${n++}.png`;
-      writeFileSync(join(OUT, f), encodePng(s.pages[i].w, s.pages[i].h, new Uint8Array(px.buffer)));
-      return f;
-    });
-    return { key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res, files };
-  });
+  const metas: unknown[] = [];
+  for (const s of sets) {
+    const files: string[] = [];
+    for (let i = 0; i < s.pixels.length; i++) {
+      const f = `look${n++}.webp`;
+      writeFileSync(join(OUT, f), await encodeWebp(s.pages[i].w, s.pages[i].h, new Uint8Array(s.pixels[i].buffer)));
+      files.push(f);
+    }
+    metas.push({ key: s.key, set: s.set, kind: s.kind, dirs: s.dirs, anims: s.anims, frames: s.frames, pages: s.pages, res: s.res, files });
+  }
   writeFileSync(join(OUT, 'look.json'), JSON.stringify({ sig, key: lookKey(STARTER_LOOK), look: STARTER_LOOK, sets: metas }));
   console.log(`Start-Aussehen: ${sets.length} Saetze, ${n} Seiten in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
 }
@@ -146,16 +148,18 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
     const m = groupMiB(packed, g);
     if (m > CAST_MIB[g]) throw new Error(`Besetzung, Gruppe ${g}: ${m.toFixed(1)} MiB (hoechstens ${CAST_MIB[g]} MiB)`);
   }
-  for (const f of readdirSync(OUT)) if (/^cast\d+\.png$/.test(f)) unlinkSync(join(OUT, f));
-  const tex = packed.pages.map((pg, pi) => {
+  for (const f of readdirSync(OUT)) if (/^cast\d+\.(png|webp)$/.test(f)) unlinkSync(join(OUT, f));
+  const tex: { image: string; format: string; size: { w: number; h: number }; scale: number; frames: unknown[] }[] = [];
+  for (let pi = 0; pi < packed.pages.length; pi++) {
+    const pg = packed.pages[pi];
     const hh = usedHeight(packed, pi);
-    writeFileSync(join(OUT, `cast${pi}.png`), encodePng(pg.w, hh, new Uint8Array(pg.px.buffer, 0, pg.w * hh * 4)));
+    writeFileSync(join(OUT, `cast${pi}.webp`), await encodeWebp(pg.w, hh, new Uint8Array(pg.px.buffer, 0, pg.w * hh * 4)));
     const frames = Object.entries(packed.frames).filter(([, f]) => f.p === pi).map(([name, f]) => ({
       filename: name, frame: { x: f.x, y: f.y, w: f.w, h: f.h }, rotated: false, trimmed: false,
       spriteSourceSize: { x: 0, y: 0, w: f.w, h: f.h }, sourceSize: { w: f.w, h: f.h }, pivot: { x: f.ax / f.w, y: f.ay / f.h },
     }));
-    return { image: `cast${pi}.png`, format: 'RGBA8888', size: { w: pg.w, h: hh }, scale: 1, frames };
-  });
+    tex.push({ image: `cast${pi}.webp`, format: 'RGBA8888', size: { w: pg.w, h: hh }, scale: 1, frames });
+  }
   writeFileSync(join(OUT, 'cast.json'), JSON.stringify({ textures: tex, meta: { app: 'chrome-reaver build-art cast' } }));
   writeFileSync(join(OUT, 'castmeta.json'), JSON.stringify({ sig, ...manifest, pages: tex.map((t) => t.size), groupPages: packed.groupPages }));
   console.log(`Besetzung: ${ce.length} Bilder auf ${packed.pages.length} Seiten (Gegner ${packed.groupPages.enemy.length}, ${groupMiB(packed, 'enemy').toFixed(1)} MiB; Boss ${packed.groupPages.boss.length}, ${groupMiB(packed, 'boss').toFixed(1)} MiB) in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
