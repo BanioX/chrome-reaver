@@ -167,6 +167,10 @@ Node auf diesem Rechner (Cloud-Container, 4 Kerne), Null in Fassung D2, ein warm
 
 Was die Zahlen sagen: Der teuerste Fall aus Teil 2.1 (zwei Hämmer, geschätzt +14,7 MiB und +0,7 s bis zum ersten Bild bei Drossel 4x) kostet jetzt +8,4 MiB gegenüber Hammer und Pulsgewehr und gleich viel Zeit bis zum ersten Bild, weil der Hammer die Sätze der Klinge nutzt. Zwei Fernkampfwaffen sind der billigste Bau (ein gemeinsamer Satz). Der Bau von heute kostet nichts mehr. Bei Drossel 4x steht das erste Bild nach rund 1,6 bis 3 s (geschätzt), der Hangar backt vor dem ersten Raum. `npm run art` (Start-Aussehen) unverändert 9 Sätze, 13 Seiten. Die Simulation (`npm run sim`) gibt für den Bau von heute dieselben Zahlen wie vor Teil 2.2.
 
+### Spieltest 21.12.2026 am iPhone (E-077)
+
+Rückmeldung des Besitzers nach Teil 1.2: rote Ziel-Linien der Gegner stören, um Null ein grauer eckiger Kasten. Behoben: Linien standardmässig aus (Einstellung «Ziel-Linien der Gegner»), statt dessen ein kurzes Aufblitzen am Gegner vor dem Schuss; Licht- und Scheinkarte tasten bilinear statt in Pixelblöcken ab. Offen: Zielen von Hand statt automatischem Ziel (eigene Sitzung).
+
 ### Worker-Paket verkleinern (E-074, 21.12.2026)
 
 | Schritt | gzip des Pakets |

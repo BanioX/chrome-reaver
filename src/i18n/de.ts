@@ -133,6 +133,8 @@ export const de: Record<string, string> = {
   'set.quality.low': "Niedrig",
   'set.chroma': "Farbsäume",
   'set.chroma.hint': "Kurzes Farbversetzen bei starken Treffern.",
+  'set.aimLines': "Ziel-Linien der Gegner",
+  'set.aimLines.hint': "Fernkämpfer und Rammer zeigen ihre Schusslinie quer durch den Raum. Aus: nur ein kurzes Aufblitzen am Gegner vor dem Schuss.",
   'set.colorblind': "Farbschwäche-Hilfe",
   'set.colorblind.hint': "Warnflächen orange und gestreift, Seltenheiten in unterscheidbaren Farben.",
   'set.difficulty': "Schwierigkeit",

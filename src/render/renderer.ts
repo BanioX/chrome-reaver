@@ -46,6 +46,8 @@ export interface RenderSettings {
   shake: number;
   /** Farbschwäche-Hilfe: Warnflächen orange und gestreift */
   colorblind?: boolean;
+  /** Ziel-Linien der Gegner quer durch den Raum (aus: nur ein Aufblitzen am Gegner vor dem Schuss, E-077) */
+  aimLines?: boolean;
   bloom: boolean;
   /** Weniger Blitze (Barrierefreiheit) */
   calm: boolean;
@@ -57,7 +59,7 @@ export interface RenderSettings {
 }
 export const defaultRenderSettings = (): RenderSettings => ({ shake: 1, bloom: true, calm: false, chroma: true, dmgNumbers: true, lights: true });
 /** Aus den gespeicherten Einstellungen */
-export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm || osReducedMotion(), chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind });
+export const renderSettingsFrom = (s: { shake: number; bloom: boolean; calm: boolean; chroma: boolean; dmgNumbers: boolean; lights: boolean; colorblind?: boolean; aimLines?: boolean }): RenderSettings => ({ shake: s.shake, bloom: s.bloom, calm: s.calm || osReducedMotion(), chroma: s.chroma, dmgNumbers: s.dmgNumbers, lights: s.lights, colorblind: s.colorblind, aimLines: !!s.aimLines });
 /** the system setting "reduce motion" counts as the game's own setting */
 function osReducedMotion(): boolean { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }
 
@@ -82,6 +84,8 @@ interface DynLight { x: number; y: number; r: number; color: number; t: number; 
 const BOSS_VIEW = { top: 86, below: 14, margin: 6, mid: 1, side: 30, minZoom: 0.8 } as const;
 /** telegraph fill: start alpha and growth to the hit (at most 0.25 together, drawn below the figures) */
 const TEL_FILL0 = 0.07, TEL_FILL = 0.18;
+/** seconds before the shot in which the enemy flashes instead of the aim line (E-077) */
+const AIM_FLASH = 0.35;
 /** floating labels: merge window (s), "same spot" distance (world px, manhattan), labels per spot */
 const LABEL_MERGE = 0.4, LABEL_NEAR = 26, LABEL_MAX = 3;
 const FOE_MAP: Record<number, number> = { 0xff2f6e: P.hostile, 0xff7ad9: P.molten, 0xff3355: P.red, 0xff8a2a: P.orange };
@@ -262,6 +266,10 @@ export class Renderer {
       if (scene.textures.exists('glowmap')) scene.textures.remove('glowmap');
       this.glowTex = scene.textures.addDynamicTexture('glowmap', 400, 240);
       this.glowImg = scene.add.image(0, 0, 'glowmap').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_LIGHT + 1).setOrigin(0.5);
+      // the maps are smooth gradients drawn 2x (medium, high) to 4x (low) enlarged: without this the game-wide
+      // smoothPixelArt samples them as blocks, and the light around Null shows as a grey box with hard edges
+      // (playtest 21.12.2026 on iPhone, E-077); bilinear makes it run out soft and round on every tier
+      for (const t of [this.lightTex, this.glowTex]) if (t) { t.setSmoothPixelArt(false); t.setFilter(Phaser.Textures.FilterMode.LINEAR); }
     }
     this.flashImg = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 1).setDepth(DEPTH_TEXT + 10).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.gradeRect = scene.add.rectangle(0, 0, 4000, 4000, 0x000000, 1).setDepth(DEPTH_TEXT + 9).setAlpha(0).setVisible(false);
@@ -1276,6 +1284,23 @@ export class Renderer {
     }
   }
 
+  /**
+   * Small warning at the enemy instead of an aim line (E-077): in the last AIM_FLASH s of the windup a bright point
+   * grows at the muzzle side with a short tick in the aim direction (at most about 9 world px long), the last 0.1 s
+   * it blinks white. Readable for the dodge, nothing crosses the room.
+   */
+  private aimFlash(g: Phaser.GameObjects.Graphics, e: { x: number; y: number; z: number; face: number }, t01: number, c: number, life: number): void {
+    const left = (1 - t01) * life;
+    if (left > AIM_FLASH) return;
+    const k = 1 - left / AIM_FLASH, v = this.view;
+    const ang = e.face + this.rot, ca = Math.cos(ang), sa = Math.sin(ang);
+    const sx = v.vx(e.x, e.y) + ca * 10, sy = v.vy(e.x, e.y) + sa * 10 - 9 - (e.z || 0);
+    const col = left < 0.1 && Math.floor(this.t * 30) % 2 === 0 ? 0xffffff : c;
+    g.fillStyle(col, 0.35 + 0.5 * k); g.fillCircle(sx, sy, 2 + 3 * k);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(sx, sy, 0.6 + 0.9 * k);
+    g.lineStyle(1.5, col, 0.9); g.lineBetween(sx + ca * 3, sy + sa * 3, sx + ca * (3 + 6 * k), sy + sa * (3 + 6 * k));
+  }
+
   /** Farbschwäche-Hilfe: diagonale Streifen in einer Warnfläche */
   private hatch(g: Phaser.GameObjects.Graphics, sx: number, sy: number, a: { r: number; a: number; b: number; shape: number }, c: number): void {
     g.lineStyle(1, c, 0.55);
@@ -1311,6 +1336,10 @@ export class Renderer {
           // unblockable (area flag bit 1): thicker, flickering white edge
           const unb = a.team === 0 && (a.flags & 1) !== 0;
           g.lineStyle(cb || unb ? 2.5 : 1.5, unb && Math.floor(this.t * 8) % 2 ? 0xffffff : c, 0.95);
+          // aim lines of ordinary enemies (gunners, rammers): off by default (playtest 21.12.2026, E-077); instead a
+          // short flash at the enemy itself just before the shot, never a line through the room. Bosses keep theirs.
+          const own = a.shape === 1 && a.team === 0 && a.owner >= 0 ? w.enemies[a.owner] : undefined;
+          if (own && !own.boss && !this.settings.aimLines) { this.aimFlash(g, own, t01, c, a.life); break; }
           if (cb) this.hatch(g, sx, sy, a, c);
           if (a.shape === 1) {
             const ang = a.a + this.rot, len = a.b;

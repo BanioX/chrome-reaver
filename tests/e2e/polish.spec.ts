@@ -201,3 +201,19 @@ test('H6: jedes Einsatz-Ende meldet sich genau einmal bei der automatischen Qual
   expect(await seam()).toEqual({ starts: 2, ends: 2 });
   expect(errs).toEqual([]);
 });
+
+// Spieltest 21.12.2026 (E-077): no aim lines of ordinary enemies by default, the light around Null samples smooth
+test('Spieltest 21.12.: Ziel-Linien aus, Licht und Schein ohne Pixelblöcke', async ({ browser }) => {
+  for (const q of ['medium', 'low']) {
+    const page = await newPage(browser, PHONE);
+    const errs = watch(page);
+    await fresh(page, `/?play&safe&seed=7&q=${q}`);
+    await waitWorld(page);
+    const st = await page.evaluate(() => { const r = (window as unknown as RV).reaver.scene.rend; return { aim: !!r.settings.aimLines, light: r.lightTex?.smoothPixelArt, glow: r.glowTex?.smoothPixelArt }; });
+    expect(st).toEqual({ aim: false, light: false, glow: false });
+    // an enemy still aims at Null: the line telegraph stays in the logic (the bot reads it), only the screen drops it
+    await expect.poll(() => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.fast(0.1); return r.world.areas.some((a: any) => a.alive && a.kind === 'telegraph' && a.shape === 1); }), { timeout: 60_000 }).toBe(true);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  }
+});

@@ -20,7 +20,7 @@ const TABS: SetTab[] = ['audio', 'video', 'controls', 'touch', 'access', 'game']
 let tab: SetTab = 'audio';
 
 type NumKey = 'music' | 'sfx' | 'voice' | 'shake' | 'hitstop' | 'aimAssist' | 'textSize';
-type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'lights' | 'autoCharged' | 'autoFire' | 'rumble';
+type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'lights' | 'aimLines' | 'autoCharged' | 'autoFire' | 'rumble';
 
 export function settingsScreen(app: App, back?: () => void): void {
   const s = app.settings;
@@ -133,7 +133,7 @@ export function settingsScreen(app: App, back?: () => void): void {
         h('button.btn.small.ghost', { 'data-key': 't-reset', onclick: () => { s.touch = freshSettings().touch; changed(true); } }, t('set.reset')),
       ];
       case 'access': return [
-        slider('textSize', 0.85, 1.4, 0.05, pct), toggle('colorblind'), toggle('calm'),
+        slider('textSize', 0.85, 1.4, 0.05, pct), toggle('aimLines'), toggle('colorblind'), toggle('calm'),
         h('p.dim.small', t('set.accessInfo')),
       ];
       case 'game': {

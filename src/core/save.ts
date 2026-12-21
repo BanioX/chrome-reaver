@@ -19,7 +19,7 @@ import { validateItem } from './items';
 
 /** 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL` */
 export const SAVE_VERSION = 3;
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
 export interface Settings {
@@ -31,6 +31,8 @@ export interface Settings {
   keys: Record<Action, string[]>;
   touch: { size: number; opacity: number; left: boolean; offX: number; offY: number };
   vibration: boolean; showFps: boolean; lights: boolean;
+  /** Ziel-Linien der Gegner quer durch den Raum (Standard aus, Spieltest 21.12.2026, E-077) */
+  aimLines: boolean;
   /** Bildqualitaet: automatisch (nach Geraet und Bildrate) oder fest (src/render/quality.ts) */
   quality: 'auto' | 'high' | 'medium' | 'low';
   /** Bevorzugte Steuerungshilfe (automatisch, Tastatur, Gamepad, Touch) */
@@ -59,7 +61,7 @@ export function freshSettings(): Settings {
     version: SETTINGS_VERSION, music: 0.7, sfx: 0.85, voice: 0.8, shake: 1, hitstop: 1,
     bloom: true, scanlines: true, chroma: true, calm: false, colorblind: false, dmgNumbers: true, textSize: 1, lang: 'auto',
     keys: structuredClone(DEFAULT_KEYS), touch: { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 },
-    vibration: true, showFps: false, lights: true, quality: 'auto', prompts: 'auto', aimAssist: 1,
+    vibration: true, showFps: false, lights: true, aimLines: false, quality: 'auto', prompts: 'auto', aimAssist: 1,
     autoCharged: true, autoFire: false, rumble: true,
   };
 }
@@ -269,5 +271,7 @@ export function migrateSettings(raw: unknown): Settings {
   out.touch = { ...base.touch, ...(s.touch ?? {}) };
   // Version 2: der Schalter für Regen und Nebel der Stadt-Kulisse ist weg (die Fabrik hat keinen Regen)
   delete (out as unknown as Record<string, unknown>).rain;
+  // Version 5: Ziel-Linien der Gegner sind neu und standardmaessig aus (E-077)
+  if (typeof out.aimLines !== 'boolean') out.aimLines = base.aimLines;
   return out;
 }

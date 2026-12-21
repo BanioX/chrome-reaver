@@ -490,3 +490,14 @@ Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede änd
 Messung (Node, dieser Rechner, ein warmer Lauf je Satz; Faktor zu Chromium mit Drossel 4x rund 4,9, Teil 1.2): siehe `docs/ROADMAP.md`, Abschnitt «Teil 2.2».
 
 Begründung: Auftrag Teil 2.2 (Zielbild R1, R2, R3 «zwei Fernkampfwaffen feuern unabhängig», R8 «gespiegelt beim Backen, nie als umgeklapptes Bild»).
+
+## E-077 Spieltest 21.12.2026 am iPhone: Ziel-Linien der Gegner aus, Licht um Null weich (21.12.2026)
+
+**Spieltest (Besitzer, iPhone quer, Stand `cb2c178`, Teil 1.2), wörtlich:** «Die Roten Indikatoren der Gegner nerven das muss ich nie sehen ausweichen ist intuitiv aber aktuell ist schiessen und so immer auto target das mag ich nicht» und «Dann mein Held hat komischen graubox 4eck wo lichtmässig wie mitleuft also schatten». Auf seinen Bildern: rote Linien quer durch den Raum (die Warnflächen der Schützen und Rammer), um Null ein heller, eckiger Kasten, der mitläuft. Das Zielen von Hand kommt in einer eigenen Sitzung.
+
+Gewählt (nach E-070 als Annahme der Bau-Sitzung; der Besitzer kann jede ändern):
+- **Ziel-Linien standardmässig aus.** Die Linien-Warnung gewöhnlicher Gegner (Pulsgewehr-Salve, Rammstoss, Schnitt im Sprint, Laser: Form 1) wird nicht mehr als Streifen durch den Raum gezeichnet. Statt dessen blitzt der Gegner in den letzten 0,35 s vor dem Schuss an der Mündung auf: ein wachsender Punkt mit kurzem Strich in Schussrichtung (höchstens rund 9 Welt-Bildpunkte), die letzten 0,1 s weiss flackernd (`aimFlash` in `src/render/renderer.ts`). Dazu leuchtet der Gegner beim Ausholen wie bisher auf. Kreise und Kegel (Nahkampf, Bomben) und alle Warnungen der Bosse bleiben, sie zeigen eine Fläche, keine Linie quer durch den Raum. Die Logik ändert sich nicht: die Warnfläche lebt weiter, Bot und Simulation lesen sie wie bisher.
+- **Einstellung «Ziel-Linien der Gegner»** (aus/an) unter Barrierefreiheit, Deutsch und Englisch über `t()`. Einstellungen Version 5 (`aimLines`, Standard aus, `migrateSettings`, Test in `tests/unit/save.test.ts`).
+- **Der graue Kasten** kam aus der Lichtkarte: das Spiel läuft mit `smoothPixelArt` (Phaser 4), und das galt auch für die Licht- und Scheinkarte. Sie hat die halbe (hoch, mittel) oder ein Viertel (niedrig) der Auflösung und wird 2- bis 5-fach aufgezogen; mit `smoothPixelArt` wird sie in Blöcken abgetastet statt verlaufen, das helle Licht um Null zeigt so Treppen und harte Kanten. Beide Karten tasten jetzt bilinear ab (`setSmoothPixelArt(false)`, `LINEAR`), auf allen drei Stufen. Belegt mit Bildern 844x390, dreifache Pixeldichte, `q=medium` und `q=low`, vorher und nachher; Browser-Test in `tests/e2e/polish.spec.ts`.
+
+Begründung: Sein Satz «ausweichen ist intuitiv»: die Linien kosten Ruhe im Bild und sagen ihm nichts, was er nicht schon liest. Ein kleines Zeichen am Gegner hält das Ausweichen fair, ohne den Raum zu durchschneiden. Wer die Linien will, schaltet sie ein.

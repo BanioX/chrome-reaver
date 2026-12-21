@@ -133,6 +133,8 @@ export const en: Record<string, string> = {
   'set.quality.low': "Low",
   'set.chroma': "Color fringes",
   'set.chroma.hint': "Brief color split on heavy hits.",
+  'set.aimLines': "Enemy aim lines",
+  'set.aimLines.hint': "Gunners and rammers show their line of fire across the room. Off: just a short flash on the enemy before the shot.",
   'set.colorblind': "Color vision aid",
   'set.colorblind.hint': "Orange striped warning zones, distinguishable rarity colors.",
   'set.difficulty': "Difficulty",
