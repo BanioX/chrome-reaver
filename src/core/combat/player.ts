@@ -91,6 +91,8 @@ export function updatePlayer(w: World, dt: number): void {
     else if (i.ax || i.ay) p.aim = Math.atan2(i.ay, i.ax);
     else if (i.mx || i.my) p.aim = Math.atan2(i.my, i.mx);
   }
+  // shot down or done in the air: the jets go out and Null drops
+  if ((p.state === 'dead' || p.state === 'victory') && p.z > 0) { p.jetting = false; p.z = Math.max(0, p.z - 90 * dt); }
   if (p.state === 'dead' || p.state === 'victory') { p.vx *= 0.8; p.vy *= 0.8; return; }
   updateGun(w, dt);
   const st = p.state;

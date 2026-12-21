@@ -645,3 +645,7 @@ Begründung: Zielbild R14 («die Puppe gross in der Mitte»), R6 (ein Aufbau fü
 ## E-085
 **Laufzeit-Sätze der Gegner gehen über ein Canvas auf die Grafikkarte, nicht als ImageBitmap (21.12.2026).**
 Seit E-083 zeichnete das Spiel Gegner, Wracks und Teile zum Teil mit hart abgeschnittenen, grell leuchtenden Klötzen. Im Vergleich derselben Szene (Flug-Aufnahme) verschwinden sie ohne die ImageBitmaps; der wahrscheinliche Grund ist, dass WebGL ein ImageBitmap beim Hochladen nicht mit dem Alpha verrechnet. Preis: das Hochladen läuft wieder im Hauptthread (höchstens eine Seite je `FOE_BAKE.uploadGap` Bilder), wie bei Null seit jeher. Ein Test hält ImageBitmaps fern.
+
+## E-086
+**Fliegen liegt seitlich in der Flugrichtung (21.12.2026).**
+Rückmeldung des Besitzers zum alten Flug: viel Licht, «wie ein Fleck», nicht wie Fliegen; zum neuen Video: «Neuer flug deutlich besser» (als Ja gewertet, Annahme). Ab etwa 45 px/s kippt Null in drei Stufen in die Flugrichtung, die Figur wird 14 px höher gezeichnet als die Spielhöhe (nur Zeichnung: eigene Schüsse, Mündungsfeuer und Hiebbogen gehen mit), Strahl und Licht sind klein. Wer im Flug nach hinten schiesst, richtet sich zum Ziel auf, weil die liegende Haltung keinen Zielarm hat. Offen: In der Schräglage wirken die dünnen Teile der Figur ausgefranst; feinere Abtastung beim Backen ändert daran nichts.

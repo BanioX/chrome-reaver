@@ -114,6 +114,8 @@ export class PoseState {
         // hovering stands upright, the faster Null flies the flatter the body lies
         const v = Math.hypot(p.vx, p.vy);
         if (v < 45 || p.jetFall || !count('full', 'fly')) { ps.full = 'launch'; ps.fullF = 99; break; }
+        // shooting backwards: upright and turned to the target (the flat pose has no aiming arm)
+        if (this.sinceShot < 0.5 && Math.cos(p.aim - p.face) < 0) { ps.full = 'launch'; ps.fullF = 99; ps.dirF = dirOf(p.aim + rot); break; }
         ps.full = 'fly'; ps.fullF = v < 85 ? 0 : v < 125 ? 1 : 2; ps.dirF = dirOf(p.face + rot);
         break;
       }

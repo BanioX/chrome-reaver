@@ -378,7 +378,7 @@ export class Renderer {
       case 'arc': {
         const side = e.k === 'atk2' || e.k === 'air' ? -1 : 1;
         const kind = e.k === 'atk5' || e.k === 'slam' || e.x2 >= 359 ? 2 : e.k === 'atk4' ? 3 : e.k === 'launch' ? 4 : e.k === 'atk3' ? 5 : e.k === 'heavy' ? 1 : 0;
-        this.addSlash(e.x, e.y, e.z + 9, e.a, e.v * 1.08, (e.x2 * Math.PI) / 180, side, kind, kcol, 0xffffff, kind === 1 ? 0.24 : 0.17);
+        this.addSlash(e.x, e.y, e.z + 9 + this.flyLift, e.a, e.v * 1.08, (e.x2 * Math.PI) / 180, side, kind, kcol, 0xffffff, kind === 1 ? 0.24 : 0.17);
         break;
       }
       case 'block':
@@ -546,7 +546,7 @@ export class Renderer {
     const p = this.w.player, b = this.pv.body;
     const ox = this.pv.ok ? b.gripX : 0, oy = this.pv.ok ? b.gripY : -14;
     void ox;
-    const fx = p.x + Math.cos(a) * 10, fy = p.y + Math.sin(a) * 10, z = p.z + Math.max(6, -oy);
+    const fx = p.x + Math.cos(a) * 10, fy = p.y + Math.sin(a) * 10, z = p.z + this.flyLift + Math.max(6, -oy);
     this.parts.spawn({ x: fx, y: fy, z, life: charged ? 0.1 : 0.05, frame: 'fx/glow', color: charged ? 0xffffff : OWN.col, s0: charged ? 0.7 : 0.35, s1: 0.1, a0: 0.95 });
     if (charged) {
       this.parts.spawn({ x: fx, y: fy, z, life: 0.16, frame: 'fx/ring', color: OWN.charged, s0: 0.1, s1: 0.6, a0: 0.9 });
@@ -986,36 +986,38 @@ export class Renderer {
       if (sx < -hw || sx > hw || sy < -hh || sy > hh + 60) { if (im0?.visible) im0.setVisible(false); continue; }
       // own: cyan with white core (charged: white-cyan, bigger, streak); enemy: furnace orange, dark core, round
       const own = q.team === 1, kind = q.kind;
+      // own shots are drawn from the lifted figure in flight (the lift is drawing only)
+      const z = own ? q.z + this.flyLift : q.z;
       const col = own ? (kind === 'charged' ? OWN.charged : kind === 'reflect' ? OWN.reflect : OWN.col) : foe(q.color, FOE.col);
       // plain enemy bolt: batched glow + dark core (BoltBatch), no image of its own
       if (!own && !SHAPED.has(kind)) {
         if (im0?.visible) im0.setVisible(false);
-        this.boltBatch.add(sx, sy - q.z, col);
-        if ((this.seed & 7) === 0 && this.tier.trails) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
+        this.boltBatch.add(sx, sy - z, col);
+        if ((this.seed & 7) === 0 && this.tier.trails) this.parts.spawn({ x: q.x, y: q.y, z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
         continue;
       }
       const ang = Math.atan2(q.vy, q.vx) + this.rot;
       const im = im0 ?? this.projSlot(i);
-      im.setVisible(true).setPosition(sx, sy - q.z).setTint(col);
+      im.setVisible(true).setPosition(sx, sy - z).setTint(col);
       if (own && abilityProj(q, im, ang, this.t)) { /* ability look */ }
       else switch (kind) {
-        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arc(gf, sx, sy - q.z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
+        case 'wave': im.setFrame('fx/ring').setScale(q.r / 26, q.r / 18).setRotation(ang).setAlpha(0.9); this.arc(gf, sx, sy - z, q.r * 1.2, ang, 1.4, col, 2.5, 0.9); break;
         case 'laser': im.setFrame('fx/beam').setScale(1.5, 1).setRotation(ang).setAlpha(1); break;
         case 'bomb': im.setFrame('fx/glowS').setScale(0.9 + Math.sin(this.t * 20) * 0.3).setAlpha(1); break;
         case 'ring': im.setFrame('fx/ring').setScale(q.r / 30).setRotation(0).setAlpha(0.7); break;
         case 'shot': im.setFrame('fx/spark').setScale(1.5, 0.8).setRotation(ang).setAlpha(1); break;
         // strong round (E-048): a big white-cyan bolt with a long bright tail, clearly heavier than the plain shot
         case 'charged': im.setFrame('fx/spark').setScale(3.8, 1.9).setRotation(ang).setAlpha(1);
-          gf.lineStyle(4, OWN.charged, 0.35); gf.lineBetween(sx - Math.cos(ang) * 26, sy - q.z - Math.sin(ang) * 26, sx, sy - q.z);
-          gf.lineStyle(1.5, 0xffffff, 0.8); gf.lineBetween(sx - Math.cos(ang) * 16, sy - q.z - Math.sin(ang) * 16, sx, sy - q.z); break;
+          gf.lineStyle(4, OWN.charged, 0.35); gf.lineBetween(sx - Math.cos(ang) * 26, sy - z - Math.sin(ang) * 26, sx, sy - z);
+          gf.lineStyle(1.5, 0xffffff, 0.8); gf.lineBetween(sx - Math.cos(ang) * 16, sy - z - Math.sin(ang) * 16, sx, sy - z); break;
         case 'reflect': im.setFrame('fx/spark').setScale(2, 1.1).setRotation(ang).setAlpha(1); break;
         default:
           // own plain shot (enemy bolts: BoltBatch, an orange glow with a dark core, never confused with own shots)
           im.setFrame('fx/glowS').setScale(0.9).setRotation(0).setAlpha(1);
       }
       if (!this.tier.trails) continue;
-      if (own && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.12, frame: 'fx/dot', color: col, s0: kind === 'charged' ? 1.4 : 0.9, s1: 0.2 });
-      else if (!own && (this.seed & 7) === 0) this.parts.spawn({ x: q.x, y: q.y, z: q.z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
+      if (own && (this.seed & 3) === 0) this.parts.spawn({ x: q.x, y: q.y, z, life: 0.12, frame: 'fx/dot', color: col, s0: kind === 'charged' ? 1.4 : 0.9, s1: 0.2 });
+      else if (!own && (this.seed & 7) === 0) this.parts.spawn({ x: q.x, y: q.y, z, life: 0.15, frame: 'fx/dot', color: col, s0: 1, s1: 0.3 });
     }
     this.boltBatch.end();
   }
@@ -1138,11 +1140,12 @@ export class Renderer {
     const blink = p.iframes > w.real && s !== 'dash' && s !== 'finisher' && !this.tearFx.cu.on && Math.floor(this.t * 30) % 2 === 0;
     // shadow: dark, a bit wider than the body, shrinks with height; the cyan ring finds Null in a crowd
     // in flight the figure is drawn higher than the logic height and the shadow shrinks: that gap reads as altitude
-    this.flyLift += ((s === 'jet' && !p.jetFall ? 14 : 0) - this.flyLift) * (1 - Math.exp(-dt * 9));
+    // (an air hit keeps the flight, so it keeps the lift too)
+    this.flyLift += ((p.jetting && !p.jetFall && s !== 'dead' && z > 0 ? 14 : 0) - this.flyLift) * (1 - Math.exp(-dt * 9));
     const h = z + this.flyLift;
     this.pShadow.setPosition(sx, sy).setScale(0.62 - Math.min(0.3, h / 100), 0.5 - Math.min(0.18, h / 180)).setAlpha(0.95 - Math.min(0.35, h / 110));
     this.pRing.setPosition(sx, sy).setScale(1.1, 0.6).setAlpha(s === 'dead' ? 0 : 0.62 + Math.sin(this.t * 4) * 0.08).setTint(p.overclock > 0 ? P.cyanL : P.cyan);
-    if (s === 'jet' || p.jetting) this.jetFrame(dt, h);
+    if (s !== 'dead' && (s === 'jet' || p.jetting)) this.jetFrame(dt, h);
     const ok = this.pv.draw(w, dt, sx, sy, blink ? 0.55 : 1, this.flyLift);
     const b = this.pv.body;
     if (ok && s !== 'dead' && RIM.ownOn) { this.rimSrc[0] = b.lower; this.rimSrc[1] = b.back; this.rimSrc[2] = b.upper; this.pRim.draw(this.rimSrc, blink ? 0.4 : 1); } else this.pRim.hide();
@@ -1153,7 +1156,7 @@ export class Renderer {
       const sil = this.pSil;
       sil.begin();
       if (hidden) { sil.add(b.lower); sil.add(b.back); sil.add(b.upper); sil.add(b.wR); sil.add(b.wL); sil.add(b.wTrophy); }
-      sil.end(hidden, sx, sy - 18 - z, DEPTH_GLOW - 10, blink ? 0.45 : 0.85);
+      sil.end(hidden, sx, sy - 18 - h, DEPTH_GLOW - 10, blink ? 0.45 : 0.85);
       this.gBlade.clear();
       this.addLight(p.x, p.y, 34, P.cyan, 0.02);
       return;

@@ -34,7 +34,10 @@ const frames = async (count) => {
 const key = (k, on) => (on ? page.keyboard.down(k) : page.keyboard.up(k));
 await frames(15);
 await key('Space', true); await frames(30);          // abheben und schweben
-await key('KeyD', true); await frames(40);           // nach rechts
+await key('KeyD', true); await frames(20);           // nach rechts
+await page.mouse.move(780, 190); await page.mouse.down({ button: 'right' }); await frames(14);   // vorwärts schiessen
+await page.mouse.move(60, 190); await frames(14); await page.mouse.up({ button: 'right' });      // nach hinten schiessen
+await page.mouse.down(); await frames(3); await page.mouse.up(); await frames(14);              // Hieb aus dem Flug
 await key('KeyS', true); await frames(14); await key('KeyD', false); await frames(10);
 await key('KeyA', true); await frames(8); await key('KeyS', false); await frames(45); // nach links
 await key('KeyW', true); await key('KeyA', false); await frames(25); await key('KeyW', false);

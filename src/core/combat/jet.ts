@@ -99,7 +99,12 @@ function flyBy(w: World, dx: number, dy: number): void {
   const p = w.player, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
   for (let k = 0; k < n; k++) {
     p.x += dx / n; p.y += dy / n;
-    if (w.level.collide(p.x, p.y, p.r, out2, false, true)) { p.x = out2[0]; p.y = out2[1]; }
+    if (w.level.collide(p.x, p.y, p.r, out2, false, true)) {
+      // against a wall the speed into it is gone: Null does not stay lying flat at full speed on the spot
+      const nx = out2[0] - p.x, ny = out2[1] - p.y, len = Math.hypot(nx, ny);
+      if (len > 1e-6) { const into = (p.vx * nx + p.vy * ny) / len; if (into < 0) { p.vx -= (into * nx) / len; p.vy -= (into * ny) / len; } }
+      p.x = out2[0]; p.y = out2[1];
+    }
   }
 }
 
