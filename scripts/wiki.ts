@@ -12,12 +12,13 @@ import { dirname, join, relative } from 'node:path';
 import {
   ROOT, x, T, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, type Lang,
 } from './doclib';
-import { weaponTable, abilityTable, makerTable, partTable, propTable, legendTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
+import { weaponTable, abilityTable, makerTable, partTable, signatureTable, affixTable, unitTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
 import { wikiPictures } from './artshots';
 import { MELEE } from '../src/data/melee';
 import { ENEMIES } from '../src/data/enemies';
 import { BOSSES } from '../src/data/bosses';
 import { CHARGE_R4, DUAL_FIRE, HAND_SWAP } from '../src/data/balance';
+import { UNITS } from '../src/data/units';
 
 const CHECK = process.argv.includes('--check');
 const WIKI = join(ROOT, 'wiki');
@@ -38,8 +39,8 @@ interface PageDef { file: Record<Lang, string>; title: Record<Lang, string>; bui
 const basics = (l: Lang): string[] => [
   x(l, 'Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreissen, den eigenen Körper daraus bauen. Was ein Gegner trägt, kannst du haben.',
     'Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear parts off enemies, build your own body from them. What an enemy wears, you can have.'), '',
-  x(l, '**Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Lagerräumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Körperteile zweier Hersteller, Legenden und eine Signatur.',
-    '**State: phase 2.** One mission in the factory zone with fight, elite and cache rooms and the boss Mahlwerk. Blade, hammer, pulse rifle and scatter arm, body parts of two makers, legendaries and one signature.'), '',
+  x(l, `**Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Vorratsräumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Körperteile zweier Hersteller, ${UNITS.length} feste Einheiten und eine Signatur.`,
+    `**State: phase 2.** One mission in the factory zone with fight, elite and cache rooms and the boss Mahlwerk. Blade, hammer, pulse rifle and scatter arm, body parts of two makers, ${UNITS.length} fixed units and one signature.`), '',
   pic('hero', 'Null'), '',
   `## ${x(l, 'Ablauf', 'Flow')}`, '',
   x(l, '1. Im Titel auf Spielen drücken und einen der drei Plätze wählen (neues Spiel, laden, exportieren, importieren, löschen).',
@@ -86,15 +87,13 @@ const enemies = (l: Lang): string[] => [
 ];
 
 const gear = (l: Lang): string[] => [
-  x(l, 'Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abriss immer, und zwar genau das Teil, das der Gegner trug. Ein Fund lässt sich im Feld sofort anlegen.',
-    'What an enemy wears, you can have: a tear always drops weapons and body parts, exactly the part the enemy wore. A find can be equipped in the field at once.'), '',
+  x(l, 'Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abriss immer, und zwar genau die Einheit, die der Gegner trug. Ein Fund lässt sich im Feld sofort anlegen.',
+    'What an enemy wears, you can have: a tear always drops weapons and body parts, exactly the unit the enemy wore. A find can be equipped in the field at once.'), '',
   `## ${x(l, 'Waffen', 'Weapons')}`, '', ...weaponTable(l), '',
   `## ${x(l, 'Fähigkeiten', 'Abilities')}`, '', ...abilityTable(l), '',
   `## ${x(l, 'Hersteller und Körperteile', 'Makers and body parts')}`, '', ...makerTable(l), '', ...partTable(l), '',
-  `## ${x(l, 'Eigenschaften', 'Properties')}`, '', ...propTable(l), '',
-  `## ${x(l, 'Legendäre Eigenschaften', 'Legendary properties')}`, '', ...legendTable(l), '',
+  `## ${x(l, 'Feste Einheiten', 'Fixed units')}`, '', ...unitTable(l), '',
   `## ${x(l, 'Signaturen', 'Signatures')}`, '', ...signatureTable(l), '',
-  `## ${x(l, 'Beute', 'Loot')}`, '', ...dropTable(l), '',
 ];
 
 const missions = (l: Lang): string[] => [

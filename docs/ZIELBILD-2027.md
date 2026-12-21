@@ -23,6 +23,7 @@ Sinngemäss in seinen Worten (20.12.2026):
 - **Kein Mehrspieler in Version 1.0** (Abschnitt 8 nennt den späteren Weg).
 - **Kein eigener Wellen-Modus in Version 1.0.** Arenen haben schon Wellen; gekämpft wird aktiv mit zwei Händen.
 - **Zweiter Leitsatz neben dem ersten: Zwei Hände. Nimm, was du willst.**
+- **Anspruch: ein hochwertiges Indie-Spiel** (Besitzer, 21.12.2026: «mein Spiel muss Triple AAA indie game sein!»). Wenig Inhalt, aber jeder Teil poliert: keine Bildfehler (Regelbuch, Testen, Regel 11), Held und Gegner in derselben Technik und im selben Massstab, jeder Treffer mit Bild, Ton und Gefühl. Lieber ein Teil weniger als ein Teil unfertig.
 - **Grundsatz für alle Inhalte: Vielfalt soll sich multiplizieren, nicht addieren.** In Version 1.0 ergeben 7 Waffenfamilien 28 Paare, ohne dass ein Paar eigenen Inhalt braucht.
 
 ## 3. Die Regeln des Zielbilds

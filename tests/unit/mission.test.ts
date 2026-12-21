@@ -26,7 +26,7 @@ describe('mission graph (design 4.1)', () => {
     expect(nodeOf(g, 1).next).toHaveLength(2);
     expect(nodeOf(g, 2).reward).not.toEqual(nodeOf(g, 3).reward);
     expect(nodeOf(g, 4).script).toBe('first_cache');
-    expect(nodeOf(g, 4).reward.kind).toBe('legend');
+    expect(nodeOf(g, 4).reward.kind).toBe('items'); // Teil 3.1a: no legendaries any more, the cache door shows items
   });
 
   it('later missions are seeded, reproducible and layered', () => {

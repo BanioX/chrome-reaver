@@ -8,17 +8,43 @@ import type { ItemSeed, Rarity, StatId } from '../core/types';
 import type { ItemCompare, StatDelta } from '../core/power';
 import type { WeaponLine } from '../core/fieldswap';
 import { statDef } from '../data/stats';
+import { findProp } from '../data/props';
+import { propValue } from '../core/items';
 import { RARITY } from '../art/palette';
 import { CAST, groundFrame } from '../render/cast';
 import { h } from './dom';
 import { t } from '../i18n';
 
-/** Display name of an item: base name (maker shown separately) */
-export const itemName = (it: { base: string }): string => t('w.' + it.base);
+/** Display name of an item: the name of its fixed unit (Teil 3.1a), else the base name */
+export const itemName = (it: { base: string; unit?: string }): string => (it.unit ? t('u.' + it.unit) : t('w.' + it.base));
 export const rarityCss = (r: Rarity): string => `var(--r-${r})`;
 /** Rarity tag: shape sign + name, in the rarity colour (shape for colour-blind players, A§10) */
 export function rarityTag(r: Rarity): HTMLElement {
   return h('span.rtag', { 'data-r': r }, h('i', RARITY[r]?.shape ?? ''), t('rar.' + r));
+}
+/**
+ * Tag of a fixed unit (Teil 3.1a, R13): no rarity any more. A signature keeps its glow tag; every other unit shows
+ * its slot and maker ("Klinge · Ferrox").
+ */
+export function unitTag(it: { rarity: Rarity; maker: string; base: string; slot: string }): HTMLElement {
+  if (it.rarity === 'signature') return rarityTag('signature');
+  const kind = it.slot === 'melee' || it.slot === 'ranged' ? t('w.' + it.base) : t('slot.' + it.slot);
+  return h('span.rtag.unit', { 'data-r': 'normal' }, kind + ' · ' + t('mk.' + it.maker));
+}
+/** The fixed effect of a unit as text: "+9 % Haltungsschaden · +4 Panzer" (its fixed properties) */
+export function effectText(it: Pick<ItemSeed, 'props' | 'gs'>): string {
+  const out: string[] = [];
+  for (const p of it.props ?? []) {
+    const d = findProp(p.id);
+    if (!d) continue;
+    out.push(deltaStr(d.stat, 0, propValue(d, p.roll, it.gs)) + ' ' + t('stat.' + d.stat));
+  }
+  return out.join(' · ');
+}
+/** Effect line of a unit card (null when it has none) */
+export function effectLine(it: Pick<ItemSeed, 'props' | 'gs'>): HTMLElement | null {
+  const tx = effectText(it);
+  return tx ? h('p.cc-fx', h('small.dim', t('card.effect') + ' '), tx) : null;
 }
 
 let tex: Phaser.Textures.TextureManager | null = null;
@@ -97,6 +123,8 @@ const fmtDmg = (v: number): string => (v < 10 ? (Math.round(v * 10) / 10).toFixe
  * level, quality and number of properties against the equipped item; null when there is nothing to say.
  */
 export function edgeLine(find: ItemSeed, eq: ItemSeed | null): HTMLElement | null {
+  // Teil 3.1a: fixed units have no item level, quality or rolled properties to compare; the effect line says it
+  if (find.unit) return null;
   if (find.rarity !== 'legendary' && find.rarity !== 'signature' && find.rarity !== 'ancient') return null;
   const parts: string[] = [];
   const np = (i: ItemSeed): number => i.props?.length ?? 0;

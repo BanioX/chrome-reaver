@@ -13,7 +13,7 @@ import { emptyIntent } from '../src/core/intent';
 import { TEST_RUN } from '../src/data/arenas';
 import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
 import { BOT_BUILDS, BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
-import { BUILD_TIME_RATIO, DUAL_FIRE, HAND_SWAP, CHARGE_R4, CYCLE_TARGET, TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
+import { BUILD_TIME_RATIO, DUAL_FIRE, HAND_SWAP, CHARGE_R4, CYCLE_TARGET, TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
@@ -120,7 +120,6 @@ L.push(
   row('Raumzeit Kampf und Elite (Median, gemischt)', `${ROOM_TIME_TARGET.join(' bis ')} s`, `${n0(avgMixed.roomAll)} s`, rangeOk(avgMixed.roomAll, ROOM_TIME_TARGET)),
   row('Sekunden zwischen Belohnungen (Median, gemischt)', `höchstens ${REWARD_GAP_TARGET} s`, `${n1(avgMixed.rewardGap)} s`, avgMixed.rewardGap >= 0 && avgMixed.rewardGap <= REWARD_GAP_TARGET),
   row('Erster Abriss und erstes Anlegen (alle Profile, schlechtester Median)', `höchstens ${FIRST_TEAR_TARGET} s`, `${n0(Math.max(...avgCells.map((c) => Math.max(c.firstTear, c.firstEquip))))} s`, avgCells.every((c) => c.firstTear >= 0 && c.firstEquip >= 0 && Math.max(c.firstTear, c.firstEquip) <= FIRST_TEAR_TARGET)),
-  row('Erste Legende (alle Profile, schlechtester Median)', `höchstens ${FIRST_LEGEND_TARGET / 60} min`, `${n0(Math.max(...avgCells.map((c) => c.firstLegend)))} s`, avgCells.every((c) => c.firstLegend >= 0 && c.firstLegend <= FIRST_LEGEND_TARGET)),
   row('Abrisse im ersten Einsatz (Mittel, gemischt)', `${TEARS_TARGET.join(' bis ')}`, n1(avgMixed.firstTears), within(avgMixed.firstTears, TEARS_TARGET)),
   row('Funde im Lager nach dem ersten Einsatz (Mittel, gemischt)', `${FINDS_TARGET.join(' bis ')}`, n1(avgMixed.firstFinds), within(avgMixed.firstFinds, FINDS_TARGET)),
   row('Signatur aus dem ersten Bosssieg (gemischt)', 'jeder Lauf', `${avgMixed.sigFirstBoss} von ${RUNS}`, avgMixed.sigFirstBoss === RUNS),
@@ -140,9 +139,9 @@ L.push(
   '',
   '## Alle Stufen und Profile',
   '',
-  `| Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zäh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Legende (s) | 1. Signatur (s) |`,
-  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
-  ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstLegend)} | ${n0(c.firstSig)} |`),
+  `| Stufe | Profil | Siege | Tode | Einsatz (s) | normal (s) | zäh (s) | Elite (s) | Boss (s) | Raum Kampf (s) | Raum Elite (s) | Finisher je Raum | Abrisse je Elite | Belohnung alle (s) | 1. Abriss (s) | 1. Anlegen (s) | 1. Signatur (s) |`,
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  ...cells.map((c) => `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${c.wins} von ${c.missions} | ${c.deaths} | ${n0(c.missionTime)} | ${n1(c.kills.normal)} | ${n1(c.kills.tough)} | ${n1(c.kills.elite)} | ${n0(c.boss)} | ${n0(c.roomFight)} | ${n0(c.roomElite)} | ${n1(c.finPerRoom)} | ${n1(c.tearsPerElite)} | ${n1(c.rewardGap)} | ${n0(c.firstTear)} | ${n0(c.firstEquip)} | ${n0(c.firstSig)} |`),
   '',
   'Tötungszeit: vom ersten Treffer bis zum Tod, Median. Die Elite des ersten Einsatzes bricht mit Absicht schneller (E-041); sie zählt zur Elite-Tötungszeit und hat zusätzlich eine eigene Zeile bei den Zielen. Boss: Kampfzeit bis zum Sieg (Median der gewonnenen Bosskämpfe). Raumzeiten ohne Kisten- und Bossraum. Belohnungen: Funde mit Inszenierung, Abrisse, Anlegen, geöffnete Kisten.',
   '',

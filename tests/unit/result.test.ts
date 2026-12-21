@@ -23,7 +23,7 @@ describe('mission result (result screen data)', () => {
     expect(r.rooms).toBe(1);
     expect(r.total).toBeGreaterThan(1);
     expect(r.credits).toBe(25);
-    expect(r.finds.map((f) => f.rarity)).toEqual(['rare', 'normal']);
+    expect(r.finds.map((f) => f.unit).sort()).toEqual(['press_bolt', 'spark_pulse']);
     for (const f of r.finds) expect(s.save.stash.some((i) => i.uid === f.uid)).toBe(true);
   });
 });

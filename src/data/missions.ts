@@ -34,7 +34,7 @@ export const FIRST_MISSION: readonly FixedRoom[] = [
   { layer: 1, kind: 'elite', reward: { kind: 'elite', slot: 'ranged' }, script: 'first_elite', next: [2, 3] },
   { layer: 2, kind: 'fight', reward: { kind: 'items', slot: 'melee', n: 1 }, script: 'first_light', next: [4] },
   { layer: 2, kind: 'fight', reward: { kind: 'credits' }, script: 'first_light', next: [4] },
-  { layer: 3, kind: 'cache', reward: { kind: 'legend', n: 3 }, script: 'first_cache', next: [5, 6] },
+  { layer: 3, kind: 'cache', reward: { kind: 'items', n: 3 }, script: 'first_cache', next: [5, 6] },
   { layer: 4, kind: 'fight', reward: { kind: 'items', slot: 'torso', n: 1 }, script: 'first_late', next: [7] },
   { layer: 4, kind: 'elite', reward: { kind: 'elite' }, script: 'first_late', next: [7] },
   { layer: 5, kind: 'boss', reward: { kind: 'boss' }, next: [] },

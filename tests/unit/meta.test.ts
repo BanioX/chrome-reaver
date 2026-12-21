@@ -1,13 +1,14 @@
+import { unitItem, scrapSurplus } from '../../src/core/units';
+import { UNIT_SCRAP } from '../../src/data/units';
 import { describe, expect, it } from 'vitest';
 import { fresh } from '../../src/core/save';
 import {
-  autoSalvageOverflow, equip, finishRoom, finishRun, kitCtxOf, pickup, pickupItem, recordBossKill, recordKill, salvage,
-  salvageAll, saveRunState, setLocked, startRun, takeDrop, unequip, unequippedCount,
+  equip, finishRoom, finishRun, kitCtxOf, pickup, pickupItem, recordBossKill, recordKill, salvage,
+  salvageAll, saveRunState, setLocked, startRun, takeDrop, unequip,
 } from '../../src/core/meta';
 import { buildKit } from '../../src/core/kit';
-import { Rng } from '../../src/core/rng';
-import { lootCtx, rollItem, sigPityKey } from '../../src/core/loot';
-import { SALVAGE_SCRAP, STASH_CAP } from '../../src/data/balance';
+import { lootCtx, sigPityKey } from '../../src/core/loot';
+import { SALVAGE_SCRAP } from '../../src/data/balance';
 import type { ItemSeed, MissionGraph, MissionSpec } from '../../src/core/types';
 
 const seed = (o: Partial<ItemSeed> = {}): ItemSeed =>
@@ -60,17 +61,23 @@ describe('meta: hangar operations', () => {
     const leg = salvage(pickup(fresh(), seed({ rarity: 'legendary', legend: { id: 'beam_ender', tier: 1 } })), [4]);
     expect(leg.shards).toBeGreaterThan(0);
   });
-  it('overflow: beyond the cap the lowest go first, never locked or legendary', () => {
+  it('collection cap (Teil 3.1a, R13): beyond 2 of a weapon unit or 1 of another unit the rest becomes scrap, equipped stay', () => {
     let s = fresh();
-    const rng = new Rng(3);
-    for (let i = 0; i < STASH_CAP + 20; i++) s = pickup(s, rollItem({ rarity: i < 5 ? 'legendary' : i < 30 ? 'rare' : 'normal' }, ctx, rng));
-    s = setLocked(s, s.stash[s.stash.length - 1].uid, true);
-    const out = autoSalvageOverflow(s);
-    expect(unequippedCount(out)).toBe(STASH_CAP);
-    expect(out.stash.filter((i) => i.rarity === 'legendary').length).toBe(5);
-    expect(out.stash.filter((i) => i.rarity === 'rare').length).toBe(25);
-    expect(out.stash.some((i) => i.locked)).toBe(true);
-    expect(out.stash.length).toBe(STASH_CAP + 3);
+    for (let i = 0; i < 4; i++) s = pickup(s, unitItem('rust_edge'));
+    for (let i = 0; i < 3; i++) s = pickup(s, unitItem('rivet_head'));
+    s = pickup(s, unitItem('emergency_reactor'));
+    const last = s.stash.filter((i) => i.unit === 'rust_edge').at(-1)!.uid;
+    s = equip(s, last, 'handL');
+    const scrap0 = s.scrap;
+    const out = scrapSurplus(s);
+    const n = (u: string): number => out.stash.filter((i) => i.unit === u).length;
+    expect(n('rust_edge')).toBe(2);
+    expect(out.stash.some((i) => i.uid === last)).toBe(true);
+    expect(n('rivet_head')).toBe(1);
+    expect(n('emergency_reactor')).toBe(1);
+    expect(n('proto_blade')).toBe(1);
+    expect(out.scrap - scrap0).toBe(5 * UNIT_SCRAP.unit);
+    expect(scrapSurplus(out)).toEqual(out);
   });
 });
 
@@ -96,7 +103,13 @@ describe('meta: run operations', () => {
     s = recordBossKill(s, 'mahlwerk');
     s = finishRun(s, true);
     expect(s.run).toBeNull();
-    expect(s.stash.length).toBe(6);
+    // Teil 3.1a: per unit at most 2 weapons or 1 other item stay (starter units + cache finds), the rest became scrap
+    const per = new Map<string, { n: number; cap: number }>();
+    for (const it of [...fresh().stash, ...a.drop.items]) {
+      const e = per.get(it.unit!) ?? { n: 0, cap: it.slot === 'melee' || it.slot === 'ranged' ? 2 : 1 };
+      e.n++; per.set(it.unit!, e);
+    }
+    expect(s.stash.length).toBe([...per.values()].reduce((m, e) => m + Math.min(e.n, e.cap), 0));
     expect(s.stats.wins).toBe(1);
     expect(s.flags.firstMission).toBe(1);
     expect(s.last?.time).toBe(60);

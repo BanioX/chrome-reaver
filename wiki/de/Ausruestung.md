@@ -1,7 +1,7 @@
 <!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
 # Ausrüstung
 
-Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abriss immer, und zwar genau das Teil, das der Gegner trug. Ein Fund lässt sich im Feld sofort anlegen.
+Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abriss immer, und zwar genau die Einheit, die der Gegner trug. Ein Fund lässt sich im Feld sofort anlegen.
 
 ## Waffen
 
@@ -48,7 +48,7 @@ Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abri
 | Ferrox | Genietetes Industrieeisen, Rost und helle Schablonenschrift. Viel Panzer und Struktur. |
 | Nivex | Glatte weiss-blaue Keramik mit feinen Lichtlinien. Starke Schilde, hohes Tempo. |
 
-| Teil | Platz | Hersteller | Grundwerte (GS 1) | Beschreibung |
+| Teil | Platz | Hersteller | Grundwerte | Beschreibung |
 |---|---|---|---|---|
 | Ferrox-Schädel | Kopf | Ferrox | Struktur 10, Panzer 10, Kritische Trefferchance 2 % | Genietete Eisenhaube mit schmalem Sehschlitz. |
 | Ferrox-Kessel | Torso | Ferrox | Struktur 30, Panzer 25, Widerstand Kinetisch 6 % | Dicker Rumpfpanzer aus Industrieeisen. |
@@ -62,54 +62,38 @@ Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abri
 | Nivex-Düsen | Rücken | Nivex | Schild 15, Schild-Erholung 3, Dash-Abklingzeit -0,1 | Schubdüsen, die den Dash schneller aufladen. |
 | Reaktor Mk1 | Kern | – | Ladungsgewinn 5 %, Schild 5 | Einfacher Ladungskern. Noch ohne Exo-Rahmen. |
 
-## Eigenschaften
+## Feste Einheiten
 
-| Eigenschaft | Spanne (GS 1) | wächst mit GS | Plätze |
-|---|---|---|---|
-| Struktur | 8 – 16 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
-| Schild | 6 – 12 | ja | Kopf, Torso, Arme, Beine, Rücken, Kern |
-| Panzer | 5 – 10 | ja | Kopf, Torso, Arme, Beine, Rücken |
-| Schild-Erholung | 2 – 5 | ja | Torso, Rücken, Kern |
-| Nahkampfschaden | 4 % – 9 % | nein | Nahkampfwaffe, Arme, Torso |
-| Fernkampfschaden | 4 % – 9 % | nein | Fernkampfwaffe, Arme, Kopf |
-| Fähigkeitsschaden | 5 % – 10 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kern, Rücken |
-| Kritische Trefferchance | 2 % – 5 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kopf |
-| Kritischer Schaden | 10 % – 25 % | nein | Nahkampfwaffe, Fernkampfwaffe, Kopf |
-| Angriffstempo | 3 % – 7 % | nein | Nahkampfwaffe, Arme |
-| Haltungsschaden | 5 % – 12 % | nein | Nahkampfwaffe, Arme |
-| Tempo | 400 % – 900 % | nein | Beine, Rücken |
-| Abklingzeit-Verkürzung | 3 % – 6 % | nein | Kopf, Kern, Rücken |
-| Ladungsgewinn | 5 % – 12 % | nein | Kern, Nahkampfwaffe, Arme |
-| Widerstand Kinetisch | 4 % – 8 % | nein | Torso, Beine, Arme |
-| Widerstand Energie | 4 % – 8 % | nein | Torso, Kopf, Rücken |
+| Einheit | Art | Hersteller | Fähigkeiten | Effekt | Woher |
+|---|---|---|---|---|---|
+| Prototyp-Klinge | Klinge | Ferrox | Wirbelschnitt, Sturmstich | Haltungsschaden 9,2 % | Start |
+| Prototyp-Puls | Pulsgewehr | Nivex | Fächersalve, Stasismine | Fernkampfschaden 7 % | Start |
+| Rostschneide | Klinge | Ferrox | Wirbelschnitt, Sprunghieb | Haltungsschaden 9,2 % | von Gegnern getragen |
+| Glasklinge | Klinge | Nivex | Sprunghieb, Klingenwelle | Kritische Trefferchance 3,8 % | von Gegnern getragen |
+| Pressbolzen | Hammer | Ferrox | Beben, Sprungschmetterer | Haltungsschaden 9,2 % | von Gegnern getragen |
+| Stossbär | Hammer | Nivex | Hammerwirbel, Schockfeld | Fähigkeitsschaden 8 % | von Gegnern getragen |
+| Funkenpuls | Pulsgewehr | Nivex | Fächersalve, Überlaststrahl | Kritischer Schaden 19 % | von Gegnern getragen |
+| Nietpuls | Pulsgewehr | Ferrox | Wachdrohne, Stasismine | Fernkampfschaden 7 % | von Gegnern getragen |
+| Streukanone | Schrotarm | Ferrox | Wuchtschuss, Rückstosssprung | Fernkampfschaden 7 % | von Gegnern getragen |
+| Splitterarm | Schrotarm | Nivex | Splittermine, Glutatem | Fähigkeitsschaden 8 % | von Gegnern getragen |
+| Schredderfaust | Schredderfaust | Ferrox | Mahlstrom, Schrottschuss | Nahkampfschaden 7,5 %, Haltungsschaden 9,9 % | Boss |
+| Notreaktor | Kern | Ferrox | – | Ladungsgewinn 8,5 % | Start |
+| Nietkopf | Kopf | Ferrox | – | Panzer 9 | von Gegnern getragen |
+| Kesselbrust | Torso | Ferrox | – | Struktur 14,4 | von Gegnern getragen |
+| Pressarme | Arme | Ferrox | – | Nahkampfschaden 7 % | von Gegnern getragen |
+| Stampfbeine | Beine | Ferrox | – | Widerstand Kinetisch 6,4 % | von Gegnern getragen |
+| Schlotrücken | Rücken | Ferrox | – | Fähigkeitsschaden 8 % | von Gegnern getragen |
+| Glasvisier | Kopf | Nivex | – | Kritische Trefferchance 3,8 % | von Gegnern getragen |
+| Schalenbrust | Torso | Nivex | – | Schild 10,8 | von Gegnern getragen |
+| Spulenarme | Arme | Nivex | – | Angriffstempo 5,4 % | von Gegnern getragen |
+| Gleitbeine | Beine | Nivex | – | Tempo 7 | von Gegnern getragen |
+| Funkenrücken | Rücken | Nivex | – | Schild-Erholung 4,3 | von Gegnern getragen |
 
-Eigenschaften je Seltenheit: Normal 1, Verstärkt 2, Selten 3, Legendär 3, Signatur 2, Satzteil 3, Uralt 4.
-
-## Legendäre Eigenschaften
-
-| Legende | Platz | Wirkstufe 1 | Wirkstufe 5 |
-|---|---|---|---|
-| Lichtschnitt | Nahkampfwaffe | Am Ende der Kette: Feuert einen Strahl: 150 % Energie-Schaden, 150 px weit. | Am Ende der Kette: Feuert einen Strahl: 320 % Energie-Schaden, 210 px weit. |
-| Fussangel | Beine | Beim Dash (höchstens alle 0.8 s): Legt eine Mine: 140 % Explosiv-Schaden im Radius 40 px. | Beim Dash (höchstens alle 0.8 s): Legt eine Mine: 300 % Explosiv-Schaden im Radius 56 px. |
-| Zielsucher | Kopf | Bei kritischem Treffer: Markiert das Ziel für 3 s: 10 % mehr Schaden (Fernkampf). | Bei kritischem Treffer: Markiert das Ziel für 5 s: 20 % mehr Schaden (Fernkampf). |
-| Sogwirbel | Fernkampfwaffe | Fähigkeiten mit Wirbel: Schaden +5 %, Radius +6, Sog +60, zieht Gegner heran, endet in einer Explosion. | Fähigkeiten mit Wirbel: Schaden +25 %, Radius +14, Sog +140, zieht Gegner heran, endet in einer Explosion. |
+Jeder Fund ist eine feste Einheit mit immer denselben Werten. Von jeder Waffe darfst du 2 Stück besitzen (eine je Hand), von allem anderen 1. Was darüber hinausgeht, wird nach dem Einsatz von selbst Schrott.
 
 ## Signaturen
 
 | Signatur | Quelle | Fähigkeiten | Passiv |
 |---|---|---|---|
 | Schredderfaust | Mahlwerk | Mahlstrom, Schrottschuss | Fähigkeiten mit Wirbel: Abschüsse lassen doppelten Schrott fallen. |
-
-## Beute
-
-| Quelle | Seltenheiten | Mindestens | Gegenstände | Was er trug |
-|---|---|---|---|---|
-| Gegner besiegt | Normal 70 %, Verstärkt 22 %, Selten 7 %, Legendär 1 % | Normal | 1 % | ja |
-| Abriss | Normal 55 %, Verstärkt 30 %, Selten 12 %, Legendär 3 % | Normal | 1 | ja |
-| Elite besiegt | Selten 80 %, Legendär 20 % | Selten | 1 | ja |
-| Lager-Container | Verstärkt 40 %, Selten 45 %, Legendär 15 % | Verstärkt | 3 | nein |
-| Abriss am Boss | Selten 70 %, Legendär 30 % | Selten | 1 | ja |
-| Boss besiegt | Selten 70 %, Legendär 30 % | Selten | 1 | nein |
-
-Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach 12 seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach 4 Fehlversuchen.
 

@@ -8,7 +8,7 @@ import type { Session } from '../../core/session';
 import { h, fmtTime, fmtNum } from '../dom';
 import { glyph } from '../glyphs';
 import { t } from '../../i18n';
-import { itemIcon, itemName, rarityTag } from '../itemui';
+import { itemIcon, itemName, unitTag } from '../itemui';
 
 /** finds shown as tiles; the rest is counted */
 const MAX_FINDS = 18;
@@ -31,7 +31,7 @@ export function resultScreen(app: App, ss: Session): void {
       ),
       h('small.dim', { style: 'text-align:center' }, t('res.finds') + ' · ' + finds.length),
       h('div.res-finds',
-        ...(finds.length ? finds.slice(0, MAX_FINDS).map((f) => h('div.res-find', { 'data-r': f.rarity }, itemIcon(f, 28), h('div', h('b', itemName(f)), h('div', rarityTag(f.rarity))))) : [h('p.dim', t('res.none'))]),
+        ...(finds.length ? finds.slice(0, MAX_FINDS).map((f) => h('div.res-find', { 'data-r': f.rarity }, itemIcon(f, 28), h('div', h('b', itemName(f)), h('div', unitTag(f))))) : [h('p.dim', t('res.none'))]),
         finds.length > MAX_FINDS ? h('div.res-find.dim', t('res.more', { n: finds.length - MAX_FINDS })) : null,
       ),
       h('div.res-btns',

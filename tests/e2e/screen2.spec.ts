@@ -41,12 +41,13 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await expect(page.locator('.hangar-screen')).toBeVisible();
   await page.locator('.hangar-screen .btn.big').click();
   await waitWorld(page);
-  // two legendary head parts with their special text and many stat rows are found and taken (the first mission's head slot is empty)
+  // two head units with their fixed effect and stat rows are found and taken (the first mission's head slot is empty)
   for (let k = 0; k < 2; k++) {
     const n = await page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length);
     await page.evaluate((i) => {
       const w = (window as unknown as RV).reaver.world as any, p = w.player;
-      w.dropItem({ base: 'ferrox_head', slot: 'head', maker: 'ferrox', rarity: 'legendary', gs: 3 + i, quality: 60, props: ['p_ranged_dmg', 'p_crit_chance', 'p_crit_dmg', 'p_cdr', 'p_res_energy'].map((id) => ({ id, roll: 0.7 })), legend: { id: 'crit_mark', tier: 3 } }, p.x + 6, p.y + 4);
+      const u = i ? { base: 'nivex_head', maker: 'nivex', unit: 'glass_visor', prop: 'p_crit_chance' } : { base: 'ferrox_head', maker: 'ferrox', unit: 'rivet_head', prop: 'p_armor' };
+      w.dropItem({ base: u.base, slot: 'head', maker: u.maker, rarity: 'normal', gs: 3, quality: 60, props: [{ id: u.prop, roll: 0.6 }], unit: u.unit }, p.x + 6, p.y + 4);
     }, k);
     await expect.poll(() => page.evaluate(() => !!((window as unknown as RV).reaver.session as any).offer), { timeout: 30_000 }).toBe(true);
     await page.evaluate(() => ((window as unknown as RV).reaver.session as any).take());
@@ -57,8 +58,8 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
   await page.locator('.result-screen [data-act=hangar]').click();
   await expect(page.locator('.hangar-screen')).toBeVisible();
-  // the hangar opens on the find: a legendary card with its special text, the equip button fully in view
-  await expect(page.locator('.item-card .cc-legend')).toBeVisible();
+  // the hangar opens on the find: a unit card with its fixed effect, the equip button fully in view
+  await expect(page.locator('.item-card .cc-fx')).toBeVisible();
   expect(await equipInView(page)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect.poll(() => equipInView(page)).toBe(true);

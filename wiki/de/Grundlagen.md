@@ -3,7 +3,7 @@
 
 Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreissen, den eigenen Körper daraus bauen. Was ein Gegner trägt, kannst du haben.
 
-**Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Lagerräumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Körperteile zweier Hersteller, Legenden und eine Signatur.
+**Stand: Phase 2.** Ein Einsatz in der Fabrikzone mit Kampf-, Elite- und Vorratsräumen und dem Boss Mahlwerk. Klinge, Hammer, Pulsgewehr und Schrotarm, Körperteile zweier Hersteller, 22 feste Einheiten und eine Signatur.
 
 <img src="../img/hero.png" alt="Null" width="186" height="216">
 

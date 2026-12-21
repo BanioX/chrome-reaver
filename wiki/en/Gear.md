@@ -1,7 +1,7 @@
 <!-- Automatisch erzeugt aus den Spieldaten (npm run wiki). Nicht von Hand bearbeiten. -->
 # Gear
 
-What an enemy wears, you can have: a tear always drops weapons and body parts, exactly the part the enemy wore. A find can be equipped in the field at once.
+What an enemy wears, you can have: a tear always drops weapons and body parts, exactly the unit the enemy wore. A find can be equipped in the field at once.
 
 ## Weapons
 
@@ -48,7 +48,7 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 | Ferrox | Riveted industrial iron, rust and pale stencils. Lots of armor and structure. |
 | Nivex | Smooth white-blue ceramic with thin light lines. Strong shields, high speed. |
 
-| Part | Slot | Maker | Base stats (IL 1) | Description |
+| Part | Slot | Maker | Base stats | Description |
 |---|---|---|---|---|
 | Ferrox Skull | Head | Ferrox | Structure 10, Armor 10, Critical chance 2% | Riveted iron hood with a narrow eye slit. |
 | Ferrox Boiler | Torso | Ferrox | Structure 30, Armor 25, Kinetic resistance 6% | Thick hull plating of industrial iron. |
@@ -62,54 +62,38 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 | Nivex Thrusters | Back | Nivex | Shield 15, Shield regeneration 3, Dash cooldown -0.1 | Thrusters that recharge the dash faster. |
 | Reactor Mk1 | Core | – | Charge gain 5%, Shield 5 | Simple charge core. No Exo-Frame yet. |
 
-## Properties
+## Fixed units
 
-| Property | Range (IL 1) | grows with IL | Slots |
-|---|---|---|---|
-| Structure | 8 – 16 | yes | Head, Torso, Arms, Legs, Back, Core |
-| Shield | 6 – 12 | yes | Head, Torso, Arms, Legs, Back, Core |
-| Armor | 5 – 10 | yes | Head, Torso, Arms, Legs, Back |
-| Shield regeneration | 2 – 5 | yes | Torso, Back, Core |
-| Melee damage | 4% – 9% | no | Melee weapon, Arms, Torso |
-| Ranged damage | 4% – 9% | no | Ranged weapon, Arms, Head |
-| Ability damage | 5% – 10% | no | Melee weapon, Ranged weapon, Core, Back |
-| Critical chance | 2% – 5% | no | Melee weapon, Ranged weapon, Head |
-| Critical damage | 10% – 25% | no | Melee weapon, Ranged weapon, Head |
-| Attack speed | 3% – 7% | no | Melee weapon, Arms |
-| Posture damage | 5% – 12% | no | Melee weapon, Arms |
-| Speed | 400% – 900% | no | Legs, Back |
-| Cooldown reduction | 3% – 6% | no | Head, Core, Back |
-| Charge gain | 5% – 12% | no | Core, Melee weapon, Arms |
-| Kinetic resistance | 4% – 8% | no | Torso, Legs, Arms |
-| Energy resistance | 4% – 8% | no | Torso, Head, Back |
+| Unit | Kind | Maker | Abilities | Effect | Source |
+|---|---|---|---|---|---|
+| Prototype Blade | Blade | Ferrox | Whirl Cut, Storm Thrust | Posture damage 9.2% | Start |
+| Prototype Pulse | Pulse Rifle | Nivex | Burst Volley, Stasis Mine | Ranged damage 7% | Start |
+| Rust Edge | Blade | Ferrox | Whirl Cut, Leap Strike | Posture damage 9.2% | worn by enemies |
+| Glass Edge | Blade | Nivex | Leap Strike, Blade Wave | Critical chance 3.8% | worn by enemies |
+| Press Bolt | Hammer | Ferrox | Quake, Leap Smash | Posture damage 9.2% | worn by enemies |
+| Shock Ram | Hammer | Nivex | Hammer Whirl, Shock Field | Ability damage 8% | worn by enemies |
+| Spark Pulse | Pulse Rifle | Nivex | Burst Volley, Overload Beam | Critical damage 19% | worn by enemies |
+| Rivet Pulse | Pulse Rifle | Ferrox | Sentry Drone, Stasis Mine | Ranged damage 7% | worn by enemies |
+| Scatter Cannon | Scatter Arm | Ferrox | Slug Blast, Recoil Jump | Ranged damage 7% | worn by enemies |
+| Splinter Arm | Scatter Arm | Nivex | Shrapnel Mine, Ember Breath | Ability damage 8% | worn by enemies |
+| Shredder Fist | Shredder Fist | Ferrox | Maelstrom, Scrap Shot | Melee damage 7.5%, Posture damage 9.9% | Boss |
+| Emergency Reactor | Core | Ferrox | – | Charge gain 8.5% | Start |
+| Rivet Head | Head | Ferrox | – | Armor 9 | worn by enemies |
+| Boiler Chest | Torso | Ferrox | – | Structure 14.4 | worn by enemies |
+| Press Arms | Arms | Ferrox | – | Melee damage 7% | worn by enemies |
+| Stomp Legs | Legs | Ferrox | – | Kinetic resistance 6.4% | worn by enemies |
+| Stack Back | Back | Ferrox | – | Ability damage 8% | worn by enemies |
+| Glass Visor | Head | Nivex | – | Critical chance 3.8% | worn by enemies |
+| Shell Chest | Torso | Nivex | – | Shield 10.8 | worn by enemies |
+| Coil Arms | Arms | Nivex | – | Attack speed 5.4% | worn by enemies |
+| Glide Legs | Legs | Nivex | – | Speed 7 | worn by enemies |
+| Spark Back | Back | Nivex | – | Shield regeneration 4.3 | worn by enemies |
 
-Properties per rarity: Normal 1, Reinforced 2, Rare 3, Legendary 3, Signature 2, Set part 3, Ancient 4.
-
-## Legendary properties
-
-| Legend | Slot | Potency 1 | Potency 5 |
-|---|---|---|---|
-| Lightcut | Melee weapon | On chain end: Fires a beam: 150 % Energy damage, 150 px long. | On chain end: Fires a beam: 320 % Energy damage, 210 px long. |
-| Caltrop Step | Legs | On dash (at most every 0.8 s): Drops a mine: 140 % Explosive damage in a 40 px radius. | On dash (at most every 0.8 s): Drops a mine: 300 % Explosive damage in a 56 px radius. |
-| Seeker | Head | On critical hit: Marks the target for 3 s: 10 % more damage (ranged). | On critical hit: Marks the target for 5 s: 20 % more damage (ranged). |
-| Undertow | Ranged weapon | Whirl abilities: damage +5 %, radius +6, pull +60, pulls enemies in, ends in an explosion. | Whirl abilities: damage +25 %, radius +14, pull +140, pulls enemies in, ends in an explosion. |
+Every find is a fixed unit with always the same values. You may own 2 of each weapon (one per hand) and 1 of everything else. Anything beyond that turns into scrap after the mission by itself.
 
 ## Signatures
 
 | Signature | Source | Abilities | Passive |
 |---|---|---|---|
 | Shredder Fist | Mahlwerk | Maelstrom, Scrap Shot | Whirl abilities: kills drop double scrap. |
-
-## Loot
-
-| Source | Rarities | At least | Items | What it wore |
-|---|---|---|---|---|
-| Enemy killed | Normal 70%, Reinforced 22%, Rare 7%, Legendary 1% | Normal | 1% | yes |
-| Tear | Normal 55%, Reinforced 30%, Rare 12%, Legendary 3% | Normal | 1 | yes |
-| Elite killed | Rare 80%, Legendary 20% | Rare | 1 | yes |
-| Cache container | Reinforced 40%, Rare 45%, Legendary 15% | Reinforced | 3 | no |
-| Boss tear | Rare 70%, Legendary 30% | Rare | 1 | yes |
-| Boss killed | Rare 70%, Legendary 30% | Rare | 1 | no |
-
-A tear always drops the torn part. Guarantee: at the latest after 12 rare or better finds without a legendary, a legendary drops. The boss signature drops for sure on the first win, later guaranteed after 4 misses.
 

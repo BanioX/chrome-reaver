@@ -22,7 +22,7 @@ Enemies in the waves (weight): Slasher 30, Gunner 24, Breaker Drone 14, Shield G
 | 2 | Elite | Elite loot | Gunner, Shielded |
 | 3 | Fight | Item | – |
 | 3 | Fight | Credits | – |
-| 4 | Cache | Legendary | – |
+| 4 | Cache | Item | – |
 | 5 | Fight | Item | – |
 | 5 | Elite | Elite loot | – |
 | 6 | Boss | Boss loot | – |
