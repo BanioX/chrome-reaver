@@ -12,6 +12,7 @@ import { Vox, type V3 } from './voxel';
 import type { FigPart, FigRig } from './figure';
 import { forearmHidden, type BodyLook } from './look';
 import { bodyPiece } from './parts/registry';
+import { kLen } from './hires';
 import type { BodyPiece, Piece, Side } from './parts/types';
 
 /** Canonical hip height of the frame (root z) and waist height above it (upper half). */
@@ -28,7 +29,7 @@ const MOUNT_LEN: Record<MountId, number> = { mR: 16, mL: 10, sM: 14, sR: 10, tL:
 
 const DOT = new Vox(1, 1, 1);
 function mount(name: MountId, parent: string, socket: string, rest: V3 | undefined, joint: string): FigPart {
-  return { name, vox: DOT, pivot: [0, 0, 0], parent, socket, rest, joint, draw: false, sockets: { grip: [0, 0, 0], mid: [MOUNT_LEN[name] / 2, 0, 0] } };
+  return { name, vox: DOT, pivot: [0, 0, 0], parent, socket, rest, joint, draw: false, sockets: { grip: [0, 0, 0], mid: [kLen(MOUNT_LEN[name]) / 2, 0, 0] } };
 }
 
 function grid(radius: number, height: number, rootZ: number): { size: V3; root: V3 } {
@@ -92,9 +93,9 @@ function upperReach(b: Body): { reach: number; top: number } {
 
 export function upperRig(look: BodyLook): FigRig {
   const b = bodyOf(look);
-  const hips: FigPart = { name: 'hips', vox: DOT, pivot: [0, 0, 0], sockets: { waist: [0, 0, SHADE.waist] }, draw: false, joint: 'pelvis' };
+  const hips: FigPart = { name: 'hips', vox: DOT, pivot: [0, 0, 0], sockets: { waist: [0, 0, kLen(SHADE.waist)] }, draw: false, joint: 'pelvis' };
   const { reach, top } = upperReach(b);
-  return { parts: [hips, ...upperParts(look, b, 'hips', 'waist')], ...grid(reach, SHADE.rootZ + SHADE.waist + top, SHADE.rootZ) };
+  return { parts: [hips, ...upperParts(look, b, 'hips', 'waist')], ...grid(reach, kLen(SHADE.rootZ + SHADE.waist) + top, kLen(SHADE.rootZ)) };
 }
 
 /** Options of the full rig for KILN units (cast): team colour, lights out, hidden parts, extra pieces. */
@@ -109,5 +110,5 @@ export function fullRig(look: BodyLook, o: FullRigOpts = {}): FigRig {
   let parts = [...lowerParts(b), ...upperParts(look, b, 'pelvis', 'waist'), ...(o.extra ?? [])];
   // hidden parts stay in the kinematics (their children and mounts still resolve) but are not drawn
   if (o.hide?.length) parts = parts.map((q) => (o.hide!.includes(q.name) ? { ...q, draw: false } : q));
-  return { parts, ...grid(Math.max(reach, len), rootZ + SHADE.waist + top + 4, rootZ) };
+  return { parts, ...grid(Math.max(reach, len), rootZ + kLen(SHADE.waist) + top + 4, rootZ) };
 }

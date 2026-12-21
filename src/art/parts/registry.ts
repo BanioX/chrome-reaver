@@ -8,6 +8,7 @@ import { nivexPiece } from './nivex';
 import { shadePiece } from './shade';
 import { WEAPON_INFO, weaponPiece } from './weapons';
 import type { LookPart } from '../look';
+import { ART_RES, atRes } from '../hires';
 import type { PartModel, PartSlot, PartStyle, Piece, Side, BodyPiece } from './types';
 
 type MakerBuild = (piece: string, s: PartStyle, side: Side) => Piece;
@@ -45,10 +46,10 @@ function cached(key: string, make: () => Piece): Piece {
 
 /** One piece of a part model. */
 export function piece(model: string, name: string, s: PartStyle, side: Side = 'R'): Piece {
-  return cached(`${model}/${name}/${s.maker}/${s.rarity}/${s.hostile ? 1 : 0}${s.off ? 'x' : ''}/${side}`, () => {
+  return cached(`${model}/${name}/${s.maker}/${s.rarity}/${s.hostile ? 1 : 0}${s.off ? 'x' : ''}/${side}${ART_RES.tag}`, () => {
     const m = PART_MODELS[model];
     if (!m) throw new Error(`unknown part model ${model}`);
-    return m.build(name, s, side);
+    return atRes(model, name, s, side, () => m.build(name, s, side));
   });
 }
 

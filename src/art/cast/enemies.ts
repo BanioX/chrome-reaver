@@ -9,10 +9,9 @@
  *   w/<model>/<maker>/<yaw>/<pitch>                    hostile weapon image (only the steps the units use)
  */
 import type { V3 } from '../voxel';
-import { renderStackTrimmed } from '../raster';
 import { poseInto, projectRel, type FigPart, type FigRig } from '../figure';
 import { fullRig } from '../rig';
-import { gripsOf, INK, weaponRig, poseWeapon, weaponShot, WEAPON_YAWS } from '../bake';
+import { gripsOf, renderBody, weaponRig, poseWeapon, weaponShot, WEAPON_YAWS } from '../bake';
 import { USE } from '../anims';
 import { bodyPiece, weaponPieceOf } from '../parts/registry';
 import type { Piece } from '../parts/types';
@@ -135,7 +134,7 @@ export function bakeHumanoids(add: Add, wuse: WeaponUse): Record<string, Record<
             const posed = poseInto(rig, p);
             for (let d = 0; d < ENEMY_DIRS; d++) {
               const ang = angleOf(d);
-              const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: AO, cols: posed.cols });
+              const r = renderBody(posed.vox, ang, posed.cols, AO);
               const grip = gripsOf(rig, posed, ang);
               const pt: Record<string, [number, number]> = {
                 top: xy(projectRel(rig.size, ang, posed.points['head.center'] ?? rig.root)),
@@ -157,7 +156,7 @@ export function bakeHumanoids(add: Add, wuse: WeaponUse): Record<string, Record<
         const last = poses.death[poses.death.length - 1];
         const posed = poseInto(wr, last);
         for (let d = 0; d < ENEMY_DIRS; d++) {
-          const r = renderStackTrimmed(posed.vox, angleOf(d), { outline: INK, ao: AO, cols: posed.cols });
+          const r = renderBody(posed.vox, angleOf(d), posed.cols, AO);
           add({ name: `e/${kind.id}/${v.id}/${mask}/wreck/0/${d}`, img: r.img, ax: r.ax, ay: r.ay });
         }
       }
@@ -196,7 +195,7 @@ function bakeTornPart(add: Add, kind: HumanoidKind, v: EnemyVariantArt, t: TearP
   const rig: FigRig = { parts, size: [S, S, S], root: [S / 2, S / 2, S / 2] };
   const posed = poseInto(rig, { j: { root: [0, 55, 25] } });
   for (let d = 0; d < ENEMY_DIRS; d++) {
-    const r = renderStackTrimmed(posed.vox, angleOf(d), { outline: INK, ao: AO, cols: posed.cols });
+    const r = renderBody(posed.vox, angleOf(d), posed.cols, AO);
     add({ name: `e/${kind.id}/${v.id}/part/${i}/${d}`, img: r.img, ax: r.ax, ay: r.ay - S / 2 });
   }
 }

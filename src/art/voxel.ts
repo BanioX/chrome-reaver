@@ -106,6 +106,12 @@ export interface StackOpts {
   ao?: number;
   /** Pixel pro Schicht (Standard 1) */
   layerStep?: number;
+  /** Bildprobe: weiches Licht aus dem Tiefenbild, Glättungsradius in Pixeln (0 = aus, Standard) */
+  soft?: number;
+  /** Bildprobe: dicke Tusche, Breite des Umrisses in Pixeln (nur mit inkTrim, Standard 1) */
+  ink?: number;
+  /** Bildprobe: Tusche auch innen an Tiefenkanten (Abstand im Modell in Voxeln, 0 = aus) */
+  crease?: number;
 }
 
 export interface StackResult {

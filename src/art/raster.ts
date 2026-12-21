@@ -133,6 +133,8 @@ function raster(m: Vox, angle: number, o: FastStackOpts, wantCol: boolean) {
   const lightA = o.light ?? -2.3;
   const lx = Math.cos(lightA), ly = Math.sin(lightA);
   const cols = o.cols ?? columnsOf(m);
+  const soft = (o.soft ?? 0) > 0;
+  if (soft && glowS.length < diag * H) glowS = new Uint8Array(diag * H);
   const data = m.data, wd = m.w * m.d, h = m.h;
   // shading table: [z][code], code 0 = top, 1..9 = side with normal (nx, ny) in -1..1
   const fac = new Float64Array(h * 10);
@@ -165,7 +167,8 @@ function raster(m: Vox, angle: number, o: FastStackOpts, wantCol: boolean) {
         if (px < x0) x0 = px; if (px > x1) x1 = px; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
         const rgb = v & 0xffffff;
         let f: number;
-        if (v & GLOW) { out[i] = rgba(rgb); continue; }
+        if (v & GLOW) { out[i] = rgba(rgb); if (soft) glowS[i] = 1; continue; }
+        if (soft) { out[i] = rgba(rgb); glowS[i] = 0; continue; }
         if (z === h - 1 || !data[mc + (z + 1) * wd]) f = fac[z * 10];
         else {
           const lay = z * wd;
@@ -183,9 +186,135 @@ function raster(m: Vox, angle: number, o: FastStackOpts, wantCol: boolean) {
       }
     }
   }
+  if (soft && x1 >= 0) softLight(diag, { x0, y0, x1, y1 }, h, ao, lx, ly, o.soft!);
   return { diag, H, cx, cy, x0, y0, x1, y1 };
 }
 let colScratch = new Int32Array(0);
+let glowS = new Uint8Array(0);
+
+/**
+ * Bildprobe: soft light. The scratch holds base colours; per pixel the visible surface point is (x, y + z, z) in
+ * screen-aligned model space. Its y and z are blurred over the occupied pixels (box, radius r, twice), the normal
+ * comes from the blurred gradients, light = lambert with wrap + ambient + one soft highlight per surface.
+ */
+function softLight(diag: number, r: { x0: number; y0: number; x1: number; y1: number }, h: number, ao: number, lx: number, ly: number, rad: number): void {
+  const depth = scratch.depth, out = scratch.px;
+  const w = r.x1 - r.x0 + 1, hh = r.y1 - r.y0 + 1, n = w * hh;
+  const m = new Uint8Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const z = depth[(y + r.y0) * diag + x + r.x0];
+    if (z < 0) continue;
+    const i = y * w + x;
+    m[i] = 1; Z[i] = z; Y[i] = y + z;
+  }
+  // box blur of Y and Z over the occupied pixels (sliding sums, O(1) per pixel), twice: close to a gaussian
+  const tY = new Float32Array(n), tZ = new Float32Array(n), tc = new Float32Array(n);
+  const blur = (): void => {
+    for (let y = 0; y < hh; y++) {
+      let sy = 0, sz = 0, c = 0;
+      const row = y * w;
+      for (let x = -rad; x < w; x++) {
+        const xa = x + rad, xr = x - rad - 1;
+        if (xa < w && m[row + xa]) { sy += Y[row + xa]; sz += Z[row + xa]; c++; }
+        if (xr >= 0 && m[row + xr]) { sy -= Y[row + xr]; sz -= Z[row + xr]; c--; }
+        if (x >= 0) { tY[row + x] = sy; tZ[row + x] = sz; tc[row + x] = c; }
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let sy = 0, sz = 0, c = 0;
+      for (let y = -rad; y < hh; y++) {
+        const ya = y + rad, yr = y - rad - 1;
+        if (ya < hh) { const j = ya * w + x; sy += tY[j]; sz += tZ[j]; c += tc[j]; }
+        if (yr >= 0) { const j = yr * w + x; sy -= tY[j]; sz -= tZ[j]; c -= tc[j]; }
+        if (y >= 0) { const i = y * w + x; if (m[i] && c > 0) { Y[i] = sy / c; Z[i] = sz / c; } }
+      }
+    }
+  };
+  blur(); blur();
+  // light from the upper left of the screen and from above, viewer from the south at 45 degrees
+  let Lx = lx * 0.55, Ly = ly * 0.55, Lz = 0.75;
+  const ll = Math.hypot(Lx, Ly, Lz); Lx /= ll; Ly /= ll; Lz /= ll;
+  let Hx = Lx, Hy = Ly + Math.SQRT1_2, Hz = Lz + Math.SQRT1_2;
+  const hl = Math.hypot(Hx, Hy, Hz); Hx /= hl; Hy /= hl; Hz /= hl;
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!m[i]) continue;
+    const si = (y + r.y0) * diag + x + r.x0;
+    if (glowS[si]) continue;
+    // central differences where both neighbours are occupied, else one-sided
+    const xl = x > 0 && m[i - 1] ? i - 1 : i, xr = x < w - 1 && m[i + 1] ? i + 1 : i;
+    const yu = y > 0 && m[i - w] ? i - w : i, yd = y < hh - 1 && m[i + w] ? i + w : i;
+    const sx = xr - xl === 2 ? 0.5 : 1, sy = yd - yu === 2 * w ? 0.5 : 1;
+    const dYx = (Y[xr] - Y[xl]) * sx, dZx = (Z[xr] - Z[xl]) * sx, dYy = (Y[yd] - Y[yu]) * sy, dZy = (Z[yd] - Z[yu]) * sy;
+    let nx = dYx * dZy - dZx * dYy, ny = -dZy, nz = dYy;
+    const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const dot = nx * Lx + ny * Ly + nz * Lz;
+    const diff = dot > -0.25 ? (dot + 0.25) / 1.25 : 0;
+    let sp = nx * Hx + ny * Hy + nz * Hz;
+    if (sp < 0) sp = 0;
+    const s2 = sp * sp, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
+    const spec = s16 * s8 * s4 * 0.42; // sp^28
+    const z = depth[si];
+    const zf = 1 - ao + ao * (h > 1 ? z / (h - 1) : 1);
+    const f = zf * (0.5 + 0.62 * diff);
+    const c = out[si];
+    const rr = Math.min(255, Math.round((c & 255) * f + (255 - (c & 255) * f) * spec));
+    const gg = Math.min(255, Math.round(((c >>> 8) & 255) * f + (255 - ((c >>> 8) & 255) * f) * spec));
+    const bb = Math.min(255, Math.round(((c >>> 16) & 255) * f + (255 - ((c >>> 16) & 255) * f) * spec));
+    out[si] = (0xff000000 | (bb << 16) | (gg << 8) | rr) >>> 0;
+  }
+}
+
+/**
+ * Bildprobe: thick ink. Outline of width `t` (disc) around the opaque pixels of a trimmed layer, then trimmed again
+ * (pad 1). With `depth`, pixels below z `cut` emit no ink (the hip seam of the split body stays open). With `column`
+ * and `crease` > 0, the far side of a depth edge inside the figure is inked too (plate and part lines). Returns the
+ * new image and the crop offset relative to the input.
+ */
+export function inkTrim(src: Img, rgb: number, t: number, depth?: Int16Array, column?: Int32Array, modelW = 0, cut = -1, crease = 0): { img: Img; ox: number; oy: number } {
+  const W = src.w, H = src.h, s = src.px;
+  const P = t + 1;
+  const w = W + 2 * P, h = H + 2 * P;
+  const big = new Img(w, h), d = big.px;
+  for (let y = 0; y < H; y++) d.set(s.subarray(y * W, (y + 1) * W), (y + P) * w + P);
+  const oc = rgba(rgb);
+  // opaque mask with a border of P (0 outside), then stamp a disc around every emitting edge pixel
+  const a = new Uint8Array(w * h);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (s[y * W + x] >>> 24) a[(y + P) * w + x + P] = 1;
+  const r2 = (t + 0.5) * (t + 0.5);
+  const disc: number[] = [];
+  for (let dy = -t; dy <= t; dy++) for (let dx = -t; dx <= t; dx++) if (dx * dx + dy * dy <= r2) disc.push(dy * w + dx);
+  const cutOn = !!depth && cut >= 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const j = (y + P) * w + x + P;
+    if (!a[j] || (a[j - 1] && a[j + 1] && a[j - w] && a[j + w])) continue;
+    if (cutOn) { const z = depth![y * W + x]; if (z >= 0 && z < cut) continue; }
+    for (let k = 0; k < disc.length; k++) { const q = j + disc[k]; if (!a[q]) d[q] = oc; }
+  }
+  if (crease > 0 && depth && column && modelW > 0) {
+    // the pixel lies behind a neighbour whose surface point is far away in the model (another part in front)
+    const ct = Math.max(1, Math.round(t / 2));
+    const offs = [1, 0, -1, 0, 0, 1, 0, -1, ct, 0, -ct, 0, 0, ct, 0, -ct];
+    const c2 = crease * crease;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (!(s[i] >>> 24) || depth[i] < 0) continue;
+      const ci = column[i], ax = ci % modelW, ay = (ci - ax) / modelW, az = depth[i];
+      for (let k = 0; k < offs.length; k += 2) {
+        const xx = x + offs[k], yy = y + offs[k + 1];
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx, bz = depth[j];
+        // the neighbour is higher (nearer to the viewer) and far away in the model: another part in front
+        if (bz <= az || !(s[j] >>> 24)) continue;
+        const cj = column[j], bx = cj % modelW, by = (cj - bx) / modelW;
+        const dx = bx - ax, dy = by - ay, dz = bz - az;
+        if (dx * dx + dy * dy + dz * dz > c2) { d[(y + P) * w + x + P] = oc; break; }
+      }
+    }
+  }
+  const tr = big.trim(1);
+  return { img: tr.img, ox: tr.ox - P, oy: tr.oy - P };
+}
 
 /** Outline on the scratch image inside the touched rectangle (+1), opaque mask = depth >= 0. Returns grown rect. */
 function outlineScratch(diag: number, H: number, r: { x0: number; y0: number; x1: number; y1: number }, rgb: number) {

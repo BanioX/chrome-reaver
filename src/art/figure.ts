@@ -9,6 +9,7 @@
  */
 import { Vox, rot, mul3, apply3, type M3, type V3, type Pose } from './voxel';
 import type { Columns } from './raster';
+import { ART_RES } from './hires';
 
 const GLOW = 0x02000000;
 
@@ -128,7 +129,7 @@ export function poseInto(rig: FigRig, p: Pose): Posed {
     } else {
       const lean = p.lean ?? [0, 0, 0];
       R = mul3(rot(lean[0], lean[1], lean[2]), local);
-      T = [rig.root[0], rig.root[1], rig.root[2] + (p.lift ?? 0)];
+      T = [rig.root[0], rig.root[1], rig.root[2] + (p.lift ?? 0) * ART_RES.k];
     }
     const r = { R, T };
     world.set(q.name, r);

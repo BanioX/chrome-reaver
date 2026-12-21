@@ -32,6 +32,8 @@ Der Besitzer fragte, ob sich dieser Look allein mit Code bauen lässt. Die Einsc
 - **Gezeigt:** je ein Bild 844x390 und 1280x720 im echten Massstab des Spiels.
 - **Meldung an den Besitzer:** sechs Zeilen, eine Empfehlung, eine Frage («B, C oder D?»), ehrlich, was zum Zielbild fehlt (zum Beispiel Plattenlinien und Glanzpunkte). Er wählt; ausgerollt wird erst in den Teilen 1.2 und 1.3.
 
+**Ergebnis (21.12.2026):** gebaut, Bogen `media/art/probe_844x390.png` und `media/art/probe_1280x720.png`, Zahlen in `docs/ROADMAP.md`. Zusätzlich gezeigt: D2 (D bei zweifacher Auflösung). Tor 3 als Annahme: D2, Randlicht aus (E-071); die Wahl des Besitzers geht vor.
+
 ## Was «runde Teile» heisst
 
 - **Gleicher Bäcker:** Teile bleiben eigene Rezepte mit demselben Vertrag (Voxel-Gitter, Drehpunkt, Andockpunkte, Ebene). Zusammengesetzt wird beim Backen, gezeichnet wird ein Bild je Ebene wie heute. «Runde Teile» heisst runde Rezepte im selben Bäcker. Ein neuer Zeichner kommt nur als eigenes Paket, wenn die Probe zeigt, dass es ohne nicht reicht.

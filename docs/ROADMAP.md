@@ -6,7 +6,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 Ab dem 20.12.2026 gilt das Zielbild 2027 (`docs/ZIELBILD-2027.md`). Stand: Korrekturrunde 1 vom 21.12.2026 nach der Prüfung der Pläne; Entscheide E-060 bis E-068 in `docs/DECISIONS.md`. Die Phasen 3 bis 8 sind ersetzt durch die Pakete 0 bis 6 (mit 3b und 5a, die Zone als Karte und die Laden-Seite) des Zielbilds, mit kleinerem Umfang für die Demo (Steam Next Fest, Juni 2027) und Version 1.0. Version 1.0 wird nach der Demo mit den gemessenen Zahlen aus den Paketen 1 bis 4 neu geplant. Seit dem 20.12.2026 wird Version 1.0 ein Story-Spiel von etwa 5 Stunden mit festen Einheiten statt Seltenheit (Zielbild R12, R13; `docs/GESCHICHTE.md`, `docs/plan/STORYSPIEL-5H.md`).
 
-**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Nächster Schritt: **Paket 0, der Besitzer spielt** (`docs/plan/UEBERGABE-PAKET-0.md`), dann Teil 1.1.
+**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0 und Teil 1.1 sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071). Nächster Schritt: **Teil 1.2, Null im gewählten Aussehen** (Fassung D2, E-071); die Übergabe schreibt der Plan-Chat.
 
 Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abriss-Finisher, Lade-Rhythmus, erster Einsatz mit Boss und Signaturteil. Offen sind drei Punkte: die Spass-Prüfung durch den Besitzer, die Leistungsrunde für den Stresstest (das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht) und die Messung auf einem echten Handy. Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
@@ -68,7 +68,7 @@ Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abris
 Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig, wenn» aus dem Muss und etwas, das der Besitzer spielen oder ansehen kann. Ab Paket 2 zeigt jede Meldung ein Bild oder kurzes Video der Desktop-Fassung mit Gamepad. Reihenfolge der Pakete: 0, 1, 2, 3, 5a, 3b, 4, 5, 6.
 
 - [x] **Paket 0 Der Besitzer spielt** (Woche ab 21.12.2026, Tor 1): auf `main` seit 21.12.2026, Tor 1 als Annahme (E-069)
-- [ ] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3), 1.2 Null im gewählten Aussehen, 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder. Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve.
+- [ ] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen, 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder. Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve.
 - [ ] **Paket 2 Zwei Hände** (18.01. bis 31.01.): 2.1 Kern, 2.2 Bild und Bedienung, 2.3 Kette, Ladung, Bot mit fünf Bauten. Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen.
 - [ ] **Paket 3 Feste Einheiten** (01.02. bis 14.02.): 3.1 Entwurf, altes Beute-System stilllegen, feste Einheiten (zwei Sitzungen), 3.2 Werkbank, 3.3 Meisterschaft bis Stufe 5.
 - [ ] **Paket 5a Laden-Seite** (01.02. bis 14.02., neben Paket 3): Namensprüfung, Bilder, Kurztext, Liste für den Besitzer; Konto, Name und jede Veröffentlichung entscheidet der Besitzer (Konto und Seite «Demnächst» bis 28.02., nur mit seinem Ja).
@@ -82,6 +82,33 @@ Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig,
 Annahme: etwa zwei Bau-Sitzungen je Woche; das Muss mit Paket 5a braucht 20 bis 24 Sitzungen. Gelingt nur eine je Woche, fällt als Nächstes die zweite Ebene, danach die Meisterschaft auf drei Familien. Was fehlt, geht in die Reserve.
 
 **Zu führen:** je Paket die verbrauchten Sitzungen, Arbeitsblöcke und Commits, damit Schätzung und Ist vergleichbar werden. Nach Teil 1.1: der gemessene Aufwand je neues Teil im neuen Aussehen (Zahl hier eintragen, die Zahl der Einheiten im Muss daran messen). Nach den Paketen 1 bis 4: Sitzungen je Abschnitt, je Gegnerart und je Einheit, daraus das Datum für Version 1.0 (bis dahin ungemessen).
+
+### Teil 1.1 Bildprobe: Messungen (21.12.2026)
+
+Bogen: `media/art/probe_844x390.png` (Handy quer, 844x390 CSS-Pixel bei doppelter Pixeldichte) und `media/art/probe_1280x720.png`, erzeugt mit `npm run art:probe`; Messungen mit `npm run bench:probe` (Node, dann Chromium) und einem Wegwerf-Build je Fassung (nicht committet, `VITE_PROBE`). Fassungen: A heute; B Teile 2x, geglättet, weiches Licht, dicke Tusche aussen und an Tiefenkanten; C dasselbe 3x; D wie C mit neuen Proportionen und runden Rezepten für Kopf, Faust und Waffe; **D2** wie D bei 2x (zusätzlich gemessen, weil B und C im echten Massstab fast gleich aussehen; Empfehlung, E-071).
+
+Rechner: Cloud-Container, 4 Kerne, Node 22; Chromium von Playwright mit SwiftShader (Software-Rendering). Chromium-Zeiten schwanken zwischen zwei Läufen um 30 bis 50 %; wo zwei Läufe vorliegen, steht die Spanne. Die CPU-Drossel 4x greift nur im Seiten-Thread, nicht im Worker: die gedrosselten Zeiten sind darum dieselbe Backarbeit im Seiten-Thread gemessen (im Spiel läuft sie im Worker), daneben der Worker ungedrosselt. Füllrate und Speichergrenze eines Handys zeigt erst das echte Handy (Paket 6).
+
+| | A | B | C | D | D2 |
+|---|---|---|---|---|---|
+| Null, ganzes Aussehen (`bakeLook`, Start-Bau): Bilder, Seiten, MiB RGBA | 2518, 7, 8,4 | 2447, 11, 29,2 | 2532, 19, 61,0 | 2567, 22, 68,0 | 2515, 12, 32,6 |
+| Null, Seiten je Satz (MiB): Haltung Nahkampf, Ganzkörper | 1 (2,9), 1 (2,8) | 3 (10,0), 3 (9,9) | 6 (21,2), 6 (21,7) | 7 (24,6), 6 (22,7) | 3 (11,6), 3 (10,8) |
+| Null, PNG der Seiten | 0,8 MiB | 4,0 MiB | 7,9 MiB | 9,3 MiB | 4,6 MiB |
+| Schlitzer, alle Spielarten und Masken: Bilder, Seiten 2048 breit, MiB, PNG | 2240, 1, 8,8, 0,9 | 2240, 3, 32,5, 3,6 | 2240, 5, 68,5, 7,0 | 2240, 5, 70,7, 7,8 | 2240, 3, 33,8, 3,9 |
+| Gegnerbilder der ganzen Besetzung heute (`npm run art`, Gruppe Gegner): Seiten, MiB | 2, 25,1 | 6, 86,7 | 12, 179,7 | 12, 185,4 | 6, 89,9 |
+| Schätzung Gegnerbilder Demo (7 Arten) und Version 1.0 (etwa 20 Arten), heutige Besetzung (4 menschenähnliche Arten) hochgerechnet | 44 / 126 MiB | 152 / 434 MiB | 314 / 899 MiB | 324 / 927 MiB | 157 / 450 MiB |
+| Null zur Laufzeit (altes und neues Aussehen beim Wechsel) | 17 MiB | 58 MiB | 122 MiB | 136 MiB | 65 MiB |
+| Backzeit ganzer Bau: Node / Chromium Drossel 4x / Worker ohne Drossel (Ziel heute höchstens 1,0 s) | 0,15 / 0,7 bis 1,1 / 0,22 s | 1,1 / 5,2 bis 5,4 / 1,2 bis 1,4 s | 2,6 / 13,8 / 3,7 s | 2,9 / 16,1 / 4,4 s | 1,9 / 6,4 bis 10,3 / 1,6 bis 1,9 s |
+| Backzeit Teiletausch (anderer Kopf, bis das neue Bild steht: beide Haltungssätze): Node / Drossel 4x / Worker | 0,08 / 0,37 bis 0,63 / 0,10 s | 0,52 / 2,5 bis 3,3 / 0,6 s | 1,8 / 5,9 / 1,6 s | 1,6 / 9,3 / 1,9 s | 0,63 / 3,2 bis 4,4 / 0,85 s |
+| danach Ganzkörpersatz (Drossel 4x) | 0,3 bis 0,4 s | 2,3 bis 3,1 s | 5,8 s | 5,7 s | 2,2 bis 2,9 s |
+| Backzeit beim Bauen, `npm run art` (Start-Aussehen und Besetzung, gemessen im Wegwerf-Build) | 6,4 s | 23,3 s | 46,0 s | 53,0 s | 25,6 s |
+| Bildzeit Handy-Modell (Stresstest 844x390, Drossel 4x, `--hidden`), Render p50/p95 in zwei Läufen | 12,9/22,4 und 9,8/18,2 ms | 14,7/23,8 und 11,4/24,1 ms | 11,1/20,5 und 13,8/25,9 ms | nicht gebaut (Bildgrösse wie C) | nicht gebaut (Bildgrösse wie B) |
+
+Bildzeit: Im Wegwerf-Build zeichnet das Spiel Null und die menschenähnlichen Gegner mit Massstab 1/k aus den grösseren Bildern. Ein sicherer Unterschied zu A ist nicht messbar (Rauschen zwischen zwei Läufen derselben Fassung rund 3 ms); die Tendenz ist 1 bis 2 ms mehr (p50) und 3 bis 5 ms mehr (p95) im Render. Der Stresstest liegt schon in A über 16,7 ms; das normale Spiel hält 16,7 ms bei Drossel 4x (E-069), mit B, C oder D2 dort nicht gemessen. Die feste Grenze `ENEMY_PAGES = 2` bricht ab B (6 Seiten), der Wegwerf-Build setzt sie auf 16.
+
+Was die Zahlen sagen: Die Kosten wachsen mit der Fläche und der Tiefe (2x rund das 7-fache Backzeit und 3,5-fache Speicher, 3x das 17- bis 19-fache und 7- bis 8-fache). Im echten Massstab sieht C kaum besser aus als B: das Handy zeigt einen Voxel mit rund 2,8 Bildpunkten, mehr als zweifach bringt dort wenig. Der sichtbare Schritt zum Ziel kommt aus Tusche, weichem Licht und den runden Rezepten mit neuen Proportionen (D und D2 fast gleich). Spar-Hebel für Teil 1.2 (nicht entschieden): zuerst Stand und Lauf backen, weniger Zwischenbilder, Gegnerbilder je Zone laden, Null-Richtungen prüfen.
+
+Aufwand je neues Teil im neuen Aussehen (geschätzt aus dieser Sitzung, nicht gemessen): die vier runden Rezepte (Kopf, Faust, Klinge, Pistole, `src/art/parts/round.ts`) zusammen etwa eine Stunde, je Teil rund 15 Minuten ohne Abstimmung.
 
 ### Ausgangswerte (Stand `2b57e58`, nachgezählt)
 

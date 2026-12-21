@@ -38,6 +38,8 @@
     "brand": "tsx scripts/brand.ts",
     "bench:art": "tsx scripts/bench-art.ts",
     "art:sheets": "tsx scripts/art-sheets.ts",
+    "art:probe": "tsx scripts/art-probe.ts",
+    "bench:probe": "tsx scripts/art-probe-bench.ts && node scripts/art-probe-bench.mjs A,B,C,D,D2",
     "bench:frame": "node scripts/bench-frame.mjs"
   },
   "dependencies": {

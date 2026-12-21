@@ -15,7 +15,8 @@
  * with behind = 0. Upper anchor = lower anchor + lower.waist - upper.waist.
  */
 import { Img, type Pose, type V3 } from './voxel';
-import { renderStackTrimmed, outlineTrim } from './raster';
+import { renderStackTrimmed, outlineTrim, inkTrim } from './raster';
+import { ART_RES, kLen } from './hires';
 import { poseInto, projectRel, type FigRig, type Posed } from './figure';
 import { fullRig, lowerRig, upperRig, MOUNTS, SHADE } from './rig';
 import { FULL, LOWER, MELEE_SETS, RANGED_SETS, USE, expand, type AnimDef } from './anims';
@@ -133,24 +134,44 @@ export function gripsOf(rig: FigRig, posed: Posed, angle: number): number[] {
     const elev = (Math.asin(Math.max(-1, Math.min(1, R[6]))) * 180) / Math.PI;
     const yi = ((Math.round((yaw / (Math.PI * 2)) * WEAPON_YAWS) % WEAPON_YAWS) + WEAPON_YAWS) % WEAPON_YAWS;
     const mid = posed.points[m + '.mid'];
-    const behind = depth(mid) - depth(torso) < -BACK_DEPTH ? 1 : 0;
+    const behind = depth(mid) - depth(torso) < -kLen(BACK_DEPTH) ? 1 : 0;
     out.push(round1(x), round1(y), yi, nearestPitch(elev), behind);
   }
   return out;
 }
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
+/** Bildprobe active: soft light or thick ink (ART_RES.stack); otherwise every path below is the original one. */
+const probe = (): boolean => !!(ART_RES.stack.soft || (ART_RES.stack.ink ?? 1) > 1 || ART_RES.stack.crease);
+
+/** Bildprobe: one image with the probe options (soft light, thick ink, creases); `cut` = no ink below this z. */
+export function probeRender(vox: Posed['vox'], angle: number, cols: Posed['cols'], ao: number, cut = -1): Layer {
+  const o = ART_RES.stack, t = o.ink ?? 1;
+  const r = renderStackTrimmed(vox, angle, { ao, cols, soft: o.soft, wantDepth: true }, 1);
+  const k = inkTrim(r.img, INK, t, r.depth, r.column, vox.w, cut, o.crease ?? 0);
+  return { img: k.img, ax: r.ax - k.ox, ay: r.ay - k.oy };
+}
+
+/** One whole-figure image with the ink outline (cast units); the probe path when the Bildprobe is active. */
+export function renderBody(vox: Posed['vox'], angle: number, cols: Posed['cols'], ao: number): Layer {
+  if (probe()) return probeRender(vox, angle, cols, ao);
+  const r = renderStackTrimmed(vox, angle, { outline: INK, ao, cols });
+  return { img: r.img, ax: r.ax, ay: r.ay };
+}
+
 function renderSimple(posed: Posed, angle: number): Layer {
+  if (probe()) return probeRender(posed.vox, angle, posed.cols, AO);
   const r = renderStackTrimmed(posed.vox, angle, { outline: INK, ao: AO, cols: posed.cols });
   return { img: r.img, ax: r.ax, ay: r.ay };
 }
 
 /** Upper half: FRONT and optional BACK layer (behind the body axis and below the waist). */
 function renderUpper(rig: FigRig, posed: Posed, angle: number): { front: Layer; back?: Layer } {
-  const r = renderStackTrimmed(posed.vox, angle, { ao: AO, cols: posed.cols, wantDepth: true }, 2);
+  const pr = probe();
+  const r = renderStackTrimmed(posed.vox, angle, { ao: AO, cols: posed.cols, wantDepth: true, soft: pr ? ART_RES.stack.soft : undefined }, 2);
   const W = rig.size[0], D = rig.size[1];
   const s = Math.sin(angle), c = Math.cos(angle);
-  const waistZ = SHADE.rootZ + SHADE.waist;
+  const waistZ = kLen(SHADE.rootZ + SHADE.waist);
   const depth = r.depth!, column = r.column!;
   let back: Img | null = null;
   for (let i = 0; i < depth.length; i++) {
@@ -158,10 +179,18 @@ function renderUpper(rig: FigRig, posed: Posed, angle: number): { front: Layer; 
     if (z < 0 || z >= waistZ) continue;
     const mc = column[i];
     const mx = mc % W, my = (mc - mx) / W;
-    if ((mx + 0.5 - W / 2) * s + (my + 0.5 - D / 2) * c >= -BACK_DEPTH) continue;
+    if ((mx + 0.5 - W / 2) * s + (my + 0.5 - D / 2) * c >= -kLen(BACK_DEPTH)) continue;
     if (!back) back = new Img(r.img.w, r.img.h);
     back.px[i] = r.img.px[i];
     r.img.px[i] = 0;
+  }
+  if (pr) {
+    // Bildprobe: thick ink per layer, the hip seam (just above the waist) emits no ink
+    const ink = (img: Img): Layer => {
+      const k = inkTrim(img, INK, ART_RES.stack.ink ?? 1, depth, column, W, waistZ + kLen(1), ART_RES.stack.crease ?? 0);
+      return { img: k.img, ax: r.ax - k.ox, ay: r.ay - k.oy };
+    };
+    return { front: ink(r.img), back: back ? ink(back) : undefined };
   }
   return { front: finish(r.img, r.ax, r.ay), back: back ? finish(back, r.ax, r.ay) : undefined };
 }
@@ -189,7 +218,7 @@ export function poseWeapon(rig: FigRig, pi: number): Posed {
 /** One weapon image at yaw step `yi` of a posed weapon: anchor = grip, tip relative to the grip. */
 export function weaponShot(rig: FigRig, posed: Posed, yi: number, tipName = posed.points['w.muzzle'] ? 'w.muzzle' : 'w.tip'): { img: Img; ax: number; ay: number; tip: [number, number] } {
   const ang = angleOf(yi, WEAPON_YAWS);
-  const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.15, cols: posed.cols });
+  const r = probe() ? probeRender(posed.vox, ang, posed.cols, 0.15) : renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.15, cols: posed.cols });
   const [gx, gy] = projectRel(rig.size, ang, rig.root);
   const [tx, ty] = projectRel(rig.size, ang, posed.points[tipName] ?? rig.root);
   return { img: r.img, ax: r.ax + gx, ay: r.ay + gy, tip: [round1(tx - gx), round1(ty - gy)] };
