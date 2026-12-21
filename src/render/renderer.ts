@@ -639,7 +639,7 @@ export class Renderer {
     }
     // cast units: the torn part as its own image (part index = tears done - 1)
     const km = en && FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
-    const name = km && en ? castPart(en.def.id, en.variant, Math.max(0, en.tears - 1), dirOf(en.face + this.rot, km.dirs)) : null;
+    const name = km && en ? castPart(en.def.id, en.variant, en.lastTorn >= 0 ? en.lastTorn : Math.max(0, en.tears - 1), dirOf(en.face + this.rot, km.dirs)) : null;
     if (en && en.boss) { /* the boss part flew above */ } else if (name) {
       const f = this.sc.textures.getFrame(CAST, name);
       this.debris.spawn(name, x, y, z + 10, [0, 0, f.width, f.height], Math.cos(a) * sp, Math.sin(a) * sp, 240, TEAR.life, TEAR.spin, 0xffffff, 0, CAST, castInv(name));

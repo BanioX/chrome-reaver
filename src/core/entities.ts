@@ -172,6 +172,11 @@ export class Player {
   armed = false; emptied = true;
   /** the running finisher is the short one (normal enemy, FINISHER_SHORT) */
   finShort = false;
+  /**
+   * tear-off choice (Teil 2.4): the choice runs (the tear waits), the parts on offer (index into prof.parts), the
+   * marked card, the chosen part (-1 = first in the list), end of the choice (real time), its slow motion slot
+   */
+  pickOn = false; readonly pickParts: number[] = []; pickSel = 0; pickPart = -1; pickUntil = 0; pickSlot = -1;
   hurtT = 0;
   /** Mischkampf: Zeitstempel der letzten Nahkampf-, Schuss- und Fähigkeits-Treffer, Restzeit des Zustands */
   readonly mixMelee = new Float32Array(4).fill(-99);
@@ -244,6 +249,8 @@ export class Enemy {
   flinch = 0;
   /** abgerissene Teile (PartDef.bit), Zahl der Abrisse, getragene Ausrüstung, Variante, gesperrte Angriffe (Bit je Index) */
   partMask = 0; tears = 0;
+  /** index (prof.parts) of the part torn last, -1 none (render: the flying part image) */
+  lastTorn = -1;
   gear: readonly GearRef[] = [];
   variant = 0;
   disabled = 0;
@@ -298,7 +305,7 @@ export class Enemy {
     this.flinch = 0; this.juggle = 0; this.smashed = false; this.flash = 0; this.spawnT = 0;
     this.a = this.b = this.c = 0; this.phaseOut = 0; this.boss = null; this.bossRt = null; this.bossPhase = 0; this.bossAtk = 0; this.affixes = []; this.elite = false;
     this.state = 'idle'; this.st = 0; this.atk = 0; this.atkCd = 0; this.lastSwing = -1; this.hitT = -9; this.tel = -1;
-    this.posture = 0; this.postureT = 99; this.staggerT = 0; this.staggers = 0; this.partMask = 0; this.tears = 0; this.disabled = 0;
+    this.posture = 0; this.postureT = 99; this.staggerT = 0; this.staggers = 0; this.partMask = 0; this.tears = 0; this.lastTorn = -1; this.disabled = 0;
     this.floor = 0; this.dmgRed = 0; this.dmgT = 99; this.lastAtt = -1; this.gear = []; this.variant = 0;
     this.attacks = []; this.token = 0; this.scale = 1; this.glow = false; this.nameA = this.nameB = 0; this.guard = false; this.blind = false; this.disarmed = false; this.beepT = 0; this.windMul = 1; this.cdMul = 1; this.wind = 0; this.shots = 0; this.shotT = 0;
   }

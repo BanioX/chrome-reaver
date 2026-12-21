@@ -60,7 +60,7 @@ describe('Spielstand', () => {
   it('Einstellungen Version 1 → 2: alter Regen-Schalter fällt weg, der Rest bleibt', () => {
     const s = migrateSettings({ version: 1, rain: false, lights: false, music: 0.3 });
     expect(s.version).toBe(SETTINGS_VERSION);
-    expect(SETTINGS_VERSION).toBe(5);
+    expect(SETTINGS_VERSION).toBe(6);
     expect('rain' in s).toBe(false);
     expect(s.lights).toBe(false);
     expect(s.music).toBe(0.3);
@@ -68,11 +68,25 @@ describe('Spielstand', () => {
   it('Einstellungen Version 4 → 5: Ziel-Linien der Gegner neu und aus, eine Wahl bleibt (E-077)', () => {
     expect(freshSettings().aimLines).toBe(false);
     const s = migrateSettings({ version: 4, music: 0.5, colorblind: true });
-    expect(s.version).toBe(5);
+    expect(s.version).toBe(SETTINGS_VERSION);
     expect(s.aimLines).toBe(false);
     expect(s.colorblind).toBe(true);
     expect(migrateSettings({ version: 5, aimLines: true }).aimLines).toBe(true);
     expect(migrateSettings({ version: 5, aimLines: 'ja' }).aimLines).toBe(false);
+  });
+  it('Einstellungen Version 5 → 6 (Teil 2.4): Auto-Hilfsziel aus, Wegweiser an, Autopilot aus, Fähigkeiten-Knopf 0', () => {
+    const f = freshSettings();
+    expect([f.autoTarget, f.guide, f.autopilot, f.touchAbility, f.autoFire]).toEqual([false, true, false, 0, false]);
+    const s = migrateSettings({ version: 5, music: 0.4, aimLines: true, autoFire: true });
+    expect(s.version).toBe(6);
+    expect([s.autoTarget, s.guide, s.autopilot, s.touchAbility]).toEqual([false, true, false, 0]);
+    // earlier choices stay
+    expect(s.music).toBe(0.4); expect(s.aimLines).toBe(true); expect(s.autoFire).toBe(true);
+    // stored choices stay, broken values fall back
+    const k = migrateSettings({ version: 6, autoTarget: true, guide: false, autopilot: true, touchAbility: 3 });
+    expect([k.autoTarget, k.guide, k.autopilot, k.touchAbility]).toEqual([true, false, true, 3]);
+    const b = migrateSettings({ version: 6, autoTarget: 'ja', guide: 1, touchAbility: 9 });
+    expect([b.autoTarget, b.guide, b.touchAbility]).toEqual([false, true, 0]);
   });
 });
 

@@ -17,6 +17,8 @@ export type FxType =
   | 'loaded' | 'switch' | 'dry'
   // two hands (Teil 2.3): the chain changed hands (a = face, v = hand of the new step, 0 right, 1 left)
   | 'handSwap'
+  // tear-off choice (Teil 2.4): the choice opens (v = parts on offer, k = enemy id)
+  | 'tearPick'
   // jet jump (E-078): k 'up' = lift-off (a = direction, v = distance), k 'land' = touchdown (v = impact radius)
   | 'jet'
   // phase 2 abilities, states, effects: cast start (k = ability id), placed field/trap (v = radius, x2 = life),

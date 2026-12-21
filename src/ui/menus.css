@@ -89,6 +89,11 @@ body.kbnav :focus { outline: 2px solid var(--cyan) !important; outline-offset: 3
 .pause-box { display: flex; flex-direction: column; gap: 10px; min-width: 260px; }
 .pause-box h2 { text-align: center; letter-spacing: .4em; text-transform: uppercase; color: var(--chrome); margin-bottom: 8px; }
 .pause-box .btn { min-width: 220px; justify-content: center; }
+.pause-box .btn.tgl.on { border-color: #3f8cff; color: #cfe2ff; }
+.pause-abs { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pause-abs .row { display: flex; gap: 8px; }
+.pause-box .pause-abs .btn.abpick { min-width: 0; width: 52px; height: 52px; padding: 0; }
+.pause-box .pause-abs .btn.abpick.on { border-color: var(--cyan); box-shadow: 0 0 10px rgba(63,224,255,.5); }
 
 /* Hinweise */
 .toasts { position: fixed; top: calc(64px + var(--sat)); right: calc(16px + var(--sar)); z-index: 60; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: none; }

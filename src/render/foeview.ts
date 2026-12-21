@@ -3,6 +3,7 @@
  * own image at the exported grip, tear states as prebaked masks, elites at their scale with ring and glow, a name
  * plate with part icons and the icon of the Elite-Eigenschaft, the kamikaze lamp, the repair beam, wrecks that stay.
  */
+import { PARTS } from '../data/enemies';
 import { poolLayer, layerImage } from './layers';
 import Phaser from 'phaser';
 import type { World } from '../core/world';
@@ -216,11 +217,15 @@ export class FoeView {
         tx.setVisible(true).setPosition(px, top);
         const km = castMeta()!.enemies[e.def.id], n = km.tear.length;
         const iy = top + 3, x0 = px - (n * 7) / 2 - 6;
+        // torn by part (Teil 2.4: the player picks which part tears, not only the next in the list)
+        const pl = e.prof.parts;
+        const isTorn = (k: number): boolean => { const d = pl ? PARTS[pl[k]] : undefined; return d ? (e.partMask & d.bit) !== 0 : k < e.tears; };
+        let nextK = -1;
         for (let k = 0; k < n; k++) {
-          const torn = k < e.tears, x = x0 + k * 7;
+          const torn = isTorn(k), x = x0 + k * 7;
           gTop.fillStyle(0x05060c, 0.9).fillRect(x - 1, iy - 1, 6, 6);
           gTop.fillStyle(torn ? P.graph2 : P.chromeL, 1).fillRect(x, iy, 4, 4);
-          if (!torn && k === e.tears) gTop.lineStyle(1, P.cyan, 0.9).strokeRect(x - 1, iy - 1, 6, 6);
+          if (!torn && nextK < 0) { nextK = k; gTop.lineStyle(1, P.cyan, 0.9).strokeRect(x - 1, iy - 1, 6, 6); }
         }
         if (e.affixes.length) this.affixIcon(gTop, x0 + n * 7 + 5, iy + 2, e.affixes[0], AFFIX_COLOR[e.affixes[0]] ?? FOE.col);
       }

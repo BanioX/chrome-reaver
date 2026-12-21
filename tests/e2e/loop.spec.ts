@@ -40,11 +40,11 @@ test('Flanken: losgelassene Faehigkeit (Touch) auf einem Bild ohne Logik-Schritt
   const errs = watch(page);
   await page.goto('/?play&safe&seed=4');
   await waitWorld(page);
-  await expect(page.locator('.touch .tbtn.ab1')).toBeVisible();
+  await expect(page.locator('.touch .tbtn.abq')).toBeVisible();
   await page.evaluate(SETUP);
   const out = await page.evaluate(() => {
     const upd = (window as unknown as { __upd: (ms: number) => number }).__upd, p = (window as unknown as RV).reaver.world.player;
-    const b = document.querySelector<HTMLElement>('.touch .tbtn.ab1')!, r = b.getBoundingClientRect();
+    const b = document.querySelector<HTMLElement>('.touch .tbtn.abq')!, r = b.getBoundingClientRect();
     const ev = (type: string): void => { b.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true })); };
     const before = p.abilityCasts as number;
     ev('pointerdown'); ev('pointerup');

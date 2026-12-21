@@ -265,7 +265,8 @@ export const AFFIX = {
   accelerated: { windup: 0.7, speed: 1.35, cd: 0.75 },
 } as const;
 /** aim assist cone half-angles (rad) and range (px) */
-export const AIM_ASSIST = { cone: 0.35, range: 320, touchCone: 0.6 } as const;
+/** small = the largest pull (rad, about 10 degrees) of a shot without a pointer when the auto target is off (Teil 2.4) */
+export const AIM_ASSIST = { cone: 0.35, range: 320, touchCone: 0.6, small: 0.175 } as const;
 
 /** Defense layers (2.6): multiplier per damage type against [shield, armor, structure] */
 export const LAYER_TABLE: Record<DmgType, readonly [number, number, number]> = {
@@ -399,6 +400,12 @@ export const FINISHER_FX = { iframes: 1.85, closeUp: 1.85, focus: 0.75, hitstop:
  * bosses keep the full moment (FINISHER_T, FINISHER_SLOWMO, FINISHER_FX).
  */
 export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, iframes: 0.4 } as const;
+/**
+ * Tear-off choice (Teil 2.4): a finisher on an enemy with at least two worn parts left first shows up to `max` parts;
+ * without a choice after `t` real seconds the first one tears. The world runs at `slow` meanwhile (enemies stand
+ * anyway during a finisher). Bosses keep their weak point.
+ */
+export const TEAR_PICK = { max: 3, t: 2, slow: 0.15 } as const;
 /**
  * the torn part flies this far from the enemy (px, in the direction tearFlight picks, stopped by walls) and lands as
  * the pickup after `delay` s of world time (the world stands still in the hit-stop of the tear and runs at full speed

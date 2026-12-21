@@ -20,6 +20,7 @@ async function eliteRoom(page: Page): Promise<void> {
     const r = (window as unknown as RV).reaver as any;
     for (const e of r.world.enemies) if (e.alive && !e.elite) e.alive = false;
     r.scene.rend.tearFx.recOn = true; // the flight record is test-only
+    r.world.tearPick = false; // the close-up, not the tear-off choice (Teil 2.4, tests/e2e/controls.spec.ts)
     r.scene.game.loop.sleep(); (window as any).__T = performance.now();
   });
 }

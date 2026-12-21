@@ -20,7 +20,7 @@ const TABS: SetTab[] = ['audio', 'video', 'controls', 'touch', 'access', 'game']
 let tab: SetTab = 'audio';
 
 type NumKey = 'music' | 'sfx' | 'voice' | 'shake' | 'hitstop' | 'aimAssist' | 'textSize';
-type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'lights' | 'aimLines' | 'autoCharged' | 'autoFire' | 'rumble';
+type BoolKey = 'bloom' | 'scanlines' | 'chroma' | 'calm' | 'colorblind' | 'dmgNumbers' | 'vibration' | 'showFps' | 'lights' | 'aimLines' | 'autoCharged' | 'autoFire' | 'rumble' | 'autoTarget' | 'guide' | 'autopilot';
 
 export function settingsScreen(app: App, back?: () => void): void {
   const s = app.settings;
@@ -120,7 +120,8 @@ export function settingsScreen(app: App, back?: () => void): void {
       case 'controls': return [
         slider('aimAssist', 0, 1, 0.1, pct), slider('hitstop', 0, 1, 0.1, pct),
         cycle('set.prompts', ['auto', 'kb', 'pad', 'touch'] as const, s.prompts, (v) => t('set.prompts.' + v), (v) => { s.prompts = v; }, t('set.prompts.hint')),
-        toggle('autoCharged'), toggle('autoFire'), toggle('vibration'), toggle('rumble'),
+        toggle('autoTarget'), toggle('autoFire'), toggle('guide'), toggle('autopilot'),
+        toggle('autoCharged'), toggle('vibration'), toggle('rumble'),
         h('h3', t('set.keys'), h('button.btn.small.ghost', { 'data-key': 'k-reset', onclick: () => { s.keys = structuredClone(DEFAULT_KEYS); changed(true); } }, t('set.reset'))),
         h('div.keys', ...keyRows()),
         h('p.dim.small', t('set.padInfo')),

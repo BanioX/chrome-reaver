@@ -69,7 +69,9 @@ export function updateGun(w: World, dt: number): void {
   if (!i.fire || !canFire(p)) { for (let k = 0; k < 2; k++) if (p.gunCd[k] < 0) p.gunCd[k] = 0; return; }
   // aim assist for touch and gamepad (no pointer): snap to the nearest enemy inside the cone around the raw aim
   if (!i.point && w.assistK > 0) {
-    const cone = (i.ax || i.ay ? p.stats.aimAssist : AIM_ASSIST.touchCone) * w.assistK;
+    const wide = (i.ax || i.ay ? p.stats.aimAssist : AIM_ASSIST.touchCone) * w.assistK;
+    // Teil 2.4: without the auto target the shot goes where the player aims, pulled by at most about 10 degrees
+    const cone = w.autoTarget ? wide : Math.min(wide, AIM_ASSIST.small);
     const t = enemyAt(w, assistTarget(w, p.x, p.y, p.aim, cone, AIM_ASSIST.range * p.stats.range));
     if (t) p.aim = Math.atan2(t.y - p.y, t.x - p.x);
   }

@@ -19,7 +19,7 @@ import { validateItem } from './items';
 
 /** 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL` */
 export const SAVE_VERSION = 3;
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
 export interface Settings {
@@ -45,6 +45,14 @@ export interface Settings {
   autoFire: boolean;
   /** Gamepad-Rütteln bei Treffern (Design 6) */
   rumble: boolean;
+  /** Auto-Hilfsziel: Feuer und Fähigkeiten rasten auf ein Ziel ein (Standard aus, Teil 2.4: Zielen von Hand) */
+  autoTarget: boolean;
+  /** Blauer Wegweiser zur nächsten offenen Ausgangstür, sobald der Raum frei ist (Standard an, Teil 2.4) */
+  guide: boolean;
+  /** Autopilot: der Bot spielt die Figur (Standard aus, Teil 2.4) */
+  autopilot: boolean;
+  /** Touch: welche Fähigkeit (Platz 0..3) auf dem einen Fähigkeiten-Knopf liegt (Teil 2.4) */
+  touchAbility: number;
 }
 /** Lebenslange Statistik des Spielstands */
 export interface LifeStats {
@@ -62,7 +70,7 @@ export function freshSettings(): Settings {
     bloom: true, scanlines: true, chroma: true, calm: false, colorblind: false, dmgNumbers: true, textSize: 1, lang: 'auto',
     keys: structuredClone(DEFAULT_KEYS), touch: { size: 1, opacity: 0.75, left: false, offX: 0, offY: 0 },
     vibration: true, showFps: false, lights: true, aimLines: false, quality: 'auto', prompts: 'auto', aimAssist: 1,
-    autoCharged: true, autoFire: false, rumble: true,
+    autoCharged: true, autoFire: false, rumble: true, autoTarget: false, guide: true, autopilot: false, touchAbility: 0,
   };
 }
 export function freshStats(): LifeStats {
@@ -273,5 +281,8 @@ export function migrateSettings(raw: unknown): Settings {
   delete (out as unknown as Record<string, unknown>).rain;
   // Version 5: Ziel-Linien der Gegner sind neu und standardmaessig aus (E-077)
   if (typeof out.aimLines !== 'boolean') out.aimLines = base.aimLines;
+  // Version 6 (Teil 2.4): Auto-Hilfsziel, Wegweiser, Autopilot und der eine Fähigkeiten-Knopf sind neu
+  for (const k of ['autoTarget', 'guide', 'autopilot'] as const) if (typeof out[k] !== 'boolean') out[k] = base[k];
+  out.touchAbility = Number.isInteger(out.touchAbility) && out.touchAbility >= 0 && out.touchAbility < 4 ? out.touchAbility : base.touchAbility;
   return out;
 }

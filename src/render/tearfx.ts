@@ -95,7 +95,7 @@ export class CloseUp {
     let h: number = CLOSE_UP.part;
     if (!en) return h;
     const km = FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
-    for (const i of [en.tears, en.tears - 1]) {
+    for (const i of [en.tears, en.tears - 1, en.lastTorn, this.w.player.pickPart]) {
       const name = km && i >= 0 ? castPart(en.def.id, en.variant, i, dirOf(en.face + r.rot, km.dirs)) : null;
       const c = name ? worldContent(r, name) : null;
       if (c) h = Math.max(h, Math.hypot(c[2] - c[0], c[3] - c[1]) / 2 * partScale(c, TEAR_FX.full.scale) + 3);
@@ -218,7 +218,7 @@ export class TearFx {
     const boss = !!en && BossView.has(en) && e.x2 > 0;
     const full = e.c === 1 || boss;
     const km = en && FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
-    const name = boss ? bossTornFrame(e.x2 | 0, 0) : km && en ? castPart(en.def.id, en.variant, Math.max(0, en.tears - 1), dirOf(en.face + r.rot, km.dirs)) : null;
+    const name = boss ? bossTornFrame(e.x2 | 0, 0) : km && en ? castPart(en.def.id, en.variant, en.lastTorn >= 0 ? en.lastTorn : Math.max(0, en.tears - 1), dirOf(en.face + r.rot, km.dirs)) : null;
     const col = tearColor(e.v | 0), S = full ? TEAR_FX.full : TEAR_FX.short;
     const phone = !full && r.halfH < TEAR_FX.phone.smallH;
     const land = e.y2 > 0 ? e.y2 : TEAR_FX.land;

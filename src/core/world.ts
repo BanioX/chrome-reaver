@@ -138,6 +138,13 @@ export class World {
   assistK = 1;
   autoCharged = true;
   immune = false;
+  /**
+   * Teil 2.4: tearPick = the finisher offers the worn parts to choose from (on for a human player; the bot and the sim
+   * tear the first part at once); autoTarget = the old wide aim assist for shots without a pointer (off: at most
+   * AIM_ASSIST.small rad, aim by hand)
+   */
+  tearPick = false;
+  autoTarget = true;
   /** Globale Zeitlupe: wirksamer Faktor und vier Wunsch-Plätze (Echtzeit) */
   slow = 1;
   readonly slowScale = new Float32Array(SLOWMO_SLOTS);

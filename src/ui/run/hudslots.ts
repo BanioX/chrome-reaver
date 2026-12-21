@@ -15,12 +15,14 @@ const el = (cls: string, parent: HTMLElement, tag = 'div'): HTMLElement => { con
 export class AbilitySlot {
   private ic: HTMLElement; private sw: HTMLElement; private cd: HTMLElement; private cost: HTMLElement; private key: HTMLElement; private free: HTMLElement;
   private k = { id: '', sw: -1, cd: '', cost: -1, key: '', st: '' };
-  constructor(readonly root: HTMLElement, readonly slot: number) {
+  constructor(readonly root: HTMLElement, public slot: number) {
     root.classList.add('abs');
     this.ic = el('ic', root); this.sw = el('sw', root); this.cd = el('cd', root);
     this.cost = el('cost', root); this.key = el('key', root); this.free = el('free', root);
     this.free.textContent = t('hud.free');
   }
+  /** show another ability slot on this button (touch: the one ability button, Teil 2.4) */
+  setSlot(slot: number): void { this.slot = slot; this.k.id = '\u0000'; this.k.sw = -1; this.k.cd = '\u0000'; this.k.cost = -2; this.k.st = ''; }
   /** key: label of the button for the device in use ('' = none, e.g. touch) */
   update(w: World, key: string, pad: boolean): void {
     const p = w.player, ab = p.kit.abilities[this.slot], k = this.k;

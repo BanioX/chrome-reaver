@@ -30,6 +30,10 @@ export function applySettings(s: Settings, run?: RunScene | null): void {
     run.world.assistK = s.aimAssist;
     run.world.autoCharged = s.autoCharged;
     run.cfg.autoFire = s.autoFire; run.cfg.rumble = s.rumble;
+    run.cfg.autoTarget = s.autoTarget; run.cfg.guide = s.guide; run.cfg.touchAbility = s.touchAbility;
+    touch.abSel = s.touchAbility;
+    // ?bot (tests, trailer) stays a bot; the menu switch follows the setting
+    if (s.autopilot !== !!run.cfg.autopilot && (s.autopilot || !!run.bot)) run.setAutopilot(s.autopilot); else run.controls();
     Object.assign(run.input2.keys, s.keys);
   }
 }

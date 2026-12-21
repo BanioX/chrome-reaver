@@ -24,7 +24,8 @@ import type { World } from './world';
 import type { Intent } from './intent';
 import { emptyIntent } from './intent';
 import type { Enemy } from './entities';
-import { TILE, T_FREE } from './level';
+import { TILE } from './level';
+import { FlowField } from './nav';
 import { atkOf } from './ai';
 import { finishable } from './combat/posture';
 import { weakPoint } from './boss';
@@ -86,12 +87,12 @@ export class Bot {
   /** telegraph areas: first seen at (world time) per area pool index */
   private areaSeen = new Float64Array(0);
   /** flow field from the goal (path around walls) */
-  private field: Int16Array | null = null;
+  private readonly flow = new FlowField();
+  private readonly goals = [0];
   private fieldTile = -1;
   private fieldT = -9;
   private dir = [0, 0];
   private tmp = [0, 0];
-  private queue: Int32Array | null = null;
   /** statistics for the sim: dodges tried, parries tried, finishers skipped */
   dodges = 0; parries = 0; skipped = 0;
 
@@ -104,7 +105,7 @@ export class Bot {
   /** roughly normal noise (sum of three uniforms), standard deviation sd */
   private noise(sd: number): number { return (this.rnd() + this.rnd() + this.rnd() - 1.5) * 2 * sd; }
 
-  /** Direction to (tx, ty) around walls; close and free: straight */
+  /** Direction to (tx, ty) around walls (flow field of core/nav.ts); close and free: straight */
   steer(w: World, tx: number, ty: number): number[] {
     const p = w.player, L = w.level, out = this.dir;
     const d = Math.hypot(tx - p.x, ty - p.y) || 1;
@@ -112,39 +113,12 @@ export class Bot {
     if (d < 40) return out;
     const goal = Math.floor(ty / TILE) * L.cols + Math.floor(tx / TILE);
     if (goal < 0 || goal >= L.tiles.length) return out;
-    if (!this.field || this.field.length !== L.tiles.length) this.field = new Int16Array(L.tiles.length);
-    if (goal !== this.fieldTile || w.time - this.fieldT > 1.5) {
+    if (goal !== this.fieldTile || w.time - this.fieldT > 1.5 || this.flow.field.length !== L.tiles.length) {
       this.fieldTile = goal; this.fieldT = w.time;
-      const f = this.field; f.fill(32767);
-      const q = this.queue && this.queue.length === L.tiles.length ? this.queue : (this.queue = new Int32Array(L.tiles.length));
-      let h = 0, t = 0;
-      f[goal] = 0; q[t++] = goal;
-      while (h < t) {
-        const c = q[h++], cx = c % L.cols, cy = (c / L.cols) | 0, nd = f[c] + 1;
-        for (let k = 0; k < 4; k++) {
-          const nx = cx + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = cy + (k === 2 ? 1 : k === 3 ? -1 : 0);
-          if (nx < 0 || ny < 0 || nx >= L.cols || ny >= L.rows) continue;
-          const n = ny * L.cols + nx;
-          if (L.tiles[n] !== T_FREE || f[n] <= nd) continue;
-          f[n] = nd; q[t++] = n;
-        }
-      }
+      this.goals[0] = goal;
+      this.flow.build(L, this.goals);
     }
-    const f = this.field, cx = Math.floor(p.x / TILE), cy = Math.floor(p.y / TILE);
-    let best = f[cy * L.cols + cx] ?? 32767, bx = 0, by = 0;
-    if (best <= 1) return out;
-    for (let k = 0; k < 8; k++) {
-      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dy = [0, 0, 1, -1, 1, -1, 1, -1][k];
-      const nx = cx + dx, ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= L.cols || ny >= L.rows) continue;
-      if (k >= 4 && (L.tiles[cy * L.cols + nx] !== 0 || L.tiles[ny * L.cols + cx] !== 0)) continue;
-      const v = f[ny * L.cols + nx];
-      if (v < best) { best = v; bx = dx; by = dy; }
-    }
-    if (bx || by) {
-      const x2 = (cx + bx + 0.5) * TILE, y2 = (cy + by + 0.5) * TILE, d2 = Math.hypot(x2 - p.x, y2 - p.y) || 1;
-      out[0] = (x2 - p.x) / d2; out[1] = (y2 - p.y) / d2;
-    }
+    this.flow.step(L, p.x, p.y, out, 1);
     return out;
   }
 

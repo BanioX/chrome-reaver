@@ -1,17 +1,20 @@
 /**
- * Touch-Steuerung (Design 6, quer): links ein schwebender Stick; rechts der grosse Hieb-Knopf (Tippen = Hieb,
- * Halten = schwer, Wischen hoch = Aufwärtshieb, runter = Abwärtshieb), die Feuer-Fläche (Halten = Feuer auf das
- * Hilfsziel, Ziehen = von Hand zielen, Wischen = nächstes Ziel), Ausweichen, vier Fähigkeiten im Bogen (Tippen = auf
- * das Hilfsziel, Ziehen = von Hand mit Reichweiten-Vorschau, Loslassen wirkt), Interagieren nur bei Bedarf.
- * Alle Richtungen hier sind Bildschirm-Richtungen; die Eingabe rechnet sie in Weltrichtungen um.
+ * Touch-Steuerung (Design 6, quer; Teil 2.4: vier Knöpfe, keine Wischgesten): links ein schwebender Stick; rechts
+ * der grosse Hieb-Knopf (Tippen = Hieb, Halten = schwer; Aufwärts- und Abwärtshieb kommen aus der Kette), die
+ * Feuer-Fläche (Tippen oder Halten = Feuer in Blickrichtung, Ziehen = zweiter Stick, von Hand zielen), Ausweichen
+ * (Tippen = ausweichen, Halten = Düsenflug) und EIN Fähigkeiten-Knopf mit der gewählten Fähigkeit (Tippen = in
+ * Blickrichtung, Ziehen = von Hand mit Reichweiten-Vorschau, Loslassen wirkt; die Wahl liegt im Pausenmenü).
+ * Interagieren und Ult erscheinen nur bei Bedarf. Alle Richtungen hier sind Bildschirm-Richtungen; die Eingabe
+ * rechnet sie in Weltrichtungen um.
  */
 import type { Action } from './keys';
 import { EdgeLatch } from './latch';
 
 export interface TouchLayout { size: number; opacity: number; left: boolean; offX: number; offY: number; }
 
-/** Wege in px (bei Grösse 1): ab hier zählt ein Finger als gezogen, gewischt */
-const DRAG = 16, SWIPE = 34, SWIPE_T = 260;
+/** Weg in px (bei Grösse 1): ab hier zählt ein Finger als gezogen; Radius des Feuer-Sticks */
+const DRAG = 14, FIRE_R = 60;
+const AB_ACTS = ['ab1', 'ab2', 'ab3', 'ab4'] as const;
 
 class TouchState {
   active = false;
@@ -19,12 +22,12 @@ class TouchState {
   mx = 0; my = 0;
   /** letzte Stick-Richtung (Einheitsvektor) */
   ax = 0; ay = 0;
-  /** Hieb-Wisch: einmalig je Bild */
-  swipe: '' | 'up' | 'down' = '';
-  /** Feuer-Fläche: von Hand gezogen (Einheitsvektor, 0 = Hilfsziel) */
+  /** Feuer-Fläche als zweiter Stick: Zugrichtung (Einheitsvektor, 0 = nicht gezogen: Blickrichtung) */
   fireAx = 0; fireAy = 0;
-  /** Feuer-Fläche gewischt: Richtung (einmalig je Bild, 0 = nichts) */
-  nextX = 0; nextY = 0;
+  /** Platz der Fähigkeit (0..3) auf dem einen Fähigkeiten-Knopf (Einstellung touchAbility) */
+  abSel = 0;
+  /** Abriss-Wahl: angetippte Karte (einmalig, -1 = keine) */
+  pick = -1;
   /** Fähigkeit, die gerade gezogen wird (-1 = keine), Richtung und Stärke 0..1 */
   aimSlot = -1; aimX = 0; aimY = 0; aimM = 0;
   /** Fähigkeit beim Loslassen: Platz (-1 = keine), Richtung und Stärke (0 = getippt: Hilfsziel) */
@@ -47,7 +50,7 @@ class TouchState {
   endFrame(consumed = true): void {
     this.btn.endFrame(consumed);
     if (!consumed) return;
-    this.castHit.clear(); this.swipe = ''; this.nextX = this.nextY = 0; this.castSlot = -1;
+    this.castHit.clear(); this.pick = -1; this.castSlot = -1;
   }
   press(a: Action): void { this.btn.press(a); }
   release(a: Action): void { this.btn.release(a); }
@@ -62,47 +65,37 @@ class TouchState {
     parent.appendChild(root);
     this.mountStick(root);
     const pad = document.createElement('div'); pad.className = 'tpad'; root.appendChild(pad);
-    // Hieb: Tippen, Halten, Wischen
-    this.button(pad, 'attack', 'big atk', {
-      down: () => this.press('attack'),
-      move: (dx, dy, dt) => {
-        if (this.swipe || dt > SWIPE_T || Math.abs(dy) < SWIPE * this.layout.size || Math.abs(dy) < Math.abs(dx)) return false;
-        this.swipe = dy < 0 ? 'up' : 'down';
-        this.release('attack');
-        return true;
-      },
-      up: () => this.release('attack'),
-    });
-    // Feuer: Halten = Hilfsziel, Ziehen = von Hand, Wischen = nächstes Ziel
+    // Hieb: Tippen = Hieb, Halten = schwer
+    this.button(pad, 'attack', 'big atk', { down: () => this.press('attack'), up: () => this.release('attack') });
+    // Feuer: Tippen oder Halten = Blickrichtung, Ziehen = zweiter Stick (Teil 2.4: kein Auto-Ziel, kein Wischen)
     this.button(pad, 'fire', 'fire', {
       down: () => { this.fireAx = this.fireAy = 0; this.press('fire'); },
-      move: (dx, dy, dt) => {
+      move: (dx, dy) => {
         const l = Math.hypot(dx, dy);
-        if (l > DRAG * this.layout.size && dt > SWIPE_T * 0.6) { this.fireAx = dx / l; this.fireAy = dy / l; }
+        if (l > DRAG * this.layout.size) { this.fireAx = dx / l; this.fireAy = dy / l; }
+        this.stickKnob(this.btns.fire, dx, dy, FIRE_R * this.layout.size);
         return false;
       },
-      up: (dx, dy, dt) => {
-        const l = Math.hypot(dx, dy);
-        if (dt <= SWIPE_T && l > SWIPE * this.layout.size) { this.nextX = dx / l; this.nextY = dy / l; }
-        this.fireAx = this.fireAy = 0;
-        this.release('fire');
-      },
+      up: () => { this.fireAx = this.fireAy = 0; this.stickKnob(this.btns.fire, 0, 0, 1); this.release('fire'); },
     });
     this.button(pad, 'dash', 'dash', { down: () => this.press('dash'), up: () => this.release('dash') });
-    // Fähigkeiten: Loslassen wirkt
-    (['ab1', 'ab2', 'ab3', 'ab4'] as const).forEach((a, slot) => this.button(pad, a, 'ab ' + a, {
-      down: () => { this.aimSlot = slot; this.aimM = 0; this.abDown.add(a); },
+    // eine Fähigkeit (die gewählte): Loslassen wirkt
+    const ab = (): typeof AB_ACTS[number] => AB_ACTS[this.abSel] ?? 'ab1';
+    let held: typeof AB_ACTS[number] = 'ab1';
+    this.button(pad, 'ab1', 'ab abq', {
+      down: () => { held = ab(); this.aimSlot = this.abSel; this.aimM = 0; this.abDown.add(held); },
       move: (dx, dy) => {
         const l = Math.hypot(dx, dy), R = 70 * this.layout.size;
         if (l > DRAG * this.layout.size) { this.aimX = dx / l; this.aimY = dy / l; this.aimM = Math.min(1, l / R); } else this.aimM = 0;
         return false;
       },
       up: (_dx, _dy, _dt, cancel) => {
+        const slot = this.aimSlot;
         this.aimSlot = -1; this.aimM = 0;
-        this.abDown.delete(a);
-        if (!cancel) { this.castSlot = slot; this.castX = this.aimX; this.castY = this.aimY; this.castM = this.aimM; this.castHit.add(a); }
+        this.abDown.delete(held);
+        if (!cancel && slot >= 0) { this.castSlot = slot; this.castX = this.aimX; this.castY = this.aimY; this.castM = this.aimM; this.castHit.add(held); }
       },
-    }));
+    });
     this.button(pad, 'interact', 'int', { down: () => this.press('interact'), up: () => this.release('interact') });
     this.button(root, 'ult', 'ult', { down: () => this.press('ult'), up: () => this.release('ult') });
     this.button(root, 'pause', 'pau', { down: () => this.press('pause'), up: () => this.release('pause') });
@@ -175,6 +168,13 @@ class TouchState {
     parent.appendChild(b);
     this.btns[a] = b;
     return b;
+  }
+  /** Feuer-Stick: der Knopfinhalt folgt dem Finger ein Stück (zeigt die Zugrichtung) */
+  private stickKnob(b: HTMLElement | undefined, dx: number, dy: number, R: number): void {
+    if (!b) return;
+    const l = Math.hypot(dx, dy), k = l > R ? R / l : 1, m = 0.35;
+    b.style.setProperty('--kx', (dx * k * m).toFixed(1) + 'px'); b.style.setProperty('--ky', (dy * k * m).toFixed(1) + 'px');
+    b.classList.toggle('drag', l > DRAG * this.layout.size);
   }
   /** Interagieren nur zeigen, wenn es etwas zu tun gibt (Beute, Tür, Abriss in Reichweite) */
   showInteract(on: boolean): void { const b = this.btns.interact; if (b) b.classList.toggle('hide', !on); }

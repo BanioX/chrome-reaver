@@ -228,10 +228,11 @@
 .touch .dash { width: calc(60px * var(--ts)); height: calc(60px * var(--ts)); right: calc(118px * var(--ts)); bottom: calc(32px * var(--ts)); }
 .touch .fire { width: calc(72px * var(--ts)); height: calc(72px * var(--ts)); right: calc(27px * var(--ts)); bottom: calc(116px * var(--ts)); border-color: rgba(63,224,255,.6); }
 .touch .fire .cring { inset: -6px; }
-.touch .ab1 { right: calc(189px * var(--ts)); bottom: calc(51px * var(--ts)); }
-.touch .ab2 { right: calc(161px * var(--ts)); bottom: calc(119px * var(--ts)); }
-.touch .ab3 { right: calc(112px * var(--ts)); bottom: calc(166px * var(--ts)); }
-.touch .ab4 { right: calc(46px * var(--ts)); bottom: calc(190px * var(--ts)); }
+/* Teil 2.4: four buttons (strike, fire, dodge, one ability); the fire control is a second stick */
+.touch .abq { width: calc(60px * var(--ts)); height: calc(60px * var(--ts)); right: calc(140px * var(--ts)); bottom: calc(122px * var(--ts)); }
+.touch .fire.drag { border-color: var(--cyan); background: rgba(63,224,255,.22); }
+.touch .fire.drag > .gl { translate: var(--kx, 0) var(--ky, 0); }
+.touch.lefty .fire.drag > .gl { translate: calc(var(--kx, 0px) * -1) var(--ky, 0); }
 .touch .ab.abs { border-radius: 50%; }
 .touch .ab.rng { border-color: rgba(63,224,255,.6); }
 .touch .ab .key { display: none; }
@@ -253,3 +254,23 @@
 .h-hands { display: flex; gap: 8px; margin-right: 10px; }
 .abs.hand { border-color: var(--line2); }
 .abs.hand.rng { border-color: rgba(63,224,255,.55); }
+
+/* ---------------------------------------------------------------- Teil 2.4: Abriss-Wahl, Autopilot */
+.h-pick { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -62%); z-index: 8; display: none; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; text-shadow: 0 1px 0 #000; }
+.h-pick.on { display: flex; }
+.h-pick > .h { font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+.h-pick .cards { display: flex; gap: 12px; }
+.h-pick .pk { pointer-events: auto; touch-action: none; position: relative; min-width: 112px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: rgba(7,8,10,.84); border: 2px solid rgba(201,208,218,.4); border-radius: 10px; color: var(--text); font: inherit; cursor: pointer; }
+.h-pick .pk.sel { border-color: var(--cyan); box-shadow: 0 0 16px rgba(63,224,255,.55); background: rgba(16,40,52,.9); }
+.h-pick .pk .icon { width: 64px; height: 64px; }
+.h-pick .pk .icon img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: contain; }
+.h-pick .pk .n { font-size: 13px; font-weight: 700; }
+.h-pick .pk .key { position: absolute; left: 6px; top: 6px; }
+.h-pick .bar { width: 240px; height: 4px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
+.h-pick .bar .f { height: 100%; width: 100%; background: var(--cyan); }
+@media (max-height: 460px) { .h-pick { transform: translate(-50%, -70%); } .h-pick .pk { min-width: 96px; padding: 6px 8px; gap: 3px; } .h-pick .pk .n { font-size: 12px; } .h-pick .pk .icon { width: 52px; height: 52px; } }
+.h-auto { position: absolute; left: 50%; top: calc(46px + var(--sat)); transform: translateX(-50%); display: none; padding: 5px 14px; border: 2px solid #3f8cff; border-radius: 6px; background: rgba(10,22,48,.82); color: #cfe2ff; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 14px; animation: autop 1.2s ease-in-out infinite alternate; }
+.h-auto.on { display: block; }
+@keyframes autop { to { box-shadow: 0 0 14px rgba(63,140,255,.7); } }
+.calm .h-auto { animation: none; }
+@media (prefers-reduced-motion: reduce) { .h-auto { animation: none; } }

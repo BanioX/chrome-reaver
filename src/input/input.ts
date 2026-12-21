@@ -32,12 +32,12 @@ export class Input {
   private wheel = 0;
   /** right stick: last aim direction (screen), kept until the left stick moves alone for PAD_KEEP s */
   private padAimX = 0; private padAimY = 0; private padFree = 0;
+  /** tear-off choice (Teil 2.4): the screen-x stick or keys step the mark once per push; kept until a tick took it */
+  private pickLatch = 0; private pickPend = 0;
   /** touch results of this poll in WORLD directions (the game turns them into assist targets) */
   readonly tch = {
-    /** fire control dragged by hand (unit vector, 0 = assist target) */
+    /** fire control dragged by hand (unit vector, 0 = look direction) */
     fireX: 0, fireY: 0,
-    /** fire control swiped: next target in this direction (0 = none) */
-    nextX: 0, nextY: 0,
     /** ability released this frame: slot (-1 = none), direction and strength (0 = tapped: assist target) */
     castSlot: -1, castX: 0, castY: 0, castM: 0,
     /** ability being dragged (-1 = none): range preview */
@@ -131,10 +131,15 @@ export class Input {
     i.mx = sx * view.cos + sy * view.sin; i.my = -sx * view.sin + sy * view.cos;
     // Zielen
     i.point = false; i.ax = 0; i.ay = 0;
-    const toW = (x: number, y: number, o: 'a' | 'f' | 'n' | 'c' | 'p'): void => {
+    // tear-off choice: left / right on the screen steps the marked card (an edge per push)
+    if (Math.abs(sx) > 0.6 && Math.abs(sx) > Math.abs(sy) * 0.8) { const d = sx > 0 ? 1 : -1; if (this.pickLatch !== d) { this.pickLatch = d; this.pickPend = d; } }
+    else if (Math.abs(sx) < 0.3) this.pickLatch = 0;
+    i.pickMove = this.pickPend;
+    i.pick = touch.pick;
+    const toW = (x: number, y: number, o: 'a' | 'f' | 'c' | 'p'): void => {
       const wx = x * view.cos + y * view.sin, wy = -x * view.sin + y * view.cos;
       const t = this.tch;
-      if (o === 'a') { i.ax = wx; i.ay = wy; } else if (o === 'f') { t.fireX = wx; t.fireY = wy; } else if (o === 'n') { t.nextX = wx; t.nextY = wy; } else if (o === 'c') { t.castX = wx; t.castY = wy; } else { t.aimX = wx; t.aimY = wy; }
+      if (o === 'a') { i.ax = wx; i.ay = wy; } else if (o === 'f') { t.fireX = wx; t.fireY = wy; } else if (o === 'c') { t.castX = wx; t.castY = wy; } else { t.aimX = wx; t.aimY = wy; }
     };
     // right stick keeps the last direction; moving with the left stick alone for PAD_KEEP s lets aim follow movement
     const rs = Math.hypot(this.padAx[2], this.padAx[3]);
@@ -142,7 +147,7 @@ export class Input {
     else if (this.device === 'pad' && (sx || sy) && !this.held('fire')) { this.padFree += 1 / 60; if (this.padFree > PAD_KEEP) this.padAimX = this.padAimY = 0; }
     if (this.device !== 'pad') this.padAimX = this.padAimY = 0;
     const t = this.tch;
-    t.fireX = t.fireY = t.nextX = t.nextY = 0; t.castSlot = touch.castSlot; t.castM = touch.castM; t.aimSlot = touch.aimSlot; t.aimM = touch.aimM;
+    t.fireX = t.fireY = 0; t.castSlot = touch.castSlot; t.castM = touch.castM; t.aimSlot = touch.aimSlot; t.aimM = touch.aimM;
     if (this.padAimX || this.padAimY) toW(this.padAimX, this.padAimY, 'a');
     else if (this.device === 'kb' && this.mouseIn) {
       const r = this.canvas.getBoundingClientRect();
@@ -151,8 +156,6 @@ export class Input {
       void px; void py;
     } else if (this.device === 'touch') {
       if (touch.fireAx || touch.fireAy) { toW(touch.fireAx, touch.fireAy, 'f'); toW(touch.fireAx, touch.fireAy, 'a'); }
-      // the target swipe acts on the frame (touch aim), so it is delivered once
-      if (touch.nextX || touch.nextY) { toW(touch.nextX, touch.nextY, 'n'); touch.nextX = touch.nextY = 0; }
       if (touch.castSlot >= 0 && touch.castM > 0) toW(touch.castX, touch.castY, 'c');
       if (touch.aimSlot >= 0 && touch.aimM > 0) toW(touch.aimX, touch.aimY, 'p');
     }
@@ -161,8 +164,9 @@ export class Input {
     i.attackR = this.rel('attack');
     i.fire = this.held('fire');
     i.fireP = this.hit('fire');
-    i.launcher = this.hit('launcher') || touch.swipe === 'up';
-    i.slam = this.hit('slam') || touch.swipe === 'down';
+    // no swipe gestures any more (Teil 2.4): on touch the launcher and the slam come from the chain
+    i.launcher = this.hit('launcher');
+    i.slam = this.hit('slam');
     i.dash = this.hit('dash');
     i.dashHeld = this.held('dash');
     i.interact = this.hit('interact');
@@ -178,6 +182,6 @@ export class Input {
    * End of a frame. `consumed`: the frame ran at least one logic tick (or flushes, e.g. while paused); only then are
    * the edges cleared, so a press polled on a frame without a tick reaches the next tick (lead fact F3).
    */
-  endFrame(consumed = true): void { this.kb.endFrame(consumed); this.pad.endFrame(consumed); touch.endFrame(consumed); }
+  endFrame(consumed = true): void { this.kb.endFrame(consumed); this.pad.endFrame(consumed); touch.endFrame(consumed); if (consumed) this.pickPend = 0; }
   clear(): void { this.kb.reset(); this.pad.reset(); }
 }

@@ -21,11 +21,13 @@ export interface Intent {
   ab1: boolean; ab2: boolean; ab3: boolean; ab4: boolean; ult: boolean;
   /** Fähigkeiten gehalten (Bit 0..3 = ab1..ab4; Kanalisieren endet beim Loslassen) */
   abHeld: number;
+  /** Abriss-Wahl (Teil 2.4): angetipptes Teil (0..2, -1 = keins) und Schritt der Markierung (-1, 0, +1; Flanke) */
+  pick: number; pickMove: number;
 }
 export const emptyIntent = (): Intent => ({
   mx: 0, my: 0, ax: 0, ay: 0, point: false, px: 0, py: 0, attack: false, attackP: false, attackR: false,
   launcher: false, slam: false, dash: false, dashHeld: false, interact: false, fire: false, fireP: false,
-  ab1: false, ab2: false, ab3: false, ab4: false, ult: false, abHeld: 0,
+  ab1: false, ab2: false, ab3: false, ab4: false, ult: false, abHeld: 0, pick: -1, pickMove: 0,
 });
 export type BufferedAction = 'attack' | 'launcher' | 'slam' | 'dash' | 'interact';
 export const BUFFER_TIME = 0.22;

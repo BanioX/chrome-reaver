@@ -18,7 +18,11 @@ import { glyph, keyCap } from '../glyphs';
 import { AbilitySlot, ChargeRing } from './hudslots';
 import { BossBar, RadioStrip } from './bossbar';
 import type { KitHand } from '../../core/types';
-import { JET } from '../../data/balance';
+import { JET, TEAR_PICK } from '../../data/balance';
+import { PARTS } from '../../data/enemies';
+import { enemyAt } from '../../core/actors';
+import { itemIcon, rarityTag } from '../itemui';
+import type { ItemSeed } from '../../core/types';
 
 /** Glyph of a hand: gun = crosshair, empty hand = fist, any other weapon = blade */
 export const handGlyph = (h: KitHand | undefined): string => (h?.gun ? 'fire' : h?.fist ? 'fist' : 'melee');
@@ -66,8 +70,14 @@ export class Hud {
   /** Tastenbelegung für die Hinweise */
   keys: Record<string, string[]> = DEFAULT_KEYS;
   device: Device = 'kb';
+  /** tear-off choice (Teil 2.4): the cards over the slow motion, the time bar; autopilot label */
+  private pick: HTMLElement; private pickCards: HTMLElement; private pickBar: HTMLElement;
+  private auto: HTMLElement;
   constructor(parent: HTMLElement) {
     const r = this.root = el('hud', parent);
+    this.pick = el('h-pick', parent); el('h', this.pick).textContent = t('hud.pick');
+    this.pickCards = el('cards', this.pick); this.pickBar = el('f', el('bar', this.pick));
+    this.auto = el('h-auto', r); this.auto.textContent = t('hud.autopilot');
     el('h-low', r);
     // Abwehr-Schichten: Schild, Panzer, Struktur
     const life = el('h-life', r);
@@ -263,7 +273,7 @@ export class Hud {
     const pad = this.device === 'pad';
     if (this.device === 'touch' && touch.mounted) {
       if (this.touchSlots.length === 0 || this.touchSlots[0].root !== touch.btns.ab1) { delete this.cache.hands; this.mountTouch(w.player.kit?.hands ?? []); }
-      for (const s of this.touchSlots) s.update(w, '', false);
+      for (const s of this.touchSlots) { if (s.slot !== touch.abSel) s.setSlot(touch.abSel); s.update(w, '', false); }
       this.fireRing?.update(p.charge, cmax);
     } else for (let i = 0; i < 4; i++) this.slots[i].update(w, this.keyName(AB[i]), pad);
     this.handsOf(w);
@@ -323,5 +333,40 @@ export class Hud {
     const c = shownBinding(this.keys[a] ?? [], lastUsed[a as Action]);
     return c.startsWith('Mouse') || c === 'Space' ? t('key.' + c) : keyLabel(c);
   }
-  destroy(): void { this.root.remove(); }
+  /** Autopilot label (Teil 2.4): stands in the picture while the bot plays from the menu switch */
+  autopilot(on: boolean): void { this.set('auto', on, () => this.auto.classList.toggle('on', on)); }
+  /**
+   * Tear-off choice (Teil 2.4): while the player's finisher waits for a pick, two or three big cards with the image of
+   * each worn part, its name and rarity, off touch the key of ability 1 to 3; a tap or click picks (onPick), the marked card
+   * follows pickSel, a bar shows the time left until the first part tears by itself.
+   */
+  tearPick(w: World, onPick: (k: number) => void): void {
+    const p = w.player, e = p.pickOn ? enemyAt(w, p.targetRef) : null;
+    const sig = e ? e.ref + ':' + p.pickParts.join(',') + this.device : '';
+    this.set('pick', sig, () => {
+      this.pick.classList.toggle('on', !!e);
+      this.pickCards.replaceChildren();
+      delete this.cache.pickSel;
+      if (!e) return;
+      const parts = e.prof.parts ?? [];
+      p.pickParts.forEach((pi, k) => {
+        const part = PARTS[parts[pi]], slot = part?.wears ?? 'torso';
+        let gi = -1;
+        for (let j = 0; j < e.prof.wears.length && j < e.gear.length; j++) if (e.prof.wears[j].slot === slot) { gi = j; break; }
+        const g = gi >= 0 ? e.gear[gi] : null;
+        const c = el('pk', this.pickCards, 'button');
+        c.dataset.k = String(k);
+        if (g) c.append(itemIcon({ base: g.base, maker: g.maker, rarity: g.rarity, slot } as unknown as ItemSeed, 64));
+        el('n', c).textContent = t('slot.' + slot);
+        if (g) c.append(rarityTag(e.elite && g.rarity === 'normal' ? 'rare' : g.rarity));
+        if (this.device !== 'touch') el('key', c).append(keyCap(this.keyName(AB[k]), this.device === 'pad'));
+        c.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); onPick(k); });
+      });
+    });
+    if (!e) return;
+    this.set('pickSel', p.pickSel, () => { this.pickCards.querySelectorAll('.pk').forEach((c, k) => c.classList.toggle('sel', k === p.pickSel)); });
+    const left = Math.max(0, Math.min(1, (p.pickUntil - w.real) / TEAR_PICK.t));
+    this.set('pickT', Math.round(left * 50), () => { this.pickBar.style.width = (left * 100).toFixed(0) + '%'; });
+  }
+  destroy(): void { this.root.remove(); this.pick.remove(); }
 }

@@ -4,13 +4,16 @@
  * tear happens:
  * - normal enemy (finisher 'tear'): dies, its worn part (weapon first) drops ALWAYS (drop request 'tear')
  * - normal enemy (finisher 'kill'): dies without a part, with the normal kill drop request ('enemy')
- * - elite: next part of the parts bar (weapon arm first) is torn: TEAR_DMG of max structure (flag TEAR), the part's
+ * - elite: the chosen part (else the next of the parts bar, weapon arm first) is torn: TEAR_DMG of max structure (flag TEAR), the part's
  *   capability goes (PartDef.removes), its item drops ALWAYS (at least rare), posture restarts; the third tear kills.
+ * Tear-off choice (Teil 2.4, w.tearPick): with two or more worn parts left the finisher first waits in slow motion
+ * until the player picks one (intent.pick, the marked card via pickMove and a press, the keys of abilities 1 to 3) or TEAR_PICK.t
+ * real seconds pass (then the first one); exactly that part tears. Bosses keep their weak point.
  */
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND, TEAR_OFFHAND } from '../../data/balance';
+import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, TEAR_PICK, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND, TEAR_OFFHAND } from '../../data/balance';
 import { PARTS, offhandOf } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
@@ -51,6 +54,23 @@ export function startFinisher(w: World, e: Enemy): void {
   p.finShort = !full;
   p.face = p.aim = Math.atan2(e.y - p.y, e.x - p.x);
   p.stance = 0;
+  p.pickPart = -1; p.pickOn = false; p.finSlot = -1;
+  if (w.tearPick && tearChoices(e, p.pickParts).length >= 2) {
+    // the choice first (Teil 2.4): the world slows, the tear waits; beginTear follows the pick
+    p.pickOn = true; p.pickSel = 0; p.pickUntil = w.real + TEAR_PICK.t;
+    p.pickSlot = requestSlow(w, TEAR_PICK.slow, TEAR_PICK.t + 0.5);
+    p.iframes = Math.max(p.iframes, w.real + TEAR_PICK.t + 0.5);
+    e.staggerT = Math.max(e.staggerT, FINISHER_T + 1);
+    w.fx.emit('tearPick', e.x, e.y, p.face, p.pickParts.length, e.def.id, 0, 0, 0, 0, e.idx);
+    return;
+  }
+  beginTear(w, e);
+}
+
+/** The finisher moment after the choice (or at once): slow motion, camera focus, i-frames, fx 'finisher' */
+function beginTear(w: World, e: Enemy): void {
+  const p = w.player, full = fullTear(e);
+  p.st = 0;
   e.staggerT = Math.max(e.staggerT, (full ? FINISHER_T : FINISHER_SHORT.t) + 0.3);
   if (full) {
     p.finSlot = requestSlow(w, FINISHER_SLOWMO.scale, FINISHER_SLOWMO.t);
@@ -59,6 +79,48 @@ export function startFinisher(w: World, e: Enemy): void {
   p.iframes = Math.max(p.iframes, w.real + (full ? FINISHER_FX.iframes : FINISHER_SHORT.iframes));
   tearFlight(w, e, fly);
   w.fx.emit('finisher', e.x, e.y, p.face, e.elite ? 1 : 0, e.def.id, full ? 1 : 0, 0, fly[0], fly[1], e.idx);
+}
+
+/**
+ * Parts of `e` on offer in the tear-off choice (Teil 2.4), into out: index into prof.parts of every part not torn yet
+ * that carries a worn item, in list order, at most TEAR_PICK.max. Empty for bosses and enemies that do not tear.
+ */
+export function tearChoices(e: Enemy, out: number[]): number[] {
+  out.length = 0;
+  const parts = e.prof.parts;
+  if (e.bossRt || e.boss || !parts || (!e.elite && e.prof.finisher !== 'tear')) return out;
+  for (let k = 0; k < parts.length && out.length < TEAR_PICK.max; k++) {
+    const part = PARTS[parts[k]];
+    if (!part || (e.partMask & part.bit) || gearIndex(e, part.wears) < 0) continue;
+    out.push(k);
+  }
+  return out;
+}
+
+/** One tick of the tear-off choice: move the mark, take a pick, or the first part after TEAR_PICK.t */
+function pickStep(w: World): void {
+  const p = w.player, i = w.intent, e = enemyAt(w, p.targetRef);
+  if (!e || !e.alive) { endPick(w); p.state = 'move'; p.st = 0; p.targetRef = ACTOR_NONE; return; }
+  e.staggerT = Math.max(e.staggerT, FINISHER_T + 0.5);
+  const n = p.pickParts.length;
+  if (i.pickMove) p.pickSel = (p.pickSel + (i.pickMove > 0 ? 1 : -1) + n) % n;
+  let k = -1;
+  if (i.pick >= 0 && i.pick < n) k = i.pick;
+  else if (i.ab1) k = 0; else if (i.ab2 && n > 1) k = 1; else if (i.ab3 && n > 2) k = 2;
+  else if (i.attackP || i.fireP || i.interact) k = p.pickSel;
+  else if (w.real >= p.pickUntil) k = 0;
+  if (k < 0) return;
+  p.pickSel = k; p.pickPart = p.pickParts[k];
+  endPick(w);
+  // the confirming press must not start a chain step after the finisher
+  w.buffer.take('attack', w.real); w.buffer.take('interact', w.real);
+  beginTear(w, e);
+}
+function endPick(w: World): void {
+  const p = w.player;
+  p.pickOn = false;
+  if (p.pickSlot >= 0) cancelSlow(w, p.pickSlot);
+  p.pickSlot = -1;
 }
 const fly = [0, 0];
 
@@ -86,6 +148,7 @@ const sepOut = [0, 0];
 /** Per tick while state 'finisher' */
 export function updateFinisher(w: World): void {
   const p = w.player;
+  if (p.pickOn) { pickStep(w); if (p.pickOn || p.state !== 'finisher') { if (p.pickOn) p.st = 0; return; } }
   const short = p.finShort;
   if (!p.finDone && p.st >= (short ? FINISHER_SHORT.tearAt : FINISHER_TEAR_AT)) {
     p.finDone = true;
@@ -95,7 +158,7 @@ export function updateFinisher(w: World): void {
   if (p.st >= (short ? FINISHER_SHORT.t : FINISHER_T)) {
     p.state = 'move'; p.st = 0; p.hitIdx = 0;
     if (p.finSlot >= 0) cancelSlow(w, p.finSlot);
-    p.finSlot = -1; p.finShort = false;
+    p.finSlot = -1; p.finShort = false; p.pickPart = -1;
     p.targetRef = ACTOR_NONE;
   }
 }
@@ -119,10 +182,11 @@ export function tear(w: World, e: Enemy): void {
   if (e.bossRt) { bossTear(w, e, dir, fa, fd); trig(w, T.tearoff, e.ref, null, e.x, e.y); trig(w, T.finisher, e.ref, null, e.x, e.y); return; }
   const parts = e.prof.parts;
   if (e.elite && parts && parts.length > 0) { tearElitePart(w, e, parts, dir, fa, fd); return; }
-  // normal enemy: its first part (weapon arm) tears, the item it carries drops always, the enemy dies
-  const part = parts && parts.length > 0 && e.prof.finisher === 'tear' ? PARTS[parts[0]] : undefined;
+  // normal enemy: the chosen part (else its first part, the weapon arm) tears, the item it carries drops always, the enemy dies
+  const pi = parts && p.pickPart >= 0 && p.pickPart < parts.length ? p.pickPart : 0;
+  const part = parts && parts.length > 0 && e.prof.finisher === 'tear' ? PARTS[parts[pi]] : undefined;
   if (part) {
-    e.partMask |= part.bit;
+    e.partMask |= part.bit; e.lastTorn = pi;
     removeCapability(e, part.removes);
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
@@ -221,7 +285,12 @@ function gearIndex(e: Enemy, slot: string | undefined): number {
 
 function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number, fa: number, fd: number): void {
   const p = w.player;
-  const part = PARTS[parts[e.tears]];
+  // the chosen part (Teil 2.4), else the next one of the parts bar that is still on
+  let pi = p.pickPart >= 0 && p.pickPart < parts.length && !(e.partMask & (PARTS[parts[p.pickPart]]?.bit ?? 0)) ? p.pickPart : -1;
+  for (let k = 0; pi < 0 && k < parts.length; k++) if (!(e.partMask & (PARTS[parts[k]]?.bit ?? 0))) pi = k;
+  if (pi < 0) pi = Math.min(e.tears, parts.length - 1);
+  const part = PARTS[parts[pi]];
+  e.lastTorn = pi;
   e.tears++;
   p.tears++;
   if (part) {

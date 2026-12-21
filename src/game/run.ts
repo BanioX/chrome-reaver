@@ -28,6 +28,7 @@ import { MAX_TICKS_PER_FRAME } from '../data/balance';
 import { Bot } from '../core/bot';
 import { fillStressEnemies, fillStressProjs } from '../core/stress';
 import { TouchAim } from './touchaim';
+import { Guide } from '../render/guide';
 import { BotWalk } from './botwalk';
 import { enemyAt } from '../core/actors';
 import { finisherTarget } from '../core/combat/finisher';
@@ -64,6 +65,14 @@ export interface RunConfig {
   autoCharged?: boolean;
   /** Touch: Auto-Feuer auf das Hilfsziel */
   autoFire?: boolean;
+  /** Auto-Hilfsziel (Teil 2.4, Standard aus: von Hand zielen) */
+  autoTarget?: boolean;
+  /** Blauer Wegweiser zur offenen Ausgangstür (Teil 2.4, Standard an) */
+  guide?: boolean;
+  /** Autopilot aus dem Menü (Teil 2.4): der Bot spielt, «Autopilot» steht im Bild */
+  autopilot?: boolean;
+  /** Touch: Platz der Fähigkeit auf dem Fähigkeiten-Knopf */
+  touchAbility?: number;
   /** Gamepad-Rütteln bei Treffern */
   rumble?: boolean;
   render?: RenderSettings;
@@ -132,6 +141,8 @@ export class RunScene extends Phaser.Scene {
   /** touch aiming (assist target, swipe target, dragged casts) and its overlay */
   readonly touchAim = new TouchAim();
   private aimG: Phaser.GameObjects.Graphics | null = null;
+  /** blue guide to the open exit (Teil 2.4) */
+  guide: Guide | null = null;
   /** portrait on a touch device: the fight waits behind a "rotate" overlay */
   private rotEl: HTMLElement | null = null;
   portrait = false;
@@ -153,6 +164,7 @@ export class RunScene extends Phaser.Scene {
     this.session = s;
     const w = this.world = s.world;
     w.hitstopK = cfg.hitstop ?? 1; w.assistK = cfg.aimAssist ?? 1; w.autoCharged = cfg.autoCharged ?? true; w.immune = !!cfg.stress || SAFE;
+    if (cfg.autopilot) cfg.bot = true;
     this.rend = new Renderer(this, w, cfg.render ?? defaultRenderSettings());
     qualityMission(s);
     this.room = new RoomView(this, this.rend, s);
@@ -163,6 +175,7 @@ export class RunScene extends Phaser.Scene {
     this.rend.onRumble = (st, ms) => { haptic(st, ms); if (cfg.rumble !== false) this.rumble(st, ms); };
     this.rend.onHurt = (dir) => this.hud.hurt(dir + this.rend.view.r);
     this.aimG = this.add.graphics().setDepth(9000);
+    this.guide = new Guide(this);
     this.input2 = new Input(this.game.canvas);
     if (cfg.keys) Object.assign(this.input2.keys, cfg.keys);
     this.input2.toCam = (x, y) => {
@@ -180,12 +193,14 @@ export class RunScene extends Phaser.Scene {
     { let last = 0; for (const n of s.graph.nodes) last = Math.max(last, n.layer); this.hud.setRoute(s.node.layer, last + 1, roomIcon(s.node.kind, 14), s.node.kind === 'boss'); }
     this.offerCard = new OfferCard(ui, () => this.openCard());
     if (cfg.touch) touch.layout = { ...cfg.touch };
+    touch.abSel = cfg.touchAbility ?? 0;
     if (isTouchDevice()) { touch.mount(ui); touch.show(true); }
     if ((cfg.showFps || cfg.stress) && !this.debugEl) this.toggleDebug();
     // one bot per session (it keeps its seed across rooms)
     if (cfg.bot) this.bot = this.bot && this.botOf === s ? this.bot : new BotWalk(new Bot(0.85, s.spec.seed + 1), s.spec.seed + 7);
     else this.bot = null;
     this.botOf = s;
+    this.controls();
     this.layout();
     this.scale.on('resize', this.layout, this);
     window.addEventListener('resize', this.checkOrient);
@@ -204,7 +219,19 @@ export class RunScene extends Phaser.Scene {
   private botOf: Session | null = null;
 
   /** Let the bot play from now on (tests, demo) */
-  autoBot(on = true): void { this.cfg.bot = on; this.bot = on ? new BotWalk(new Bot(0.85, this.session.spec.seed + 1), this.session.spec.seed + 7) : null; this.botOf = this.session; }
+  autoBot(on = true): void { this.cfg.bot = on; this.bot = on ? new BotWalk(new Bot(0.85, this.session.spec.seed + 1), this.session.spec.seed + 7) : null; this.botOf = this.session; this.controls(); }
+  /** Autopilot from the pause menu or the settings (Teil 2.4): the bot plays, the label stands in the picture */
+  setAutopilot(on: boolean): void { this.cfg.autopilot = on; if (on !== !!this.bot) this.autoBot(on); else this.controls(); }
+  /**
+   * World switches that follow who plays: a human gets the tear-off choice and aims by hand (unless the auto target
+   * is set); the bot tears at once and keeps the wide assist it was tuned with (sim, ?bot)
+   */
+  controls(): void {
+    const w = this.world, bot = !!this.bot;
+    w.tearPick = !bot;
+    w.autoTarget = bot || !!this.cfg.autoTarget;
+    this.hud?.autopilot(bot && !!this.cfg.autopilot);
+  }
 
   private layout(): void {
     const w = this.scale.width, h = this.scale.height;
@@ -347,7 +374,7 @@ export class RunScene extends Phaser.Scene {
     inp.poll(this.rend.view, this.world.player.x, this.world.player.y, this.intent);
     const touchDev = inp.device === 'touch';
     this.fieldSwap(dt);
-    if (touchDev && !this.bot) this.touchAim.apply(this.world, inp, this.intent, !!this.cfg.autoFire, dt);
+    if (touchDev && !this.bot) this.touchAim.apply(this.world, inp, this.intent, !!this.cfg.autoFire, dt, !!this.cfg.autoTarget);
     this.acc += dt * this.speed;
     let first = true, ticks = 0, stepSum = 0;
     const cap = MAX_TICKS_PER_FRAME * Math.max(1, this.speed);
@@ -374,10 +401,13 @@ export class RunScene extends Phaser.Scene {
     this.hud.closeUp(this.rend.tearFx.cu.on || this.rend.tearFx.flying());
     this.hud.reticle(this.reticlePos(inp));
     { const cur = this.hud.device === 'kb' ? 'none' : ''; if (this.game.canvas.style.cursor !== cur) this.game.canvas.style.cursor = cur; }
-    this.hud.finisher(this.finisherPos());
+    // during the tear-off choice the cards stand where the prompt would be
+    this.hud.finisher(this.world.player.pickOn ? null : this.finisherPos());
     this.updateOffer();
     if (touch.mounted) { touch.showInteract(interactNear(this.world) || this.session.containerNear()); touch.showUlt(false); }
-    if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev, this.world.time);
+    if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev && !!this.cfg.autoTarget, this.world.time);
+    this.guide?.update(this.session, this.rend.view, this.cfg.guide !== false && !this.leaving, this.world.time);
+    this.hud.tearPick(this.world, (k) => { touch.pick = k; });
     this.room.update(dt);
     this.stage.update(dt);
     // Fortschritt im Raum
@@ -559,6 +589,7 @@ export class RunScene extends Phaser.Scene {
     this.rotEl?.remove(); this.rotEl = null; this.portrait = false;
     this.room.destroy();
     this.stage.destroy();
+    this.guide?.destroy(); this.guide = null;
     this.rend.destroy();
   }
 }
@@ -574,4 +605,5 @@ function interactNear(w: World): boolean {
 function clearEdges(i: Intent): void {
   i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = i.fireP = false;
   i.ab1 = i.ab2 = i.ab3 = i.ab4 = i.ult = false;
+  i.pick = -1; i.pickMove = 0;
 }

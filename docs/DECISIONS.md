@@ -540,3 +540,28 @@ Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede änd
 Ergebnis (Durchschnitt, `npm run sim`): Faktor der fünf Bauten 1,43 (Ziel höchstens 1,4: offener Punkt für Paket 6 in `docs/ROADMAP.md`); beide Tasten halten ist in keinem der fünf Bauten schneller als der Zyklus. Im Bau von heute sind zwei bisher verfehlte Ziele erfüllt (Ladeschüsse und Fernkampf-Fähigkeiten 26 %, Nahkampf gegen Fernkampf Faktor 1,3).
 
 Begründung: Auftrag Teil 2.3 (Zielbild R1 bis R4, Abschnitt 6), offene Punkte aus Teil 2.2 (Entwurf Abschnitt 9 und 10).
+
+## E-080 Teil 2.4: einfache Steuerung mit vier Knöpfen, Zielen von Hand, Abriss-Wahl, Wegweiser, Autopilot (21.12.2026)
+
+Teil 2.4 ist gebaut (Auftrag `docs/plan/TEIL-2.4.md`, Grund: Spieltest des Besitzers am 21.12.2026: «Schiessen ist immer Auto-Target, das mag ich nicht», «Hoch oder tief schlagen versteht nicht mal ich als Entwickler», «Muss alles intuitiver sein»). Der Düsenflug (E-078) bleibt: Ausweichen tippen weicht aus, halten fliegt. Neu im Spielstand sind nur Einstellungen (Version 6, `migrateSettings` getestet).
+
+Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede ändern):
+- **Vier Knöpfe am Handy:** Hieb, Feuer, Ausweichen und **ein** Fähigkeiten-Knopf. Auf ihm liegt die Fähigkeit, die du im Pausenmenü wählst («Fähigkeit am Knopf», gemerkt als Einstellung `touchAbility`, Standard Platz 1). Die anderen drei Fähigkeiten liegen bis zum Rad (Paket 3, `docs/plan/RINGMENU.md`) in dieser Wahl. Interagieren, Ult und Pause bleiben Knöpfe, die nur bei Bedarf erscheinen; sie zählen nicht zu den vier. Tastatur und Gamepad behalten alle vier Fähigkeiten-Tasten.
+- **Keine Wischgeste mehr:** Wischen auf Hieb (hoch, tief) und auf Feuer (nächstes Ziel) sind weg. Der Aufwärtshieb kommt aus der Kette (Hieb halten, während Schritt 3 bis 5 läuft), der Stampfer aus der Luft (halten oder nach dem letzten Lufthieb). Die eigenen Tasten für Aufwärtshieb und Stampfer an der Tastatur bleiben, denn sie sind Tasten und keine Gesten.
+- **Feuer zielt von Hand:** Tippen oder Halten schiesst in Blickrichtung (Laufrichtung, im Stand die letzte Richtung). Ziehen auf dem Feuer-Knopf wirkt wie ein zweiter Stick, und das Zeichen im Knopf folgt dem Finger. Ohne Zeiger (Touch, Gamepad) zieht eine kleine Zielhilfe höchstens 0,175 rad, also etwa 10 Grad (`AIM_ASSIST.small`). Die Maus zielt wie bisher mit dem Zeiger, das Gamepad mit dem rechten Stick. Auch eine getippte Fähigkeit wirkt in Blickrichtung.
+- **Auto-Hilfsziel als Einstellung:** Das alte Verhalten (Einrasten auf ein Ziel, weisse Klammern, getippte Fähigkeit auf das Ziel) liegt hinter der neuen Einstellung «Auto-Hilfsziel». Sie ist standardmässig aus und ist für die Barrierefreiheit gedacht. Der Regler «Zielhilfe» bleibt und wirkt weiter auf den Nahkampf und den Abriss. **Auto-Feuer** bleibt aus. Ohne Auto-Hilfsziel schiesst es, wenn ein Gegner im kleinen Kegel vor dir steht.
+- **Bot und Simulation behalten ihre Werte:** Die Welt startet mit dem alten breiten Hilfsziel und ohne Abriss-Wahl (`World.autoTarget = true`, `tearPick = false`). Nur die Szene schaltet für einen Menschen um (`RunScene.controls`). So bleiben die Zahlen von `npm run sim` und `docs/BALANCE.md` vergleichbar (gemessen: unverändert).
+- **Abriss-Wahl bei jedem Finisher mit mindestens zwei getragenen Teilen:** Das gilt für normale Gegner und für Elite. Bosse behalten ihren Schwachpunkt. Gegner, die nichts tragen (Rammer, Reparatur-Drohne) oder nur ein Teil (Kamikaze), reissen wie bisher. Die Welt läuft in Zeitlupe (0,15), die Gegner stehen ohnehin still. 2 bis 3 grosse Karten zeigen Bild, Name und Seltenheit der Teile. Du wählst so:
+  - am Handy: Karte antippen;
+  - mit Stick oder Pfeiltasten: Markierung links und rechts, dann Hieb, Feuer oder Interagieren drücken;
+  - direkt: die Tasten der Fähigkeiten 1 bis 3 (Q, E, R oder Y, B, LB).
+  Ohne Wahl reisst nach 2 s Echtzeit das erste Teil der Liste ab (Waffe zuerst, `TEAR_PICK`). Genau das gewählte Teil geht ab, sein Gegenstand fällt, und sonst fällt nichts. Die zweite Waffe fällt nur mit dem Waffenarm. Ein abgerissener Rücken gibt wie bisher die Düsenart.
+- **Wegweiser:** Drei blaue Pfeile am Boden vor Null (der erste 30 px vor der Figur, damit sie ihn nicht verdeckt) zeigen den kürzesten Weg zur nächsten offenen Ausgangstür, sobald der Raum frei ist. Sie folgen dem Weg um Hindernisse und verschwinden eine Kachel vor der Tür. Blau (`GUIDE_COL`) und nicht Cyan, weil Cyan der Spielerfigur gehört. Den Weg rechnet das BFS-Flow-Field in `src/core/nav.ts`, aus dem Bot herausgelöst; der Bot läuft unverändert darüber, und 3b.4 kann es wiederverwenden. Die Einstellung «Wegweiser» ist standardmässig an.
+- **Autopilot:** Ein Schalter im Pausenmenü und in den Einstellungen schaltet den bestehenden Bot ein und aus. Er ist standardmässig aus und wird als Einstellung gemerkt. Solange er aus dem Menü läuft, steht oben in der Mitte deutlich «Autopilot». `?bot` (Tests, Trailer) zeigt das Schild nicht.
+- **Offener Punkt (Bild):** Die Körperbilder der Gegner sind nach der Zahl der Abrisse gebacken (0, 1, 2) und nicht je Teil. Reisst du einer Elite zuerst den Kopf ab, zeigt ihr Körper danach den fehlenden Waffenarm. Das fliegende Teil, die Teil-Leiste über dem Gegner und die Beute stimmen. Behoben wird das mit dem nächsten Bilder-Durchgang (Masken je Teil), eingetragen in `docs/ROADMAP.md`.
+
+Damit gilt der Satz zum Twin-Stick im Auftrag (`docs/AUFTRAG.md`: Zielhilfe auf Touch, Wahl durch Wischen) nicht mehr; Grund ist der Spieltest.
+
+Fremdentest: Der Plan für 2 bis 3 Personen zu je 10 Minuten steht in `docs/plan/FREMDENTEST.md`.
+
+Begründung: Auftrag Teil 2.4, Spieltest des Besitzers am 21.12.2026.

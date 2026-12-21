@@ -186,7 +186,7 @@ test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger'
   await expect(page.locator('.rotate')).toHaveCount(0);
   // layout first, with game time standing still
   await page.evaluate(() => { (window as unknown as RV).reaver.scene.speed = 0; });
-  const btns = ['atk', 'fire', 'dash', 'ab1', 'ab2', 'ab3', 'ab4'];
+  const btns = ['atk', 'fire', 'dash', 'abq'];
   const boxes: Box[] = [];
   for (const b of btns) {
     const box = (await page.locator('.touch .tbtn.' + b).boundingBox())!;
@@ -209,13 +209,13 @@ test('Handy quer (844 x 390): Touch-Steuerung, Feuern und Faehigkeit per Finger'
   await page.evaluate(() => { (window as unknown as RV).reaver.scene.speed = 1; });
   const cdp = await page.context().newCDPSession(page);
   const centre = async (q: string) => { const b = (await page.locator(q).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-  // hold the fire control: shots at the assist target
+  // hold the fire control: shots in the look direction (Teil 2.4: no auto target)
   const f = await centre('.touch .tbtn.fire');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...f, id: 1 }] });
   await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.world.player.shots), { timeout: 30_000 }).toBeGreaterThan(0);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   // drag an ability: preview while dragging, cast on release
-  const a = await centre('.touch .tbtn.ab1');
+  const a = await centre('.touch .tbtn.abq');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...a, id: 2 }] });
   for (let k = 1; k <= 4; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - 14 * k, y: a.y - 8 * k, id: 2 }] });
   await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.scene.input2.tch.aimSlot), { timeout: 30_000 }).toBe(0);

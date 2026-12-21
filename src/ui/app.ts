@@ -17,6 +17,10 @@ import { titleScreen } from './screens/title';
 import { hangarScreen } from './screens/hangar';
 import { settingsScreen } from './screens/settings';
 import { setIconTextures } from './itemui';
+import { applySettings } from './settings-apply';
+import { touch } from '../input/touch';
+import { glyph } from './glyphs';
+import { ABILITY_KINDS } from '../core/types/mods';
 import { resultScreen } from './screens/result';
 
 export class App {
@@ -126,10 +130,32 @@ export class App {
     if (!sc || !sc.scene.isActive()) return;
     sc.setPaused(true);
     const close = () => this.closePause();
+    const st = this.settings;
+    const set = (): void => { applySettings(st, sc); this.saveSettings(); };
+    // Teil 2.4: autopilot switch; on touch the one ability button takes the ability chosen here
+    const autoBtn = h('button.btn.tgl' + (st.autopilot ? '.on' : ''), { 'data-act': 'autopilot', 'aria-pressed': String(st.autopilot) }, t('ui.autopilot') + ': ' + t(st.autopilot ? 'ui.on' : 'ui.off'));
+    autoBtn.addEventListener('click', () => {
+      st.autopilot = !st.autopilot; set();
+      autoBtn.classList.toggle('on', st.autopilot); autoBtn.setAttribute('aria-pressed', String(st.autopilot));
+      autoBtn.textContent = t('ui.autopilot') + ': ' + t(st.autopilot ? 'ui.on' : 'ui.off');
+    });
+    const abs = sc.world.player.kit.abilities;
+    const abRow = touch.mounted ? h('div.pause-abs', h('small.dim', t('ui.abButton')), h('div.row', ...[0, 1, 2, 3].map((k) => {
+      const ab = abs[k];
+      const b = h('button.btn.small.abpick' + (st.touchAbility === k ? '.on' : ''), { 'data-act': 'ab' + k, title: ab ? t('ab.' + ab.id + '.name') : '' }, ab ? glyph('ab-' + (ABILITY_KINDS[ab.kind] ?? 'blast'), 27) : '–');
+      b.addEventListener('click', () => {
+        if (!ab) return;
+        st.touchAbility = k; set();
+        b.parentElement?.querySelectorAll('.abpick').forEach((x, j) => x.classList.toggle('on', j === k));
+      });
+      return b;
+    }))) : null;
     const el = h('div.pause.screen',
       h('div.pause-box',
         h('h2', t('ui.paused')),
         h('button.btn', { 'data-autofocus': true, onclick: close }, t('ui.resume')),
+        autoBtn,
+        ...(abRow ? [abRow] : []),
         h('button.btn', { onclick: () => settingsScreen(this) }, t('ui.settings')),
         h('button.btn', { onclick: () => { this.closePause(); sc.abort(); } }, t('ui.abort')),
       ));
