@@ -10,7 +10,7 @@
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND } from '../../data/balance';
+import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND } from '../../data/balance';
 import { PARTS } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
@@ -109,6 +109,8 @@ export function tear(w: World, e: Enemy): void {
   p.finishers++;
   p.style += STYLE.finisher;
   gainCharge(w, CHARGE_GAIN.tearoff, CS_FINISHER);
+  // Leitsatz: what you tear off makes you stronger: every tear-off refills the jets (E-078)
+  p.jet = JET.fuel;
   mixAbility(w);
   const full = fullTear(e);
   w.hitstop = Math.max(w.hitstop, full ? FINISHER_FX.hitstop : FINISHER_SHORT.hitstop);

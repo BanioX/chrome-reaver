@@ -21,6 +21,11 @@
 .h-dash i { width: 20px; height: 6px; background: rgba(7,8,10,.7); border: 1px solid var(--line); transform: skewX(-20deg); position: relative; overflow: hidden; }
 .h-dash i.on { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); border-color: var(--cyan); }
 .h-dash i.ch::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: var(--cyanD); }
+.h-jet { width: 34px; }
+.h-jet .jb { height: 6px; background: rgba(7,8,10,.7); border: 1px solid var(--line); position: relative; overflow: hidden; transform: skewX(-20deg); }
+.h-jet .f { position: absolute; inset: 0 auto 0 0; width: 0; background: #8a6a3a; }
+.h-jet.ok .f { background: #ffb347; box-shadow: 0 0 6px #ffb347; }
+.h-jet.fly .jb { border-color: #ffb347; }
 .h-chg { flex: 1; max-width: 120px; }
 .h-chg .cb { height: 6px; background: rgba(7,8,10,.7); border: 1px solid var(--line); position: relative; transform: skewX(-20deg); }
 .h-chg .f { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--cyanD); transition: width .08s linear; }

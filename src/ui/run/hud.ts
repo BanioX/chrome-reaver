@@ -18,6 +18,7 @@ import { glyph, keyCap } from '../glyphs';
 import { AbilitySlot, ChargeRing } from './hudslots';
 import { BossBar, RadioStrip } from './bossbar';
 import type { KitHand } from '../../core/types';
+import { JET } from '../../data/balance';
 
 /** Glyph of a hand: gun = crosshair, empty hand = fist, any other weapon = blade */
 export const handGlyph = (h: KitHand | undefined): string => (h?.gun ? 'fire' : h?.fist ? 'fist' : 'melee');
@@ -39,6 +40,8 @@ export class Hud {
   private bars: { fill: HTMLElement; lag: HTMLElement; box: HTMLElement; lagV: number }[] = [];
   private hpText: HTMLElement;
   private dashes: HTMLElement; private ocBar: HTMLElement;
+  /** Düsen-Balken (E-078) */
+  private jetBox!: HTMLElement; private jetFill!: HTMLElement;
   private chg: HTMLElement; private chgFill: HTMLElement; private chgOver: HTMLElement; private chgFull = false;
   private lootCr: HTMLElement; private lootFr: HTMLElement;
   private comboBox: HTMLElement; private comboN: HTMLElement; private rankL: HTMLElement; private rankBar: HTMLElement; private mixed: HTMLElement;
@@ -76,6 +79,7 @@ export class Hud {
     this.hpText = el('txt', this.bars[2].box);
     const row = el('h-row', life);
     this.dashes = el('h-dash', row);
+    this.jetBox = el('h-jet', row); this.jetBox.title = t('hud.jet'); this.jetFill = el('f', el('jb', this.jetBox));
     // Ladung: füllt sich, blitzt bei voll, zweiter Ring für Überladung
     this.chg = el('h-chg', row); this.chg.title = t('hud.charge');
     const cb = el('cb', this.chg); this.chgFill = el('f', cb); this.chgOver = el('o', cb);
@@ -219,6 +223,13 @@ export class Hud {
       let h = '';
       for (let i = 0; i < p.stats.dashCharges; i++) h += `<i class="${i < p.dashCharges ? 'on' : i === p.dashCharges ? 'ch' : ''}" style="--p:${i === p.dashCharges ? p.dashRecharge / p.stats.dashCd : 0}"></i>`;
       this.dashes.innerHTML = h;
+    });
+    // Düsen-Balken: voll genug für einen Sprung = hell (E-078)
+    const jf = Math.max(0, Math.min(1, p.jet / JET.fuel)), jOk = p.jet >= JET.cost;
+    this.set('jet', Math.round(jf * 40) + (jOk ? 100 : 0) + (p.state === 'jet' ? 1000 : 0), () => {
+      this.jetFill.style.width = jf * 100 + '%';
+      this.jetBox.classList.toggle('ok', jOk);
+      this.jetBox.classList.toggle('fly', p.state === 'jet');
     });
     // Ladung: Leiste und Ring
     const cmax = Math.max(1, p.stats?.chargeMax ?? 100), ck = Math.min(1, p.charge / cmax), co = Math.max(0, Math.min(1, (p.charge - cmax) / cmax));

@@ -95,6 +95,7 @@ export const termsEn: Record<string, string> = {
   "stat.critDmg": "Critical damage",
   "stat.dashCd": "Dash cooldown",
   "stat.dashCharges": "Dash count",
+  "stat.jetPower": "Jet reach",
   "stat.dashDist": "Dash distance",
   "stat.dmgTaken": "Damage taken",
   "stat.dmgVs_burn": "Damage vs Burn",
