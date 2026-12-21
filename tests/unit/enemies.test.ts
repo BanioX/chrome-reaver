@@ -13,6 +13,7 @@ import { worldHash, type World } from '../../src/core/world';
 import type { Enemy } from '../../src/core/entities';
 import { ACTOR_PLAYER, FROM_IDX, resetHit } from '../../src/core/types';
 import { COMBAT_ENEMIES, ENEMY_ATTACKS, ENEMY_IDS, PARTS, variantsOf } from '../../src/data/enemies';
+import { HUMANOIDS } from '../../src/art/cast/enemies';
 import { AFFIX_DEFS, AFFIX_IDS, eliteNameKeys } from '../../src/data/elites';
 import { ATTACK_TOKENS, AFFIX, ELITE, ENEMY_FIRE_RATE_MUL, KAMIKAZE, TELEGRAPH_MIN, WEAPON_BASE } from '../../src/data/balance';
 import { has } from '../../src/i18n';
@@ -37,7 +38,7 @@ describe('enemy kinds (design 5.1)', () => {
   it('six kinds; variants, makers and tear order follow the cast manifest', () => {
     expect(ENEMY_IDS).toEqual(['slasher', 'gunner', 'ram_drone', 'shield_guard', 'kamikaze', 'repair_drone']);
     const weapons = (id: string) => variantsOf(id, false).map((v) => `${v.gear[0]?.maker} ${v.gear[0]?.base}`);
-    expect(weapons('slasher')).toEqual(['ferrox blade', 'ferrox hammer', 'nivex blade', 'nivex hammer']);
+    expect(weapons('slasher')).toEqual(['ferrox blade', 'ferrox hammer', 'nivex blade', 'nivex hammer', 'ferrox blade']);
     expect(weapons('gunner')).toEqual(['ferrox pulse', 'ferrox scatter', 'nivex pulse', 'nivex scatter']);
     expect(weapons('shield_guard')).toEqual(['ferrox blade', 'nivex blade']);
     expect(variantsOf('kamikaze', false).map((v) => v.gear[0].base)).toEqual(['ferrox_legs', 'nivex_legs']);
@@ -49,7 +50,7 @@ describe('enemy kinds (design 5.1)', () => {
     expect(tearSlots('kamikaze')).toEqual([null]);
     // every body part is in the maker of its variant, every elite variant is at least rare
     for (const id of ENEMY_IDS) for (const v of variantsOf(id, true)) for (const g of v.gear) expect(g.rarity).toBe('rare');
-    for (const id of ENEMY_IDS) for (const v of variantsOf(id, false)) for (const g of v.gear.slice(1)) expect(g.base.startsWith(g.maker + '_')).toBe(true);
+    for (const id of ENEMY_IDS) for (const v of variantsOf(id, false)) for (const g of v.gear.slice(1, COMBAT_ENEMIES.find((e) => e.id === id)!.wears.length)) expect(g.base.startsWith(g.maker + '_')).toBe(true);
     for (const id of ENEMY_IDS) { expect(has(`e.${id}.name`)).toBe(true); expect(has(`e.${id}.desc`)).toBe(true); }
   });
 
@@ -282,6 +283,30 @@ describe('elites (design 5.2)', () => {
       let melee = false;
       for (let i = 0; i < 60 * 5 && !melee; i++) { w.step(STEP, emptyIntent()); melee = e.state === 'windup' && Math.hypot(e.x - w.player.x, e.y - w.player.y) < 30; }
       expect(melee).toBe(true);
+    }
+  });
+
+  it('two blades (Teil 2.3): a slasher outfit with a blade in each hand, a four-hit flurry; the tear takes both blades', () => {
+    // data and cast manifest agree: variant 4 of the slasher is the pair (ferrox), the art bakes the left blade
+    const v = variantsOf('slasher', false)[4];
+    expect(v.gear.map((g) => g.base)).toEqual(['blade', 'ferrox_torso', 'ferrox_head', 'blade']);
+    expect(HUMANOIDS.slasher.variants[4]).toMatchObject({ maker: 'ferrox', weapon: 'blade', dual: true });
+    expect(v.attacks[0].id).toBe('blade');
+    expect(v.attacks[0].n).toBe(4);
+    for (const elite of [false, true]) {
+      const w = mkWorld();
+      const e = spawnAt(w, 'slasher', 20, 0, { elite });
+      useVariant(e, 4);
+      addPosture(w, e, e.postureMax, null); startFinisher(w, e); tear(w, e);
+      expect(e.disabled & 1).toBe(1); // the flurry is gone with the weapon arm
+      const a = dropSourceOf(w.takeDrop(Infinity)!)!, b = dropSourceOf(w.takeDrop(Infinity)!)!;
+      expect([a.kind, b.kind]).toEqual(['tear', 'tear']);
+      if (a.kind === 'tear' && b.kind === 'tear') { expect(a.gear.base).toBe('blade'); expect(b.gear.base).toBe('blade'); }
+      if (elite) {
+        // the elite death drops what is left: torso and head, never a third blade
+        const left = dropSourceOf({ ...w.pushDrop('eliteDeath', e, -1, 'rare') })!;
+        expect(left.kind === 'eliteDeath' && left.gear.map((g) => g.base)).toEqual(['ferrox_torso', 'ferrox_head']);
+      }
     }
   });
 

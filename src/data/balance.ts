@@ -54,7 +54,20 @@ export const SHOULDER = { rate: 0.35, stance: 0.15 } as const;
  * the damage. `side`: px each muzzle sits beside the aim line (right hand to the right). Tuned with the five builds
  * of Teil 2.3.
  */
-export const DUAL_FIRE = { rate: 0.6, side: 4 } as const;
+export const DUAL_FIRE = { rate: 0.5, side: 4 } as const;
+/**
+ * Hand swap (Teil 2.3, Zielbild R3): a chain step from the other hand than the step before runs at `tempo` x its step
+ * time (left, right, left is faster than one hand alone). Only inside a running chain (step or its grace).
+ */
+export const HAND_SWAP = { tempo: 0.8 } as const;
+/**
+ * Charge by both hands (Teil 2.3, Zielbild R4): normal shots in ranged stance charge a little (`shotPerSec` per second
+ * of held fire at the gun's normal rate, i.e. shotPerSec / rate per shot that hits; shots from the shoulder never
+ * charge), so a build with two guns charges too. A fully drawn heavy (held MELEE_FEEL.heavyChargeT) released while the
+ * bar is GELADEN discharges it (charged heavy): it spends `cost` (x chargeCost), hits with x`mul` damage and x`posture` posture, cue ENTLADEN on the first one;
+ * the discharge runs on while the bar holds another `cost`.
+ */
+export const CHARGE_R4 = { shotPerSec: 6, heavyCost: 50, heavyMul: 2.5, heavyPosture: 1.6 } as const;
 /**
  * ENTLADEN cue (fx 'switch'): the first strong round after the bar filled up (GELADEN) or refilled past this share of
  * max after it was empty; once per fill, so tapping fire between melee hits does not repeat it
@@ -81,6 +94,8 @@ export const PERFECT_SHARE_MAX = 0.75;
 export const FIRST_LEGEND_TARGET = 900;
 /** melee and ranged both viable: neither profile needs more than this factor of the other's mission time */
 export const PROFILE_TIME_RATIO = 1.4;
+/** the five builds of Teil 2.3 (Zielbild R1 to R4): the slowest needs at most this factor of the fastest's mission time */
+export const BUILD_TIME_RATIO = 1.4;
 /**
  * Charge cycle targets (E-048, sim): share of fight time with the bar at 95 % or more for the mixed bot (below), mean
  * cycle from GELADEN to GELADEN in real rooms (s; walking and waves included, a duel cycle is about 8 s), and how much faster (mission time) the mixed bot is than pure melee and pure ranged
@@ -111,7 +126,7 @@ export const WEAPON_BASE = {
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
   /** Faust der leeren Hand (R2): Treffer x Faktor des Arm-Teils (ohne Arm-Teil: Faust des Rahmens, FIST_FRAME) */
-  fist: { dmg: 8, chainT: 1.4, postureMul: 1.2, dmgType: 'impact' },
+  fist: { dmg: 9.5, chainT: 1.4, postureMul: 1.2, dmgType: 'impact' },
   pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, posture: 1, dmgType: 'energy' },
   scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, posture: 6, dmgType: 'kinetic' },
 } as const;
@@ -212,6 +227,8 @@ export const CIRCLE = { r: 58, speed: 0.5 } as const;
 export const ENEMY_ATK = {
   /** quick double slash */
   blade: { windup: 0.5, range: 18, arc: 1.1, dmg: 7, n: 2, gap: 0.2, cd: 1.5 },
+  /** two blades (Teil 2.3): a four-hit flurry, each blade twice, wider and a little slower to come again */
+  blade2: { windup: 0.55, range: 18, arc: 1.4, dmg: 6, n: 4, gap: 0.15, cd: 1.9 },
   /** slow overhead smash with a big area (circle of radius r in front) */
   hammer: { windup: 0.95, range: 16, r: 30, dmg: 17, cd: 2.4 },
   /** three-shot burst after a laser line */
@@ -378,6 +395,8 @@ export const FINISHER_SHORT = { t: 0.3, tearAt: 0.05, hitstop: 0.07, shake: 3, i
  * the pickup after `delay` s of world time (the world stands still in the hit-stop of the tear and runs at full speed
  * after it), so the pillar rises when the part lands (render: tearfx.ts, full flight 0.75 s after a 0.16 s hold)
  */
+/** two weapons (Teil 2.3): the second weapon of a torn weapon arm lands on the same line at this share of the distance */
+export const TEAR_OFFHAND = 0.55;
 export const TEAR_LAND = { dist: 40, delay: { short: 0.4, full: 0.75 } } as const;
 /**
  * Flight of the torn part (E-047, finisher.ts tearFlight): the view looks from the south and the HUD covers the top,
@@ -460,6 +479,13 @@ export const SIG_MISS = { scrap: 30, shards: 5 } as const;
 export const SALVAGE_SHARDS: Partial<Record<Rarity, number>> = { legendary: 2, signature: 5, ancient: 8 };
 /** zones (src/data/zones.ts): item level base and the weights of what enemies wear (base id -> weight) */
 export const ZONE_GS_BASE = { scrapyard: 1 } as const;
+/**
+ * Kinds that also come with the same melee weapon in both hands (Teil 2.3, Zielbild R1 for enemies: an outfit of an
+ * existing kind, no new kind): maker and weapon of the pair, wear weight against the one-handed variants (ZONE_WEAR).
+ */
+export const DUAL_WEAR: Readonly<Record<string, readonly { maker: string; base: 'blade'; weight: number }[]>> = {
+  slasher: [{ maker: 'ferrox', base: 'blade', weight: 4 }],
+};
 export const ZONE_WEAR: Record<keyof typeof ZONE_GS_BASE, Record<string, number>> = {
   scrapyard: {
     blade: 10, hammer: 6, pulse: 10, scatter: 6, reactor_mk1: 3,

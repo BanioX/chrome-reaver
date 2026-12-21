@@ -15,16 +15,16 @@ import { ACTOR_NONE, ACTOR_PLAYER, DMG_TYPES, FROM_IDX, HF, STATUS_IDS, TAGS, re
 import type { PState } from '../entities';
 import { angDiff, clamp, dist2, wrap } from '../math';
 import { movesOf } from '../../data/melee';
-import { COMBO_KEEP, GRAVITY, HOLD_T, MELEE_FEEL, OUT_OF_DANGER_T, PARRY_POSTURE_MUL, POSTURE_DMG, STYLE } from '../../data/balance';
+import { CHARGE_R4, COMBO_KEEP, GRAVITY, HOLD_T, MELEE_FEEL, OUT_OF_DANGER_T, PARRY_POSTURE_MUL, POSTURE_DMG, STYLE } from '../../data/balance';
 import { applyDamage, rankOf } from '../damage';
 import { enemyAt } from '../actors';
 import { meleeTarget } from './aim';
-import { swingCharge, tickCharge } from './charge';
+import { chargeHeavy, swingCharge, tickCharge } from './charge';
 import { parry, parryable, reflectArc } from './counter';
 import { startDash, updateDash } from './dodge';
 import { finisherTarget, startFinisher, updateFinisher } from './finisher';
 import { updateGun } from './gun';
-import { useHand } from './hands';
+import { stepTempo, takeNext, useHand } from './hands';
 import { trig, T } from './triggers';
 import { refreshStats } from '../effects';
 import { playerSlow } from '../status';
@@ -94,7 +94,7 @@ export function updatePlayer(w: World, dt: number): void {
   const inAttack = st === 'attack' || st === 'heavy' || st === 'launcher' || st === 'slam' || st === 'airAttack' || st === 'skill' || st === 'heavyCharge';
   // dash cancels (almost) everything
   const canCancel = st === 'move' || st === 'air' || (inAttack && p.st > 0.04) || (st === 'hurt' && p.st > 0.12);
-  if (canCancel && b.has('dash', now) && p.dashCharges > 0 && !(st === 'slam' && p.z > 0)) { b.take('dash', now); startDash(w); return; }
+  if (canCancel && b.has('dash', now) && p.dashCharges > 0 && !(st === 'slam' && p.z > 0)) { b.take('dash', now); p.nextHand = -1; startDash(w); return; }
   // the pending hand (combat/hands.ts) takes over when no melee step runs
   if (st === 'move' || st === 'air' || st === 'dash' || st === 'hurt' || st === 'skill') useHand(w);
   const kit = p.mw;
@@ -107,7 +107,7 @@ export function updatePlayer(w: World, dt: number): void {
       if (b.take('interact', now)) { const f = finisherTarget(w, 80); if (f) { startFinisher(w, f); return; } }
       if (b.take('launcher', now)) { startStep(w, 'launcher', m[mv.launcher]); return; }
       if (b.take('slam', now)) { startStep(w, 'slam', m[mv.slam]); return; }
-      if (b.take('attack', now)) { meleePress(w, p.chainIdx + 1 > 4 ? 0 : p.chainIdx + 1); return; }
+      if (b.take('attack', now) || takeNext(w)) { meleePress(w, p.chainIdx + 1 > 4 ? 0 : p.chainIdx + 1); return; }
       // a held press that never started a step (e.g. pressed during a dash): hold = heavy
       if (i.attack && p.heavyHold >= HOLD_T && p.pressHeld) { setState(w, 'heavyCharge'); return; }
       break;
@@ -126,8 +126,7 @@ export function updatePlayer(w: World, dt: number): void {
         if (b.take('launcher', now)) { startStep(w, 'launcher', m[mv.launcher]); return; }
         if (b.take('slam', now)) { startStep(w, 'slam', m[mv.slam]); return; }
         if (st === 'launcher' && p.launched) { jump(w); return; }
-        if (b.has('attack', now) && st !== 'launcher') {
-          b.take('attack', now);
+        if (st !== 'launcher' && (b.take('attack', now) || takeNext(w))) {
           meleePress(w, st === 'attack' ? (p.chainIdx + 1) % 5 : 0);
           return;
         }
@@ -147,6 +146,7 @@ export function updatePlayer(w: World, dt: number): void {
         p.heavyK = clamp(p.st / MELEE_FEEL.heavyChargeT, 0, 1);
         p.heavyHold = 0; p.pressHeld = false;
         startStep(w, 'heavy', m[mv.heavy]);
+        p.heavyCharged = chargeHeavy(w);
       }
       break;
     }
@@ -210,6 +210,7 @@ function airInput(w: World, slam: AttackStep, air: AttackStep): boolean {
     b.take('attack', now);
     // the pressed hand (R3): its slam and air hit
     useHand(w);
+    stepTempo(w);
     const mv = p.mw!.moves, ms = movesOf(p.mw!.base);
     slam = ms[mv.slam]; air = ms[mv.air[0]];
     if (p.airHits >= MELEE_FEEL.airHits) { startSlam(w, slam); return true; }
@@ -229,6 +230,7 @@ function meleePress(w: World, next: number): void {
   const f = finisherTarget(w, 80);
   if (f) { startFinisher(w, f); return; }
   useHand(w);
+  stepTempo(w);
   const kit = p.mw!;
   const m = movesOf(kit.base);
   p.chainIdx = next;
@@ -263,6 +265,7 @@ function startStep(w: World, s: PState, step: AttackStep): void {
   p.step = step;
   p.swing++;
   p.swingGain = 0; p.swingReflect = 0;
+  p.heavyCharged = false;
   p.stance = 0;
   p.launched = false;
   // aim assist, counter after a perfect dodge
@@ -314,9 +317,12 @@ function doHit(w: World, st: AttackStep): void {
   const state = p.state;
   const heavy = state === 'heavy', air = state === 'airAttack', smash = !!st.smash;
   const counter = p.counter > 0;
-  const mult = st.dmg * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1);
+  // a charged heavy (R4) discharges the bar: x heavyMul damage, x heavyPosture posture, a strong hit
+  const charged = heavy && p.heavyCharged;
+  const mult = st.dmg * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (charged ? CHARGE_R4.heavyMul : 1);
   let flags = 0;
   if (heavy) flags |= HF.HEAVY;
+  if (charged) flags |= HF.CHARGED;
   if (st.launch) flags |= HF.LAUNCH;
   if (smash) flags |= HF.SMASH;
   if (counter) flags |= HF.COUNTER;
@@ -335,7 +341,7 @@ function doHit(w: World, st: AttackStep): void {
     const h = resetHit(w.hit);
     h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.melee; h.type = kit.dmgType;
     h.amount = kit.dmg * mult;
-    h.posture = (st.posture ?? POSTURE_DMG.chain) * kit.postureMul * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (isParry ? PARRY_POSTURE_MUL : 1);
+    h.posture = (st.posture ?? POSTURE_DMG.chain) * kit.postureMul * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (charged ? CHARGE_R4.heavyPosture : 1) * (isParry ? PARRY_POSTURE_MUL : 1);
     h.flags = flags | (isParry ? HF.PARRY : 0);
     h.x = p.x; h.y = p.y; h.dir = a; h.knock = st.knock * (1 + p.heavyK * (heavy ? 1 : 0)); h.flinch = st.stagger; h.launch = st.launch ?? 0; h.move = st.anim;
     const r = applyDamage(w, e.ref, h);
@@ -347,7 +353,7 @@ function doHit(w: World, st: AttackStep): void {
   }
   if (w.room) hitCoverArc(w, p.x, p.y, range, p.face, st.arc >= 360 ? Math.PI : half, kit.dmg * mult, p.swing);
   const refl = reflectArc(w, range, half, st.arc >= 360);
-  if (targets > 0) swingCharge(w, state, targets);
+  if (targets > 0 && !charged) swingCharge(w, state, targets);
   if (any) {
     w.hitstop = Math.max(w.hitstop, stop + (kills > 1 ? 0.02 : 0));
     w.addShake(st.shake * (heavy ? 1 + p.heavyK : 1));

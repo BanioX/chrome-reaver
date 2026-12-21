@@ -20,7 +20,8 @@ function remainingGear(d: DropReq): GearRef[] {
   const def = findEnemy(d.enemy);
   const out: GearRef[] = [];
   for (let gi = 0; gi < d.gear.length; gi++) {
-    const slot = def?.wears[gi]?.slot;
+    // the second weapon (offhand, Teil 2.3) belongs to the weapon part
+    const slot = def?.wears[gi]?.slot ?? def?.wears[0]?.slot;
     const torn = (def?.parts ?? []).some((id) => { const p = PARTS[id]; return !!p && p.wears === slot && (d.partMask & p.bit) !== 0; });
     if (!torn) out.push(d.gear[gi]);
   }

@@ -7,7 +7,7 @@ Alle Gegner der Fabrikhalle. Eliten tragen zusätzlich eine Eigenschaft und halt
 
 | Gegner | KI | Klasse | Schild / Panzer / Struktur | Tempo | Angriffe | Teile | Beschreibung |
 |---|---|---|---|---|---|---|---|
-| Schlitzer | melee | normal | 0 % / 30 % / 70 % | 60 | blade, hammer | weapon_r, torso, head | Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren. |
+| Schlitzer | melee | normal | 0 % / 30 % / 70 % | 60 | blade, hammer | weapon_r, torso, head | Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb), Hammer (langsamer Schlag von oben mit grosser Fläche) oder zwei Klingen (Wirbel aus vier Hieben). Alle Hiebe lassen sich kurz vor dem Treffer parieren. Wer den Waffenarm abreisst, bekommt beide Klingen. |
 | Schütze | ranged | normal | 25 % / 10 % / 70 % | 48 | pulse, scatter | weapon_l, back, head | Hält Abstand und weicht seitlich aus. Ein Laserstrahl kündigt die Pulssalve an, der Schrotarm feuert einen breiten Kegel. |
 | Brecher-Drohne | ram | normal | 0 % / 40 % / 60 % | 72 | ram | – | Rammt in gerader Linie, angekündigt durch eine Warnlinie. Prallt sie gegen eine Wand, ist sie kurz betäubt. |
 | Schildwache | guard | tough | 0 % / 40 % / 50 % | 40 | blade | weapon_r, shield_arm, head | Blockt von vorn und dreht sich langsam. Von hinten angreifen, mit Haltungsschaden zum Taumeln bringen oder Schüsse in den Schild zurückwerfen. |
@@ -18,7 +18,7 @@ Alle Gegner der Fabrikhalle. Eliten tragen zusätzlich eine Eigenschaft und halt
 
 <img src="../img/e_slasher.png" alt="Schlitzer" width="112" height="170">
 
-Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren.
+Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb), Hammer (langsamer Schlag von oben mit grosser Fläche) oder zwei Klingen (Wirbel aus vier Hieben). Alle Hiebe lassen sich kurz vor dem Treffer parieren. Wer den Waffenarm abreisst, bekommt beide Klingen.
 
 ### Schütze
 

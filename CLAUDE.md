@@ -38,6 +38,9 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 | Rahmen | Frame | `frame` |
 | Platz (Primärteil, Sekundärteil) | Slot (primary, secondary part) | `slot` |
 | Nahkampfwaffe, Fernkampfwaffe | Melee weapon, Ranged weapon | `melee`, `ranged` |
+| Rechte Hand, Linke Hand, Faust (die leere Hand) | Right hand, Left hand, Fist | `handR`, `handL`, `fist` |
+| Handwechsel (Kette über beide Hände) | Hand swap | `handSwap` |
+| Geladener schwerer Hieb | Charged heavy | `heavyCharged` |
 | Kopf, Torso, Arme, Beine, Rücken, Kern | Head, Torso, Arms, Legs, Back, Core | `head`, `torso`, `arms`, `legs`, `back`, `core` |
 | Nervenchip, Herzpumpe, Synapse, Kühlkreis | Neural Chip, Heart Pump, Synapse, Coolant Loop | `chip`, `pump`, `synapse`, `coolant` |
 | Ladung | Charge | `charge` |

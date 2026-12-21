@@ -1,7 +1,7 @@
 /** Texte der Welt (Kette C): Gegner, Elite-Namen, Elite-Eigenschaften. Englisch in world_en.ts. */
 export const worldDe: Record<string, string> = {
   'e.slasher.name': 'Schlitzer',
-  'e.slasher.desc': 'Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb) oder Hammer (langsamer Schlag von oben mit grosser Fläche). Beide Hiebe lassen sich kurz vor dem Treffer parieren.',
+  'e.slasher.desc': 'Nahkampf-Einheit von KILN. Trägt Klinge (schneller Doppelhieb), Hammer (langsamer Schlag von oben mit grosser Fläche) oder zwei Klingen (Wirbel aus vier Hieben). Alle Hiebe lassen sich kurz vor dem Treffer parieren. Wer den Waffenarm abreisst, bekommt beide Klingen.',
   'e.gunner.name': 'Schütze',
   'e.gunner.desc': 'Hält Abstand und weicht seitlich aus. Ein Laserstrahl kündigt die Pulssalve an, der Schrotarm feuert einen breiten Kegel.',
   'e.ram_drone.name': 'Brecher-Drohne',

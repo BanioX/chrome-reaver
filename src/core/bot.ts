@@ -10,10 +10,16 @@
  * the fire button held all the time and never steps out. Heavies to stagger, finishers taken on staggered enemies.
  * Boss: works the free weak points (stands outside the zone and strikes inward), takes the prompted tear.
  *
+ * Two hands (Teil 2.3): the bot thinks in roles (melee chain, gun) and `toHands` turns them into the buttons of the
+ * hands, the inverse of routeHands (combat/hands.ts). Two melee hands alternate every step (the hand swap of R3); two
+ * guns: the scatter hand close, the other one at range (profile 'both': both triggers held). A build without a gun
+ * plays its profile without the gun and discharges the bar with charged heavies (R4, also every melee profile once
+ * the bar is GELADEN, but not 'both': the masher only holds); a build without a melee hand plays 'ranged' and tears on the interact button.
+ *
  * Constructor: new Bot(skill = 0.8 | 'novice' | 'average' | 'good', seed = 1, profile = 'mixed').
  */
 import { abilityCost } from './abilities';
-import { strongCost } from './combat/charge';
+import { heavyCost, strongCost } from './combat/charge';
 import type { World } from './world';
 import type { Intent } from './intent';
 import { emptyIntent } from './intent';
@@ -22,8 +28,8 @@ import { TILE, T_FREE } from './level';
 import { atkOf } from './ai';
 import { finishable } from './combat/posture';
 import { weakPoint } from './boss';
-import { BOT_AIM_HOLD, BOT_DODGE_LEAD, BOT_PARRY_LEAD, BOT_PROFILES, BOT_SKILLS, BOT_SKILL_VALUE, type BotProfile, type BotProfileId, type BotSkill, type BotSkillId } from '../data/bot';
-import { HOLD_T } from '../data/balance';
+import { BOT_AIM_HOLD, BOT_SCATTER_D, BOT_DODGE_LEAD, BOT_PARRY_LEAD, BOT_PROFILES, BOT_SKILLS, BOT_SKILL_VALUE, type BotProfile, type BotProfileId, type BotSkill, type BotSkillId } from '../data/bot';
+import { HOLD_T, MELEE_FEEL } from '../data/balance';
 
 /** attacks a perfect dodge can answer (design 2.2); the bot dashes through these */
 const DODGE_KINDS = new Set(['melee', 'charge', 'dashcut', 'slam', 'ring', 'explode', 'bomb']);
@@ -48,8 +54,16 @@ const SIDESTEP_T = 0.5;
 
 export class Bot {
   readonly sk: BotSkill;
-  readonly prof: BotProfile;
+  /** the profile as played with the current hands (see header) */
+  prof: BotProfile;
+  private readonly base: BotProfile;
   private i: Intent = emptyIntent();
+  /** the device buttons of the hands (toHands) */
+  private out: Intent = emptyIntent();
+  /** two guns: hands whose trigger the roles' fire holds (bit 1 right, bit 2 left) */
+  private guns = 3;
+  /** two melee hands: the hand of the last melee press (a hold stays on it) */
+  private mh = 0;
   private holdT = 0;
   /** sidestep against a gun telegraph: time left and direction */
   private sideT = 0; private sideX = 0; private sideY = 0;
@@ -83,7 +97,7 @@ export class Bot {
 
   constructor(skill: number | BotSkillId = 0.8, private seed = 1, readonly profile: BotProfileId = 'mixed') {
     this.sk = botSkill(skill);
-    this.prof = BOT_PROFILES[profile];
+    this.base = this.prof = BOT_PROFILES[profile];
     this.seed = (seed % 2147483646) + 1;
   }
   rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
@@ -188,8 +202,47 @@ export class Bot {
     }
   }
 
-  think(w: World, dt: number): Intent {
-    const i = this.i, p = w.player, sk = this.sk, pr = this.prof;
+  /** One tick: the roles (thinkRoles) as the buttons of the hands */
+  think(w: World, dt: number): Intent { return this.toHands(w, this.thinkRoles(w, dt)); }
+
+  /**
+   * Roles to buttons (the inverse of routeHands): the melee role goes to a melee hand (two: the other hand than the
+   * running step, so every step swaps hands), fire to the gun hands in `guns`; with no melee hand a melee press is a
+   * tear on interact. The build of today (melee right, gun left) is passed through unchanged. Profile 'both': both
+   * buttons are held all the time.
+   */
+  private toHands(w: World, r: Intent): Intent {
+    const o = Object.assign(this.out, r), p = w.player, h = p.kit.hands;
+    const gR = !!h[0].gun, gL = !!h[1].gun;
+    if (!gR && gL) return o;
+    const held = [false, false], press = [false, false], rel = [false, false];
+    // two melee hands: a press goes to the other hand than the running step; holding stays on the hand of that press
+    if (!gR && !gL && r.attackP) this.mh = p.state === 'attack' || p.chainIdx >= 0 ? 1 - p.mHand : p.mHand;
+    const mh = gR && gL ? -1 : gR ? 1 : gL ? 0 : this.mh;
+    if (mh >= 0) { held[mh] = r.attack; press[mh] = r.attackP; rel[mh] = r.attackR; } else if (r.attackP) o.interact = true;
+    for (let k = 0; k < 2; k++) if (h[k].gun && (this.guns >> k) & 1) { held[k] = held[k] || r.fire; press[k] = press[k] || r.fireP; }
+    if (this.prof.both) held[0] = held[1] = true;
+    o.attack = held[0]; o.attackP = press[0]; o.attackR = rel[0];
+    o.fire = held[1]; o.fireP = press[1];
+    return o;
+  }
+
+  /** The profile as played with these hands, and which guns fire (see header) */
+  private playAs(w: World, d: number): void {
+    const h = w.player.kit.hands, melee = !!(h[0].melee || h[1].melee);
+    this.prof = melee ? this.base : { ...BOT_PROFILES.ranged, both: this.base.both };
+    const g0 = h[0].gun, g1 = h[1].gun;
+    this.guns = 3;
+    if (g0 && g1 && !this.base.both) {
+      const s0 = g0.def.pellets > 1, s1 = g1.def.pellets > 1;
+      this.guns = s0 === s1 ? 2 : (d < BOT_SCATTER_D) === s0 ? 1 : 2;
+    }
+  }
+
+  private thinkRoles(w: World, dt: number): Intent {
+    const i = this.i, p = w.player, sk = this.sk;
+    this.playAs(w, this.last ? Math.hypot(this.last.x - p.x, this.last.y - p.y) - this.last.r : 999);
+    const pr = this.prof;
     i.attackP = i.attackR = i.launcher = i.slam = i.dash = i.interact = i.fireP = false;
     i.fire = false; i.attack = false;
     i.ab1 = i.ab2 = i.ab3 = i.ab4 = false; i.abHeld = 0;
@@ -305,12 +358,14 @@ export class Bot {
     }
     // --- mixed loop: spend at range once charged, back in when empty
     const cmax = p.stats.chargeMax, g = p.kit.gun;
-    if (pr.spendAt > 0) {
+    if (!g) this.spending = false;
+    else if (pr.spendAt > 0) {
       const empty = p.charge < Math.max(cmax * pr.buildAt, strongCost(w) || cmax * 0.15);
       if (!this.spending && (p.charge >= cmax * pr.spendAt || p.freeRanged)) { this.spending = true; this.release = true; }
       else if (this.spending && empty && !p.freeRanged) this.spending = false;
     }
     const ranged = !pr.melee || this.spending;
+    const armed = !!(p.kit.hands[0].melee || p.kit.hands[1].melee);
     const counterReady = p.counter > 0;
     const los = w.level.los(p.x, p.y, t.x, t.y);
     if (ranged && !(counterReady && dEdge < 40) && !(pr.melee === false && (dEdge < 24 || finishable(t)))) {
@@ -322,7 +377,7 @@ export class Bot {
       if (this.sideT > 0) { i.mx = this.sideX; i.my = this.sideY; }
       if (stand >= 0) { const an = Math.atan2(gy - p.y, gx - p.x) + this.aimOff; i.ax = Math.cos(an); i.ay = Math.sin(an); }
       // a fresh press arms strong rounds after melee (the trigger, E-048): let go for one tick, then hold
-      if (g && pr.shoot && los && d < 260) i.fire = !this.release && (p.trigger || !p.fireWas);
+      if (g && pr.shoot && los && d < (armed ? 260 : 340)) i.fire = !this.release && (p.trigger || !p.fireWas);
       this.release = false;
       if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, t, dEdge, crowd, dt, true);
       return i;
@@ -347,10 +402,15 @@ export class Bot {
       } else if (p.state === 'move' || p.state === 'attack') {
         this.presses++;
         i.attackP = true;
-        if ((p.chainIdx <= 0 || p.state === 'move') && this.rnd() < sk.heavy) { this.holdT = HOLD_T + 0.12; i.attack = true; }
+        // R4: a GELADEN bar the gun does not spend (no gun, or not stepping out) goes into charged heavies
+        const discharge = !pr.both && p.loaded && !this.spending && heavyCost(w) > 0 && p.charge >= heavyCost(w);
+        if ((p.chainIdx <= 0 || p.state === 'move') && discharge) { this.holdT = HOLD_T + MELEE_FEEL.heavyChargeT + 0.05; i.attack = true; }
+        else if ((p.chainIdx <= 0 || p.state === 'move') && this.rnd() < sk.heavy) { this.holdT = HOLD_T + 0.12; i.attack = true; }
         else if (p.chainIdx >= 1 && p.chainIdx <= 3 && this.presses % 23 === 0 && !t.boss) { this.holdT = HOLD_T + 0.05; i.attack = true; }
       } else if (p.state === 'airAttack' || p.state === 'air') { i.attackP = true; if (this.presses++ % 5 === 4) i.slam = true; }
     }
+    // no melee hand (two guns): the guns keep firing up close, where the melee branch only waits for a tear
+    if (g && !armed && los) i.fire = true;
     // mixed: shots from the shoulder during the chain (free, normal shots, they keep the combo going)
     if (g && pr.shoot && los && pr.spendAt > 0 && inReach) i.fire = true;
     if (p.state === 'move' || p.state === 'attack') this.abilities(w, i, t, dEdge, crowd, dt, false);
