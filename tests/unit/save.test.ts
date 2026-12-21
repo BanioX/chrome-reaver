@@ -60,10 +60,19 @@ describe('Spielstand', () => {
   it('Einstellungen Version 1 → 2: alter Regen-Schalter fällt weg, der Rest bleibt', () => {
     const s = migrateSettings({ version: 1, rain: false, lights: false, music: 0.3 });
     expect(s.version).toBe(SETTINGS_VERSION);
-    expect(SETTINGS_VERSION).toBe(4);
+    expect(SETTINGS_VERSION).toBe(5);
     expect('rain' in s).toBe(false);
     expect(s.lights).toBe(false);
     expect(s.music).toBe(0.3);
+  });
+  it('Einstellungen Version 4 → 5: Ziel-Linien der Gegner neu und aus, eine Wahl bleibt (E-077)', () => {
+    expect(freshSettings().aimLines).toBe(false);
+    const s = migrateSettings({ version: 4, music: 0.5, colorblind: true });
+    expect(s.version).toBe(5);
+    expect(s.aimLines).toBe(false);
+    expect(s.colorblind).toBe(true);
+    expect(migrateSettings({ version: 5, aimLines: true }).aimLines).toBe(true);
+    expect(migrateSettings({ version: 5, aimLines: 'ja' }).aimLines).toBe(false);
   });
 });
 
