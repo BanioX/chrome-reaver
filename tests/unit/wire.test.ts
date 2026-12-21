@@ -12,13 +12,13 @@ import { ENEMY_IDS, variantsOf } from '../../src/data/enemies';
 import { lootCtx, rollItem } from '../../src/core/loot';
 import { validateItem } from '../../src/core/items';
 import { Rng } from '../../src/core/rng';
+import { unitItem } from '../../src/core/units';
 import { FieldLoot } from '../../src/core/fieldloot';
 import { addPosture } from '../../src/core/combat/posture';
 import { startFinisher, tear } from '../../src/core/combat/finisher';
 
 const T = (id: (typeof TRIGGERS)[number]): number => TRIGGERS.indexOf(id);
-const seed = (o: Partial<ItemSeed> & Pick<ItemSeed, 'base' | 'slot'>): ItemSeed =>
-  ({ maker: 'ferrox', rarity: 'normal', gs: 1, quality: 50, props: [], ...o });
+const seed = (unit: string): ItemSeed => unitItem(unit);
 /** A fresh save with one more item equipped */
 function withItem(s: ItemSeed) {
   const r = pickupItem(fresh(), s);
@@ -53,19 +53,23 @@ describe('wire: player kit from the save (buildKit)', () => {
     expect(w.player.freeRanged).toBe(true);
   });
 
-  it('a legend item feeds its effect: dash_mine lays a mine on dash', () => {
-    const save = withItem(seed({ base: 'ferrox_legs', slot: 'legs', rarity: 'legendary', legend: { id: 'dash_mine', tier: 3 } }));
+  it('a unit effect feeds the world (Teil 3.1b): the Pressbolzen\'s heavy hit throws a pressure wave', () => {
+    const save = withItem(seed('press_bolt'));
     const k = kitOf(save);
-    expect(k.effects[T('dash')].length).toBe(1);
+    expect(k.effects[T('heavyHit')].length).toBe(1);
     const w = mkWorld({ kit: k });
-    const before = w.castPool.n + w.areaPool.n;
-    run(w, 1, { dash: true, mx: 1 });
-    run(w, 5);
-    expect(w.castPool.n + w.areaPool.n).toBeGreaterThan(before);
+    const e = w.spawnEnemy('dummy', w.player.x + 18, w.player.y, { spawnT: 0 })!;
+    e.structure = e.structureMax = 1e6;
+    const before = w.effTotal;
+    run(w, 1, { attackP: true, attack: true, ax: 1 });
+    run(w, 40, { attack: true, ax: 1 });
+    run(w, 1, { attackR: true, ax: 1 });
+    run(w, 60, { ax: 1 });
+    expect(w.effTotal).toBeGreaterThan(before);
   });
 
   it('the signature passive compiles into the kit (shredder_fist: whirl abilities scrap twice)', () => {
-    const save = withItem(seed({ base: 'shredder_fist', slot: 'melee', rarity: 'signature', abilities: ['maelstrom', 'scrap_shot'] }));
+    const save = withItem(seed('shredder_fist'));
     const k = kitOf(save);
     expect(k.mods.map((m) => m.id)).toContain('sig_shredder_fist');
     expect(k.melee?.base).toBe('shredder_fist');
@@ -85,7 +89,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
   it('every enemy variant wears real bases with a legal maker', () => {
     for (const id of ENEMY_IDS) for (const elite of [false, true]) for (const v of variantsOf(id, elite)) {
       for (const g of v.gear) {
-        const it = { ...rollItem({ base: g.base, maker: g.maker, minRarity: g.rarity }, lootCtx('scrapyard', 1, 1), new Rng(5)), uid: 1 };
+        const it = { ...rollItem({ base: g.base, maker: g.maker }, lootCtx('scrapyard', 1, 1), new Rng(5)), uid: 1 };
         expect(validateItem(it), `${id} ${g.base} ${g.maker}`).toEqual([]);
         expect(it.base).toBe(g.base);
         expect(it.maker).toBe(g.maker);
@@ -124,7 +128,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     let save = fresh();
     const w = mkWorld({ kit: kitOf(save) });
     const p = w.player;
-    const loot = new FieldLoot(lootCtx('scrapyard', 1, 1), save.pity, new Rng(3));
+    const loot = new FieldLoot(lootCtx('scrapyard', 1, 1), save.sigMiss, new Rng(3));
     // a gunner wearing scatter is torn: its gun drops
     const e = w.spawnEnemy('gunner', p.x + 20, p.y, { spawnT: 0 })!;
     const other = w.spawnEnemy('slasher', p.x - 60, p.y, { spawnT: 0 })!; // the fight goes on
@@ -166,7 +170,7 @@ describe('wire: per-room drop counter (design 1.7)', () => {
       const w = mkWorld();
       const fl = new FieldLoot(lootCtx('scrapyard', 1, 1), {}, { runSeed: 77, room: 2, drops: from });
       const out: string[] = [];
-      for (let i = 0; i < n; i++) out.push(JSON.stringify(fl.roll(w, { kind: 'cache', legend: false }, w.player.x + 200, w.player.y).items));
+      for (let i = 0; i < n; i++) out.push(JSON.stringify(fl.roll(w, { kind: 'cache' }, w.player.x + 200, w.player.y).items));
       expect(fl.drops).toBe(from + n);
       return out;
     };

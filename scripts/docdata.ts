@@ -1,6 +1,6 @@
 /**
  * Tables of the slice for docs/DESIGN.md and the wiki (both languages): weapons with abilities, body parts and
- * makers, properties, legends, the signature, elite properties, drop tables, rooms and the first mission.
+ * makers, fixed units with their effects, the signature, elite properties, drop sources, rooms and the first mission.
  * Names come from src/i18n, numbers from src/data (no own numbers here).
  */
 import { T, x, num, pct, table, type Lang } from './doclib';
@@ -8,24 +8,18 @@ import { BASES } from '../src/data/bases';
 import { FIST_BASE } from '../src/data/weapons';
 import { ABILITIES, findAbility } from '../src/data/abilities';
 import { MAKERS } from '../src/data/makers';
-import { PROPS } from '../src/data/props';
-import { LEGENDS } from '../src/data/legends';
 import { findMod } from '../src/data/modlist';
 import { AFFIX_IDS } from '../src/data/elites';
-import { DROP_TABLES } from '../src/data/drops';
 import { FIRST_MISSION, FIRST_FIGHT, FIRST_ELITE, WAVE_MIX, ELITE_KINDS, KIND_WEIGHTS } from '../src/data/missions';
 import { describeMod } from '../src/core/mods';
-import { UNITS, unitCap } from '../src/data/units';
-import { findProp } from '../src/data/props';
-import { propValue } from '../src/core/items';
-import { ROOM_BUDGET, ROOM_GEN, DROP, LEGEND_PITY, PROP_COUNT, MAHLWERK, MAHLWERK_WEAK } from '../src/data/balance';
-import type { BaseDef, Rarity, Stats } from '../src/core/types';
+import { UNITS, findUnitFx, unitCap } from '../src/data/units';
+import { ROOM_BUDGET, ROOM_GEN, DROP, ITEM_CHANCE, MAHLWERK, MAHLWERK_WEAK } from '../src/data/balance';
+import type { BaseDef, Stats } from '../src/core/types';
 
 const STAT_PCT = new Set(['meleeDmg', 'rangedDmg', 'abilityDmg', 'critChance', 'critDmg', 'attackSpeed', 'postureDmg', 'cdr', 'chargeGain', 'res_kinetic', 'res_energy', 'speed']);
 const statText = (lang: Lang, id: string, v: number): string => `${T(lang, `stat.${id}`)} ${STAT_PCT.has(id) && Math.abs(v) < 3 ? pct(v, lang) : num(v, lang, 1)}`;
 const stats = (lang: Lang, s: Partial<Stats>): string => Object.entries(s).filter(([, v]) => typeof v === 'number' && v !== 0).map(([k, v]) => statText(lang, k, v as number)).join(', ') || '–';
 const abName = (lang: Lang, id: string): string => T(lang, `ab.${id}.name`);
-const rar = (lang: Lang, r: Rarity): string => T(lang, `rar.${r}`);
 /** Weapons with the fist of the empty hand (Zielbild R2: a family like any other, never a find) */
 const weapons = (): BaseDef[] => [...BASES.filter((b) => b.slot === 'melee' || b.slot === 'ranged'), FIST_BASE];
 
@@ -61,24 +55,6 @@ export function partTable(lang: Lang): string[] {
   );
 }
 
-/** Properties: stat, range at gs 1, slots */
-export function propTable(lang: Lang): string[] {
-  const v = (id: string, a: number): string => (STAT_PCT.has(id) ? pct(a, lang) : num(a, lang, 1));
-  return [
-    ...table([x(lang, 'Eigenschaft', 'Property'), x(lang, 'Spanne (GS 1)', 'Range (IL 1)'), x(lang, 'wächst mit GS', 'grows with IL'), x(lang, 'Plätze', 'Slots')],
-      PROPS.map((p) => [T(lang, `stat.${p.stat}`), `${v(p.stat, p.range[0])} – ${v(p.stat, p.range[1])}`, p.scales ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no'), p.slots.map((s) => T(lang, `slot.${s}`)).join(', ')])),
-    '',
-    x(lang, 'Eigenschaften je Seltenheit: ', 'Properties per rarity: ') + (Object.entries(PROP_COUNT) as [Rarity, number][]).map(([r, n]) => `${rar(lang, r)} ${n}`).join(', ') + '.',
-  ];
-}
-
-/** Legendary properties with their effect at potency 1 and 5 */
-export function legendTable(lang: Lang): string[] {
-  return table(
-    [x(lang, 'Legende', 'Legend'), x(lang, 'Platz', 'Slot'), x(lang, 'Wirkstufe 1', 'Potency 1'), x(lang, 'Wirkstufe 5', 'Potency 5')],
-    LEGENDS.map((m) => [T(lang, `leg.${m.id}`), m.slot ? T(lang, `slot.${m.slot}`) : '–', describeMod(m, 1, lang), describeMod(m, 5, lang)]),
-  );
-}
 /** Signature bases: where they come from, fixed abilities, passive */
 export function signatureTable(lang: Lang): string[] {
   return table(
@@ -91,15 +67,15 @@ export function signatureTable(lang: Lang): string[] {
 }
 
 /**
- * Feste Einheiten (Teil 3.1a, R13): Name, Platz, Hersteller, Fähigkeiten, Effekt, woher. Keine Seltenheit, keine
- * Stufe: jede Einheit hat immer dieselben Werte.
+ * Feste Einheiten (Teil 3.1a, R13; Wirkung Teil 3.1b): Name, Platz, Hersteller, Fähigkeiten, Effekt (Zahl und
+ * Wirkung), woher. Keine Seltenheit, keine Stufe: jede Einheit hat immer dieselben Werte.
  */
 export function unitTable(lang: Lang): string[] {
   const from: Record<string, [string, string]> = { start: ['Start', 'Start'], worn: ['von Gegnern getragen', 'worn by enemies'], boss: ['Boss', 'Boss'] };
-  const fx = (u: (typeof UNITS)[number]): string => u.effect.map((e) => {
-    const d = findProp(e.prop);
-    return d ? `${statText(lang, d.stat, propValue(d, e.roll, u.power))}` : '';
-  }).filter(Boolean).join(', ') || '–';
+  const fx = (u: (typeof UNITS)[number]): string => {
+    const m = u.fx ? findUnitFx(u.fx) : undefined;
+    return [stats(lang, u.bonus), m ? describeMod(m, 1, lang) : ''].filter((t) => t && t !== '–').join('. ') || '–';
+  };
   const rows = UNITS.map((u) => {
     const b = BASES.find((x) => x.id === u.base)!;
     const kind = b.slot === 'melee' || b.slot === 'ranged' ? T(lang, `w.${b.id}`) : T(lang, `slot.${b.slot}`);
@@ -119,22 +95,21 @@ export function affixTable(lang: Lang): string[] {
   return table([x(lang, 'Elite-Eigenschaft', 'Elite property'), x(lang, 'Wirkung', 'Effect')], AFFIX_IDS.map((a) => [T(lang, `affix.${a}`), T(lang, `affix.${a}.desc`)]));
 }
 
-/** Drop tables: per source rarity weights, minimum, items, worn gear */
+/** Drop sources: what each one gives (always fixed units, no rarity roll) */
 export function dropTable(lang: Lang): string[] {
-  const name: Record<string, [string, string]> = {
-    enemy: ['Gegner besiegt', 'Enemy killed'], tear: ['Abriss', 'Tear'], eliteDeath: ['Elite besiegt', 'Elite killed'],
-    cache: ['Vorrats-Container', 'Cache container'], bossTear: ['Abriss am Boss', 'Boss tear'], boss: ['Boss besiegt', 'Boss killed'],
-  };
-  const rows = Object.values(DROP_TABLES).map((d) => {
-    const all = Object.values(d.weights).reduce((a, b) => a + (b ?? 0), 0) || 1;
-    return [x(lang, ...(name[d.kind] ?? [d.kind, d.kind])), (Object.entries(d.weights) as [Rarity, number][]).map(([r, w]) => `${rar(lang, r)} ${pct(w / all, lang)}`).join(', '),
-      rar(lang, d.minRarity), d.kind === 'enemy' ? pct(DROP.normalItemChance, lang) : String(d.items), d.worn ? x(lang, 'ja', 'yes') : x(lang, 'nein', 'no')];
-  });
+  const rows: [string, string, string][] = [
+    [x(lang, 'Gegner besiegt', 'Enemy killed'), pct(ITEM_CHANCE.normal, lang) + x(lang, ' (zäh ', ' (tough ') + pct(ITEM_CHANCE.tough, lang) + ')', x(lang, 'meist was er trug', 'mostly what it wore')],
+    [x(lang, 'Abriss', 'Tear'), '1', x(lang, 'genau das abgerissene Teil', 'exactly the torn part')],
+    [x(lang, 'Elite besiegt', 'Elite killed'), '1', x(lang, 'ein Teil, das sie noch trug', 'a part it still wore')],
+    [x(lang, 'Vorrats-Container', 'Cache container'), String(DROP.cacheItems), x(lang, 'aus der Tragetabelle der Zone', 'from the zone\'s wear table')],
+    [x(lang, 'Abriss am Boss', 'Boss tear'), '1', x(lang, 'das Teil der Schwachstelle; an der Faust die Signatur', 'the weak point\'s part; the signature at the fist')],
+    [x(lang, 'Boss besiegt', 'Boss killed'), String(DROP.bossItems), x(lang, 'aus der Tragetabelle der Zone', 'from the zone\'s wear table')],
+  ];
   return [
-    ...table([x(lang, 'Quelle', 'Source'), x(lang, 'Seltenheiten', 'Rarities'), x(lang, 'Mindestens', 'At least'), x(lang, 'Gegenstände', 'Items'), x(lang, 'Was er trug', 'What it wore')], rows),
+    ...table([x(lang, 'Quelle', 'Source'), x(lang, 'Funde', 'Finds'), x(lang, 'Welche Einheit', 'Which unit')], rows),
     '',
-    x(lang, `Ein Abriss lässt immer das abgerissene Teil fallen. Garantie: spätestens nach ${LEGEND_PITY} seltenen oder besseren Funden ohne Legende kommt eine Legende. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit Garantie nach ${DROP.sigPity} Fehlversuchen.`,
-      `A tear always drops the torn part. Guarantee: at the latest after ${LEGEND_PITY} rare or better finds without a legendary, a legendary drops. The boss signature drops for sure on the first win, later guaranteed after ${DROP.sigPity} misses.`),
+    x(lang, `Ein Abriss lässt immer das abgerissene Teil fallen. Die Signatur des Bosses fällt beim ersten Sieg sicher, danach mit ${pct(DROP.sigChance, lang)} und spätestens nach ${DROP.sigPity} Fehlversuchen.`,
+      `A tear always drops the torn part. The boss signature drops for sure on the first win, later with ${pct(DROP.sigChance, lang)} and at the latest after ${DROP.sigPity} misses.`),
   ];
 }
 

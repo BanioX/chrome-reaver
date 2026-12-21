@@ -3,7 +3,7 @@
  * (keine Speicheranforderung im Spiel). Jeder Akteur hat drei Abwehr-Schichten: Schild, Panzer, Struktur.
  * Die Spielerfigur liest ihre Werte nur aus dem Kit (src/core/types/kit.ts).
  */
-import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, BossDef, AttackStep, Kit, KitGun, KitMelee, Stats, GearRef, ActorRef, Wreck as WreckT, Rarity, CompiledAbility } from './types';
+import type { ItemSeed, FoeDef as EnemyDef, EnemyAttack, AffixId, BossDef, AttackStep, Kit, KitGun, KitMelee, Stats, GearRef, ActorRef, Wreck as WreckT, CompiledAbility } from './types';
 import { BUFF_SLOTS, PROJ_HIT_MEMORY } from '../data/balance';
 import type { CombatProfile } from '../data/enemies';
 import type { BossRt } from './bossrt';
@@ -435,7 +435,6 @@ export class DropReq {
   gearIdx = -1;
   /** abgerissene Teile beim Tod (eliteDeath: nur Übriges fällt) */
   partMask = 0;
-  minRarity: Rarity = 'normal';
   /** world time from which the loot layer may roll it (a torn part lands after its flight, TEAR_LAND.delay) */
   at = 0;
   /** bossTear: torn part id and whether it is the signature tear */

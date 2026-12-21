@@ -28,9 +28,9 @@ export const worldEn: Record<string, string> = {
   // rooms and doors
   'room.fight': 'Fight', 'room.elite': 'Elite', 'room.cache': 'Cache', 'room.boss': 'Boss', 'room.guardian': 'Guardian',
   'room.fieldshop': 'Field workshop', 'room.merchant': 'Merchant', 'room.event': 'Event', 'room.bounty': 'Bounty',
-  'reward.items': 'Item', 'reward.elite': 'Elite loot', 'reward.legend': 'Legendary', 'reward.credits': 'Credits', 'reward.scrap': 'Scrap', 'reward.boss': 'Boss loot',
+  'reward.items': 'Item', 'reward.elite': 'Elite loot', 'reward.credits': 'Credits', 'reward.scrap': 'Scrap', 'reward.boss': 'Boss loot',
   'room.clear': 'Room cleared', 'room.locked': 'Door locked', 'cache.open': 'Open container',
-  'stage.legendary': 'LEGEND', 'stage.signature': 'SIGNATURE SECURED',
+  'stage.signature': 'SIGNATURE SECURED',
   // Boss Mahlwerk (C2a)
   'b.mahlwerk.name': 'Mahlwerk',
   'b.mahlwerk.desc': 'A KILN recycler on two treads with a grinder mouth in front. It waits in the Shredder Hall, where conveyor belts drag everything to the grinder at the back wall. Claw (left shoulder) and hopper (back) are free weak points: hits there fill their posture; when one breaks, it staggers and that part can be torn off. At one third you tear off its Shredder Fist, the signature, and finish it with it.',

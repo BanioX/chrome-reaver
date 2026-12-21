@@ -33,7 +33,7 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 
 ## Begriffe (fest, in Anzeige, Wiki und Doku)
 
-Seit Teil 3.1a (E-081) gelten feste Einheiten statt Seltenheit (Zielbild R13): Seltenheit, Gegenstandsstufe, Güte, Eigenschaft, Legendäre Eigenschaft und Wirkstufe, Abdruck und Archiv, Rang, Sternkern und Gleichtakt, Satz, Leerkern, Legenden-Splitter, Kernstaub, Zerlegen, Umschmieden, Nachrüsten, Protokoll, Lager und Werkstatt sowie die vier Sekundärteile kommen in der Anzeige nicht mehr vor. Im Code leben `rarity`, `gs`, `quality`, `prop` und `legend` hinter der Naht `src/core/units.ts` weiter, bis Teil 3.1b aufräumt. Weitere Begriffe des Zielbilds: `docs/ZIELBILD-2027.md`, Abschnitt 12.
+Seit Teil 3.1a (E-081) gelten feste Einheiten statt Seltenheit (Zielbild R13): Seltenheit, Gegenstandsstufe, Güte, Eigenschaft, Legendäre Eigenschaft und Wirkstufe, Abdruck und Archiv, Rang, Sternkern und Gleichtakt, Satz, Leerkern, Legenden-Splitter, Kernstaub, Zerlegen, Umschmieden, Nachrüsten, Protokoll, Lager und Werkstatt sowie die vier Sekundärteile kommen in der Anzeige nicht mehr vor. Seit Teil 3.1b (E-082) sind `rarity`, `gs`, `quality`, `prop` und `legend` aus Gegenstand, Beute und Spielstand gelöscht: ein Fund ist `uid` plus `unit`, alle Werte stehen in `src/data/units.ts`. Nur der Bild-Vertrag von `src/art` (`LookPart.rarity`) kennt noch den Glanz `signature` oder `normal`. Die Härte der Gegner hängt an der Tiefe im Einsatz (`hard`, nie als Stufe angezeigt). Weitere Begriffe des Zielbilds: `docs/ZIELBILD-2027.md`, Abschnitt 12.
 
 | Deutsch | Englisch | Im Code |
 |---|---|---|

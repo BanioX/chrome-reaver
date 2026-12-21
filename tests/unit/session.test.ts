@@ -88,7 +88,7 @@ describe('session: mission flow', () => {
     expect(s.interact()).toBe('container');
     const items = s.world.fieldItems.filter((q) => q.alive).map((q) => q.seed!);
     expect(items).toHaveLength(3);
-    expect(items.every((i) => !!i.unit && i.rarity === 'normal')).toBe(true);
+    expect(items.every((i) => !!i.unit && !('rarity' in i))).toBe(true);
     expect(s.interact()).not.toBe('container');
   });
 
@@ -120,7 +120,7 @@ describe('session: mission flow', () => {
   it('death ends the mission and keeps finds and credits', () => {
     const s = Session.start(later(), { seed: 3 });
     const ctx = lootCtx('scrapyard', 1, 1);
-    s.world.dropItem(rollItem({ base: 'hammer', maker: 'ferrox', rarity: 'rare' }, ctx, new Rng(5)), s.world.player.x + 200, s.world.player.y);
+    s.world.dropItem(rollItem({ base: 'hammer', maker: 'ferrox' }, ctx, new Rng(5)), s.world.player.x + 200, s.world.player.y);
     s.world.creditsGot = 40;
     const stash0 = s.save.stash.length, cr0 = s.save.credits;
     const p = s.world.player;
@@ -142,7 +142,7 @@ describe('session: mission flow', () => {
     const s = Session.start(later(), { seed: 4 });
     const w = s.world, p = w.player;
     const ctx = lootCtx('scrapyard', 1, 1);
-    const seed = rollItem({ base: 'scatter', maker: 'nivex', rarity: 'rare' }, ctx, new Rng(9));
+    const seed = rollItem({ base: 'scatter', maker: 'nivex' }, ctx, new Rng(9));
     w.dropItem(seed, p.x + 6, p.y);
     steps(s, 60, false);
     expect(s.offer).not.toBeNull();
@@ -162,21 +162,26 @@ describe('session: mission flow', () => {
     expect(s.save.stash.find((i) => i.uid === b.equip.handL)!.base).toBe('scatter');
   });
 
-  it('take and salvage on an offer', () => {
+  it('take an offer; a duplicate over the collection cap is marked «wird Schrott» (no salvage by hand, R7)', () => {
     const s = Session.start(later(), { seed: 4 });
     const w = s.world, p = w.player;
     const ctx = lootCtx('scrapyard', 1, 1);
-    w.dropItem(rollItem({ base: 'blade', maker: 'ferrox', rarity: 'reinforced' }, ctx, new Rng(1)), p.x + 6, p.y);
+    w.dropItem(rollItem({ base: 'blade', maker: 'ferrox' }, ctx, new Rng(1)), p.x + 6, p.y);
     steps(s, 60, false);
+    expect(s.offer?.scrap).toBe(false);
     const n0 = s.save.stash.length;
     expect(s.take()).toBe(true);
     expect(s.save.stash.length).toBe(n0 + 1);
-    w.dropItem(rollItem({ base: 'blade', maker: 'ferrox', rarity: 'reinforced' }, ctx, new Rng(2)), p.x + 6, p.y);
+    w.dropItem(rollItem({ base: 'blade', maker: 'ferrox' }, ctx, new Rng(1)), p.x + 6, p.y);
     steps(s, 60, false);
-    const sc = s.save.scrap;
-    expect(s.salvage()).toBe(true);
-    expect(s.save.stash.length).toBe(n0 + 1);
-    expect(s.save.scrap).toBeGreaterThan(sc);
+    expect(s.offer?.scrap).toBe(false);
+    expect(s.take()).toBe(true);
+    w.dropItem(rollItem({ base: 'blade', maker: 'ferrox' }, ctx, new Rng(1)), p.x + 6, p.y);
+    steps(s, 60, false);
+    // the third Rostschneide goes over the cap of 2
+    expect(s.offer?.scrap).toBe(true);
+    expect(s.card('de')!.scrap).toBe(true);
+    expect('salvage' in s).toBe(false);
   });
 
   it('is deterministic: same save and inputs give the same world', () => {
@@ -188,27 +193,26 @@ describe('session: mission flow', () => {
 });
 
 describe('staging queue (design 4.4)', () => {
-  it('runs steps strictly one after another; a legendary freezes the enemies', () => {
+  it('runs steps strictly one after another; only the signature is staged and freezes the enemies', () => {
     const s = Session.start(later(), { seed: 2 });
     const q = new StagingQueue(), w = s.world;
     q.push('finisher', 0, 0, null, 'slasher');
     q.push('tear', 0, 0, null, 'blade');
-    q.pushDrop(0, 0, 'normal', 'blade');
-    q.pushDrop(0, 0, 'legendary', 'blade');
-    q.pushDrop(0, 0, 'signature', 'shredder_fist');
-    expect(q.waiting.map((x) => x.kind)).toEqual(['finisher', 'tear', 'legendary', 'legendary', 'signature']);
+    q.pushDrop(0, 0, false, 'blade');
+    q.pushDrop(0, 0, true, 'shredder_fist');
+    expect(q.waiting.map((x) => x.kind)).toEqual(['finisher', 'tear', 'signature']);
     const order: number[] = [];
-    let last = -1, frozeOnLegend = false;
+    let last = -1, frozeOnSig = false;
     for (let i = 0; i < 60 * 8; i++) {
       q.update(w, STEP);
       if (q.current && q.current.id !== last) {
         order.push(q.current.id); last = q.current.id;
-        if (q.current.kind === 'legendary') frozeOnLegend = w.freezeT >= STAGING.legendFreeze - 1e-9;
+        if (q.current.kind === 'signature') frozeOnSig = w.freezeT >= STAGING.sigFreeze - 1e-9;
       }
       w.freezeT = Math.max(0, w.freezeT - STEP);
     }
-    expect(order).toEqual([1, 2, 3, 4, 5]);
-    expect(frozeOnLegend).toBe(true);
+    expect(order).toEqual([1, 2, 3]);
+    expect(frozeOnSig).toBe(true);
     expect(q.busy).toBe(false);
   });
 });

@@ -136,11 +136,11 @@ export class Hud {
     this.banner.classList.remove('on'); void this.banner.offsetWidth; this.banner.classList.add('on');
     this.bannerT = performance.now() + ms;
   }
-  /** Drop staging text: 'legendary' = LEGENDE, 'signature' = crown + SIGNATUR GEBORGEN (restarts the animation) */
-  showStage(kind: 'legendary' | 'signature'): void {
+  /** Drop staging text: crown + SIGNATUR GEBORGEN (restarts the animation) */
+  showStage(kind: 'signature'): void {
     const st = this.stage;
     st.dataset.k = kind;
-    st.innerHTML = kind === 'signature' ? `<i>♛</i><b>${t('stage.signature')}</b>` : `<b>${t('stage.legendary')}</b>`;
+    st.innerHTML = `<i>♛</i><b>${t('stage.signature')}</b>`;
     st.classList.remove('on'); void st.offsetWidth; st.classList.add('on');
   }
   /**
@@ -339,7 +339,7 @@ export class Hud {
   autopilot(on: boolean): void { this.set('auto', on, () => this.auto.classList.toggle('on', on)); }
   /**
    * Tear-off choice (Teil 2.4): while the player's finisher waits for a pick, two or three big cards with the image of
-   * each worn part, its name and rarity, off touch the key of ability 1 to 3; a tap or click picks (onPick), the marked card
+   * each worn part, the name of its unit, kind and maker, off touch the key of ability 1 to 3; a tap or click picks (onPick), the marked card
    * follows pickSel, a bar shows the time left until the first part tears by itself.
    */
   tearPick(w: World, onPick: (k: number) => void): void {
@@ -358,11 +358,11 @@ export class Hud {
         const g = gi >= 0 ? e.gear[gi] : null;
         const c = el('pk', this.pickCards, 'button');
         c.dataset.k = String(k);
-        if (g) c.append(itemIcon({ base: g.base, maker: g.maker, rarity: g.rarity === 'signature' ? 'signature' : 'normal', slot } as unknown as ItemSeed, 64));
+        if (g) c.append(itemIcon({ base: g.base, maker: g.maker, slot } as unknown as ItemSeed, 64));
         // Teil 3.1a: the card names the fixed unit this part is (Leitsatz), the slot below it
         const u = g ? wornUnit(g.base, g.maker) : undefined;
         el('n', c).textContent = u ? t('u.' + u.id) : t('slot.' + slot);
-        if (g) c.append(unitTag({ rarity: g.rarity === 'signature' ? 'signature' : 'normal', maker: g.maker, base: g.base, slot: findBase(g.base)?.slot ?? slot }));
+        if (g) c.append(unitTag({ maker: g.maker, base: g.base, slot: findBase(g.base)?.slot ?? slot }));
         if (this.device !== 'touch') el('key', c).append(keyCap(this.keyName(AB[k]), this.device === 'pad'));
         c.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); onPick(k); });
       });

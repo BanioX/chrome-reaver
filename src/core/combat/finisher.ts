@@ -12,7 +12,7 @@
  */
 import type { World } from '../world';
 import type { Enemy } from '../entities';
-import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
+import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, TEAR_GLOW, resetHit } from '../types';
 import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, TEAR_PICK, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND, TEAR_OFFHAND } from '../../data/balance';
 import { PARTS, offhandOf } from '../../data/enemies';
 import { enemyAt } from '../actors';
@@ -163,8 +163,6 @@ export function updateFinisher(w: World): void {
   }
 }
 
-const maxRarity = (a: Rarity, b: Rarity): Rarity => (RARITY_IDX[a] >= RARITY_IDX[b] ? a : b);
-
 /** The tear moment */
 export function tear(w: World, e: Enemy): void {
   const p = w.player, dir = Math.atan2(e.y - p.y, e.x - p.x);
@@ -190,13 +188,13 @@ export function tear(w: World, e: Enemy): void {
     removeCapability(e, part.removes);
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
-    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), fa, fd, false); offhandDrop(w, e, gi, 'normal', fa, fd, false); }
-    else w.pushDrop('enemy', e, -1, 'normal'); // nothing wearable on that part (kamikaze charge): the kill drop
-    w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, fd, e.idx);
+    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi), fa, fd, false); offhandDrop(w, e, gi, fa, fd, false); }
+    else w.pushDrop('enemy', e, -1); // nothing wearable on that part (kamikaze charge): the kill drop
+    w.fx.emit('tearoff', e.x, e.y, fa, TEAR_GLOW.unit, g ? g.base : part.id, 0, e.z + 8, part.bit, fd, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
-  } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1, 'rare'); }
+  } else if (e.elite) { if (e.gear.length > 0) w.pushDrop('eliteDeath', e, -1); }
   // finisher 'kill' (nothing to tear): the normal kill drop, so a finisher never drops less than a kill
-  else w.pushDrop('enemy', e, -1, 'normal');
+  else w.pushDrop('enemy', e, -1);
   trig(w, T.finisher, e.ref, null, e.x, e.y);
   execute(w, e, dir);
   e.flash = 0; // D2: the enemy is drawn normally in the freeze, only the torn part is lit (render)
@@ -269,10 +267,10 @@ export function landAt(w: World, d: { x: number; y: number; at: number }, dir: n
  * Two weapons (Teil 2.3): when the torn part carried the first weapon, the second one (offhand gear entry) goes with
  * it and lands on the same free line, shorter (TEAR_OFFHAND of the distance). Leitsatz: what an enemy carries, you can have, both blades.
  */
-function offhandDrop(w: World, e: Enemy, gi: number, min: Rarity, fa: number, fd: number, full: boolean): void {
+function offhandDrop(w: World, e: Enemy, gi: number, fa: number, fd: number, full: boolean): void {
   const oi = offhandOf(e.prof.wears, e.gear);
   if (oi < 0 || gi !== 0) return;
-  landAt(w, w.pushDrop('tear', e, oi, maxRarity(e.gear[oi].rarity, min)), fa, fd * TEAR_OFFHAND, full);
+  landAt(w, w.pushDrop('tear', e, oi), fa, fd * TEAR_OFFHAND, full);
 }
 
 /** Index of the worn item in slot `slot` (gear is aligned with prof.wears), -1 none */
@@ -301,10 +299,10 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
     // Leitsatz: a torn-off back gives its jet kind (E-078, until the next room)
     if (g && part.wears === 'back') { p.jetKindTorn = kitJetKind(g.maker); w.fx.emit('jet', p.x, p.y, 0, 0, 'gain', p.jetKindTorn); }
     if (g) {
-      landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), fa, fd, true);
-      offhandDrop(w, e, gi, 'rare', fa, fd, true);
-      w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, fd, e.idx);
-    } else w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX.rare, part.id, 1, e.z + 8, part.bit, fd, e.idx);
+      landAt(w, w.pushDrop('tear', e, gi), fa, fd, true);
+      offhandDrop(w, e, gi, fa, fd, true);
+      w.fx.emit('tearoff', e.x, e.y, fa, TEAR_GLOW.elite, g.base, 1, e.z + 8, part.bit, fd, e.idx);
+    } else w.fx.emit('tearoff', e.x, e.y, fa, TEAR_GLOW.elite, part.id, 1, e.z + 8, part.bit, fd, e.idx);
     removeCapability(e, part.removes);
   }
   trig(w, T.tearoff, e.ref, null, e.x, e.y);

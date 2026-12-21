@@ -443,7 +443,7 @@ export class RunScene extends Phaser.Scene {
     if (s.room.phase === 'clear') this.openCard();
     else { this.holding = true; this.holdT = 0; }
   }
-  /** Full compare card: pauses the room; Equip / Take / Salvage act on the session's offer */
+  /** Full compare card: pauses the room; Equip / Take act on the session's offer */
   openCard(): void {
     const s = this.session;
     if (this.closeCard || s.state !== 'room' || !s.offer) return;
@@ -455,7 +455,7 @@ export class RunScene extends Phaser.Scene {
     const done = (fn: () => void) => (): void => { fn(); this.closeCard?.(); this.closeCard = null; this.setPaused(false); };
     this.closeCard = openCompare(document.getElementById('ui')!, card, pct, {
       equip: (hand) => done(() => { s.equip(hand); })(), take: done(() => { s.take(); audio.sfx('pickup'); }),
-      salvage: done(() => { s.salvage(); audio.sfx('pickup', { pitch: 0.7 }); }), close: done(() => undefined),
+      close: done(() => undefined),
     });
   }
   private updateOffer(): void {

@@ -66,25 +66,25 @@ Was ein Gegner trägt, kannst du haben: Waffen und Körperteile fallen beim Abri
 
 | Einheit | Art | Hersteller | Fähigkeiten | Effekt | Woher |
 |---|---|---|---|---|---|
-| Prototyp-Klinge | Klinge | Ferrox | Wirbelschnitt, Sturmstich | Haltungsschaden 9,2 % | Start |
+| Prototyp-Klinge | Klinge | Ferrox | Wirbelschnitt, Sturmstich | Haltungsschaden 9 % | Start |
 | Prototyp-Puls | Pulsgewehr | Nivex | Fächersalve, Stasismine | Fernkampfschaden 7 % | Start |
-| Rostschneide | Klinge | Ferrox | Wirbelschnitt, Sprunghieb | Haltungsschaden 9,2 % | von Gegnern getragen |
-| Glasklinge | Klinge | Nivex | Sprunghieb, Klingenwelle | Kritische Trefferchance 3,8 % | von Gegnern getragen |
-| Pressbolzen | Hammer | Ferrox | Beben, Sprungschmetterer | Haltungsschaden 9,2 % | von Gegnern getragen |
-| Stossbär | Hammer | Nivex | Hammerwirbel, Schockfeld | Fähigkeitsschaden 8 % | von Gegnern getragen |
-| Funkenpuls | Pulsgewehr | Nivex | Fächersalve, Überlaststrahl | Kritischer Schaden 19 % | von Gegnern getragen |
-| Nietpuls | Pulsgewehr | Ferrox | Wachdrohne, Stasismine | Fernkampfschaden 7 % | von Gegnern getragen |
-| Streukanone | Schrotarm | Ferrox | Wuchtschuss, Rückstosssprung | Fernkampfschaden 7 % | von Gegnern getragen |
-| Splitterarm | Schrotarm | Nivex | Splittermine, Glutatem | Fähigkeitsschaden 8 % | von Gegnern getragen |
-| Schredderfaust | Schredderfaust | Ferrox | Mahlstrom, Schrottschuss | Nahkampfschaden 7,5 %, Haltungsschaden 9,9 % | Boss |
+| Rostschneide | Klinge | Ferrox | Wirbelschnitt, Sprunghieb | Haltungsschaden 9 %. Bei Nahkampftreffer (jedes 5. Mal): Explosion: 90 % Wucht-Schaden im Radius 30 px. | von Gegnern getragen |
+| Glasklinge | Klinge | Nivex | Sprunghieb, Klingenwelle | Kritische Trefferchance 4 %. Bei kritischem Treffer (durch Nahkampf, höchstens alle 0.3 s): Blitz: 80 % Elektro-Schaden, springt 2-mal weiter. | von Gegnern getragen |
+| Pressbolzen | Hammer | Ferrox | Beben, Sprungschmetterer | Haltungsschaden 9 %. Bei schwerem Treffer: Explosion: 140 % Wucht-Schaden im Radius 44 px. | von Gegnern getragen |
+| Stossbär | Hammer | Nivex | Hammerwirbel, Schockfeld | Fähigkeitsschaden 8 %. Wenn ein Gegner taumelt: 100 % Chance auf Schock für 3 s. | von Gegnern getragen |
+| Funkenpuls | Pulsgewehr | Nivex | Fächersalve, Überlaststrahl | Kritischer Schaden 19 %. Bei Fernkampftreffer (jedes 8. Mal): Blitz: 90 % Elektro-Schaden, springt 1-mal weiter. | von Gegnern getragen |
+| Nietpuls | Pulsgewehr | Ferrox | Wachdrohne, Stasismine | Fernkampfschaden 7 %. Bei Fernkampftreffer (12 % Chance): 100 % Chance auf Korrosion für 4 s. | von Gegnern getragen |
+| Streukanone | Schrotarm | Ferrox | Wuchtschuss, Rückstosssprung | Fernkampfschaden 7 %. Bei Abschuss (durch Fernkampf): Explosion: 120 % Explosiv-Schaden im Radius 40 px. | von Gegnern getragen |
+| Splitterarm | Schrotarm | Nivex | Splittermine, Glutatem | Fähigkeitsschaden 8 %. Bei Perfekt-Ausweichen: 5 Geschosse mit je 70 % Kinetisch-Schaden. | von Gegnern getragen |
+| Schredderfaust | Schredderfaust | Ferrox | Mahlstrom, Schrottschuss | Nahkampfschaden 7,5 %, Haltungsschaden 10 % | Boss |
 | Notreaktor | Kern | Ferrox | – | Ladungsgewinn 8,5 % | Start |
 | Nietkopf | Kopf | Ferrox | – | Panzer 9 | von Gegnern getragen |
-| Kesselbrust | Torso | Ferrox | – | Struktur 14,4 | von Gegnern getragen |
+| Kesselbrust | Torso | Ferrox | – | Struktur 14 | von Gegnern getragen |
 | Pressarme | Arme | Ferrox | – | Nahkampfschaden 7 % | von Gegnern getragen |
 | Stampfbeine | Beine | Ferrox | – | Widerstand Kinetisch 6,4 % | von Gegnern getragen |
 | Schlotrücken | Rücken | Ferrox | – | Fähigkeitsschaden 8 % | von Gegnern getragen |
 | Glasvisier | Kopf | Nivex | – | Kritische Trefferchance 3,8 % | von Gegnern getragen |
-| Schalenbrust | Torso | Nivex | – | Schild 10,8 | von Gegnern getragen |
+| Schalenbrust | Torso | Nivex | – | Schild 11 | von Gegnern getragen |
 | Spulenarme | Arme | Nivex | – | Angriffstempo 5,4 % | von Gegnern getragen |
 | Gleitbeine | Beine | Nivex | – | Tempo 7 | von Gegnern getragen |
 | Funkenrücken | Rücken | Nivex | – | Schild-Erholung 4,3 | von Gegnern getragen |

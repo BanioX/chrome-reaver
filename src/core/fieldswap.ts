@@ -2,17 +2,19 @@
  * Field swap core (design 4.3): the nearest item on the floor within OFFER_REACH becomes an offer with its comparison
  * (compareItems: stat deltas and the kitPower score delta). Actions on an offer: equip at once (FIELD_SWAP_IFRAMES of
  * invulnerability, kit rebuilt, world.setKit keeps charge and unchanged cooldowns, fx 'equip' for the look change),
- * take into the bag, or salvage. `compareCard` gives the data of the full compare card (both items, deltas,
- * abilities, legend texts through describeMod). Pure: save in, save out; no DOM.
+ * or take into the bag (no salvage by hand, R7). `compareCard` gives the data of the full compare card (both items,
+ * deltas, abilities, the unit's acting effect through describeMod, «wird Schrott» when the find goes over the
+ * collection cap). Pure: save in, save out; no DOM.
  */
 import type { World } from './world';
 import type { FieldItem } from './entities';
 import type { EquipSlot, Item, ItemSeed, SaveDataV2, SlotId } from './types';
 import { homeSlot } from './types';
 import { compareItems, type ItemCompare, type StatDelta } from './power';
-import { equip, kitCtxOf, pickupItem, salvage, salvageValue } from './meta';
+import { equip, kitCtxOf, pickupItem } from './meta';
 import { kitOf } from './starter';
-import { effectiveLegend, itemAbilities, sigMod } from './items';
+import { itemAbilities, sigMod, unitFx } from './items';
+import { wouldScrap } from './units';
 import { describeMod } from './mods';
 import type { Lang } from '../i18n';
 import { FIELD_SWAP_IFRAMES, OFFER_REACH, REF_DPS, WEAPON_BASE } from '../data/balance';
@@ -27,6 +29,8 @@ export interface Offer {
   cmp: ItemCompare;
   /** one-line summary: kitPower score delta and the number of better / worse stats */
   score: number; better: number; worse: number;
+  /** a duplicate over the collection cap: becomes scrap at the end of the mission («wird Schrott») */
+  scrap: boolean;
 }
 
 /** Equipped item of a slot in the active build, or null; an item kind (melee, ranged) means its home hand */
@@ -64,7 +68,7 @@ export function findOffer(w: World, save: SaveDataV2, prev: Offer | null): Offer
   const cmp = compareSeed(save, q.seed);
   let better = 0, worse = 0;
   for (const d of cmp.deltas) if (isBetter(d)) better++; else worse++;
-  return { item: q, seed: q.seed, slot: q.seed.slot, cmp, score: cmp.scoreDelta, better, worse };
+  return { item: q, seed: q.seed, slot: q.seed.slot, cmp, score: cmp.scoreDelta, better, worse, scrap: wouldScrap(save, q.seed) };
 }
 
 /** Lift the item off the floor (no bag entry by the world; the save takes it) */
@@ -110,19 +114,8 @@ export function takeOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
   w.fx.emit('pickup', o.item.x, o.item.y, 0, 1, 'item');
   return pickupItem(save, s).save;
 }
-/** Salvage on the spot: scrap and shards of the item's rarity */
-export function salvageOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
-  const s = lift(o.item);
-  if (!s) return save;
-  const r = pickupItem(save, s);
-  const out = salvage(r.save, [r.uid]);
-  if (out.run) out.run.bag = out.run.bag.filter((u) => u !== r.uid);
-  w.fx.emit('pickup', o.item.x, o.item.y, 0, salvageValue(s).scrap, 'scrap');
-  return out;
-}
-
-/** One side of the compare card */
-export interface CardItem { item: ItemSeed; abilities: string[]; legend: string | null }
+/** One side of the compare card: the unit, its abilities and the text of its acting effect (or the signature's) */
+export interface CardItem { item: ItemSeed; abilities: string[]; fx: string | null }
 /** Data of the full compare card (design 4.3) */
 export interface CompareCard {
   slot: SlotId;
@@ -133,8 +126,8 @@ export interface CompareCard {
   /** per stat: from (equipped kit) -> to (with the find), better = green arrow */
   deltas: (StatDelta & { better: boolean })[];
   score: number;
-  /** salvage value of the find */
-  salvage: { scrap: number; shards: number };
+  /** the find goes over the collection cap: it becomes scrap at the end of the mission (shown as «wird Schrott») */
+  scrap: boolean;
   /** weapon finds: the weapon's own damage lines (per hit / shot, per second, charged shot), equipped -> find, so a
    *  weapon never reads "no change" while its power differs (lead note H4); empty for other slots */
   weapon: WeaponLine[];
@@ -165,10 +158,8 @@ function weaponLines(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): Weapon
 }
 function cardItem(it: ItemSeed, lang: Lang): CardItem {
   const full: Item = { ...it, uid: 0 };
-  const leg = effectiveLegend(full);
-  const sig = sigMod(full);
-  const legend = leg ? describeMod(leg.def, leg.tier, lang) : sig ? describeMod(sig, 1, lang) : null;
-  return { item: it, abilities: itemAbilities(full), legend };
+  const m = unitFx(full) ?? sigMod(full);
+  return { item: it, abilities: itemAbilities(full), fx: m ? describeMod(m, 1, lang) : null };
 }
 /** Full compare card of a seed against the active build (a weapon against the weapon in `hand`, else its default hand) */
 export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang, hand?: EquipSlot): CompareCard {
@@ -179,7 +170,7 @@ export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang, hand?:
   return {
     slot: seed.slot, hand: hd ?? null,
     find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
-    deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, salvage: salvageValue(seed),
+    deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, scrap: wouldScrap(save, seed),
     weapon: weaponLines(save, seed, hd),
   };
 }

@@ -114,22 +114,22 @@ export const profileOf = (def: FoeDef, elite: boolean): CombatProfile =>
 
 /**
  * Prebaked variants per kind (ids as in the cast manifest): makers outer, weapon pool inner; every body part in the
- * maker of the variant. Gear is aligned with `wears` (weapon first). Elites wear at least rare gear.
+ * maker of the variant. Gear is aligned with `wears` (weapon first). Elites wear the same units (Leitsatz).
  * Two-weapon variants (DUAL_WEAR, Teil 2.3) follow after them: the second weapon is one more gear entry after the
  * `wears` ones (offhand, `offhandOf`); it belongs to the weapon part and drops with it.
  */
 export interface VariantRow extends EnemyVariant { attacks: readonly EnemyAttack[]; weight: number }
-function bake(d: FoeDef, rarity: GearRef['rarity']): VariantRow[] {
+function bake(d: FoeDef): VariantRow[] {
   const out: VariantRow[] = [];
   const weapons = d.wears[0] && (d.wears[0].slot === 'melee' || d.wears[0].slot === 'ranged') ? d.wears[0].pool : [null];
   if (!d.wears.length) return [{ id: 0, kind: d.id, gear: [], attacks: d.attacks, weight: 1 }];
   for (const maker of MAKERS) for (const wpn of weapons) {
-    const gear: GearRef[] = d.wears.map((w, i) => ({ base: i === 0 && wpn ? wpn : `${maker}_${w.slot}`, maker, rarity }));
+    const gear: GearRef[] = d.wears.map((w, i) => ({ base: i === 0 && wpn ? wpn : `${maker}_${w.slot}`, maker }));
     const attacks = wpn ? [...(ENEMY_ATTACKS[wpn] ?? []), ...d.attacks] : d.attacks;
     out.push({ id: out.length, kind: d.id, gear, attacks, weight: ZONE_WEAR.scrapyard[gear[0].base] ?? 1 });
   }
   for (const dw of DUAL_WEAR[d.id] ?? []) {
-    const gear: GearRef[] = [...d.wears.map((w, i) => ({ base: i === 0 ? dw.base : `${dw.maker}_${w.slot}`, maker: dw.maker, rarity })), { base: dw.base, maker: dw.maker, rarity }];
+    const gear: GearRef[] = [...d.wears.map((w, i) => ({ base: i === 0 ? dw.base : `${dw.maker}_${w.slot}`, maker: dw.maker })), { base: dw.base, maker: dw.maker }];
     out.push({ id: out.length, kind: d.id, gear, attacks: [...(ENEMY_ATTACKS[`${dw.base}+${dw.base}`] ?? []), ...d.attacks], weight: dw.weight });
   }
   return out;
@@ -138,9 +138,9 @@ function bake(d: FoeDef, rarity: GearRef['rarity']): VariantRow[] {
 export const offhandOf = (wears: readonly unknown[], gear: readonly unknown[]): number => (gear.length > wears.length ? wears.length : -1);
 const NORMAL_V = new Map<string, VariantRow[]>();
 const ELITE_V = new Map<string, VariantRow[]>();
-for (const d of ENEMIES) { NORMAL_V.set(d.id, bake(d, 'normal')); ELITE_V.set(d.id, bake(d, 'rare')); }
+for (const d of ENEMIES) { NORMAL_V.set(d.id, bake(d)); ELITE_V.set(d.id, bake(d)); }
 const NONE: VariantRow[] = [{ id: 0, kind: '', gear: [], attacks: [], weight: 1 }];
-/** ENEMY_VARIANTS[kind] of design 1.5 (elites: rare gear) */
+/** ENEMY_VARIANTS[kind] of design 1.5 (elites: own list, same gear) */
 export const variantsOf = (id: string, elite: boolean): readonly VariantRow[] => (elite ? ELITE_V : NORMAL_V).get(id) ?? NONE;
 
 /** Inherited renderer interface: tint per Elite-Eigenschaft (`AFFIXES[id].color`) */

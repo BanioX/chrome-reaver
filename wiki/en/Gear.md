@@ -66,25 +66,25 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 
 | Unit | Kind | Maker | Abilities | Effect | Source |
 |---|---|---|---|---|---|
-| Prototype Blade | Blade | Ferrox | Whirl Cut, Storm Thrust | Posture damage 9.2% | Start |
+| Prototype Blade | Blade | Ferrox | Whirl Cut, Storm Thrust | Posture damage 9% | Start |
 | Prototype Pulse | Pulse Rifle | Nivex | Burst Volley, Stasis Mine | Ranged damage 7% | Start |
-| Rust Edge | Blade | Ferrox | Whirl Cut, Leap Strike | Posture damage 9.2% | worn by enemies |
-| Glass Edge | Blade | Nivex | Leap Strike, Blade Wave | Critical chance 3.8% | worn by enemies |
-| Press Bolt | Hammer | Ferrox | Quake, Leap Smash | Posture damage 9.2% | worn by enemies |
-| Shock Ram | Hammer | Nivex | Hammer Whirl, Shock Field | Ability damage 8% | worn by enemies |
-| Spark Pulse | Pulse Rifle | Nivex | Burst Volley, Overload Beam | Critical damage 19% | worn by enemies |
-| Rivet Pulse | Pulse Rifle | Ferrox | Sentry Drone, Stasis Mine | Ranged damage 7% | worn by enemies |
-| Scatter Cannon | Scatter Arm | Ferrox | Slug Blast, Recoil Jump | Ranged damage 7% | worn by enemies |
-| Splinter Arm | Scatter Arm | Nivex | Shrapnel Mine, Ember Breath | Ability damage 8% | worn by enemies |
-| Shredder Fist | Shredder Fist | Ferrox | Maelstrom, Scrap Shot | Melee damage 7.5%, Posture damage 9.9% | Boss |
+| Rust Edge | Blade | Ferrox | Whirl Cut, Leap Strike | Posture damage 9%. On melee hit (every 5th time): Explosion: 90 % Impact damage in a 30 px radius. | worn by enemies |
+| Glass Edge | Blade | Nivex | Leap Strike, Blade Wave | Critical chance 4%. On critical hit (by melee, at most every 0.3 s): Bolt: 80 % Electric damage, jumps 2 times. | worn by enemies |
+| Press Bolt | Hammer | Ferrox | Quake, Leap Smash | Posture damage 9%. On heavy hit: Explosion: 140 % Impact damage in a 44 px radius. | worn by enemies |
+| Shock Ram | Hammer | Nivex | Hammer Whirl, Shock Field | Ability damage 8%. When an enemy staggers: 100 % chance to apply Shock for 3 s. | worn by enemies |
+| Spark Pulse | Pulse Rifle | Nivex | Burst Volley, Overload Beam | Critical damage 19%. On ranged hit (every 8th time): Bolt: 90 % Electric damage, jumps 1 times. | worn by enemies |
+| Rivet Pulse | Pulse Rifle | Ferrox | Sentry Drone, Stasis Mine | Ranged damage 7%. On ranged hit (12 % chance): 100 % chance to apply Corrosion for 4 s. | worn by enemies |
+| Scatter Cannon | Scatter Arm | Ferrox | Slug Blast, Recoil Jump | Ranged damage 7%. On kill (by ranged): Explosion: 120 % Explosive damage in a 40 px radius. | worn by enemies |
+| Splinter Arm | Scatter Arm | Nivex | Shrapnel Mine, Ember Breath | Ability damage 8%. On Perfect Dodge: 5 projectiles dealing 70 % Kinetic damage each. | worn by enemies |
+| Shredder Fist | Shredder Fist | Ferrox | Maelstrom, Scrap Shot | Melee damage 7.5%, Posture damage 10% | Boss |
 | Emergency Reactor | Core | Ferrox | – | Charge gain 8.5% | Start |
 | Rivet Head | Head | Ferrox | – | Armor 9 | worn by enemies |
-| Boiler Chest | Torso | Ferrox | – | Structure 14.4 | worn by enemies |
+| Boiler Chest | Torso | Ferrox | – | Structure 14 | worn by enemies |
 | Press Arms | Arms | Ferrox | – | Melee damage 7% | worn by enemies |
 | Stomp Legs | Legs | Ferrox | – | Kinetic resistance 6.4% | worn by enemies |
 | Stack Back | Back | Ferrox | – | Ability damage 8% | worn by enemies |
 | Glass Visor | Head | Nivex | – | Critical chance 3.8% | worn by enemies |
-| Shell Chest | Torso | Nivex | – | Shield 10.8 | worn by enemies |
+| Shell Chest | Torso | Nivex | – | Shield 11 | worn by enemies |
 | Coil Arms | Arms | Nivex | – | Attack speed 5.4% | worn by enemies |
 | Glide Legs | Legs | Nivex | – | Speed 7 | worn by enemies |
 | Spark Back | Back | Nivex | – | Shield regeneration 4.3 | worn by enemies |

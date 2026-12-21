@@ -2,24 +2,19 @@
  * Kit (design 1.6): everything the world reads about an equipped body. Built once by buildKit (src/core/kit.ts,
  * pure); at runtime nothing is merged, looked up by string in a hot path or allocated.
  */
-import type { EquipSlot, FrameId, PrimarySlot, Species, Rarity } from './ids';
+import type { EquipSlot, FrameId, Species, Rarity } from './ids';
 import type { DashDef, ExoDef } from './actors';
 import type { GunDef, Item, MeleeMoves } from './items';
 import type { AbilityParams } from './mods';
 import type { Stats } from './stats';
 
-/** Saved build (Bau): frame + item uid per equip slot (two hands, body, secondary) + active star cores */
-export interface BuildDef { name: string; frame: FrameId; equip: Partial<Record<EquipSlot, number>>; cores: number[] }
+/** Saved build (Bau): frame + item uid per equip slot (two hands, body) */
+export interface BuildDef { name: string; frame: FrameId; equip: Partial<Record<EquipSlot, number>> }
 
 export interface KitCtx {
   frame: FrameId;
   /** items per equip slot; a weapon may sit in either hand (handR, handL) */
   items: Partial<Record<EquipSlot, Item>>;
-  rank: Partial<Record<PrimarySlot, number>>;
-  /** active star cores (phase 3+; type comes with the star-core contract) */
-  cores: unknown[];
-  /** cores socketed in secondary parts (phase 3+) */
-  socketed: unknown[];
   mastery: Record<string, { xp: number; ender?: string }>;
   calib: Record<string, number>;
   codexBonus: Partial<Stats>;
@@ -28,7 +23,7 @@ export interface KitCtx {
   exo?: boolean;
 }
 
-/** One rendered part of the body (src/art/look.ts re-exports BodyLook) */
+/** One rendered part of the body (src/art/look.ts re-exports BodyLook); `rarity` is the art's trim: 'signature' or 'normal' */
 export interface LookPart { model: string; maker: string; rarity: Rarity }
 export interface LookWeapon extends LookPart { poseClass: string; mount: 'hand' | 'forearm' | 'shoulder' | 'back' }
 export interface BodyLook {
@@ -40,7 +35,7 @@ export interface BodyLook {
 }
 
 /**
- * Ability with its FINAL params (base def + every matching tag mod, at the source item's gs and quality).
+ * Ability with its FINAL params (base def + every matching tag mod, at the source unit's power).
  * Inherits all AbilityParams as plain numbers:
  * - dmg, posture: ABSOLUTE base damage / posture of one hit (source weapon hit x ability multiplier x tag mods);
  *   attacker stats (abilityDmg, meleeDmg ..., tag_<Tag>_dmg) are applied later in applyDamage, never here.
@@ -149,7 +144,7 @@ export interface CompiledTagMod {
 export interface KitMelee {
   base: string; item: number;
   moves: MeleeMoves;
-  /** hit damage and posture of a plain chain hit at gs/quality (before stats) */
+  /** hit damage and posture of a plain chain hit at the unit's power (before stats) */
   dmg: number; posture: number;
   /** DMG_TYPES index */
   dmgType: number;
@@ -161,7 +156,7 @@ export interface KitMelee {
  * `fist` = true, melee.item 0). Hand 0 = right hand (button `attack`), hand 1 = left hand (button `fire`).
  */
 export interface KitHand { melee: KitMelee | null; gun: KitGun | null; fist: boolean }
-/** Ranged weapon as the world uses it (def carries pattern numbers; dmg/posture final at gs/quality) */
+/** Ranged weapon as the world uses it (def carries pattern numbers; dmg/posture final at the unit's power) */
 export interface KitGun {
   base: string; item: number;
   def: GunDef;
@@ -188,7 +183,7 @@ export interface Kit {
   effects: CompiledEffect[][];
   /** all tag mods (tooltips, kitPower, re-compiling a summoned ability) */
   tagMods: CompiledTagMod[];
-  /** active ModDef ids with their tier (legends, signature passives, frame passive) */
+  /** active ModDef ids with their tier (unit effects, signature passives, frame passive) */
   mods: { id: string; tier: number }[];
   /** item uid per equip slot (0 / missing = empty) */
   items: Partial<Record<EquipSlot, number>>;

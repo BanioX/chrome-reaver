@@ -8,7 +8,9 @@ import { kitOf as saveKit, withHands } from '../../src/core/starter';
 import { targetSlot } from '../../src/core/fieldswap';
 import { addPosture } from '../../src/core/combat/posture';
 import type { EquipSlot, Item } from '../../src/core/types';
-import { CHARGE_R4, DUAL_FIRE, HAND_SWAP, WEAPON_BASE } from '../../src/data/balance';
+import { CHARGE_R4, DUAL_FIRE, HAND_SWAP, UNIT_POWER, WEAPON_BASE } from '../../src/data/balance';
+import { unitItem } from '../../src/core/units';
+import { startUnit, wornUnit } from '../../src/data/units';
 import { CS_SHOT, heavyCost } from '../../src/core/combat/charge';
 import { kitPower } from '../../src/core/power';
 import { compareCard } from '../../src/core/fieldswap';
@@ -17,8 +19,12 @@ import { STEP } from './helpers';
 import { ACTOR_PLAYER } from '../../src/core/types';
 
 let uid = 500;
-const mk = (base: string, slot: 'melee' | 'ranged', abilities: string[]): Item =>
-  ({ uid: uid++, base, slot, maker: 'ferrox', rarity: 'normal', gs: 1, quality: 50, props: [], abilities });
+/** A weapon item of the start unit of `base` (else the Ferrox unit), with its abilities set for the test */
+const mk = (base: string, slot: 'melee' | 'ranged', abilities: string[]): Item => {
+  const u = startUnit(base) ?? wornUnit(base, 'ferrox')!;
+  void slot;
+  return { ...unitItem(u.id), uid: uid++, abilities };
+};
 const kitOf = (items: Partial<Record<EquipSlot, Item>>) => buildKit({ ...emptyKitCtx('shade'), items });
 const blades = () => kitOf({ handR: mk('blade', 'melee', ['whirl_cut', 'storm_thrust']), handL: mk('blade', 'melee', ['whirl_cut', 'leap_strike']) });
 
@@ -43,9 +49,9 @@ describe('Zwei Hände: Kit', () => {
     expect(k.abilities.map((a) => a?.hand)).toEqual([0, 0, 1, 1]);
   });
   it('die Faust nimmt ihre Stärke aus dem Arm-Teil (R2)', () => {
-    const arms: Item = { uid: 900, base: 'nivex_arms', slot: 'arms', maker: 'nivex', rarity: 'normal', gs: 20, quality: 50, props: [] };
+    const arms: Item = { ...unitItem('coil_arms'), uid: 900 };
     const k = buildKit({ ...emptyKitCtx('shade'), items: { arms } });
-    expect(k.hands[0].melee!.dmg).toBeGreaterThan(WEAPON_BASE.fist.dmg * 1.5);
+    expect(k.hands[0].melee!.dmg).toBeCloseTo(WEAPON_BASE.fist.dmg * UNIT_POWER.worn);
     expect(k.abilities[0]!.dmg).toBeGreaterThan(buildKit(emptyKitCtx('shade')).abilities[0]!.dmg);
   });
   it('equip legt in eine gewählte Hand und räumt die andere; Waffen passen nicht in Körperplätze', () => {
@@ -53,7 +59,7 @@ describe('Zwei Hände: Kit', () => {
     s = equip(s, 1, 'handL'); // die Start-Klinge in die linke Hand: die rechte wird leer (Faust)
     expect(s.builds[0].equip).toEqual({ handL: 1, core: 3 });
     expect(equip(s, 1, 'head')).toBe(s);
-    const r = pickupItem(s, { base: 'blade', slot: 'melee', maker: 'nivex', rarity: 'normal', gs: 1, quality: 50, props: [], abilities: ['blade_wave', 'whirl_cut'] });
+    const r = pickupItem(s, unitItem('glass_edge'));
     s = equip(r.save, r.uid, 'handR');
     const k = buildKit(kitCtxOf(s));
     expect(k.hands.map((h) => h.melee?.base)).toEqual(['blade', 'blade']);
@@ -254,7 +260,7 @@ describe('Teil 2.3: Kette über beide Hände und Ladung nach R4', () => {
     expect(two.dps).toBeGreaterThan(one.dps);
     // a blade into the left hand that holds a pulse: the hit line starts at 0 (the hand had no melee weapon)
     const s = withHands(fresh(), ['blade', 'pulse']);
-    const card = compareCard(s, { base: 'blade', slot: 'melee', maker: 'nivex', rarity: 'normal', gs: 1, quality: 50, props: [], abilities: ['whirl_cut', 'storm_thrust'] }, 'de', 'handL');
+    const card = compareCard(s, unitItem('glass_edge'), 'de', 'handL');
     const line = card.weapon.find((l) => l.key === 'hit');
     expect(line?.from).toBe(0);
     expect(line?.to).toBeGreaterThan(0);

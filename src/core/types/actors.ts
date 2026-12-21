@@ -1,5 +1,5 @@
 /** Frames, enemies, bosses, zones (design 1.5). */
-import type { DmgType, FrameId, Rarity, SlotId, Species, StatusId } from './ids';
+import type { DmgType, FrameId, SlotId, Species, StatusId } from './ids';
 import type { GunDef, MeleeMoves } from './items';
 import type { Stats } from './stats';
 import type { EnemyAttack } from './legacy';
@@ -92,18 +92,18 @@ export interface RuleDef {
   id: string;
   enemy?: { affixes?: string[]; stats?: Partial<Record<string, number>> };
   mission?: { eliteCount?: number };
-  loot?: { gsAdd?: number; rarityMul?: Partial<Record<Rarity, number>> };
+  loot?: { hardAdd?: number };
   world?: string;
 }
 export interface ZoneDef {
-  id: string; gsBase: number; enemies: string[];
+  id: string; hardBase: number; enemies: string[];
   /** base id -> weight of what enemies wear in this zone */
   wear: Record<string, number>;
   makers: string[];
   guardian?: string; bosses: string[]; theme: string;
 }
 
-/** What an enemy wears: base, maker and rarity are rendered AND dropped (rollItem gets exactly this) */
-export interface GearRef { base: string; maker: string; rarity: Rarity }
+/** What an enemy wears: base and maker are rendered AND dropped (the find is exactly the unit it wears) */
+export interface GearRef { base: string; maker: string }
 /** One prebaked variant of an enemy kind (ENEMY_VARIANTS[kind]); gear aligned with EnemyDef.parts where a part wears it */
 export interface EnemyVariant { id: number; kind: string; gear: GearRef[] }

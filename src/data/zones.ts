@@ -1,13 +1,13 @@
 /**
  * Zones (design 1.5): item level base, enemies, what enemies wear (drop source of the worn-gear rule), makers, bosses.
- * Numbers (gsBase, wear weights) live in balance.ts. Phase 2 has one zone: Schrotthalde (scrap yard).
+ * Numbers (hardness base, wear weights) live in balance.ts. Phase 2 has one zone: Schrotthalde (scrap yard).
  */
 import type { ZoneDef } from '../core/types';
-import { ZONE_GS_BASE, ZONE_WEAR } from './balance';
+import { ZONE_HARD_BASE, ZONE_WEAR } from './balance';
 
 export const ZONES: readonly ZoneDef[] = [
   {
-    id: 'scrapyard', gsBase: ZONE_GS_BASE.scrapyard,
+    id: 'scrapyard', hardBase: ZONE_HARD_BASE.scrapyard,
     enemies: ['slasher', 'gunner', 'ram_drone', 'shield_guard', 'kamikaze', 'repair_drone'],
     wear: ZONE_WEAR.scrapyard, makers: ['ferrox', 'nivex'], bosses: ['mahlwerk'], theme: 'scrapyard',
   },

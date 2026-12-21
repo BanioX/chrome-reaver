@@ -133,13 +133,13 @@ export interface Cond {
 }
 export interface EffectDef { on: Trigger; cond?: Cond; do: Action }
 
-/** ONE shape for legendary property, signature passive, frame passive, set bonus, star core, protocol, calibration node, codex bonus */
+/** ONE shape for unit effect, signature passive, frame passive, set bonus, protocol, calibration node, codex bonus */
 export interface ModDef {
   id: string;
-  kind: 'legend' | 'sig' | 'frame' | 'set' | 'core' | 'protocol' | 'calib' | 'codex';
-  /** legends are bound to a primary slot */
+  kind: 'unit' | 'sig' | 'frame' | 'set' | 'protocol' | 'calib' | 'codex';
+  /** the primary slot the mod belongs to (signature passives) */
   slot?: PrimarySlot;
-  /** for stash filter, codex, wiki (required for legends) */
+  /** for codex and wiki */
   tags: Tag[];
   stats?: Partial<Record<keyof Stats, ScaledNum>>;
   tagMods?: TagMod[]; effects?: EffectDef[]; src?: string[];

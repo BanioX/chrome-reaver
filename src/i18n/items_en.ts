@@ -1,4 +1,4 @@
-/** Gear (English): weapons, parts, cores, makers, abilities, legends, frames, describeMod pieces. */
+/** Gear (English): weapons, parts, cores, makers, abilities, frames, describeMod pieces. */
 export const itemsEn: Record<string, string> = {
   'w.blade': 'Blade', 'w.blade.desc': 'Fast energy blade. Five cuts in little more than a second.',
   'w.hammer': 'Hammer', 'w.hammer.desc': 'Heavy two-hander. Slow, wide arcs, breaks posture twice as hard.',
@@ -41,7 +41,6 @@ export const itemsEn: Record<string, string> = {
   'ab.dragon_breath.name': 'Ember Breath', 'ab.dragon_breath.desc': 'Breathes a cone of embers that sets enemies on fire.',
   'ab.maelstrom.name': 'Maelstrom', 'ab.maelstrom.desc': 'A scrap vortex: pulls enemies in and grinds them.',
   'ab.scrap_shot.name': 'Scrap Shot', 'ab.scrap_shot.desc': 'Spits a load of scrap. Costs no charge.',
-  'leg.beam_ender': 'Lightcut', 'leg.dash_mine': 'Caltrop Step', 'leg.crit_mark': 'Seeker', 'leg.whirl_vortex': 'Undertow',
   'mod.sig_shredder_fist': 'Grindworks Legacy',
   'sum.sentry_drone': 'Sentry Drone',
   'fr.shade': 'Shade', 'fr.shade.desc': 'Android, fast and light. Phase step. Perfect dodges charge double.',

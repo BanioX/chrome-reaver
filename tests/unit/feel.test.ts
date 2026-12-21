@@ -261,10 +261,9 @@ describe('Abriss-Finisher', () => {
     expect(d.kind).toBe('tear');
     expect(d.gear[d.gearIdx].base).toBe(worn.base);
     expect(d.gear[d.gearIdx].maker).toBe(worn.maker);
-    expect(d.minRarity).toBe(worn.rarity);
     expect(w.takeDrop(Infinity)).toBeNull();
   });
-  it('Elite: drei Teile, je TEAR_DMG der Struktur, mindestens selten, der dritte Abriss toetet', () => {
+  it('Elite: drei Teile, je TEAR_DMG der Struktur, der dritte Abriss toetet', () => {
     const w = mkWorld();
     const e = ahead(w, 'gunner', 20, { elite: true });
     expect(e.elite).toBe(true);
@@ -283,7 +282,6 @@ describe('Abriss-Finisher', () => {
     expect(e.disabled).not.toBe(0); // weapon arm: shot attacks gone
     const d1 = w.takeDrop(Infinity)!;
     expect(d1.kind).toBe('tear');
-    expect(['rare', 'legendary', 'signature', 'set', 'ancient']).toContain(d1.minRarity);
     expect(d1.gear[d1.gearIdx].base).toBe(e.gear[0].base);
     tear(w, e);
     expect(e.partMask & 2).toBe(2);

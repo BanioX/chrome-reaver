@@ -34,11 +34,11 @@ export const BOSS_PARTS: Readonly<Record<'claw' | 'hopper' | 'fist', PartDef>> =
   hopper: { id: 'hopper', bit: 2, wears: 'back', removes: ['suction', 'drones'], weak: { x: MAHLWERK_WEAK.hopper.ang, y: 0, r: MAHLWERK_WEAK.hopper.r, posture: MAHLWERK_WEAK.hopper.posture } },
   fist: { id: 'fist', bit: 4, wears: 'melee', removes: ['fistSlam'], weak: { x: MAHLWERK_WEAK.fist.ang, y: 0, r: MAHLWERK_WEAK.fist.r, posture: MAHLWERK_WEAK.fist.posture } },
 };
-/** What a torn weak point drops (rare at least, rolled by rollDrop 'bossTear'); the fist drops the signature */
+/** What a torn weak point drops (the unit of this part, rollDrop 'bossTear'); the fist drops the signature */
 export const BOSS_PART_GEAR: Readonly<Record<string, GearRef>> = {
-  claw: { base: 'ferrox_arms', maker: 'ferrox', rarity: 'rare' },
-  hopper: { base: 'ferrox_back', maker: 'ferrox', rarity: 'rare' },
-  fist: { base: 'shredder_fist', maker: 'ferrox', rarity: 'signature' },
+  claw: { base: 'ferrox_arms', maker: 'ferrox' },
+  hopper: { base: 'ferrox_back', maker: 'ferrox' },
+  fist: { base: 'shredder_fist', maker: 'ferrox' },
 };
 
 /** Radio lines before and after the fight: speaker (kiln orange, null cyan), text key, delay (s) after the trigger */

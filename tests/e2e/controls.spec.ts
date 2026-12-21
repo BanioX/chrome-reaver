@@ -21,6 +21,25 @@ async function staggeredElite(page: Page): Promise<void> {
   });
 }
 const pickState = (page: Page) => page.evaluate(() => { const p = ((window as unknown as RV).reaver as any).world.player; return { on: p.pickOn as boolean, parts: [...p.pickParts] as number[], sel: p.pickSel as number, state: p.state as string }; });
+/**
+ * Press the melee key until the tear-off choice opens. Under CPU throttling a single key press can fall between two
+ * input samples, or the pair drifts apart in the frames between the setup and the press: so the pair is put back next
+ * to each other before every try (the elite stays staggered with full posture).
+ */
+async function openPick(page: Page): Promise<void> {
+  await expect.poll(async () => {
+    if ((await pickState(page)).on) return true;
+    await page.evaluate(() => {
+      const w = ((window as unknown as RV).reaver as any).world, e = w.enemies.find((q: any) => q.alive && q.elite), p = w.player;
+      if (!e || p.state === 'finisher') return;
+      p.x = e.x - 26; p.y = e.y; p.aim = p.face = 0; e.vx = e.vy = 0; e.staggerT = Math.max(e.staggerT, 10); e.posture = e.postureMax;
+    });
+    await page.keyboard.down('KeyJ');
+    await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(0.05));
+    await page.keyboard.up('KeyJ');
+    return (await pickState(page)).on;
+  }, { timeout: 30_000 }).toBe(true);
+}
 
 test('Handy: vier Knöpfe, keine Wischgeste; Feuer tippen = Blickrichtung, ziehen = Zugrichtung', async ({ browser }) => {
   const page = await newPage(browser, PHONE);
@@ -93,8 +112,7 @@ test('Abriss-Wahl per Tastatur: Pfeil weiter, Hieb-Taste reisst ab; ohne Wahl na
   await page.goto('/?play&room=elite&safe&seed=1&q=low');
   await waitWorld(page);
   await staggeredElite(page);
-  await page.keyboard.press('KeyJ');
-  await expect.poll(async () => (await pickState(page)).on, { timeout: 30_000 }).toBe(true);
+  await openPick(page);
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await pickState(page)).sel, { timeout: 30_000 }).toBe(1);
   await page.keyboard.up('ArrowRight');
@@ -106,8 +124,7 @@ test('Abriss-Wahl per Tastatur: Pfeil weiter, Hieb-Taste reisst ab; ohne Wahl na
   expect(await page.evaluate(() => ((window as unknown as RV).reaver as any).world.enemies.find((q: any) => q.elite).lastTorn)).toBe(st.parts[1]);
   // second tear: no choice made, the first part on offer goes after about 2 s
   await page.evaluate(() => { const w = ((window as unknown as RV).reaver as any).world, e = w.enemies.find((q: any) => q.elite), p = w.player; p.x = e.x - 26; p.y = e.y; p.aim = p.face = 0; e.staggerT = 30; e.posture = e.postureMax; });
-  await page.keyboard.press('KeyJ');
-  await expect.poll(async () => (await pickState(page)).on, { timeout: 30_000 }).toBe(true);
+  await openPick(page);
   const st2 = await pickState(page);
   await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(2.2));
   expect((await pickState(page)).on).toBe(false);

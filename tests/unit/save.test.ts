@@ -5,8 +5,8 @@ import { unitItem } from '../../src/core/units';
 import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION, SETTINGS_VERSION } from '../../src/core/save';
 
 describe('Spielstand', () => {
-  it('Version 4, neuer Stand hat Startwerte', () => {
-    expect(SAVE_VERSION).toBe(4);
+  it('Version 5, neuer Stand hat Startwerte', () => {
+    expect(SAVE_VERSION).toBe(5);
     const s = fresh(1, 'hard');
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.slot).toBe(1);
@@ -102,7 +102,9 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(s.builds.length).toBe(5);
     expect(s.builds[0].equip).toEqual({ handR: 1, handL: 2, core: 3 });
     expect(s.nextUid).toBe(4);
-    expect(s.flags).toEqual({ firstMission: 0, firstLegend: 0 });
+    expect(s.flags).toEqual({ firstMission: 0 });
+    // Teil 3.1b: a find is only uid and unit (plus copies of base, slot, maker, abilities)
+    expect(s.stash[0]).toEqual({ ...unitItem('proto_blade'), uid: 1 });
     expect(s.run).toBeNull();
   });
   it('Umzug aus Version 1 (Fixture): Fortschritt bleibt, Startbau kommt dazu', () => {
@@ -117,11 +119,11 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(m.last?.rank).toBe('A');
     expect(m.stash.length).toBe(3);
     expect(m.builds[0].equip.handR).toBe(1);
-    expect(m.shards).toBe(0);
+    expect('shards' in m).toBe(false);
   });
   it('Rundreise: speichern und laden ergibt denselben Stand', () => {
     const s = fresh(2);
-    s.pity = { 'sig:mahlwerk': 2 };
+    s.sigMiss = { 'sig:mahlwerk': 2 };
     s.kills = { gunner: 4 };
     s.stash.push({ ...unitItem('shock_ram'), uid: 9, seen: true });
     s.nextUid = 10;
@@ -146,15 +148,14 @@ describe('Spielstand Version 2 (Design 1.8)', () => {
     expect(m.scrap).toBe(0);
     expect(m.activeBuild).toBe(4);
     expect(m.kills).toEqual({ b: 3 });
-    expect(m.flags).toEqual({ firstMission: 1, firstLegend: 0 });
-    expect(m.rank.melee).toBe(3);
-    expect('flying' in m.rank).toBe(false);
+    expect(m.flags).toEqual({ firstMission: 1 });
+    // stray keys of the old dice never come back (Teil 3.1b)
+    expect('rank' in m).toBe(false);
     expect(m.stash.map((i) => i.uid)).toEqual([1, 2, 3, 8]);
     const it = m.stash[3];
     expect(validateItem(it)).toEqual([]);
     // Teil 3.1a: a broken blade with gs 0 becomes the fixed unit of the starter blade, with exactly its values
     expect(it).toEqual({ ...unitItem('proto_blade'), uid: 8 });
-    expect(it.legend).toBeUndefined();
     expect(m.builds[1].equip).toEqual({});
     expect(m.builds[1].frame).toBe('shade');
     expect(m.builds[2].equip).toEqual({});
@@ -222,15 +223,15 @@ describe('Spielstand Version 4: feste Einheiten (Teil 3.1a, R13)', () => {
   };
   it('Umzug 3 -> 4: jeder Fund wird zur nächsten festen Einheit, Bauten zeigen auf dieselben Funde', () => {
     const m = migrate(v3());
-    expect(m.version).toBe(4);
-    for (const it of m.stash) { expect(validateItem(it)).toEqual([]); expect(it.unit).toBeTruthy(); expect(it.legend).toBeUndefined(); }
+    expect(m.version).toBe(SAVE_VERSION);
+    for (const it of m.stash) { expect(validateItem(it)).toEqual([]); expect(it.unit).toBeTruthy(); expect('legend' in it).toBe(false); }
     // die Klingen mit GS über 1 werden zur Rostschneide, mit genau ihren Werten
     expect(m.stash.find((i) => i.uid === 6)).toEqual({ ...unitItem('rust_edge'), uid: 6 });
     expect(m.stash.find((i) => i.uid === 1)).toEqual({ ...unitItem('proto_blade'), uid: 1 });
     expect(m.stash.find((i) => i.uid === 8)?.unit).toBe('rivet_head');
     expect(m.builds[0].equip).toEqual({ handR: 6, handL: 2, core: 3, head: 8 });
     expect(m.builds[1].equip).toEqual({ handR: 4, handL: 5 });
-    expect(m.builds[0].cores).toEqual([]);
+    expect('cores' in m.builds[0]).toBe(false);
   });
   it('Umzug 3 -> 4: Doppelte über der Grenze, Sekundärteile und was wegfällt werden Schrott', () => {
     const m = migrate(v3());
@@ -243,15 +244,48 @@ describe('Spielstand Version 4: feste Einheiten (Teil 3.1a, R13)', () => {
     expect(m.stash.some((i) => i.uid === 9)).toBe(false);
     // Schrott: 10 alt + Sekundärteil (4) + Kopf über der Grenze (4) + Leerkerne, Splitter, Kernstaub 1:1 (2 + 5 + 3)
     expect(m.scrap).toBe(10 + 4 + 4 + 10);
-    expect([m.blanks, m.shards, m.dust]).toEqual([0, 0, 0]);
-    expect(Object.values(m.rank).every((r) => r === 0)).toBe(true);
-    expect(m.starcores).toEqual([]);
-    expect(m.archive).toEqual({});
-    expect(m.pity).toEqual({});
+    for (const k of ['blanks', 'shards', 'dust', 'rank', 'starcores', 'archive', 'pity', 'maxGs']) expect(k in m, k).toBe(false);
+    // version 4 cleared the pity of version 3, the signature misses with it
+    expect(m.sigMiss).toEqual({});
     expect(m.nextUid).toBe(10);
   });
   it('Rundreise nach dem Umzug bleibt gleich, und ein zweiter Umzug ändert nichts', () => {
     const m = migrate(v3());
+    expect(migrate(JSON.parse(JSON.stringify(m)))).toEqual(m);
+  });
+});
+
+describe('Spielstand Version 5: alter Würfel weg (Teil 3.1b)', () => {
+  /** Ein Stand in Version 4: Funde mit Einheit und den toten Feldern des Würfels, Pity der Signatur, Kern-Plätze */
+  const v4 = (): Record<string, unknown> => {
+    const s = JSON.parse(JSON.stringify(fresh())) as Record<string, unknown> & { stash: Record<string, unknown>[]; builds: Record<string, unknown>[] };
+    s.version = 4;
+    s.stash = s.stash.map((it) => ({ ...it, rarity: 'normal', gs: 1, quality: 50, props: [{ id: 'p_posture_dmg', roll: 0.6 }] }));
+    s.stash.push({ uid: 4, unit: 'press_bolt', base: 'hammer', slot: 'melee', maker: 'ferrox', rarity: 'normal', gs: 3, quality: 60, props: [], abilities: ['quake', 'leap_smash'], seen: true });
+    s.builds = s.builds.map((b) => ({ ...b, cores: [] }));
+    s.builds[0].equip = { handR: 4, handL: 2, core: 3 };
+    s.rank = { melee: 0, ranged: 0 }; s.starcores = []; s.archive = {};
+    s.pity = { 'sig:mahlwerk': 2, legendRare: 0 };
+    s.blanks = 0; s.shards = 0; s.dust = 0; s.maxGs = 3;
+    s.flags = { firstMission: 1, firstLegend: 1 };
+    s.nextUid = 5;
+    return s;
+  };
+  it('Umzug 4 -> 5: Funde nur noch uid und Einheit, Fehlversuche der Signatur bleiben, tote Felder weg', () => {
+    const m = migrate(v4());
+    expect(m.version).toBe(5);
+    expect(m.stash.find((i) => i.uid === 4)).toEqual({ ...unitItem('press_bolt'), uid: 4, seen: true });
+    expect(m.stash.find((i) => i.uid === 1)).toEqual({ ...unitItem('proto_blade'), uid: 1 });
+    for (const it of m.stash) for (const k of ['rarity', 'gs', 'quality', 'props']) expect(k in it, k).toBe(false);
+    expect(m.builds[0].equip).toEqual({ handR: 4, handL: 2, core: 3 });
+    for (const b of m.builds) expect('cores' in b).toBe(false);
+    expect(m.sigMiss).toEqual({ 'sig:mahlwerk': 2 });
+    for (const k of ['blanks', 'shards', 'dust', 'rank', 'starcores', 'archive', 'pity', 'maxGs']) expect(k in m, k).toBe(false);
+    expect(m.flags).toEqual({ firstMission: 1 });
+    expect(m.nextUid).toBe(5);
+  });
+  it('Rundreise nach dem Umzug bleibt gleich', () => {
+    const m = migrate(v4());
     expect(migrate(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
 });

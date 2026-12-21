@@ -63,7 +63,7 @@ test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeru
     let uid = Math.max(...s.stash.map((i: any) => i.uid)) + 1;
     const base = s.stash.slice();
     const add: number[] = [];
-    for (let k = 0; k < 30; k++) { const src = base[k % base.length]; const it = { ...src, uid: uid++, rarity: k % 3 ? 'normal' : 'rare', gs: 1 + (k % 4) }; s.stash.push(it); add.push(it.uid); }
+    for (let k = 0; k < 30; k++) { const src = base[k % base.length]; const it = { ...src, uid: uid++ }; s.stash.push(it); add.push(it.uid); }
     s.last = { win: true, time: 300, kills: 40, rank: '-', credits: 50, scrap: 5 };
     a.lastFinds = add; a.freshFinds = true; a.hangar();
     return add.length;
@@ -159,7 +159,7 @@ test('H7: Vergleichskarte mit dem Gamepad (Navigations-Schicht): Steuerkreuz und
   await page.evaluate(() => {
     const r = (window as unknown as RV).reaver as any, s = r.session, w = s.world, p = w.player;
     const it = s.save.stash.find((i: any) => i.slot === 'melee');
-    const seed = { ...it, rarity: 'rare', gs: it.gs + 2 }; delete seed.uid;
+    const seed = { ...it, unit: 'rust_edge', abilities: ['whirl_cut', 'leap_strike'] }; delete seed.uid;
     w.dropItem(seed, p.x + 6, p.y + 4);
   });
   await expect(page.locator('.h-offer.on')).toBeVisible({ timeout: 30_000 });

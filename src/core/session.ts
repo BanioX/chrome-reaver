@@ -20,12 +20,12 @@ import { generateRoom, exitsOf, type RoomLayout } from './roomgen';
 import { RoomRun } from './room';
 import { StagingQueue } from './staging';
 import { Hints, HINT_IDS, hintFlag, type HintId } from './hints';
-import { compareCard, equipOffer, findOffer, salvageOffer, takeOffer, type CompareCard, type Offer } from './fieldswap';
+import { compareCard, equipOffer, findOffer, takeOffer, type CompareCard, type Offer } from './fieldswap';
 import { isFirstMission, missionGraph, missionSpecFor, nodeOf } from './mission';
 import { finisherTarget } from './combat/finisher';
 import type { FxEvent } from './fx';
-import type { EquipSlot, Item, MissionGraph, MissionNode, MissionSpec, Rarity, RoomKind, SaveDataV2 } from './types';
-import { RARITY_IDX } from './types';
+import type { EquipSlot, Item, MissionGraph, MissionNode, MissionSpec, RoomKind, SaveDataV2 } from './types';
+import { isSig } from './units';
 import type { Lang } from '../i18n';
 import { CLEAR_REWARD, SAVE_DEBOUNCE_T } from '../data/balance';
 
@@ -36,7 +36,7 @@ export type SessionEvent =
   | { type: 'roomClear'; node: number; kind: RoomKind; time: number }
   | { type: 'door'; from: number; to: number }
   | { type: 'container'; items: number }
-  | { type: 'equip'; slot: string; base: string; rarity: Rarity }
+  | { type: 'equip'; slot: string; base: string; unit: string }
   | { type: 'hintDone'; id: HintId }
   | { type: 'save'; reason: 'roomEntry' | 'pickup' | 'end' }
   | { type: 'end'; win: boolean }
@@ -51,7 +51,7 @@ export interface MissionResult {
   /** rooms entered and steps of the mission */
   rooms: number; total: number;
   kills: number; credits: number; scrap: number;
-  /** items found in this mission (copies; best rarity first) */
+  /** items found in this mission (copies; the signature first, then in the order found) */
   finds: Item[];
 }
 
@@ -121,7 +121,7 @@ export class Session {
     this.layout = generateRoom(node.kind, this.spec.zone, node.seed, exitsOf(node, this.graph.nodes));
     const ctx = lootCtx(this.spec.zone, node.layer, this.spec.threat);
     const w = new World(this.layout.level, {
-      seed: hash2(node.seed, 0x77) || 1, kit: kitOf(this.save), gs: ctx.gs, threat: this.spec.threat,
+      seed: hash2(node.seed, 0x77) || 1, kit: kitOf(this.save), hard: ctx.hard, threat: this.spec.threat,
       diff: DIFFICULTIES.find((d) => d.id === this.save.difficulty) ?? DIFFICULTIES[1],
     });
     w.room = this.layout;
@@ -131,8 +131,8 @@ export class Session {
     p.charge = run.charge;
     w.onKill = (e) => this.kill(e.def.id, e.elite, !!e.boss);
     this.world = w;
-    this.loot = new FieldLoot(ctx, this.save.pity, { runSeed: this.spec.seed, room: node.id, drops: run.drops });
-    this.loot.onDrop = (_src, drop, x, y) => { for (const it of drop.items) this.staging.pushDrop(x, y, it.rarity, it.base); };
+    this.loot = new FieldLoot(ctx, this.save.sigMiss, { runSeed: this.spec.seed, room: node.id, drops: run.drops });
+    this.loot.onDrop = (_src, drop, x, y) => { for (const it of drop.items) this.staging.pushDrop(x, y, isSig(it), it.base); };
     this.room = new RoomRun(w, this.layout, node);
     this.staging.clear();
     this.offer = null;
@@ -145,13 +145,13 @@ export class Session {
     if (this.room.justCleared) this.onClear();
   }
 
-  /** Book the live values of the room into the save (currencies picked up, loot counter, pity, pools, charge) */
+  /** Book the live values of the room into the save (currencies picked up, loot counter, signature misses) */
   private sync(): void {
     const w = this.world, s = this.save, r = s.run;
-    s.credits += w.creditsGot; s.scrap += w.scrapGot; s.shards += this.loot.shards;
+    s.credits += w.creditsGot; s.scrap += w.scrapGot;
     if (r) { r.credits += w.creditsGot; r.scrap += w.scrapGot; r.drops = this.loot.drops; r.time = this.time; }
-    w.creditsGot = 0; w.scrapGot = 0; this.loot.shards = 0;
-    s.pity = { ...this.loot.pity };
+    w.creditsGot = 0; w.scrapGot = 0;
+    s.sigMiss = { ...this.loot.sigMiss };
   }
   /** Floor items and the bag of the world into the save */
   private sweep(): void {
@@ -181,9 +181,9 @@ export class Session {
     const rw = n.reward;
     if (n.kind === 'fight' && rw.kind === 'items') {
       const ctx = lootCtx(this.spec.zone, n.layer, this.spec.threat);
-      const it = rollItem({ slot: rw.slot, minRarity: CLEAR_REWARD.itemMin }, ctx, dropRng(this.spec.seed, n.id, 9999));
+      const it = rollItem({ slot: rw.slot }, ctx, dropRng(this.spec.seed, n.id, 9999));
       w.dropItem(it, p.x, p.y - 20);
-      this.staging.pushDrop(p.x, p.y - 20, it.rarity, it.base);
+      this.staging.pushDrop(p.x, p.y - 20, isSig(it), it.base);
     } else if (n.kind === 'fight' && (rw.kind === 'credits' || rw.kind === 'scrap')) {
       const v = CLEAR_REWARD[rw.kind];
       s[rw.kind] += v;
@@ -252,8 +252,7 @@ export class Session {
     c.open = true;
     for (const q of this.layout.level.props) if (q.id === 900) q.v = 1;
     this.layout.level.version++;
-    const legend = (this.save.flags.firstLegend ?? 0) === 0;
-    const d = this.loot.roll(w, { kind: 'cache', legend }, c.x, c.y + 14);
+    const d = this.loot.roll(w, { kind: 'cache' }, c.x, c.y + 14);
     w.fx.emit('container', c.x, c.y, 0, d.items.length);
     this.events.push({ type: 'container', items: d.items.length });
     this.dirty();
@@ -268,7 +267,7 @@ export class Session {
     if (!o || this.state !== 'room') return false;
     this.save = equipOffer(this.world, this.save, o, hand);
     this.offer = null;
-    this.events.push({ type: 'equip', slot: o.slot, base: o.seed.base, rarity: o.seed.rarity });
+    this.events.push({ type: 'equip', slot: o.slot, base: o.seed.base, unit: o.seed.unit });
     this.dirty();
     return true;
   }
@@ -277,14 +276,6 @@ export class Session {
     const o = this.offer;
     if (!o || this.state !== 'room') return false;
     this.save = takeOffer(this.world, this.save, o);
-    this.offer = null; this.dirty();
-    return true;
-  }
-  /** Salvage the offer on the spot */
-  salvage(): boolean {
-    const o = this.offer;
-    if (!o || this.state !== 'room') return false;
-    this.save = salvageOffer(this.world, this.save, o);
     this.offer = null; this.dirty();
     return true;
   }
@@ -322,7 +313,7 @@ export class Session {
     let total = 0;
     for (const n of this.graph.nodes) total = Math.max(total, n.layer + 1);
     const finds = this.save.stash.filter((i) => bag.has(i.uid)).map((i) => ({ ...i }))
-      .sort((a, b) => RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.gs - a.gs);
+      .sort((a, b) => Number(isSig(b)) - Number(isSig(a)) || a.uid - b.uid);
     return { win, time: r.time, rooms: r.path.length, total, kills: r.kills, credits: r.credits, scrap: r.scrap, finds };
   }
   /** "Nochmal": the same mission spec again at room 1 (after the end) */

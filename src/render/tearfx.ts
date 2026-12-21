@@ -1,6 +1,6 @@
 /**
  * The tear-off on screen (A§4, A§6, lead decisions D1b and D2, E-047). Consumes fx 'tearoff' (a = flight direction of
- * the part, chosen by the core so it lands where the view shows it, v = rarity index, k = base, c = 1 full moment,
+ * the part, chosen by the core so it lands where the view shows it, v = TEAR_GLOW, k = base, c = 1 full moment,
  * z = height, x2 = part bit, y2 = flight distance, id = enemy index):
  * 1. hold: while the core freezes the world, the enemy is drawn normally and only the part that comes off is lit
  *    (its own cast image with a white rim and a light in the rarity colour);
@@ -21,7 +21,8 @@ import type { Renderer } from './renderer';
 import { CAST, castMeta, castPart, castInv, dirOf } from './cast';
 import { FoeView } from './foeview';
 import { BossView, bossTornFrame } from './bossview';
-import { RARITY, RARITY_IDS, P } from '../art/palette';
+import { RARITY, P } from '../art/palette';
+import { TEAR_GLOW } from '../core/types';
 import { SHAKE, CAMERA } from './feel';
 import { FINISHER_FX } from '../data/balance';
 import { t } from '../i18n';
@@ -61,11 +62,13 @@ interface Flight {
 export interface TearFrame { t: number; k: number; part: number[]; safe: number[]; behind: number; over: number; plateOver: number; pad: number; full: boolean; cu: boolean; n: number }
 
 const hex = (c: number): string => '#' + c.toString(16).padStart(6, '0');
-/** rarity colour that reads on the dark floor (normal chrome is lifted to near white) */
-export const tearColor = (rank: number): number => {
-  const id = RARITY_IDS[rank] ?? 'normal';
-  return id === 'normal' ? 0xe8eef4 : RARITY[id]?.color ?? 0xffffff;
-};
+/**
+ * Colour of the tear flash by TEAR_GLOW (Teil 3.1b): a unit in chrome lifted to near white (reads on the dark
+ * floor), an elite's part in the elite colour (the warm orange of its plate and its door, no longer the old «rare»
+ * blue), the signature in its gold
+ */
+export const tearColor = (glow: number): number =>
+  glow === TEAR_GLOW.signature ? RARITY.signature.color : glow === TEAR_GLOW.elite ? P.hostileL : 0xe8eef4;
 type Box = { x0: number; y0: number; x1: number; y1: number };
 const area = (a: Box, b: Box): number => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
 

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fireTrigger, stat, addBuff } from '../../src/core/effects';
+import { beginEffectTick, fireTrigger, stat, addBuff } from '../../src/core/effects';
 import { ACTOR_NONE, ACTOR_PLAYER, COND_TARGETS, DMG_IDX, FREE_WHATS, MARK_FROMS, PRIMARY_IDX, STATUS_IDX, TAG_IDX, TRIGGERS, type CompiledEffect, type Trigger } from '../../src/core/types';
 import { T } from '../../src/core/combat/triggers';
 import { compileMod } from '../../src/core/mods';
-import { LEGENDS } from '../../src/data/legends';
+import { UNIT_FX } from '../../src/data/units';
+import type { ModDef } from '../../src/core/types';
 import { FRAME_MODS } from '../../src/data/frames';
 import { buffIdx } from '../../src/data/buffs';
 import { EFFECT_CAP } from '../../src/data/balance';
@@ -209,11 +210,21 @@ describe('Effekte: Verstärkungen und stat()', () => {
   });
 });
 
-describe('Effekte: die vier Legenden und das Rahmen-Passiv', () => {
+/**
+ * Bausteine der Effekt-Maschine im Welt-Lauf (vorher die vier Legenden; Teil 3.1b: der Würfel ist weg, die Bausteine
+ * bleiben und tragen die Effekte der Einheiten)
+ */
+const BLOCKS: readonly ModDef[] = [
+  { id: 'beam_ender', kind: 'unit', tags: ['beam'], effects: [{ on: 'chainEnd', do: { a: 'beam', dmg: 2.3, range: 180, type: 'energy' } }] },
+  { id: 'dash_mine', kind: 'unit', tags: ['trap'], effects: [{ on: 'dash', cond: { icd: 0.8 }, do: { a: 'mine', dmg: 2.2, r: 48, type: 'explosive', life: 6 } }] },
+  { id: 'crit_mark', kind: 'unit', tags: ['projectile'], effects: [{ on: 'crit', do: { a: 'mark', dur: 4, bonus: 0.15, from: 'ranged' } }] },
+  { id: 'whirl_vortex', kind: 'unit', tags: ['whirl'], tagMods: [{ tag: 'whirl', add: { pull: 100, radius: 10 }, mul: { dmg: 1.15 }, flags: ['pullEnd', 'explodeEnd'] }] },
+];
+describe('Effekte: Bausteine im Welt-Lauf und das Rahmen-Passiv', () => {
   const kitWith = (ids: string[], tier = 3) => {
     const rows: CompiledEffect[] = [];
     for (const id of ids) {
-      const m = LEGENDS.find((l) => l.id === id) ?? FRAME_MODS.find((f) => f.id === id)!;
+      const m = BLOCKS.find((l) => l.id === id) ?? UNIT_FX.find((l) => l.id === id) ?? FRAME_MODS.find((f) => f.id === id)!;
       rows.push(...compileMod(m, tier, 0, 10).effects);
     }
     return rows;
@@ -240,7 +251,7 @@ describe('Effekte: die vier Legenden und das Rahmen-Passiv', () => {
     expect(e.markFrom).toBe(0);
   });
   it('whirl_vortex: Wirbel ziehen und enden in einer Explosion (Merkmal-Mod)', () => {
-    const m = compileMod(LEGENDS.find((l) => l.id === 'whirl_vortex')!, 3, 0, 10);
+    const m = compileMod(BLOCKS.find((l) => l.id === 'whirl_vortex')!, 3, 0, 10);
     const a = ab('whirl_cut', 0, m.tagMods);
     const w = world([], { abilities: [a, null, null, null] });
     const p = w.player;
@@ -261,5 +272,39 @@ describe('Effekte: die vier Legenden und das Rahmen-Passiv', () => {
     expect(useAbility(w, 2)).toBe(true);
     expect(p.charge).toBe(0);
     void T;
+  });
+});
+
+describe('Effekte der Einheiten (Teil 3.1b): jede Wirkung löst aus', () => {
+  const rows = (id: string) => compileMod(UNIT_FX.find((m) => m.id === id)!, 1, 0, 10).effects;
+  /** trigger and how often it must fire until the effect runs once */
+  const CASES: Record<string, [Trigger, number]> = {
+    fx_rust_edge: ['meleeHit', 5], fx_glass_edge: ['crit', 1], fx_press_bolt: ['heavyHit', 1], fx_shock_ram: ['stagger', 1],
+    fx_spark_pulse: ['rangedHit', 8], fx_scatter_cannon: ['kill', 1], fx_splinter_arm: ['perfect', 1],
+  };
+  it('alle Effekte sind abgedeckt', () => {
+    expect([...Object.keys(CASES), 'fx_rivet_pulse'].sort()).toEqual(UNIT_FX.map((m) => m.id).sort());
+  });
+  for (const [id, [t, n]] of Object.entries(CASES)) {
+    it(id, () => {
+      const w = world(rows(id));
+      const e = dummyAhead(w, 'dummy', 24);
+      const before = w.effTotal;
+      // hits from melee / ranged pass the cond.from of the effect (fireTrigger without a hit has no source)
+      for (let k = 0; k < n - 1; k++) { fire(w, t, e.ref, e.x, e.y); }
+      if (n > 1) expect(w.effTotal).toBe(before);
+      fire(w, t, e.ref, e.x, e.y);
+      if (id === 'fx_glass_edge' || id === 'fx_scatter_cannon') expect(w.effTotal).toBe(before); // needs a hit from its source
+      else expect(w.effTotal).toBe(before + 1);
+    });
+  }
+  it('fx_rivet_pulse: etwa 12 % der Fernkampftreffer zersetzen', () => {
+    const w = world(rows('fx_rivet_pulse'));
+    const e = dummyAhead(w, 'dummy', 24);
+    const before = w.effTotal;
+    for (let k = 0; k < 2000; k++) { beginEffectTick(w); fire(w, 'rangedHit', e.ref, e.x, e.y); }
+    const share = (w.effTotal - before) / 2000;
+    expect(share).toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.16);
   });
 });

@@ -14,7 +14,7 @@
 import type { World } from './world';
 import type { Enemy } from './entities';
 import type { Hit } from './types';
-import { ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit } from './types';
+import { ACTOR_PLAYER, FROM_IDX, HF, TEAR_GLOW, resetHit } from './types';
 import { BossRt, BOSS_PART_IDS, type BossMode } from './bossrt';
 import { attackReady, clearTelegraphs, hullPoint, pendingBlasts, startAttack, tickAttack } from './bossatk';
 import { setBelts } from './shredhall';
@@ -249,10 +249,10 @@ export function bossTear(w: World, e: Enemy, dir: number, fa = dir, fd = 0): voi
   w.player.tears++;
   const sig = i === FIST;
   if (sig) rt.fistTorn = true;
-  const d = w.pushDrop('bossTear', e, -1, 'rare');
+  const d = w.pushDrop('bossTear', e, -1);
   d.part = part; d.sig = sig;
   d.x += Math.cos(fa) * fd; d.y += Math.sin(fa) * fd; d.at = w.time + TEAR_LAND.delay.full;
-  w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[sig ? 'signature' : 'rare'], sig ? 'shredder_fist' : part, 0, e.z + 16, def.bit, fd, e.idx);
+  w.fx.emit('tearoff', e.x, e.y, fa, sig ? TEAR_GLOW.signature : TEAR_GLOW.unit, sig ? 'shredder_fist' : part, 0, e.z + 16, def.bit, fd, e.idx);
   w.fx.emit('bossTear', e.x, e.y, dir, 0, part, sig ? 1 : 0, 0, 0, 0, e.idx);
   if (!sig) {
     const h = resetHit(w.hit);
@@ -278,7 +278,7 @@ function startDying(w: World, e: Enemy, rt: BossRt): void {
 
 function die(w: World, e: Enemy, rt: BossRt): void {
   const p = w.player;
-  w.pushDrop('boss', e, -1, 'legendary');
+  w.pushDrop('boss', e, -1);
   e.alive = false;
   w.kills++; p.kills++;
   p.style += 60;

@@ -46,8 +46,8 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
     const n = await page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length);
     await page.evaluate((i) => {
       const w = (window as unknown as RV).reaver.world as any, p = w.player;
-      const u = i ? { base: 'nivex_head', maker: 'nivex', unit: 'glass_visor', prop: 'p_crit_chance' } : { base: 'ferrox_head', maker: 'ferrox', unit: 'rivet_head', prop: 'p_armor' };
-      w.dropItem({ base: u.base, slot: 'head', maker: u.maker, rarity: 'normal', gs: 3, quality: 60, props: [{ id: u.prop, roll: 0.6 }], unit: u.unit }, p.x + 6, p.y + 4);
+      const u = i ? { base: 'nivex_head', maker: 'nivex', unit: 'glass_visor' } : { base: 'ferrox_head', maker: 'ferrox', unit: 'rivet_head' };
+      w.dropItem({ base: u.base, slot: 'head', maker: u.maker, unit: u.unit }, p.x + 6, p.y + 4);
     }, k);
     await expect.poll(() => page.evaluate(() => !!((window as unknown as RV).reaver.session as any).offer), { timeout: 30_000 }).toBe(true);
     await page.evaluate(() => ((window as unknown as RV).reaver.session as any).take());

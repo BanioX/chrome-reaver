@@ -48,8 +48,8 @@ describe('enemy kinds (design 5.1)', () => {
     expect(tearSlots('gunner')).toEqual(['ranged', 'back', 'head']);
     expect(tearSlots('shield_guard')).toEqual(['melee', 'arms', 'head']);
     expect(tearSlots('kamikaze')).toEqual([null]);
-    // every body part is in the maker of its variant, every elite variant is at least rare
-    for (const id of ENEMY_IDS) for (const v of variantsOf(id, true)) for (const g of v.gear) expect(g.rarity).toBe('rare');
+    // every body part is in the maker of its variant; elites wear the same units as their normal kin (Teil 3.1b)
+    for (const id of ENEMY_IDS) expect(variantsOf(id, true).map((v) => v.gear)).toEqual(variantsOf(id, false).map((v) => v.gear));
     for (const id of ENEMY_IDS) for (const v of variantsOf(id, false)) for (const g of v.gear.slice(1, COMBAT_ENEMIES.find((e) => e.id === id)!.wears.length)) expect(g.base.startsWith(g.maker + '_')).toBe(true);
     for (const id of ENEMY_IDS) { expect(has(`e.${id}.name`)).toBe(true); expect(has(`e.${id}.desc`)).toBe(true); }
   });
@@ -275,7 +275,6 @@ describe('elites (design 5.2)', () => {
       if (src.kind === 'tear') {
         expect(src.gear.base).toBe(worn.base);
         expect(src.gear.maker).toBe(worn.maker);
-        expect(src.gear.rarity).toBe('rare');
       }
       // without a gun it rushes in and punches
       w.player.structure = w.player.structureMax = 1e7;
@@ -304,7 +303,7 @@ describe('elites (design 5.2)', () => {
       if (a.kind === 'tear' && b.kind === 'tear') { expect(a.gear.base).toBe('blade'); expect(b.gear.base).toBe('blade'); }
       if (elite) {
         // the elite death drops what is left: torso and head, never a third blade
-        const left = dropSourceOf({ ...w.pushDrop('eliteDeath', e, -1, 'rare') })!;
+        const left = dropSourceOf({ ...w.pushDrop('eliteDeath', e, -1) })!;
         expect(left.kind === 'eliteDeath' && left.gear.map((g) => g.base)).toEqual(['ferrox_torso', 'ferrox_head']);
       }
     }

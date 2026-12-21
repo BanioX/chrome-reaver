@@ -1,5 +1,5 @@
 /** Items, bases and weapon moves (design 1.2). */
-import type { DmgType, Rarity, SlotId, StatusId } from './ids';
+import type { DmgType, SlotId, StatusId } from './ids';
 import type { Stats, StatId } from './stats';
 
 /**
@@ -61,27 +61,18 @@ export interface BaseDef {
   mastery?: { lvl: number; ability?: string; ender?: string }[];
 }
 
+/**
+ * A found item (Teil 3.1b, E-082): one fixed unit (src/data/units.ts). Values, effect and abilities always come from
+ * the unit's row; `base`, `slot` and `maker` are copies of it for quick look-ups (the save rebuilds them on load).
+ */
 export interface Item {
-  uid: number; base: string; slot: SlotId; maker: string; rarity: Rarity;
-  /** item level (Gegenstandsstufe), no cap */
-  gs: number;
-  /** integer 0..100: scales ONLY base stats (lerp Q_MIN..Q_MAX) */
-  quality: number;
-  /** property values come ONLY from roll 0..1 inside the range at gs */
-  props: { id: string; roll: number }[];
-  /** rolled from abilityPool (signature: copied from base.sig) */
+  uid: number;
+  /** id of the fixed unit (src/data/units.ts) */
+  unit: string;
+  base: string; slot: SlotId; maker: string;
+  /** the unit's two fixed abilities (signature: the base's) */
   abilities?: string[];
-  /** potency 1..5 */
-  legend?: { id: string; tier: number };
-  /** phase 3; effective legend = imprint ?? legend; needs LEGENDS[id].slot === slot */
-  imprint?: { id: string; tier: number };
-  /** phase 3 (secondary parts) */
-  set?: string;
-  /** phase 3: star-core uids, 0 = empty */
-  sockets?: number[];
-  locked?: boolean; reforged?: number; seen?: boolean;
-  /** feste Einheit (src/data/units.ts, Teil 3.1a): Name, Werte und Effekt kommen aus ihrer Zeile */
-  unit?: string;
+  seen?: boolean;
 }
 
 /** Property definition (src/data/props.ts) */

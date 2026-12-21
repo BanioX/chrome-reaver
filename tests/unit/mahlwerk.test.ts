@@ -9,14 +9,14 @@ import { weakPoint } from '../../src/core/boss';
 import { beltCarriesPlayer, setBelts } from '../../src/core/shredhall';
 import { finishable } from '../../src/core/combat/posture';
 import { applyDamage } from '../../src/core/damage';
-import { sigPityKey } from '../../src/core/loot';
+import { sigMissKey } from '../../src/core/loot';
 import { ACTOR_PLAYER, FROM_IDX, HF, resetHit, type SaveDataV2 } from '../../src/core/types';
 import type { Enemy } from '../../src/core/entities';
 import { BELT_ANNOUNCE_T, BOSS_P3_STAGGER, DROP, GRINDER_GRACE_T, MAHLWERK } from '../../src/data/balance';
 
 const STEP = 1 / 60;
 const idle = emptyIntent();
-const SIG = sigPityKey('mahlwerk');
+const SIG = sigMissKey('mahlwerk');
 
 function save(mod?: (s: SaveDataV2) => void): SaveDataV2 {
   const s = fresh(1, 'normal');
@@ -77,7 +77,7 @@ function toFist(s: Session, b: Enemy): void {
   }
   expect(rt.prompt).toBe(2);
 }
-const sigItems = (w: World): number => w.fieldItems.filter((q) => q.alive && q.seed?.rarity === 'signature' && q.seed.base === 'shredder_fist').length;
+const sigItems = (w: World): number => w.fieldItems.filter((q) => q.alive && q.seed?.unit === 'shredder_fist').length;
 
 describe('Mahlwerk: phases', () => {
   it('runs 0 -> 1 -> 2 -> dying without skipping, even when one hit takes all structure', () => {
@@ -192,35 +192,35 @@ describe('Mahlwerk: signature', () => {
     const { s, b } = bossRoom();
     toFist(s, b);
     expect(b.staggerT).toBeGreaterThan(BOSS_P3_STAGGER - 0.2);
-    expect(s.save.pity[SIG]).toBeUndefined();
+    expect(s.save.sigMiss[SIG]).toBeUndefined();
     tear(s, b);
     expect(b.bossRt!.fistTorn).toBe(true);
     run(s, 30);
     expect(sigItems(s.world)).toBe(1);
-    expect(s.loot.pity[SIG]).toBe(0);
+    expect(s.loot.sigMiss[SIG]).toBe(0);
     expect(b.alive).toBe(true);
   });
 
-  it('later kills: a miss counts up and pays scrap and shards; after exactly 4 misses the fist always drops it', () => {
+  it('later kills: a miss counts up and pays scrap; after exactly 4 misses the fist always drops it', () => {
     let miss = false, missed = 0;
     for (let seed = 1; seed < 40 && !miss; seed++) {
-      const { s, b } = bossRoom(seed, (v) => { v.pity[SIG] = 3; });
+      const { s, b } = bossRoom(seed, (v) => { v.sigMiss[SIG] = 3; });
       toFist(s, b);
-      const shards = s.loot.shards;
+      const scrap = s.loot.scrap;
       tear(s, b); run(s, 30);
       if (sigItems(s.world) === 0) {
         miss = true; missed = seed;
-        expect(s.loot.pity[SIG]).toBe(4);
-        expect(s.loot.shards).toBeGreaterThan(shards);
-      } else expect(s.loot.pity[SIG]).toBe(0);
+        expect(s.loot.sigMiss[SIG]).toBe(4);
+        expect(s.loot.scrap).toBeGreaterThan(scrap);
+      } else expect(s.loot.sigMiss[SIG]).toBe(0);
     }
     expect(miss, 'some seed misses at 3 misses (chance ' + DROP.sigChance + ')').toBe(true);
     expect(missed).toBeGreaterThan(0);
     for (let seed = 1; seed <= 4; seed++) {
-      const { s, b } = bossRoom(seed, (v) => { v.pity[SIG] = DROP.sigPity; });
+      const { s, b } = bossRoom(seed, (v) => { v.sigMiss[SIG] = DROP.sigPity; });
       toFist(s, b); tear(s, b); run(s, 30);
       expect(sigItems(s.world), 'seed ' + seed).toBe(1);
-      expect(s.loot.pity[SIG]).toBe(0);
+      expect(s.loot.sigMiss[SIG]).toBe(0);
     }
     expect(DROP.sigPity).toBe(4);
   });

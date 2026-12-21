@@ -15,11 +15,12 @@ import { TILE, T_FREE, T_WALL } from '../../src/core/level';
 import { Session } from '../../src/core/session';
 import type { World } from '../../src/core/world';
 import type { Kit } from '../../src/core/types';
+import { unitItem } from '../../src/core/units';
 import { REF_DPS, ROOM_BUDGET, SHOULDER, STRONG_ROUND } from '../../src/data/balance';
 
 /** the starter kit with a scatter arm instead of the pulse rifle */
 function scatterKit(): Kit {
-  const r = pickupItem(fresh(), { base: 'scatter', slot: 'ranged', maker: 'ferrox', rarity: 'normal', gs: 1, quality: 50, props: [] });
+  const r = pickupItem(fresh(), unitItem('scatter_cannon'));
   return kitOf(equip(r.save, r.uid));
 }
 const count = (w: World, type: string): number => {

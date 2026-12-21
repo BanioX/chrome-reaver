@@ -12,7 +12,8 @@ import { Level, T_FREE } from './level';
 import type { RoomLayout } from './roomgen';
 import { updateHazards } from './hazards';
 import { Player, Enemy, Proj, Area, Ghost, Pickup, Wreck, DropReq, FieldItem, type AreaKind, type ProjKind, type PickupKind, type DropKind } from './entities';
-import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type FoeDef as EnemyDef, type LegacyStatusId, type Rarity, type ItemSeed } from './types';
+import { ACTOR_NONE, ACTOR_PLAYER, FROMS, HF, newDamageResult, newHit, resetHit, type ActorRef, type AffixId, type DamageResult, type GearRef, type Hit, type Kit, type FoeDef as EnemyDef, type LegacyStatusId, type ItemSeed } from './types';
+import { isSig } from './units';
 import { InputBuffer, emptyIntent, type Intent } from './intent';
 import { TAU, dist2 } from './math';
 import { canBeElite, enemyById } from '../data/enemies';
@@ -56,8 +57,8 @@ export interface WorldOpts {
   hitstopScale?: number;
   /** Zielhilfe 0..1 (Einstellung) */
   assist?: number;
-  /** Gegenstandsstufe und Bedrohung des Raums (Lebenspunkte der Gegner) */
-  gs?: number;
+  /** Härte (nach der Tiefe im Einsatz) und Bedrohung des Raums (Lebenspunkte der Gegner) */
+  hard?: number;
   threat?: number;
   /** Regeln (Protokolle, später) */
   rules?: string[];
@@ -157,7 +158,7 @@ export class World {
   /** attack tokens in use this tick (ATTACK_TOKENS caps how many enemies attack the player at once) */
   tokens = 0;
   diff: Difficulty;
-  gs: number; threat: number;
+  hard: number; threat: number;
   readonly rules: string[];
   /** Kamera-Wünsche an die Darstellung */
   shake = 0;
@@ -188,7 +189,7 @@ export class World {
     this.diff = opts.diff ?? DIFFICULTIES[1];
     this.maxEnemies = opts.maxEnemies ?? 170;
     this.hitstopK = opts.hitstopScale ?? 1; this.assistK = opts.assist ?? 1;
-    this.gs = opts.gs ?? 1; this.threat = opts.threat ?? 1; this.rules = opts.rules ?? [];
+    this.hard = opts.hard ?? 1; this.threat = opts.threat ?? 1; this.rules = opts.rules ?? [];
     this.autoCharged = opts.autoCharged ?? true; this.immune = !!opts.immune;
     for (let i = 0; i < 24; i++) this.ghosts.push(new Ghost());
     for (let i = 0; i < POOL.dropQ; i++) this.dropQ.push(new DropReq());
@@ -318,12 +319,12 @@ export class World {
     return r;
   }
   /** Beute-Wunsch anhängen (Ring; ist er voll, fällt der älteste weg). Kein Würfeln hier. */
-  pushDrop(kind: DropKind, e: Enemy, gearIdx: number, minRarity: Rarity): DropReq {
+  pushDrop(kind: DropKind, e: Enemy, gearIdx: number): DropReq {
     const d = this.dropQ[this.dropHead % this.dropQ.length];
     this.dropHead++;
     if (this.dropHead - this.dropTail > this.dropQ.length) this.dropTail = this.dropHead - this.dropQ.length;
     d.kind = kind; d.x = e.x; d.y = e.y; d.enemy = e.def.id; d.ttk = e.prof.ttk; d.elite = e.elite;
-    d.gear = e.gear as readonly GearRef[]; d.gearIdx = gearIdx; d.partMask = e.partMask; d.minRarity = minRarity; d.t = this.time;
+    d.gear = e.gear as readonly GearRef[]; d.gearIdx = gearIdx; d.partMask = e.partMask; d.t = this.time;
     d.part = ''; d.sig = false; d.at = 0;
     return d;
   }
@@ -452,7 +453,7 @@ export class World {
       }
     }
     q.alive = true; q.seed = seed; q.x = x; q.y = y; q.z = 2; q.vz = 120; q.t = 0;
-    this.fx.emit('itemDrop', x, y, 0, 0, seed.rarity);
+    this.fx.emit('itemDrop', x, y, 0, 0, isSig(seed) ? 'signature' : 'normal');
     return q;
   }
   private freeSpot(x: number, y: number): boolean {

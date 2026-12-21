@@ -1,30 +1,23 @@
 /**
  * Meta operations (design 1.8): pure functions `(save, input, rng?) -> save` without any world dependency
  * (the 100-hour progression model in phase 6 uses them). They return a new save object; the input stays untouched.
- * Hangar side (equip, salvage) and run side (startRun, takeDrop, pickup, finishRoom, finishRun).
+ * Hangar side (equip) and run side (startRun, takeDrop, pickup, finishRoom, finishRun). No salvaging (R7): what
+ * goes over the collection cap becomes scrap at the end of a mission (src/core/units.ts).
  */
 import type { Rng } from './rng';
 import type {
-  DropResult, DropSource, EquipSlot, Item, ItemSeed, KitCtx, LootCtx, MissionGraph, MissionSpec, Rarity, RunState, SaveDataV2,
+  DropResult, DropSource, EquipSlot, Item, ItemSeed, KitCtx, LootCtx, MissionGraph, MissionSpec, RunState, SaveDataV2,
 } from './types';
 import { fitsSlot, homeSlot } from './types';
-import { SALVAGE_SCRAP, SALVAGE_SHARDS, STASH_CAP } from '../data/balance';
 import { dropRng, rollDrop } from './loot';
-import { rarityRank } from './items';
 import { emptyKitCtx } from './kit';
-import { scrapSurplusInto } from './units';
+import { equipped, scrapSurplusInto } from './units';
 
 const clone = (s: SaveDataV2): SaveDataV2 => structuredClone(s);
 const byUid = (s: SaveDataV2, uid: number): Item | undefined => s.stash.find((i) => i.uid === uid);
 
 /** All uids equipped in any build */
-export function equippedUids(s: SaveDataV2): Set<number> {
-  const out = new Set<number>();
-  for (const b of s.builds) for (const k in b.equip) { const u = b.equip[k as EquipSlot]; if (u) out.add(u); }
-  return out;
-}
-/** Items of the stash that count against STASH_CAP (not equipped in any build) */
-export const unequippedCount = (s: SaveDataV2): number => { const eq = equippedUids(s); return s.stash.filter((i) => !eq.has(i.uid)).length; };
+export const equippedUids = equipped;
 
 // --- items ---
 
@@ -34,11 +27,8 @@ export function pickupItem(save: SaveDataV2, seed: ItemSeed): { save: SaveDataV2
   const uid = s.nextUid++;
   s.stash.push({ ...structuredClone(seed), uid });
   if (s.run) s.run.bag.push(uid);
-  s.maxGs = Math.max(s.maxGs, seed.gs);
-  if (seed.legend) s.archive[seed.legend.id] = Math.max(s.archive[seed.legend.id] ?? 0, seed.legend.tier);
-  if (seed.rarity === 'legendary') s.flags.firstLegend = 1;
   s.codex[`b:${seed.base}`] = (s.codex[`b:${seed.base}`] ?? 0) + 1;
-  if (seed.unit) s.codex[`u:${seed.unit}`] = (s.codex[`u:${seed.unit}`] ?? 0) + 1;
+  s.codex[`u:${seed.unit}`] = (s.codex[`u:${seed.unit}`] ?? 0) + 1;
   return { save: s, uid };
 }
 /** Take a found item (see pickupItem) */
@@ -72,44 +62,6 @@ export function setActiveBuild(save: SaveDataV2, idx: number): SaveDataV2 {
   s.activeBuild = idx;
   return s;
 }
-/** Lock or unlock an item (locked items are never salvaged) */
-export function setLocked(save: SaveDataV2, uid: number, locked: boolean): SaveDataV2 {
-  const s = clone(save);
-  const it = byUid(s, uid);
-  if (it) { if (locked) it.locked = true; else delete it.locked; }
-  return s;
-}
-
-/** Scrap and shards of salvaging one item */
-export const salvageValue = (it: Pick<Item, 'rarity'>): { scrap: number; shards: number } =>
-  ({ scrap: SALVAGE_SCRAP[it.rarity], shards: SALVAGE_SHARDS[it.rarity] ?? 0 });
-
-function salvageInto(s: SaveDataV2, uids: readonly number[]): void {
-  const eq = equippedUids(s);
-  const drop = new Set<number>();
-  for (const u of uids) {
-    const it = byUid(s, u);
-    if (!it || it.locked || eq.has(u) || drop.has(u)) continue;
-    const v = salvageValue(it);
-    s.scrap += v.scrap; s.shards += v.shards;
-    drop.add(u);
-  }
-  if (!drop.size) return;
-  s.stash = s.stash.filter((i) => !drop.has(i.uid));
-  if (s.run) s.run.bag = s.run.bag.filter((u) => !drop.has(u));
-}
-/** Salvage items to scrap (and shards for legendary or better); never locked or equipped items */
-export function salvage(save: SaveDataV2, uids: number[]): SaveDataV2 {
-  const s = clone(save);
-  salvageInto(s, uids);
-  return s;
-}
-/** Salvage every unequipped, unlocked item of this rarity or lower ("salvage all normal") */
-export function salvageAll(save: SaveDataV2, rarity: Rarity): SaveDataV2 {
-  const r = rarityRank(rarity);
-  return salvage(save, save.stash.filter((i) => rarityRank(i.rarity) <= r).map((i) => i.uid));
-}
-
 // --- kit ---
 
 /** KitCtx of the active build (the world builds the kit from it with buildKit) */
@@ -120,7 +72,6 @@ export function kitCtxOf(save: SaveDataV2): KitCtx {
     const it = byUid(save, b.equip[k as EquipSlot] ?? 0);
     if (it && fitsSlot(it.slot, k)) ctx.items[k] = it;
   }
-  ctx.rank = { ...save.rank };
   ctx.mastery = save.mastery;
   ctx.calib = { ...save.calib.nodes };
   return ctx;
@@ -160,7 +111,7 @@ export function finishRoom(save: SaveDataV2, next: number, rng?: Rng): SaveDataV
 
 /**
  * One drop event of the current room: rolls with dropRng(run seed, node, drop counter), advances the counter,
- * stores the pity counters and adds the currencies (save and run). Items come back as seeds: the world places them,
+ * stores the signature-miss counters and adds the currencies (save and run). Items come back as seeds: the world places them,
  * `pickup` takes them. Without a run the rng falls back to `rng` (tests, hangar tools).
  */
 export function takeDrop(save: SaveDataV2, src: DropSource, ctx: LootCtx, rng?: Rng): { save: SaveDataV2; drop: DropResult } {
@@ -168,9 +119,9 @@ export function takeDrop(save: SaveDataV2, src: DropSource, ctx: LootCtx, rng?: 
   const r = s.run;
   const g = r ? dropRng(r.spec.seed, r.node, r.drops) : rng;
   if (!g) throw new Error('takeDrop: no run and no rng');
-  const drop = rollDrop(src, ctx, s.pity, g);
-  s.pity = drop.pity;
-  s.credits += drop.credits; s.scrap += drop.scrap; s.shards += drop.shards;
+  const drop = rollDrop(src, ctx, s.sigMiss, g);
+  s.sigMiss = drop.sigMiss;
+  s.credits += drop.credits; s.scrap += drop.scrap;
   if (r) { r.drops++; r.credits += drop.credits; r.scrap += drop.scrap; }
   return { save: s, drop };
 }
@@ -184,7 +135,7 @@ export function recordKill(save: SaveDataV2, enemy: string, o: { elite?: boolean
   if (s.run) s.run.kills++;
   return s;
 }
-/** Count a boss kill ('boss:<id>'); the signature pity lives in save.pity and moves with takeDrop */
+/** Count a boss kill ('boss:<id>'); the signature misses live in save.sigMiss and move with takeDrop */
 export function recordBossKill(save: SaveDataV2, boss: string): SaveDataV2 {
   const s = clone(save);
   s.kills[`boss:${boss}`] = (s.kills[`boss:${boss}`] ?? 0) + 1;
@@ -192,16 +143,6 @@ export function recordBossKill(save: SaveDataV2, boss: string): SaveDataV2 {
   return s;
 }
 
-/** Overflow rule: beyond STASH_CAP unequipped items, salvage the lowest first (never locked, legendary or better) */
-export function autoSalvageOverflow(save: SaveDataV2): SaveDataV2 {
-  const over = unequippedCount(save) - STASH_CAP;
-  if (over <= 0) return save;
-  const eq = equippedUids(save);
-  const cand = save.stash
-    .filter((i) => !eq.has(i.uid) && !i.locked && rarityRank(i.rarity) < rarityRank('legendary'))
-    .sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || a.gs - b.gs || a.quality - b.quality || a.uid - b.uid);
-  return salvage(save, cand.slice(0, over).map((i) => i.uid));
-}
 /** Mission over (win or death): finds and credits stay; result stored; units over the collection cap become scrap */
 export function finishRun(save: SaveDataV2, win: boolean): SaveDataV2 {
   const s = clone(save);

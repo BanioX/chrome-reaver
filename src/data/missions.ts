@@ -26,7 +26,7 @@ export interface FixedRoom { kind: RoomKind; reward: RewardPreview; script?: Roo
 
 /**
  * The first mission (design 4.1): room 1 short fight; room 2 elite gunner with the scatter arm (only door); room 3
- * a light fight (2 waves) behind two doors with different previews; room 4 cache with a guaranteed legendary; room 5 fight or elite;
+ * a light fight (2 waves) behind two doors with different previews; room 4 cache with three units; room 5 fight or elite;
  * room 6 boss.
  */
 export const FIRST_MISSION: readonly FixedRoom[] = [

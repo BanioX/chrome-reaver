@@ -1,14 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { RARITIES, TAGS, DMG_TYPES, STATUS_IDS, PRIMARY_SLOTS } from '../../src/core/types';
+import { TAGS, DMG_TYPES, STATUS_IDS } from '../../src/core/types';
 import { BASES } from '../../src/data/bases';
 import { ABILITIES, ABILITY_IDS, findAbility } from '../../src/data/abilities';
-import { PROPS } from '../../src/data/props';
-import { LEGENDS } from '../../src/data/legends';
+import { UNITS, UNIT_FX } from '../../src/data/units';
 import { MAKERS } from '../../src/data/makers';
 import { FRAMES, FRAME_MODS } from '../../src/data/frames';
 import { ALL_MODS, findMod } from '../../src/data/modlist';
 import { STAT_DEFS, isStatId } from '../../src/data/stats';
-import { MELEE_ABILITY_CD, RANGED_ABILITY_CD, RANGED_ABILITY_COST, ABILITIES_PER_WEAPON } from '../../src/data/balance';
+import { MELEE_ABILITY_CD, RANGED_ABILITY_CD, RANGED_ABILITY_COST } from '../../src/data/balance';
 import { hasIn } from '../../src/i18n';
 
 const unique = (ids: string[]): string[] => ids.filter((id, i) => ids.indexOf(id) !== i);
@@ -17,7 +16,7 @@ describe('item data', () => {
   it('ids are unique', () => {
     expect(unique(BASES.map((b) => b.id))).toEqual([]);
     expect(unique([...ABILITY_IDS])).toEqual([]);
-    expect(unique(PROPS.map((p) => p.id))).toEqual([]);
+    expect(unique(UNITS.map((u) => u.id))).toEqual([]);
     expect(unique(ALL_MODS.map((m) => m.id))).toEqual([]);
     expect(unique(MAKERS.map((m) => m.id))).toEqual([]);
     expect(ABILITIES.map((a) => a.id)).toEqual([...ABILITY_IDS]);
@@ -37,7 +36,7 @@ describe('item data', () => {
         expect(findAbility(a), `${b.id}: ${a}`).toBeDefined();
         expect(findAbility(a)!.from).toBe(b.slot);
       }
-      if (b.abilityPool) expect(b.abilityPool.length).toBeGreaterThanOrEqual(ABILITIES_PER_WEAPON);
+      if (b.abilityPool) expect(b.abilityPool.length).toBeGreaterThanOrEqual(2);
       if (b.sig) {
         for (const a of b.sig.abilities) expect(findAbility(a), a).toBeDefined();
         if (b.sig.mod) expect(findMod(b.sig.mod), b.sig.mod).toBeDefined();
@@ -62,17 +61,13 @@ describe('item data', () => {
     }
   });
 
-  it('properties and mods use known stats; legends sit on primary slots with tags', () => {
-    for (const p of PROPS) {
-      expect(isStatId(p.stat), p.id).toBe(true);
-      expect(p.range[0]).toBeLessThan(p.range[1]);
-      expect(p.slots.length).toBeGreaterThan(0);
+  it('unit bonuses and mods use known stats; unit effects carry tags and point to existing rows', () => {
+    for (const u of UNITS) {
+      for (const k in u.bonus) expect(isStatId(k), `${u.id}.${k}`).toBe(true);
+      if (u.fx) expect(UNIT_FX.some((m) => m.id === u.fx), u.id).toBe(true);
     }
     for (const m of ALL_MODS) for (const k in m.stats ?? {}) expect(isStatId(k), `${m.id}.${k}`).toBe(true);
-    for (const l of LEGENDS) {
-      expect(PRIMARY_SLOTS).toContain(l.slot);
-      expect(l.tags.length).toBeGreaterThan(0);
-    }
+    for (const l of UNIT_FX) expect(l.tags.length).toBeGreaterThan(0);
     for (const f of FRAMES) expect(FRAME_MODS.some((m) => m.id === f.passive), f.id).toBe(true);
   });
 
@@ -82,8 +77,8 @@ describe('item data', () => {
     for (const a of ABILITIES) keys.push(`ab.${a.id}.name`, `ab.${a.id}.desc`);
     for (const m of MAKERS) keys.push(`mk.${m.id}`, `mk.${m.id}.desc`);
     for (const f of FRAMES) keys.push(`fr.${f.id}`, `fr.${f.id}.desc`);
-    for (const l of LEGENDS) keys.push(`leg.${l.id}`);
-    for (const r of RARITIES) keys.push(`rar.${r}`);
+    for (const u of UNITS) keys.push(`u.${u.id}`);
+    keys.push('rar.normal', 'rar.signature');
     for (const t of TAGS) keys.push(`tag.${t}`);
     for (const d of DMG_TYPES) keys.push(`dt.${d}`);
     for (const s of STATUS_IDS) keys.push(`state.${s}`);

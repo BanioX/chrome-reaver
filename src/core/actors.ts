@@ -24,13 +24,13 @@ export function bumpGen(e: Enemy): void {
 
 /**
  * Pools, posture, gear, attacks and parts of a fresh enemy from its def and the class HP budget
- * (enemyHp(ttk, gs, threat) x difficulty). Elites use the elite class, wear at least rare gear, get scale, glow and
+ * (enemyHp(ttk, hard, threat) x difficulty). Elites use the elite class, wear the same units, get scale, glow and
  * a generated name. The variant is picked by the zone wear weight of its weapon (what is shown is what drops).
  */
 export function setupEnemy(w: World, e: Enemy, def: FoeDef, elite: boolean, boss: boolean, variant?: number): void {
   const prof: CombatProfile = boss ? { ...BOSS_PROFILE, layers: def.layers } : profileOf(def, elite);
   e.prof = prof;
-  const hp = enemyHp(prof.ttk, w.gs, w.threat) * w.diff.enemyHp;
+  const hp = enemyHp(prof.ttk, w.hard, w.threat) * w.diff.enemyHp;
   e.shieldMax = e.shield = Math.round(hp * prof.layers.shield);
   e.armorMax = e.armor = Math.round(hp * prof.layers.armor);
   e.structureMax = e.structure = Math.max(1, Math.round(hp * prof.layers.structure));

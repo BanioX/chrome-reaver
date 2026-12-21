@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ACTION_LAYOUT, ACTIONS, ACTOR_NONE, ACTOR_PLAYER, CONTROL_IDS, DMG_TYPES, FROMS, LAYERS, LAYER_MUL, RARITIES, SLOT_IDS, STATUS_IDS, TAGS,
+  ACTION_LAYOUT, ACTIONS, ACTOR_NONE, ACTOR_PLAYER, CONTROL_IDS, DMG_TYPES, FROMS, LAYERS, LAYER_MUL, SLOT_IDS, STATUS_IDS, TAGS,
   TRIGGERS, actorGen, actorIdx, actorKind, enemyRef, envRef, hasTag, isEnemy, isEnv, isPlayer, isSummon, layerMul, newHit, resetHit,
   summonRef, tagBit, tagMask, tagsMeet, tagsOf, ACTOR_KIND_ENEMY, ABILITY_KINDS, type Kit,
 } from '../../src/core/types';
-import { LAYER_TABLE, MELEE_ABILITY_CD, RANGED_ABILITY_COST, RANGED_ABILITY_CD, enemyHp, power, qualityRoll, REF_DPS, TTK } from '../../src/data/balance';
+import { LAYER_TABLE, MELEE_ABILITY_CD, RANGED_ABILITY_COST, RANGED_ABILITY_CD, enemyHp, REF_DPS, TTK, UNIT_POWER } from '../../src/data/balance';
 import { STAT_DEFS, STAT_IDS, capStat, fmtStat, statDef } from '../../src/data/stats';
 import { ABILITY_IDS } from '../../src/data/abilities';
 import { COMBOS } from '../../src/data/combos';
@@ -62,15 +62,12 @@ describe('index tables', () => {
 });
 
 describe('balance and stats', () => {
-  it('power and enemy HP frame', () => {
-    expect(power(1)).toBe(1);
+  it('unit power and enemy HP frame (hardness by depth, Teil 3.1b)', () => {
+    expect(UNIT_POWER.start).toBe(1);
+    expect(UNIT_POWER.worn).toBeGreaterThan(UNIT_POWER.start);
+    expect(UNIT_POWER.boss).toBeGreaterThan(UNIT_POWER.worn);
     expect(enemyHp('normal', 1)).toBeCloseTo(REF_DPS * TTK.normal);
     expect(enemyHp('boss', 10)).toBeGreaterThan(enemyHp('boss', 9));
-  });
-  it('quality roll stays in 0..100 and is skewed', () => {
-    let sum = 0;
-    for (let i = 0; i <= 1000; i++) { const q = qualityRoll(i / 1000, 'rare'); expect(q).toBeGreaterThanOrEqual(0); expect(q).toBeLessThanOrEqual(100); sum += q; }
-    expect(sum / 1001).toBeLessThan(50);
   });
   it('stat defs are unique, capped and formatted', () => {
     expect(new Set(STAT_IDS).size).toBe(STAT_IDS.length);
@@ -92,7 +89,7 @@ describe('texts of the contracts', () => {
   it('every id has a German and English name', () => {
     const need = [
       ...DMG_TYPES.map((x) => 'dt.' + x), ...LAYERS.map((x) => 'layer.' + x), ...STATUS_IDS.map((x) => 'state.' + x),
-      ...TAGS.map((x) => 'tag.' + x), ...RARITIES.map((x) => 'rar.' + x), ...SLOT_IDS.map((x) => 'slot.' + x),
+      ...TAGS.map((x) => 'tag.' + x), 'rar.normal', 'rar.signature', ...SLOT_IDS.map((x) => 'slot.' + x),
       ...STAT_IDS.map((x) => 'stat.' + x), ...ACTIONS.map((x) => 'mod.a.' + x), ...TRIGGERS.map((x) => 'mod.on.' + x),
       ...COMBOS.map((c) => 'combo.' + c.id),
     ];

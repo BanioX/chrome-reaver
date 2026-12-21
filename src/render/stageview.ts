@@ -1,11 +1,9 @@
 /**
  * Drop staging on screen (design 4.4, A§6). Consumes the core's fx 'stage' (k = step kind, v = duration,
- * c = rarity index, x2 = 1 camera move allowed). The core freezes the enemies on a legendary step; here:
- * - legendary: a tall red pillar that rises and fades, ground ring, own stinger, ONE full-screen flash, text "LEGENDE";
- * - signature: gold and red pillar, the gold crown over it, camera move to the drop (when allowed), the stinger,
- *   text "SIGNATUR GEBORGEN" (the weapon already turns in its pillar through LootView);
- * - reduce motion: no flash, no camera move, no sparks; pillar and text only.
- * Only steps of rare drops and up exist (the queue filters); a rare 'drop' step gets a small ring and nothing else.
+ * c = glow index, x2 = 1 camera move allowed). Only the signature is staged (Teil 3.1b: every other find is a plain
+ * unit); the core freezes the enemies on its step. Here: gold and red pillar, the gold crown over it, ONE full-screen
+ * flash, camera move to the drop (when allowed), the stinger, text "SIGNATUR GEBORGEN" (the weapon already turns in
+ * its pillar through LootView). Reduce motion: no flash, no camera move, no sparks; pillar and text only.
  */
 import Phaser from 'phaser';
 import type { FxEvent } from '../core/fx';
@@ -13,7 +11,6 @@ import type { World } from '../core/world';
 import type { Renderer } from './renderer';
 import { ATLAS } from './meta';
 import { CAST } from './cast';
-import { RARITY, RARITY_IDS } from '../art/palette';
 import { pillarCovers, STAGE_COVER_ALPHA } from './feel';
 
 const RED = 0xff2b2b, GOLD = 0xffc23a;
@@ -24,8 +21,8 @@ export class StageView {
   private crown: Phaser.GameObjects.Image;
   private pendX: number | null = null; private pendY = 0;
   private t = 0; private dur = 0; private x = 0; private y = 0; private sig = false;
-  /** text callback (DOM): kind 'legendary' | 'signature' */
-  onText: (kind: 'legendary' | 'signature') => void = () => {};
+  /** text callback (DOM): the signature step */
+  onText: (kind: 'signature') => void = () => {};
   /** steps shown (tests) */
   shown = 0;
 
@@ -41,11 +38,9 @@ export class StageView {
     if (e.type === 'roomClear' && this.pendX !== null) { if (!this.r.settings.calm) { const w = this.w; w.focusT = Math.max(w.focusT, 1.1); w.focusX = this.pendX; w.focusY = this.pendY; } this.pendX = null; return false; }
     if (e.type !== 'stage') return false;
     const r = this.r, calm = r.settings.calm, k = e.k;
-    const col = RARITY[RARITY_IDS[e.c] ?? 'rare']?.color ?? RED;
-    if (k === 'drop') { r.ring(e.x, e.y, 1.1, col, 0.45); return true; }
-    if (k !== 'legendary' && k !== 'signature') return k === 'finisher' || k === 'tear';
+    if (k !== 'signature') return k === 'finisher' || k === 'tear';
     this.shown++;
-    const sig = k === 'signature';
+    const sig = true;
     this.t = 0; this.dur = Math.max(0.6, e.v); this.x = e.x; this.y = e.y; this.sig = sig;
     r.ring(e.x, e.y, sig ? 3 : 2.2, sig ? GOLD : RED, 0.7);
     r.addLight(e.x, e.y, sig ? 180 : 140, sig ? GOLD : RED, Math.min(1.2, this.dur));
@@ -60,9 +55,9 @@ export class StageView {
       if (sig && e.x2 <= 0) { this.pendX = e.x; this.pendY = e.y; }
       if (sig && e.x2 > 0) { const w = this.w; w.focusT = Math.max(w.focusT, this.dur * 0.7); w.focusX = e.x; w.focusY = e.y; }
     }
-    r.onSfx(sig ? 'signature' : 'legend', { vol: 1 });
-    r.onRumble(sig ? 0.8 : 0.6, sig ? 400 : 250);
-    this.onText(sig ? 'signature' : 'legendary');
+    r.onSfx('signature', { vol: 1 });
+    r.onRumble(0.8, 400);
+    this.onText('signature');
     return true;
   }
 

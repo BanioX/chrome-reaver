@@ -6,24 +6,20 @@ import { buildKit, emptyKitCtx } from '../../src/core/kit';
 import { compileMod, describeModStrict, scaled } from '../../src/core/mods';
 import { compareItems, kitPower } from '../../src/core/power';
 import { itemFactor } from '../../src/core/items';
-import { ALL_MODS } from '../../src/data/modlist';
-import { findLegend } from '../../src/data/legends';
-import { STAT_DEFS, statDef } from '../../src/data/stats';
-import { CHARGE_MAX, STAT_CAPS, WEAPON_BASE, power } from '../../src/data/balance';
+import { unitItem } from '../../src/core/units';
+import { ALL_MODS, findMod } from '../../src/data/modlist';
+import { STAT_DEFS } from '../../src/data/stats';
+import { CHARGE_MAX, PART_STATS, STAT_CAPS, UNIT_POWER, WEAPON_BASE } from '../../src/data/balance';
 import { kitOf as saveKit, withHands } from '../../src/core/starter';
 import { fresh } from '../../src/core/save';
 
 let uid = 100;
-const mk = (base: string, slot: SlotId, o: Partial<Item> = {}): Item =>
-  ({ uid: uid++, base, slot, maker: 'ferrox', rarity: 'normal', gs: 1, quality: 50, props: [], ...o });
+/** An item of a fixed unit */
+const mk = (unit: string, o: Partial<Item> = {}): Item => ({ ...unitItem(unit), uid: uid++, ...o });
 
 /** Starter build of a new save (design 2.8) */
 function starter(): Partial<Record<SlotId, Item>> {
-  return {
-    melee: mk('blade', 'melee', { abilities: ['whirl_cut', 'storm_thrust'] }),
-    ranged: mk('pulse', 'ranged', { maker: 'nivex', abilities: ['burst_volley', 'stasis_mine'] }),
-    core: mk('reactor_mk1', 'core'),
-  };
+  return { melee: mk('proto_blade'), ranged: mk('proto_pulse'), core: mk('emergency_reactor') };
 }
 /** Context from items by kind (melee -> right hand, ranged -> left hand, R1) */
 const ctxOf = (items: Partial<Record<SlotId, Item>>) => {
@@ -59,7 +55,7 @@ describe('modifier engine', () => {
       { on: 'kill', do: { a: 'buff', buff: 'haste', dur: 4 } },
       { on: 'kill', do: { a: 'free', what: 'dash' } },
     ];
-    const m: ModDef = { id: 'test', kind: 'legend', slot: 'melee', tags: [], effects: acts };
+    const m: ModDef = { id: 'test', kind: 'unit', slot: 'melee', tags: [], effects: acts };
     const c = compileMod(m, 3, 0, 10).effects;
     expect(c.map((e) => ACTIONS[e.act])).toEqual([...ACTIONS]);
     expect(c[0].n0).toBe(10);           // dmg x dmgRef
@@ -81,8 +77,8 @@ describe('modifier engine', () => {
       expect(text, `${m.id} ${lang}`).not.toMatch(/\{[a-zA-Z]+\}/);
       expect(text.length).toBeGreaterThan(5);
     }
-    const de = describeModStrict(findLegend('beam_ender')!, 1, 'de').text;
-    const en = describeModStrict(findLegend('beam_ender')!, 5, 'en').text;
+    const de = describeModStrict(findMod('fx_press_bolt')!, 1, 'de').text;
+    const en = describeModStrict(findMod('fx_press_bolt')!, 1, 'en').text;
     expect(de).not.toBe(en);
   });
 });
@@ -121,67 +117,47 @@ describe('buildKit', () => {
     expect(k.items.handR).toBeGreaterThan(0);
   });
 
-  it('stacks add and mul stats and applies caps once', () => {
-    const crit = (roll: number) => [{ id: 'p_crit_chance', roll }];
-    const items = {
-      melee: mk('blade', 'melee', { rarity: 'reinforced', props: crit(1) }),
-      ranged: mk('pulse', 'ranged', { props: crit(1) }),
-      head: mk('nivex_head', 'head', { maker: 'nivex', props: crit(1) }),
-    };
-    const k = buildKit(ctxOf(items));
+  it('stacks add stats and applies caps once', () => {
+    const k = buildKit(ctxOf({ melee: mk('glass_edge'), ranged: mk('spark_pulse'), head: mk('glass_visor') }));
     expect(k.stats.critChance).toBeLessThanOrEqual(STAT_CAPS.critChance);
-    // add stack: base + sum
-    const one = buildKit(ctxOf({ head: mk('nivex_head', 'head', { maker: 'nivex' }) }));
+    // add stack: base + sum (the visor's shield grows with the unit power)
+    const one = buildKit(ctxOf({ head: mk('glass_visor') }));
     const none = buildKit(emptyKitCtx('shade'));
-    expect(one.stats.shield - none.stats.shield).toBeCloseTo(10);
-    // cap: lots of cdr never exceeds the cap
-    const cdr = { id: 'p_cdr', roll: 1 };
-    const many = buildKit(ctxOf({
-      head: mk('nivex_head', 'head', { maker: 'nivex', props: [cdr] }), back: mk('nivex_back', 'back', { maker: 'nivex', props: [cdr] }),
-      core: mk('reactor_mk1', 'core', { props: [cdr] }),
-    }));
-    expect(many.stats.cdr).toBeLessThanOrEqual(statDef('cdr').cap!);
+    expect(one.stats.shield - none.stats.shield).toBeCloseTo(PART_STATS.nivex.head.shield * UNIT_POWER.worn);
     for (const d of STAT_DEFS) expect(Number.isFinite(k.stats[d.id]), d.id).toBe(true);
   });
 
-  it('weapon damage scales with gs and rank (+2 % per rank)', () => {
-    const a = buildKit(ctxOf({ melee: mk('blade', 'melee', { gs: 5 }) }));
-    expect(a.melee!.dmg).toBeCloseTo(WEAPON_BASE.blade.dmg * power(5));
-    const r = buildKit({ ...ctxOf({ melee: mk('blade', 'melee', { gs: 5 }) }), rank: { melee: 10 } });
-    expect(r.melee!.dmg / a.melee!.dmg).toBeCloseTo(1.2);
+  it('weapon damage scales with the unit power (start, worn, signature)', () => {
+    const a = buildKit(ctxOf({ melee: mk('proto_blade') }));
+    expect(a.melee!.dmg).toBeCloseTo(WEAPON_BASE.blade.dmg);
+    const b = buildKit(ctxOf({ melee: mk('rust_edge') }));
+    expect(b.melee!.dmg).toBeCloseTo(WEAPON_BASE.blade.dmg * UNIT_POWER.worn);
   });
 
-  it('ability damage is relative to the weapon hit at gs and quality', () => {
-    const it = mk('blade', 'melee', { gs: 7, quality: 80, abilities: ['storm_thrust'] });
+  it('ability damage is relative to the weapon hit at the unit power', () => {
+    const it = mk('rust_edge');
     const k = buildKit(ctxOf({ melee: it }));
-    expect(k.abilities[0]!.dmg).toBeCloseTo(2.4 * WEAPON_BASE.blade.dmg * itemFactor(it));
-    expect(k.abilities[0]!.pierce).toBe(99);
+    expect(k.abilities[0]!.id).toBe('whirl_cut');
+    expect(k.abilities[0]!.dmg).toBeCloseTo(0.7 * WEAPON_BASE.blade.dmg * itemFactor(it));
+    const t = buildKit(ctxOf({ melee: mk('proto_blade') }));
+    expect(t.abilities[1]!.pierce).toBe(99);
   });
 
-  it('the sample legend "whirl abilities pull and explode" changes exactly the whirl abilities', () => {
-    const base = starter();
-    const plain = buildKit(ctxOf(base));
-    const withLeg = buildKit(ctxOf({ ...base, ranged: { ...base.ranged!, rarity: 'legendary', legend: { id: 'whirl_vortex', tier: 5 } } }));
-    const pullEnd = 1 << ABILITY_FLAGS.indexOf('pullEnd'), explode = 1 << ABILITY_FLAGS.indexOf('explodeEnd');
-    const [w0, w1] = [plain.abilities[0]!, withLeg.abilities[0]!];
-    expect(w1.pull).toBeCloseTo(w0.pull + 140);
-    expect(w1.dmg).toBeCloseTo(w0.dmg * 1.25);
-    expect(w1.flags & pullEnd).toBeTruthy();
-    expect(w1.flags & explode).toBeTruthy();
-    for (const i of [1, 2, 3]) expect(withLeg.abilities[i]).toEqual(plain.abilities[i]);
-    expect(withLeg.mods.map((m) => m.id)).toContain('whirl_vortex');
-  });
-
-  it('legend effects are indexed per trigger with absolute damage', () => {
-    const it = mk('blade', 'melee', { rarity: 'legendary', legend: { id: 'beam_ender', tier: 1 } });
+  it('a unit effect (Teil 3.1b) is indexed per trigger with absolute damage; two equal units count once', () => {
+    const it = mk('press_bolt');
     const k = buildKit(ctxOf({ melee: it }));
-    const e = k.effects[TRIGGERS.indexOf('chainEnd')];
+    const e = k.effects[TRIGGERS.indexOf('heavyHit')];
     expect(e.length).toBe(1);
-    expect(e[0].n0).toBeCloseTo(1.5 * WEAPON_BASE.blade.dmg);
+    expect(e[0].n0).toBeCloseTo(1.4 * WEAPON_BASE.hammer.dmg * UNIT_POWER.worn);
+    expect(k.mods.map((m) => m.id)).toContain('fx_press_bolt');
+    const two = buildKit({ ...emptyKitCtx('shade'), items: { handR: mk('press_bolt'), handL: mk('press_bolt') } });
+    expect(two.effects[TRIGGERS.indexOf('heavyHit')].length).toBe(1);
+    // the start units have no acting effect
+    expect(buildKit(ctxOf(starter())).mods.map((m) => m.id)).toEqual(['frame_shade']);
   });
 
   it('signature abilities are fixed and the passive applies', () => {
-    const k = buildKit(ctxOf({ melee: mk('shredder_fist', 'melee', { rarity: 'signature', abilities: ['whirl_cut'] }) }));
+    const k = buildKit(ctxOf({ melee: mk('shredder_fist', { abilities: ['whirl_cut'] }) }));
     expect(k.abilities.slice(0, 2).map((a) => a?.id)).toEqual(['maelstrom', 'scrap_shot']);
     expect(k.abilities[0]!.flags & (1 << ABILITY_FLAGS.indexOf('doubleScrap'))).toBeTruthy();
     expect(k.abilities[1]!.cost).toBe(0);
@@ -189,13 +165,15 @@ describe('buildKit', () => {
   });
 
   it('body parts show up in the look', () => {
-    const k = buildKit(ctxOf({ torso: mk('ferrox_torso', 'torso', { rarity: 'rare' }) }));
-    expect(k.look.parts.torso).toEqual({ model: 'ferrox_torso', maker: 'ferrox', rarity: 'rare' });
+    const k = buildKit(ctxOf({ torso: mk('boiler_chest') }));
+    expect(k.look.parts.torso).toEqual({ model: 'ferrox_torso', maker: 'ferrox', rarity: 'normal' });
+    const s = buildKit(ctxOf({ melee: mk('shredder_fist') }));
+    expect(s.look.handR?.rarity).toBe('signature');
     expect(k.look.parts.legs).toBeNull();
   });
 
   it('unknown or mis-slotted items are skipped', () => {
-    const k = buildKit({ ...emptyKitCtx('shade'), items: { head: mk('pulse', 'ranged'), torso: mk('nope', 'torso') } });
+    const k = buildKit({ ...emptyKitCtx('shade'), items: { head: mk('proto_pulse'), torso: mk('boiler_chest', { base: 'nope' }) } });
     expect(k.items.head).toBeUndefined();
     expect(k.items.torso).toBeUndefined();
     expect(k.look.parts.head).toBeNull();
@@ -216,26 +194,19 @@ describe('kitPower', () => {
     expect(bare).toBeGreaterThan(blades * 0.85);
   });
 
-  it('a strictly better item never lowers the score', () => {
+  it('a stronger unit of the same kind never lowers the score (start unit -> worn unit)', () => {
     const ctx = ctxOf(starter());
-    const slots: [SlotId, string, string][] = [['melee', 'blade', 'p_melee_dmg'], ['ranged', 'pulse', 'p_ranged_dmg'], ['torso', 'ferrox_torso', 'p_structure'], ['legs', 'nivex_legs', 'p_shield']];
-    for (const [slot, base, prop] of slots) {
-      const maker = base.startsWith('nivex') ? 'nivex' : 'ferrox';
-      const cur = ctx.items[homeSlot(slot)];
-      const abilities = cur?.abilities;
-      let prev = -Infinity;
-      for (const step of [0, 1, 2, 3]) {
-        const it = mk(base, slot, { maker, abilities, gs: 1 + step * 3, quality: 20 + step * 20, props: [{ id: prop, roll: step / 3 }] });
-        const s = kitPower(buildKit({ ...ctx, items: { ...ctx.items, [homeSlot(slot)]: it } })).score;
-        expect(s, `${slot} step ${step}`).toBeGreaterThanOrEqual(prev);
-        prev = s;
-      }
+    const pairs: [SlotId, string, string][] = [['melee', 'proto_blade', 'rust_edge'], ['ranged', 'proto_pulse', 'rivet_pulse']];
+    for (const [slot, from, to] of pairs) {
+      const a = kitPower(buildKit({ ...ctx, items: { ...ctx.items, [homeSlot(slot)]: mk(from) } })).score;
+      const b = kitPower(buildKit({ ...ctx, items: { ...ctx.items, [homeSlot(slot)]: mk(to) } })).score;
+      expect(b, slot).toBeGreaterThan(a);
     }
   });
 
   it('compareItems reports stat deltas and the score delta', () => {
     const ctx = ctxOf(starter());
-    const c = compareItems(ctx, mk('ferrox_torso', 'torso'));
+    const c = compareItems(ctx, mk('boiler_chest'));
     expect(c.slot).toBe('torso');
     expect(c.deltas.find((d) => d.stat === 'armor')!.to).toBeGreaterThan(c.deltas.find((d) => d.stat === 'armor')!.from);
     expect(c.scoreDelta).toBeGreaterThan(0);

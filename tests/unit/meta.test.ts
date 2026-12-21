@@ -3,16 +3,14 @@ import { UNIT_SCRAP } from '../../src/data/units';
 import { describe, expect, it } from 'vitest';
 import { fresh } from '../../src/core/save';
 import {
-  equip, finishRoom, finishRun, kitCtxOf, pickup, pickupItem, recordBossKill, recordKill, salvage,
-  salvageAll, saveRunState, setLocked, startRun, takeDrop, unequip,
+  equip, finishRoom, finishRun, kitCtxOf, pickup, pickupItem, recordBossKill, recordKill, saveRunState, startRun, takeDrop, unequip,
 } from '../../src/core/meta';
+import * as meta from '../../src/core/meta';
 import { buildKit } from '../../src/core/kit';
-import { lootCtx, sigPityKey } from '../../src/core/loot';
-import { SALVAGE_SCRAP } from '../../src/data/balance';
+import { lootCtx, sigMissKey } from '../../src/core/loot';
 import type { ItemSeed, MissionGraph, MissionSpec } from '../../src/core/types';
 
-const seed = (o: Partial<ItemSeed> = {}): ItemSeed =>
-  ({ base: 'hammer', slot: 'melee', maker: 'ferrox', rarity: 'normal', gs: 3, quality: 50, props: [], abilities: ['quake', 'leap_smash'], ...o });
+const seed = (o: Partial<ItemSeed> = {}): ItemSeed => ({ ...unitItem('press_bolt'), ...o });
 const spec: MissionSpec = { zone: 'scrapyard', mode: 'campaign', threat: 1, orders: [], seed: 4242 };
 const graph: MissionGraph = {
   start: 0,
@@ -26,14 +24,13 @@ const ctx = lootCtx('scrapyard', 0, 1);
 describe('meta: hangar operations', () => {
   it('pickup assigns uids, input stays untouched', () => {
     const s0 = fresh();
-    const { save: s1, uid } = pickupItem(s0, seed({ rarity: 'legendary', legend: { id: 'beam_ender', tier: 2 } }));
+    const { save: s1, uid } = pickupItem(s0, seed());
     expect(uid).toBe(4);
     expect(s1.nextUid).toBe(5);
     expect(s1.stash.length).toBe(4);
     expect(s0.stash.length).toBe(3);
-    expect(s1.archive.beam_ender).toBe(2);
-    expect(s1.flags.firstLegend).toBe(1);
-    expect(s1.maxGs).toBe(3);
+    expect(s1.stash[3]).toEqual({ ...unitItem('press_bolt'), uid: 4 });
+    expect(s1.codex['u:press_bolt']).toBe(1);
   });
   it('equip, unequip, kitCtxOf and buildKit', () => {
     let s = pickup(fresh(), seed());
@@ -49,17 +46,8 @@ describe('meta: hangar operations', () => {
     expect(s.builds[0].equip.handR).toBeUndefined();
     expect(kitCtxOf(s).items.handR).toBeUndefined();
   });
-  it('salvage: scrap, never equipped or locked', () => {
-    let s = pickup(fresh(), seed());
-    s = pickup(s, seed({ rarity: 'reinforced' }));
-    s = setLocked(s, 5, true);
-    const out = salvage(s, [1, 4, 5]);
-    expect(out.stash.map((i) => i.uid)).toEqual([1, 2, 3, 5]);
-    expect(out.scrap).toBe(SALVAGE_SCRAP.normal);
-    const all = salvageAll(setLocked(s, 5, false), 'reinforced');
-    expect(all.stash.map((i) => i.uid)).toEqual([1, 2, 3]);
-    const leg = salvage(pickup(fresh(), seed({ rarity: 'legendary', legend: { id: 'beam_ender', tier: 1 } })), [4]);
-    expect(leg.shards).toBeGreaterThan(0);
+  it('no salvaging, locking or stash overflow any more (R7, Teil 3.1b): only the collection cap', () => {
+    for (const k of ['salvage', 'salvageAll', 'setLocked', 'salvageValue', 'autoSalvageOverflow', 'unequippedCount']) expect(k in meta, k).toBe(false);
   });
   it('collection cap (Teil 3.1a, R13): beyond 2 of a weapon unit or 1 of another unit the rest becomes scrap, equipped stay', () => {
     let s = fresh();
@@ -86,7 +74,7 @@ describe('meta: run operations', () => {
     let s = startRun(fresh(), spec, graph);
     expect(s.run?.node).toBe(0);
     expect(s.run?.roomSeed).toBe(11);
-    const a = takeDrop(s, { kind: 'cache', legend: true }, ctx);
+    const a = takeDrop(s, { kind: 'cache' }, ctx);
     expect(a.drop.items.length).toBe(3);
     expect(a.save.run?.drops).toBe(1);
     s = a.save;
@@ -117,22 +105,22 @@ describe('meta: run operations', () => {
   });
   it('reload reproduces the finds: same run state, same drops', () => {
     const s = startRun(fresh(), spec, graph);
-    const src = { kind: 'cache', legend: false } as const;
+    const src = { kind: 'cache' } as const;
     const a = takeDrop(s, src, ctx);
     const b = takeDrop(JSON.parse(JSON.stringify(s)), src, ctx);
     expect(a.drop).toEqual(b.drop);
     const c = takeDrop(a.save, src, ctx);
     expect(c.drop.items).not.toEqual(a.drop.items);
   });
-  it('signature pity is kept in the save across runs', () => {
+  it('signature misses are kept in the save across runs', () => {
     let s = startRun(fresh(), spec, graph);
     const src = { kind: 'bossTear', boss: 'mahlwerk', part: 'shredder_fist', gear: null, sig: true } as const;
     const first = takeDrop(s, src, ctx);
-    expect(first.drop.items[0].rarity).toBe('signature');
+    expect(first.drop.items[0].unit).toBe('shredder_fist');
     s = first.save;
-    s.pity[sigPityKey('mahlwerk')] = 4;
+    s.sigMiss[sigMissKey('mahlwerk')] = 4;
     const forced = takeDrop(s, src, ctx);
     expect(forced.drop.items.length).toBe(1);
-    expect(forced.save.pity[sigPityKey('mahlwerk')]).toBe(0);
+    expect(forced.save.sigMiss[sigMissKey('mahlwerk')]).toBe(0);
   });
 });
