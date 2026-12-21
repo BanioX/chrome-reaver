@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../src/core/rng';
 import { dropRng, lootCtx, lootGs, rollDrop, rollItem, rollRarity, runStreams, sigPityKey, streamSeed } from '../../src/core/loot';
-import { rarityRank, validateItem } from '../../src/core/items';
+import { validateItem } from '../../src/core/items';
 import { DROP, ITEM_CHANCE, LEGEND_PITY, PROP_COUNT, RARITY_WEIGHTS, THREAT_GS } from '../../src/data/balance';
 import { findBase } from '../../src/data/bases';
 import type { DropSource, GearRef, Rarity } from '../../src/core/types';
+import { setLegacyRoll } from '../../src/core/loot';
+import { unitSeed } from '../../src/core/units';
+import { UNITS, findUnit, wornUnit } from '../../src/data/units';
 
 const ctx = lootCtx('scrapyard', 2, 1);
 const valid = (seed: ReturnType<typeof rollItem>): string[] => validateItem({ ...seed, uid: 1 });
@@ -19,7 +22,23 @@ describe('loot: items', () => {
     const sum = Object.values(w).reduce((a, b) => a + (b ?? 0), 0);
     for (const [r, v] of Object.entries(w)) expect(Math.abs((count[r as Rarity] ?? 0) / n - v / sum)).toBeLessThan(0.006);
   });
-  it('items are valid, with property counts, abilities without duplicates, legends', () => {
+  it('every find is a fixed unit (Teil 3.1a, R13): valid, exactly the values of its row, no rarity roll', () => {
+    const rng = new Rng(11);
+    const seen = new Set<string>();
+    for (let i = 0; i < 5000; i++) {
+      const it = rollItem(i % 3 ? {} : { slot: (['head', 'melee', 'ranged', 'core'] as const)[i % 4] }, ctx, rng);
+      expect(valid(it)).toEqual([]);
+      const u = findUnit(it.unit!)!;
+      expect(u.drop).toBe(true);
+      expect(it).toEqual(unitSeed(u));
+      expect(it.legend).toBeUndefined();
+      seen.add(u.id);
+    }
+    // every droppable unit comes, nothing else
+    expect([...seen].sort()).toEqual(UNITS.filter((u) => u.drop).map((u) => u.id).sort());
+  });
+  it('legacy roll behind the seam: items are valid, with property counts, abilities without duplicates, legends', () => {
+    setLegacyRoll(true);
     const rng = new Rng(11);
     const rars: Rarity[] = ['normal', 'reinforced', 'rare', 'legendary'];
     let legends = 0; let perfect = 0;
@@ -36,6 +55,7 @@ describe('loot: items', () => {
     }
     expect(legends).toBe(n / 4);
     expect(perfect / n).toBeLessThan(0.01);
+    setLegacyRoll(false);
   });
   it('worn-gear rule: base and maker exactly as worn', () => {
     const rng = new Rng(3);
@@ -45,10 +65,19 @@ describe('loot: items', () => {
       expect(r.items.length).toBe(1);
       expect(r.items[0].base).toBe(g.base);
       expect(r.items[0].maker).toBe(g.maker);
-      expect(rarityRank(r.items[0].rarity)).toBeGreaterThanOrEqual(rarityRank(g.rarity));
+      // Leitsatz: what it wears is exactly the unit you get
+      expect(r.items[0].unit).toBe(wornUnit(g.base, g.maker)!.id);
     }
   });
-  it('no legendary without a legend: worn torso and back tears stay rare and keep the legend pity', () => {
+  it('a worn part is always the same unit, whatever the rng and the old rarity of the gear', () => {
+    const g = (r: Rarity): GearRef => ({ base: 'ferrox_torso', maker: 'ferrox', rarity: r });
+    const a = rollDrop({ kind: 'tear', enemy: 'slasher', elite: false, gear: g('normal') }, ctx, {}, new Rng(1));
+    const b = rollDrop({ kind: 'tear', enemy: 'slasher', elite: true, gear: g('legendary') }, ctx, {}, new Rng(99));
+    expect(a.items[0]).toEqual(b.items[0]);
+    expect(a.items[0].unit).toBe('boiler_chest');
+  });
+  it('legacy roll: no legendary without a legend: worn torso and back tears stay rare and keep the legend pity', () => {
+    setLegacyRoll(true);
     const rng = new Rng(9);
     let pity: Record<string, number> = { legendRare: LEGEND_PITY - 1 };
     for (let i = 0; i < 3000; i++) {
@@ -62,6 +91,7 @@ describe('loot: items', () => {
     }
     // an explicit legendary spec on such a base falls back to rare
     expect(rollItem({ base: 'ferrox_torso', rarity: 'legendary' }, ctx, rng).rarity).toBe('rare');
+    setLegacyRoll(false);
   });
   it('gs from zone, depth and threat', () => {
     expect(lootGs('scrapyard', 0, 1)).toBe(1);
@@ -71,13 +101,12 @@ describe('loot: items', () => {
 
 describe('loot: sources', () => {
   const gear: GearRef[] = [{ base: 'pulse', maker: 'ferrox', rarity: 'normal' }];
-  it('elite: tears and deaths at least rare', () => {
+  it('elite: tears and deaths give the worn unit (no rarity any more)', () => {
     const rng = new Rng(5);
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < 300; i++) {
       const a = rollDrop({ kind: 'tear', enemy: 'gunner', elite: true, gear: gear[0] }, ctx, {}, rng);
       const b = rollDrop({ kind: 'eliteDeath', enemy: 'gunner', gear }, ctx, {}, rng);
-      for (const it of [...a.items, ...b.items]) expect(rarityRank(it.rarity)).toBeGreaterThanOrEqual(rarityRank('rare'));
-      expect(b.items[0].base).toBe('pulse');
+      for (const it of [...a.items, ...b.items]) { expect(it.rarity).toBe('normal'); expect(it.unit).toBe('rivet_pulse'); }
     }
   });
   it('normal kills: currencies and about 12 % items, mostly worn', () => {
@@ -93,16 +122,16 @@ describe('loot: sources', () => {
     expect(Math.abs(items / n - DROP.normalItemChance)).toBeLessThan(0.01);
     expect(worn / items).toBeGreaterThan(DROP.preferWorn - 0.05);
   });
-  it('cache: 3 items, legend flag gives a legendary', () => {
+  it('cache: 3 droppable units', () => {
     const r = rollDrop({ kind: 'cache', legend: true }, ctx, {}, new Rng(1));
     expect(r.items.length).toBe(DROP.cacheItems);
-    expect(r.items[0].rarity).toBe('legendary');
-    expect(r.items[0].legend).toBeTruthy();
+    for (const it of r.items) expect(findUnit(it.unit!)?.drop).toBe(true);
   });
-  it('boss kill: 1 legendary (E-038: no extra rares, the signature and the torn parts come from the tears)', () => {
+  it('boss kill: 1 unit (E-038: the signature and the torn parts come from the tears)', () => {
     const r = rollDrop({ kind: 'boss', boss: 'mahlwerk' }, ctx, {}, new Rng(1));
     expect(DROP.bossRare).toBe(0);
-    expect(r.items.map((i) => i.rarity).sort()).toEqual(['legendary']);
+    expect(r.items.length).toBe(1);
+    expect(r.items[0].unit).toBeTruthy();
   });
   it('plain kill of a normal enemy (D1): credits and scrap always, an item only rarely, mostly what it wore', () => {
     const gear = [{ base: 'blade', maker: 'ferrox', rarity: 'normal' as const }];
@@ -150,10 +179,12 @@ describe('loot: sources', () => {
     for (let s = 1; s < 4001; s++) if (rollDrop(src, ctx, { [key]: 0 }, new Rng(s)).items.length) hits++;
     expect(Math.abs(hits / 4000 - DROP.sigChance)).toBeLessThan(0.03);
   });
-  it('legend pity: a legendary after LEGEND_PITY rare drops without one', () => {
+  it('legacy roll: legend pity: a legendary after LEGEND_PITY rare drops without one', () => {
+    setLegacyRoll(true);
     const r = rollDrop({ kind: 'eliteDeath', enemy: 'x', gear: [] }, ctx, { legendRare: LEGEND_PITY - 1 }, new Rng(2));
     expect(r.items[0].rarity).toBe('legendary');
     expect(r.pity.legendRare).toBe(0);
+    setLegacyRoll(false);
   });
   it('pity input stays untouched', () => {
     const pity = { legendRare: 3 };

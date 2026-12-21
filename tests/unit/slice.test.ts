@@ -2,7 +2,7 @@
  * Acceptance of the slice (design 0, A§14) through the session, the way a player meets it: a fresh save, the fixed
  * first mission, an average bot (human reaction times, misses). Game time counts the fixed ticks.
  * - the scatter arm of the first elite is torn off and equipped within 300 s;
- * - the first legendary arrives within 15 minutes;
+ * - Teil 3.1a (R13): the finds are fixed units (no rarity), at least six different ones in the first mission;
  * - the first boss kill yields the signature, it is equipped in the same fight and stays on the body afterwards.
  * The browser parts (title -> combat in 2 taps, the hangar doll) are in tests/e2e/flow.spec.ts.
  */
@@ -46,8 +46,13 @@ describe('slice acceptance (session, average bot, first mission)', () => {
     for (const r of runs) { expect(r.tearEquip).toBeGreaterThan(0); expect(r.tearEquip).toBeLessThan(300); }
   });
 
-  it('finds the first legendary within 15 minutes of game time', () => {
-    for (const r of runs) { expect(r.legend).toBeGreaterThan(0); expect(r.legend).toBeLessThan(900); }
+  it('finds only fixed units, at least six different ones in the first mission (Teil 3.1a, R13)', () => {
+    for (const r of runs) {
+      const st = r.s.save.stash;
+      expect(st.every((i) => !!i.unit && (i.rarity === 'normal' || i.rarity === 'signature'))).toBe(true);
+      expect(new Set(st.map((i) => i.unit)).size).toBeGreaterThanOrEqual(6);
+      expect(r.legend).toBe(-1);
+    }
   });
 
   it('the first boss kill yields the signature, equipped in the same fight, and it stays on the body', () => {

@@ -1,16 +1,18 @@
 /**
- * Hangar (minimal for phase 2, design 4.3): the doll on the turntable wearing what is equipped, "Einsatz starten"
- * (one tap into the first room), the slots with what is equipped, the owned items of the chosen slot with the power
- * change against the equipped one, an item card (stats with arrows, abilities, legend text) with Equip and Salvage,
- * "salvage all normal" and the currencies. The finds of a mission are here after the return (they are in the stash).
- * All actions use the meta operations of core (save in, save out). Touch, mouse, keyboard and pad (nav.ts).
- * Teil 2.2 (Zielbild R1): instead of a melee and a ranged slot the list shows the two hands; a hand lists every owned
- * weapon, the card puts it into either hand or empties the hand (it then fights as a fist).
+ * Hangar (minimal for phase 2, design 4.3; Werkbank comes with Teil 3.2): the doll on the turntable wearing what is
+ * equipped, "Einsatz starten" (one tap into the first room), the slots with what is equipped, the owned units of the
+ * chosen slot with the power change against the equipped one, a unit card (name, kind and maker, fixed effect,
+ * abilities, stats with arrows) with Equip. Teil 3.1a (R13): fixed units, no rarity, item level, quality or salvage
+ * by hand; the collection holds 2 of a weapon unit and 1 of anything else, the rest becomes scrap after a mission.
+ * The finds of a mission are here after the return. All actions use the meta operations of core (save in, save out).
+ * Touch, mouse, keyboard and pad (nav.ts). Teil 2.2 (Zielbild R1): the list shows the two hands; a hand lists every
+ * owned weapon, the card puts it into either hand or empties the hand (it then fights as a fist).
  */
 import type { App } from '../app';
 import type { EquipSlot, Item, SlotId } from '../../core/types';
 import { SLOT_IDS, PRIMARY_SLOTS, RARITY_IDX, HAND_SLOTS } from '../../core/types';
-import { equip, equippedUids, kitCtxOf, salvage, salvageAll, salvageValue, unequip } from '../../core/meta';
+import { equip, equippedUids, kitCtxOf, unequip } from '../../core/meta';
+import { UNITS } from '../../data/units';
 import { compareCard, equippedIn, targetSlot } from '../../core/fieldswap';
 import { compareItems } from '../../core/power';
 import { kitOf } from '../../core/starter';
@@ -18,7 +20,7 @@ import { h, fmtTime, toast } from '../dom';
 import { glyph } from '../glyphs';
 import { t, getLang } from '../../i18n';
 import { topBar } from './common';
-import { deltaLine, deltaRows, edgeLine, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
+import { deltaLine, deltaRows, edgeLine, effectLine, itemIcon, itemName, powerPct, unitTag } from '../itemui';
 import { doll } from './doll';
 import { lookAtlas } from '../../render/body';
 
@@ -54,7 +56,7 @@ function view(app: App): HTMLElement {
     if (best) { sel = isWeapon(best.slot) ? targetSlot(s, best.slot) : best.slot; pick = equippedIn(s, sel)?.uid ?? best.uid; }
   }
   const isNew = (i: Item): number => Number(fresh.has(i.uid));
-  const items = owned(sel).sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || isNew(b) - isNew(a) || RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || b.gs - a.gs || b.uid - a.uid);
+  const items = owned(sel).sort((a, b) => Number(eq.has(b.uid)) - Number(eq.has(a.uid)) || isNew(b) - isNew(a) || RARITY_IDX[b.rarity] - RARITY_IDX[a.rarity] || itemName(a).localeCompare(itemName(b)) || b.uid - a.uid);
   const cur = items.find((i) => i.uid === pick) ?? items[0] ?? null;
   pick = cur?.uid ?? 0;
   const redraw = (): void => app.refresh(() => view(app), scope(app));
@@ -102,7 +104,7 @@ function view(app: App): HTMLElement {
       const hd = handOf(it.uid);
       box.append(h('button.btn.own-btn' + (isEq ? '.eq' : '') + (it.uid === pick ? '.sel' : ''), { 'data-key': 'own-' + it.uid, 'data-uid': it.uid, 'data-r': it.rarity, onclick: () => { pick = it.uid; redraw(); } },
         itemIcon(it, 30),
-        h('span.on', h('b', itemName(it)), h('small', rarityTag(it.rarity), ' ', t('card.gs', { n: it.gs }))),
+        h('span.on', h('b', itemName(it)), h('small', unitTag(it))),
         fresh.has(it.uid) ? h('span.new', t('hangar.new')) : null,
         isEq ? h('span.tag', hd ? t('hangar.' + hd) : t('hangar.equipped')) : deltaLine(pct, 0, 0)));
     }
@@ -118,25 +120,21 @@ function view(app: App): HTMLElement {
         h('button.btn', { 'data-act': i ? 'equip2' : 'equip', 'data-hand': x, onclick: () => set(equip(s, cur.uid, x)) }, glyph('check', 14), ' ', t('card.equip.' + x))),
       hd ? h('button.btn', { 'data-act': 'unequip', onclick: () => set(unequip(s, hd)) }, glyph('fist', 14), ' ', t('card.unequip')) : null]
       : [isEq ? null : h('button.btn', { 'data-act': 'equip', onclick: () => set(equip(s, cur.uid)) }, glyph('check', 14), ' ', t('card.equip'))];
-    const sv = salvageValue(cur);
     // the stat rows scroll in the body, the actions stand in a fixed footer (always in view, also on a phone)
     return h('div.item-card', { 'data-r': cur.rarity }, h('div.ic-body',
-      h('div.cc-head', itemIcon(cur, 40), h('div', h('b.cc-name', itemName(cur)), h('div', rarityTag(cur.rarity)),
-        h('small.dim', t('mk.' + cur.maker) + ' · ' + t('card.gs', { n: cur.gs }) + ' · ' + t('card.quality', { n: cur.quality })))),
+      h('div.cc-head', itemIcon(cur, 40), h('div', h('b.cc-name', itemName(cur)), h('div', unitTag(cur)))),
+      effectLine(cur),
       c.find.abilities.length ? h('div.cc-abs', ...c.find.abilities.map((a) => h('span.cc-ab', t('ab.' + a + '.name')))) : null,
       c.find.legend ? h('p.cc-legend', { 'data-r': cur.rarity }, c.find.legend) : null,
       isEq || c.find.legend ? null : edgeLine(cur, c.equipped?.item ?? null),
       isEq ? null : deltaRows(c.deltas, 6, c.weapon)),
       h('div.acts',
         ...equipBtns,
-        isEq || cur.locked ? null : h('button.btn', { 'data-act': 'salvage', onclick: () => { pick = 0; set(salvage(s, [cur.uid]), t('hangar.salvaged', { n: sv.scrap })); } }, glyph('scrap', 14), ' ', t('card.salvage', { n: sv.scrap })),
       ));
   }
   function build(): HTMLElement {
-    const normals = s.stash.filter((i) => i.rarity === 'normal' && !eq.has(i.uid) && !i.locked);
-    const scrap = normals.reduce((a, i) => a + salvageValue(i).scrap, 0);
     return h('div.hangar-screen',
-      topBar(app, t('hangar.title'), () => app.title(), h('span.cur', h('span', { title: t('hangar.bag') }, t('hangar.items', { n: s.stash.length - eq.size })))),
+      topBar(app, t('hangar.title'), () => app.title(), h('span.cur', h('span', { title: t('hangar.bag') }, t('hangar.units', { n: new Set(s.stash.map((i) => i.unit ?? i.base)).size, total: UNITS.length })))),
       h('div.hangar-body.kit',
         h('div.kit-side', h('div.pilot', h('small', t('hangar.pilot')), h('b', s.name)), slotList()),
         h('div.bay2', dl.el, h('small.dim', t('hangar.turn')),
@@ -145,7 +143,8 @@ function view(app: App): HTMLElement {
           h('small.dim', isHand(sel) ? t('hangar.' + sel) : t('slot.' + sel)),
           ownedList(),
           card(),
-          h('button.btn.small', { 'data-act': 'salvageNormal', disabled: normals.length === 0, onclick: () => set(salvageAll(s, 'normal'), t('hangar.salvaged', { n: scrap })) }, glyph('scrap', 14), ' ', t('hangar.salvageNormal', { n: normals.length })),
+          // Teil 3.1a (R7, R13): no salvage by hand; units over the collection cap become scrap after a mission
+          h('small.dim.cap-hint', t('hangar.capHint')),
         ),
       ),
     );

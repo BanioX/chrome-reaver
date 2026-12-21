@@ -1,3 +1,4 @@
+import { wornUnit } from '../../src/data/units';
 import { describe, expect, it } from 'vitest';
 import { TEAR_LAND } from '../../src/data/balance';
 import { mkWorld, run } from './helpers';
@@ -9,7 +10,7 @@ import { ABILITY_FLAGS, enemyRef } from '../../src/core/types';
 import { perfectDodge } from '../../src/core/combat/dodge';
 import { ENEMY_IDS, variantsOf } from '../../src/data/enemies';
 import { lootCtx, rollItem } from '../../src/core/loot';
-import { rarityRank, validateItem } from '../../src/core/items';
+import { validateItem } from '../../src/core/items';
 import { Rng } from '../../src/core/rng';
 import { FieldLoot } from '../../src/core/fieldloot';
 import { addPosture } from '../../src/core/combat/posture';
@@ -92,7 +93,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     }
   });
 
-  it('a tear lays the worn item into the field (base and maker equal, elite at least rare) and walking over takes it', () => {
+  it('a tear lays the worn item into the field (base and maker equal, the worn fixed unit) and walking over takes it', () => {
     const w = mkWorld();
     const p = w.player;
     const loot = new FieldLoot(lootCtx('scrapyard', 1, 1), {}, new Rng(9));
@@ -109,7 +110,7 @@ describe('wire: worn gear, drops into the field, field swap', () => {
     const s = items[0].seed!;
     expect(s.base).toBe(worn.base);
     expect(s.maker).toBe(worn.maker);
-    expect(rarityRank(s.rarity)).toBeGreaterThanOrEqual(rarityRank('rare'));
+    expect(s.unit).toBe(wornUnit(worn.base, worn.maker)!.id);
     // walk over it (after the finisher)
     run(w, 90);
     expect(items[0].alive).toBe(true);

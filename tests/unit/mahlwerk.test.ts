@@ -153,7 +153,7 @@ describe('Mahlwerk: weak points', () => {
 });
 
 describe('Mahlwerk: tears', () => {
-  it('tearing the claw removes the sweeps and drops a rare part', () => {
+  it('tearing the claw removes the sweeps and drops its fixed unit', () => {
     const { s, b } = bossRoom(3);
     const rt = b.bossRt!;
     for (let i = 0; i < 100 && rt.mode !== 'stagger'; i++) poke(s.world, b, 0, 20);
@@ -162,7 +162,7 @@ describe('Mahlwerk: tears', () => {
     run(s, 30);
     const arms = s.world.fieldItems.filter((q) => q.alive && q.seed?.base === 'ferrox_arms');
     expect(arms.length).toBe(1);
-    expect(['rare', 'legendary']).toContain(arms[0].seed!.rarity);
+    expect(arms[0].seed!.unit).toBe('press_arms');
     const atks = new Set<string>();
     run(s, 60 * 40, idle, () => { if (rt.mode === 'windup') atks.add(rt.atk); });
     expect(atks.has('sweep')).toBe(false);

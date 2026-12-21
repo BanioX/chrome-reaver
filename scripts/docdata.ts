@@ -15,6 +15,9 @@ import { AFFIX_IDS } from '../src/data/elites';
 import { DROP_TABLES } from '../src/data/drops';
 import { FIRST_MISSION, FIRST_FIGHT, FIRST_ELITE, WAVE_MIX, ELITE_KINDS, KIND_WEIGHTS } from '../src/data/missions';
 import { describeMod } from '../src/core/mods';
+import { UNITS, unitCap } from '../src/data/units';
+import { findProp } from '../src/data/props';
+import { propValue } from '../src/core/items';
 import { ROOM_BUDGET, ROOM_GEN, DROP, LEGEND_PITY, PROP_COUNT, MAHLWERK, MAHLWERK_WEAK } from '../src/data/balance';
 import type { BaseDef, Rarity, Stats } from '../src/core/types';
 
@@ -52,7 +55,7 @@ export function makerTable(lang: Lang): string[] {
 }
 export function partTable(lang: Lang): string[] {
   return table(
-    [x(lang, 'Teil', 'Part'), x(lang, 'Platz', 'Slot'), x(lang, 'Hersteller', 'Maker'), x(lang, 'Grundwerte (GS 1)', 'Base stats (IL 1)'), x(lang, 'Beschreibung', 'Description')],
+    [x(lang, 'Teil', 'Part'), x(lang, 'Platz', 'Slot'), x(lang, 'Hersteller', 'Maker'), x(lang, 'Grundwerte', 'Base stats'), x(lang, 'Beschreibung', 'Description')],
     BASES.filter((b) => b.slot !== 'melee' && b.slot !== 'ranged').map((b) => [T(lang, `w.${b.id}`), T(lang, `slot.${b.slot}`),
       b.family && MAKERS.some((m) => m.id === b.family) ? T(lang, `mk.${b.family}`) : '–', stats(lang, b.stats), T(lang, `w.${b.id}.desc`)]),
   );
@@ -87,6 +90,30 @@ export function signatureTable(lang: Lang): string[] {
   );
 }
 
+/**
+ * Feste Einheiten (Teil 3.1a, R13): Name, Platz, Hersteller, Fähigkeiten, Effekt, woher. Keine Seltenheit, keine
+ * Stufe: jede Einheit hat immer dieselben Werte.
+ */
+export function unitTable(lang: Lang): string[] {
+  const from: Record<string, [string, string]> = { start: ['Start', 'Start'], worn: ['von Gegnern getragen', 'worn by enemies'], boss: ['Boss', 'Boss'] };
+  const fx = (u: (typeof UNITS)[number]): string => u.effect.map((e) => {
+    const d = findProp(e.prop);
+    return d ? `${statText(lang, d.stat, propValue(d, e.roll, u.power))}` : '';
+  }).filter(Boolean).join(', ') || '–';
+  const rows = UNITS.map((u) => {
+    const b = BASES.find((x) => x.id === u.base)!;
+    const kind = b.slot === 'melee' || b.slot === 'ranged' ? T(lang, `w.${b.id}`) : T(lang, `slot.${b.slot}`);
+    const abs = b.sig ? b.sig.abilities : u.abilities ?? [];
+    return [T(lang, `u.${u.id}`), kind, T(lang, `mk.${u.maker}`), abs.map((a) => abName(lang, a)).join(', ') || '–', fx(u), x(lang, ...from[u.from])];
+  });
+  return [
+    ...table([x(lang, 'Einheit', 'Unit'), x(lang, 'Art', 'Kind'), x(lang, 'Hersteller', 'Maker'), x(lang, 'Fähigkeiten', 'Abilities'), x(lang, 'Effekt', 'Effect'), x(lang, 'Woher', 'Source')], rows),
+    '',
+    x(lang, `Jeder Fund ist eine feste Einheit mit immer denselben Werten. Von jeder Waffe darfst du ${unitCap('melee')} Stück besitzen (eine je Hand), von allem anderen ${unitCap('head')}. Was darüber hinausgeht, wird nach dem Einsatz von selbst Schrott.`,
+      `Every find is a fixed unit with always the same values. You may own ${unitCap('melee')} of each weapon (one per hand) and ${unitCap('head')} of everything else. Anything beyond that turns into scrap after the mission by itself.`),
+  ];
+}
+
 /** Elite properties */
 export function affixTable(lang: Lang): string[] {
   return table([x(lang, 'Elite-Eigenschaft', 'Elite property'), x(lang, 'Wirkung', 'Effect')], AFFIX_IDS.map((a) => [T(lang, `affix.${a}`), T(lang, `affix.${a}.desc`)]));
@@ -96,7 +123,7 @@ export function affixTable(lang: Lang): string[] {
 export function dropTable(lang: Lang): string[] {
   const name: Record<string, [string, string]> = {
     enemy: ['Gegner besiegt', 'Enemy killed'], tear: ['Abriss', 'Tear'], eliteDeath: ['Elite besiegt', 'Elite killed'],
-    cache: ['Lager-Container', 'Cache container'], bossTear: ['Abriss am Boss', 'Boss tear'], boss: ['Boss besiegt', 'Boss killed'],
+    cache: ['Vorrats-Container', 'Cache container'], bossTear: ['Abriss am Boss', 'Boss tear'], boss: ['Boss besiegt', 'Boss killed'],
   };
   const rows = Object.values(DROP_TABLES).map((d) => {
     const all = Object.values(d.weights).reduce((a, b) => a + (b ?? 0), 0) || 1;

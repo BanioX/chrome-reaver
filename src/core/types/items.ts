@@ -80,6 +80,8 @@ export interface Item {
   /** phase 3: star-core uids, 0 = empty */
   sockets?: number[];
   locked?: boolean; reforged?: number; seen?: boolean;
+  /** feste Einheit (src/data/units.ts, Teil 3.1a): Name, Werte und Effekt kommen aus ihrer Zeile */
+  unit?: string;
 }
 
 /** Property definition (src/data/props.ts) */

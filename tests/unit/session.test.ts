@@ -77,7 +77,7 @@ describe('session: mission flow', () => {
     expect(s.layout.doors.filter((d) => d.side === 'exit')).toHaveLength(2);
   });
 
-  it('first mission: the cache in room 4 gives 3 items with a guaranteed legendary', () => {
+  it('first mission: the cache in room 4 gives 3 fixed units', () => {
     const s = Session.start(fresh(1, 'normal'));
     for (let r = 0; r < 3; r++) { clearRoom(s); takeDoor(s, 0); }
     expect(s.node.kind).toBe('cache');
@@ -88,7 +88,7 @@ describe('session: mission flow', () => {
     expect(s.interact()).toBe('container');
     const items = s.world.fieldItems.filter((q) => q.alive).map((q) => q.seed!);
     expect(items).toHaveLength(3);
-    expect(items.some((i) => i.rarity === 'legendary')).toBe(true);
+    expect(items.every((i) => !!i.unit && i.rarity === 'normal')).toBe(true);
     expect(s.interact()).not.toBe('container');
   });
 

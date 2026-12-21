@@ -33,16 +33,17 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 
 ## Begriffe (fest, in Anzeige, Wiki und Doku)
 
+Seit Teil 3.1a (E-081) gelten feste Einheiten statt Seltenheit (Zielbild R13): Seltenheit, Gegenstandsstufe, Güte, Eigenschaft, Legendäre Eigenschaft und Wirkstufe, Abdruck und Archiv, Rang, Sternkern und Gleichtakt, Satz, Leerkern, Legenden-Splitter, Kernstaub, Zerlegen, Umschmieden, Nachrüsten, Protokoll, Lager und Werkstatt sowie die vier Sekundärteile kommen in der Anzeige nicht mehr vor. Im Code leben `rarity`, `gs`, `quality`, `prop` und `legend` hinter der Naht `src/core/units.ts` weiter, bis Teil 3.1b aufräumt. Weitere Begriffe des Zielbilds: `docs/ZIELBILD-2027.md`, Abschnitt 12.
+
 | Deutsch | Englisch | Im Code |
 |---|---|---|
 | Rahmen | Frame | `frame` |
-| Platz (Primärteil, Sekundärteil) | Slot (primary, secondary part) | `slot` |
+| Platz | Slot | `slot` |
 | Nahkampfwaffe, Fernkampfwaffe | Melee weapon, Ranged weapon | `melee`, `ranged` |
 | Rechte Hand, Linke Hand, Faust (die leere Hand) | Right hand, Left hand, Fist | `handR`, `handL`, `fist` |
 | Handwechsel (Kette über beide Hände) | Hand swap | `handSwap` |
 | Geladener schwerer Hieb | Charged heavy | `heavyCharged` |
 | Kopf, Torso, Arme, Beine, Rücken, Kern | Head, Torso, Arms, Legs, Back, Core | `head`, `torso`, `arms`, `legs`, `back`, `core` |
-| Nervenchip, Herzpumpe, Synapse, Kühlkreis | Neural Chip, Heart Pump, Synapse, Coolant Loop | `chip`, `pump`, `synapse`, `coolant` |
 | Ladung | Charge | `charge` |
 | Haltung, Taumel | Posture, Stagger | `posture`, `stagger` |
 | Abriss-Finisher | Tear-off Finisher | `tearoff` |
@@ -53,26 +54,19 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 | Abwehr-Schichten: Schild, Panzer, Struktur | Defense layers: Shield, Armor, Structure | `shield`, `armor`, `structure` |
 | Schadensarten: Energie, Elektro, Kinetisch, Explosiv, Wucht, Thermisch, Korrosiv | Energy, Electric, Kinetic, Explosive, Impact, Thermal, Corrosive | `energy`, `electric`, `kinetic`, `explosive`, `impact`, `thermal`, `corrosive` |
 | Zustände: Brand, Schock, Frost, Korrosion, Erschütterung, Hack, Blutung | Burn, Shock, Frost, Corrosion, Concussion, Hack, Leak | `burn`, `shock`, `frost`, `corrosion`, `concussion`, `hack`, `leak` |
-| Seltenheit: Normal, Verstärkt, Selten, Legendär, Signatur, Satzteil, Uralt | Normal, Reinforced, Rare, Legendary, Signature, Set part, Ancient | `normal`, `reinforced`, `rare`, `legendary`, `signature`, `set`, `ancient` |
-| Gegenstandsstufe (GS) | Item level (IL) | `gs` |
-| Güte | Quality | `quality` |
-| Eigenschaft | Property | `prop` |
-| Legendäre Eigenschaft, Wirkstufe | Legendary property, Potency | `legend`, `tier` |
-| Abdruck, Archiv der Legenden | Imprint, Legend Archive | `imprint`, `archive` |
-| Rang, Rang-Übertrag | Rank, Rank transfer | `rank` |
-| Sternkern, Kern-Platz, Gleichtakt | Star Core, Core socket, Unison | `starcore`, `sync` |
-| Satz, Hersteller | Set, Maker | `set`, `maker` |
-| Schrott, Leerkern, Legenden-Splitter, Kernstaub, Credits | Scrap, Blank Core, Legend Shards, Core Dust, Credits | `scrap`, `blanks`, `shards`, `dust`, `credits` |
-| Zerlegen, Umschmieden, Nachrüsten | Salvage, Reforge, Refit | `salvage`, `reforge`, `refit` |
+| Einheit (feste Einheit), Effekt, Sammlung | Unit (fixed unit), Effect, Collection | `unit`, `effect`, `collection` |
+| Signatur (der Glanz einer Boss-Einheit) | Signature | `signature` |
+| Mk (Ausbaustufe, erst Version 1.0) | Mk | `mk` |
+| Hersteller | Maker | `maker` |
+| Schrott, Credits | Scrap, Credits | `scrap`, `credits` |
 | Einsatz, Raum, Tür, Zone | Mission, Room, Door, Zone | `mission`, `room`, `door`, `zone` |
 | Wächter, Boss, Elite, Kopfgeld | Guardian, Boss, Elite, Bounty | `guardian`, `boss`, `elite`, `bounty` |
-| Protokoll | Protocol | `protocol` |
 | Feldtausch | Field swap | `fieldSwap` |
 | Exo-Rahmen (Ult) | Exo-Frame (Ult) | `exo` |
 | Bedrohung | Threat | `threat` |
 | Einsatzbefehl, Peilsender, Boss-Jagd | Mission Order, Tracker, Boss Hunt | `order`, `tracker`, `hunt` |
 | Kodex, Meisterschaft, Kalibrierungsnetz | Codex, Mastery, Calibration Grid | `codex`, `mastery`, `calib` |
-| Hangar, Lager, Werkstatt, Bau (Loadout) | Hangar, Stash, Workshop, Build | `hangar`, `stash`, `workshop`, `build` |
+| Hangar (bis Teil 3.2, dann Werkbank), Bau (Loadout) | Hangar (until part 3.2, then Workbench), Build | `hangar`, `build` |
 
 Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache des Service Workers `reaver-vN`).
 
@@ -81,12 +75,12 @@ Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache de
 | Ordner | Inhalt |
 |---|---|
 | `src/core` | Logik ohne Phaser und DOM: Welt eines Raums (fester Tick), Kampf, Fähigkeiten, Schaden, Zustände, KI, Bosse, Wellen, Einsatz-Graph, Beute, Ausrüstung und Werte, Werkstatt, Spielstand, Bot |
-| `src/data` | Inhalte als Tabellen: Balance, Rahmen, Waffen, Fähigkeiten, Teile, Hersteller, Eigenschaften, Legenden, Sätze, Sternkerne, Gegner, Elite, Wächter, Bosse, Zonen, Protokolle … |
+| `src/data` | Inhalte als Tabellen: Balance, Rahmen, Waffen, Fähigkeiten, Teile, Hersteller, feste Einheiten (`units.ts`), Gegner, Elite, Wächter, Bosse, Zonen, Protokolle … |
 | `src/game` | Phaser-Szenen |
 | `src/render` | Darstellung: Sicht, Boden, Figuren, Licht, Partikel, Bildeffekte |
 | `src/art` | Voxel-Rezepte: Körperteile je Hersteller, Waffen, Gegner, Kulissen; Laufzeit-Atlas der Spielerfigur |
 | `src/audio` | Synthesizer, Geräusche, Musik in Ebenen |
-| `src/ui` | DOM-Oberfläche: Titel, Hangar, Lager, Werkstatt, HUD, Einstellungen |
+| `src/ui` | DOM-Oberfläche: Titel, Hangar, HUD, Einstellungen |
 | `src/input` | Tastatur, Maus, Gamepad, Touch |
 | `src/i18n` | Sprachtabellen Deutsch und Englisch |
 | `scripts` | Atlas, Marke, Simulation, Design-Dokument, Wiki, Screenshots, Trailer, Worker-Paket |

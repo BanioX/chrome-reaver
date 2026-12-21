@@ -15,10 +15,17 @@ import { findLegend } from '../data/legends';
 import { findProp } from '../data/props';
 import { isMaker } from '../data/makers';
 import { FRAMES } from '../data/frames';
+import { UNIT_SCRAP } from '../data/units';
 import { validateItem } from './items';
+import { scrapSurplusInto, unitOf, unitSeed } from './units';
 
-/** 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL` */
-export const SAVE_VERSION = 3;
+/**
+ * 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL`.
+ * 4: feste Einheiten (Zielbild R13, Teil 3.1a, E-081): jeder Fund wird zur nächsten Einheit seiner Art (`unit`),
+ *    Doppelte über der Grenze, Sekundärteile und Unbekanntes werden Schrott, Rang, Sternkerne, Archiv und Pity leer,
+ *    Leerkerne, Splitter und Kernstaub 1:1 in Schrott.
+ */
+export const SAVE_VERSION = 4;
 export const SETTINGS_VERSION = 6;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
@@ -175,7 +182,12 @@ export function sanitizeItem(raw: unknown): Item | null {
   if (typeof raw.reforged === 'number') it.reforged = num(raw.reforged, 0);
   if (typeof raw.set === 'string') it.set = raw.set;
   if (Array.isArray(raw.sockets)) it.sockets = raw.sockets.map((x) => num(x, 0));
-  return validateItem(it).length ? null : it;
+  // feste Einheit (Version 4): Werte, Effekt und Fähigkeiten kommen immer frisch aus der Tabelle
+  const u = unitOf({ base: it.base, maker: it.maker, gs: it.gs, unit: typeof raw.unit === 'string' ? raw.unit : undefined });
+  if (!u) return null;
+  const fixed: Item = { ...unitSeed(u), uid };
+  if (raw.seen === true) fixed.seen = true;
+  return validateItem(fixed).length ? null : fixed;
 }
 /** Version 2 had one weapon slot per kind; version 3 has two hands (old melee weapon right, old ranged weapon left) */
 const V2_SLOT: Record<string, EquipSlot> = { melee: 'handR', ranged: 'handL' };
@@ -243,7 +255,23 @@ export function migrate(raw: unknown, slot = 0): SaveData {
   const maxUid = s.stash.reduce((m, it) => Math.max(m, it.uid), 0);
   s.nextUid = Math.max(Math.round(num(s.nextUid, 1)), maxUid + 1);
   for (const k of ['credits', 'scrap', 'blanks', 'shards', 'dust'] as const) s[k] = Math.max(0, num(s[k], 0));
+  if (v < 4) toUnits(s, raw);
   return s;
+}
+/**
+ * Umzug auf feste Einheiten (Version 4, R13). sanitizeItem hat jeden Fund schon zur nächsten Einheit gemacht; hier:
+ * was dabei wegfiel (Sekundärteile, unbekannte Grundformen) wird Schrott, die Grenze der Sammlung gilt, und was nach
+ * R13 wegfällt, wird geleert (Leerkerne, Splitter und Kernstaub 1:1 in Schrott).
+ */
+function toUnits(s: SaveData, raw: Record<string, unknown>): void {
+  const kept = new Set(s.stash.map((i) => i.uid));
+  const lost = (Array.isArray(raw.stash) ? raw.stash : []).filter((r) => isObj(r) && !kept.has(num(r.uid, 0))).length;
+  s.scrap += lost * UNIT_SCRAP.unit + s.blanks + s.shards + s.dust;
+  s.blanks = 0; s.shards = 0; s.dust = 0;
+  for (const k of PRIMARY_SLOTS) s.rank[k] = 0;
+  s.starcores = []; s.archive = {}; s.pity = {};
+  for (const b of s.builds) b.cores = [];
+  scrapSurplusInto(s);
 }
 /**
  * Key bindings across versions. Before version 3 the phase-1 layout was saved (right mouse button dashed, F

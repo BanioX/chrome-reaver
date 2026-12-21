@@ -13,7 +13,7 @@ import { h } from '../dom';
 import { glyph } from '../glyphs';
 import { nav, type NavScope } from '../nav';
 import { t } from '../../i18n';
-import { deltaLine, deltaRows, edgeLine, itemIcon, itemName, powerPct, rarityTag } from '../itemui';
+import { deltaLine, deltaRows, edgeLine, effectLine, itemIcon, itemName, powerPct, unitTag } from '../itemui';
 
 export class OfferCard {
   readonly el: HTMLElement;
@@ -37,7 +37,7 @@ export class OfferCard {
     this.el.replaceChildren(
       itemIcon(s, 34),
       h('div.of-main',
-        h('div.of-top', h('b.of-name', itemName(s)), rarityTag(s.rarity), h('small.dim', t('slot.' + s.slot))),
+        h('div.of-top', h('b.of-name', itemName(s)), unitTag(s)),
         deltaLine(powerPct(o.cmp), o.better, o.worse)),
       h('div.of-key', keyEl(), h('small', clear ? t('card.compare') : t('card.equip'))),
     );
@@ -51,8 +51,8 @@ function side(title: string, c: CardItem | null): HTMLElement {
   const it = c.item;
   return h('div.cc-side', { 'data-r': it.rarity },
     h('small.dim', title),
-    h('div.cc-head', itemIcon(it, 48), h('div', h('b.cc-name', itemName(it)), h('div', rarityTag(it.rarity)),
-      h('small.dim', t('mk.' + it.maker) + ' · ' + t('card.gs', { n: it.gs }) + ' · ' + t('card.quality', { n: it.quality })))),
+    h('div.cc-head', itemIcon(it, 48), h('div', h('b.cc-name', itemName(it)), h('div', unitTag(it)))),
+    effectLine(it),
     c.abilities.length ? h('div.cc-abs', ...c.abilities.map((a) => h('span.cc-ab', t('ab.' + a + '.name')))) : null,
     c.legend ? h('p.cc-legend', { 'data-r': it.rarity }, c.legend) : null,
   );
@@ -76,7 +76,6 @@ export function openCompare(root: HTMLElement, card: CompareCard, pct: number, a
           h('button.btn' + (i ? '' : '.big.go'), { 'data-autofocus': i === 0 || undefined, 'data-act': i ? 'equip2' : 'equip', 'data-hand': hd, onclick: act(() => a.equip(hd)) }, glyph('check', 16), ' ', t('card.equip.' + hd)))
           : [h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'equip', onclick: act(() => a.equip()) }, glyph('check', 16), ' ', t('card.equip'))]),
         h('button.btn', { 'data-act': 'take', onclick: act(a.take) }, t('card.take')),
-        h('button.btn', { 'data-act': 'salvage', onclick: act(a.salvage) }, glyph('scrap', 16), ' ', t('card.salvage', { n: card.salvage.scrap })),
         h('button.btn.back', { 'data-act': 'close', onclick: act(a.close) }, t('ui.back')),
       ),
     ));

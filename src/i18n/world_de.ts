@@ -26,7 +26,7 @@ export const worldDe: Record<string, string> = {
   // hints of the first mission (design 4.1)
   'hint.hold': 'Halten = schwerer Hieb', 'hint.tear': 'Taumelnder Gegner + Nahkampf = Teil abreissen', 'hint.charge': 'Feuern verbraucht die Ladung, die der Nahkampf aufbaut',
   // rooms and doors
-  'room.fight': 'Kampf', 'room.elite': 'Elite', 'room.cache': 'Lager', 'room.boss': 'Boss', 'room.guardian': 'Wächter',
+  'room.fight': 'Kampf', 'room.elite': 'Elite', 'room.cache': 'Vorrat', 'room.boss': 'Boss', 'room.guardian': 'Wächter',
   'room.fieldshop': 'Feldwerkstatt', 'room.merchant': 'Händler', 'room.event': 'Ereignis', 'room.bounty': 'Kopfgeld',
   'reward.items': 'Gegenstand', 'reward.elite': 'Elite-Beute', 'reward.legend': 'Legendär', 'reward.credits': 'Credits', 'reward.scrap': 'Schrott', 'reward.boss': 'Boss-Beute',
   'room.clear': 'Raum gesäubert', 'room.locked': 'Tür verriegelt', 'cache.open': 'Container öffnen',

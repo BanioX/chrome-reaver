@@ -32,26 +32,30 @@ test('Hangar: Einsatz in einem Tipp, Abbruch zeigt das Ergebnis, Nochmal startet
   expect(errs).toEqual([]);
 });
 
-test('Hangar: Ausruesten aendert das Aussehen der Puppe, Zerlegen bringt Schrott', async ({ page }) => {
+test('Hangar: Ausruesten aendert das Aussehen der Puppe; feste Einheiten ohne Zerlegen-Knopf (Teil 3.1a)', async ({ page }) => {
   const errs = watch(page);
   await toHangar(page);
   // two finds in the stash: a hammer (melee) and a spare blade
   await page.evaluate(() => {
     const app = (window as unknown as RV).reaver.app as any, s = app.save;
     const blade = s.stash.find((i: any) => i.slot === 'melee');
-    s.stash.push({ ...blade, uid: s.nextUid++, base: 'hammer', rarity: 'rare' }, { ...blade, uid: s.nextUid++ });
+    s.stash.push({ ...blade, uid: s.nextUid++, base: 'hammer', unit: 'press_bolt', gs: 3, abilities: ['quake', 'leap_smash'] }, { ...blade, uid: s.nextUid++ });
     app.hangar();
   });
   const look0 = await page.locator('canvas.doll').getAttribute('data-look');
   await page.locator('[data-key="slot-handR"]').click();
-  await page.locator('.own-btn[data-r=rare]').click();
+  await page.locator('.own-btn', { hasText: 'Pressbolzen' }).click();
+  // the card names the unit, its kind and maker and its fixed effect; no rarity, item level or quality
+  await expect(page.locator('.item-card .cc-name')).toHaveText('Pressbolzen');
+  await expect(page.locator('.item-card .rtag')).toHaveText('Hammer · Ferrox');
+  await expect(page.locator('.item-card .cc-fx')).toContainText('Haltungsschaden');
+  await expect(page.locator('.item-card')).not.toContainText('GS ');
   await page.locator('.item-card [data-act=equip]').click();
   await expect.poll(() => page.locator('canvas.doll').getAttribute('data-look')).not.toBe(look0);
-  await expect(page.locator('.slot-btn[data-key=slot-handR] b')).toHaveText('Hammer');
-  // salvage all normal: the spare blade goes, scrap comes
-  const scrap0 = await page.evaluate(() => (window as unknown as RV).reaver.app.save.scrap);
-  await page.locator('[data-act=salvageNormal]').click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.app.save.scrap)).toBeGreaterThan(scrap0);
+  await expect(page.locator('.slot-btn[data-key=slot-handR] b')).toHaveText('Pressbolzen');
+  // no salvage by hand any more (R7, R13): the hint says what happens to units over the cap
+  await expect(page.locator('[data-act=salvage], [data-act=salvageNormal]')).toHaveCount(0);
+  await expect(page.locator('.cap-hint')).toBeVisible();
   expect(errs).toEqual([]);
 });
 
@@ -61,15 +65,16 @@ test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die
   await toHangar(page);
   await page.locator('.hangar-screen .btn.big').tap();
   await waitWorld(page);
-  // a rare blade lands at the feet of the player: the compact card shows at the top
+  // the unit Rostschneide lands at the feet of the player: the compact card shows at the top
   await page.evaluate(() => {
     const r = (window as unknown as RV).reaver as any, s = r.session, w = s.world, p = w.player;
     const it = s.save.stash.find((i: any) => i.slot === 'melee');
-    const seed = { ...it, rarity: 'rare', gs: it.gs + 2 }; delete seed.uid;
+    const seed = { ...it, unit: 'rust_edge', gs: 3, quality: 60, abilities: ['whirl_cut', 'leap_strike'] }; delete seed.uid;
     w.dropItem(seed, p.x + 6, p.y + 4);
   });
   await expect(page.locator('.h-offer.on')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.h-offer .rtag')).toContainText('Selten');
+  await expect(page.locator('.h-offer .of-name')).toHaveText('Rostschneide');
+  await expect(page.locator('.h-offer .rtag')).toContainText('Klinge · Ferrox');
   // tap on the card: the full compare card pauses the room
   await page.locator('.h-offer.on').tap();
   await expect(page.locator('.compare')).toBeVisible();
@@ -78,7 +83,7 @@ test('Handy quer (844 x 390, Touch): Feldtausch ueber die kompakte Karte und die
   expect(box && box.y >= 0 && box.y + box.height <= 390).toBe(true);
   await page.locator('.compare [data-act=equip]').tap();
   await expect(page.locator('.compare')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; const b = s.save.builds[s.save.activeBuild]; return s.save.stash.find((i: any) => i.uid === b.equip.handR)?.rarity; })).toBe('rare');
+  await expect.poll(() => page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; const b = s.save.builds[s.save.activeBuild]; return s.save.stash.find((i: any) => i.uid === b.equip.handR)?.unit; })).toBe('rust_edge');
   expect(await page.evaluate(() => (window as unknown as RV).reaver.scene.paused)).toBe(false);
   expect(errs).toEqual([]);
   await page.context().close();

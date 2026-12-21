@@ -19,6 +19,7 @@ import { isMaker } from '../data/makers';
 import { zoneDef } from '../data/zones';
 import { DROP_TABLES, ELITE_TEAR_MIN } from '../data/drops';
 import { rarityRank } from './items';
+import { pickUnit, unitSeed } from './units';
 
 // --- seeds and rng streams ---
 
@@ -139,6 +140,15 @@ const tierWeights: [number, number][] = LEGEND_TIER_WEIGHTS.map((w, i) => [i + 1
  * without duplicates; signature: the fixed ones), legend (legendary: potency 1..5; ancient: ANCIENT_TIER).
  */
 export function rollItem(spec: ItemSpec, ctx: LootCtx, rng: Rng): ItemSeed {
+  // Teil 3.1a (R13): ein Fund ist eine feste Einheit; der Würfel unten bleibt bis nach dem Fest hinter dieser Naht
+  if (!LEGACY_ROLL) return unitSeed(pickUnit(spec, ctx, rng));
+  return rollLegacyItem(spec, ctx, rng);
+}
+/** Alter Würfel (Seltenheit, Güte, Eigenschaften, Legenden); nur noch für Vergleichstests, nie im Spiel */
+export let LEGACY_ROLL = false;
+/** Tests: alten Würfel an- und ausschalten */
+export function setLegacyRoll(on: boolean): void { LEGACY_ROLL = on; }
+function rollLegacyItem(spec: ItemSpec, ctx: LootCtx, rng: Rng): ItemSeed {
   let rarity: Rarity = spec.rarity ?? rollRarity(RARITY_WEIGHTS.enemy, spec.minRarity ?? 'normal', rng);
   if (spec.minRarity) rarity = atLeast(rarity, spec.minRarity);
   const given = spec.base ? findBase(spec.base) : undefined;

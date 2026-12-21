@@ -77,7 +77,9 @@ export class MissionBot {
       // in the fight: an item close by while it is calm (no dash, dodge or finisher planned this tick)
       if (i.dash || i.attackP || p.state !== 'move') return i;
       if (this.judge(s, i)) return i;
-      const q = this.item(s, FIGHT_ITEM_R);
+      // a signature is worth the walk from anywhere in the room (Leitsatz: what the boss wears, you can have)
+      const near = this.item(s, FIGHT_ITEM_R);
+      const q = near ?? w.fieldItems.find((f) => f.alive && f.seed?.rarity === 'signature' && f.z <= 2 && !this.judged.has(f.seed)) ?? null;
       if (q && (q.seed!.rarity === 'signature' || q.seed!.rarity === 'legendary' || this.rnd() < 0.5)) {
         const v = this.bot.steer(w, q.x, q.y); i.mx = v[0]; i.my = v[1];
       }

@@ -21,7 +21,9 @@ import type { KitHand } from '../../core/types';
 import { JET, TEAR_PICK } from '../../data/balance';
 import { PARTS } from '../../data/enemies';
 import { enemyAt } from '../../core/actors';
-import { itemIcon, rarityTag } from '../itemui';
+import { itemIcon, unitTag } from '../itemui';
+import { wornUnit } from '../../data/units';
+import { findBase } from '../../data/bases';
 import type { ItemSeed } from '../../core/types';
 
 /** Glyph of a hand: gun = crosshair, empty hand = fist, any other weapon = blade */
@@ -356,9 +358,11 @@ export class Hud {
         const g = gi >= 0 ? e.gear[gi] : null;
         const c = el('pk', this.pickCards, 'button');
         c.dataset.k = String(k);
-        if (g) c.append(itemIcon({ base: g.base, maker: g.maker, rarity: g.rarity, slot } as unknown as ItemSeed, 64));
-        el('n', c).textContent = t('slot.' + slot);
-        if (g) c.append(rarityTag(e.elite && g.rarity === 'normal' ? 'rare' : g.rarity));
+        if (g) c.append(itemIcon({ base: g.base, maker: g.maker, rarity: g.rarity === 'signature' ? 'signature' : 'normal', slot } as unknown as ItemSeed, 64));
+        // Teil 3.1a: the card names the fixed unit this part is (Leitsatz), the slot below it
+        const u = g ? wornUnit(g.base, g.maker) : undefined;
+        el('n', c).textContent = u ? t('u.' + u.id) : t('slot.' + slot);
+        if (g) c.append(unitTag({ rarity: g.rarity === 'signature' ? 'signature' : 'normal', maker: g.maker, base: g.base, slot: findBase(g.base)?.slot ?? slot }));
         if (this.device !== 'touch') el('key', c).append(keyCap(this.keyName(AB[k]), this.device === 'pad'));
         c.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); onPick(k); });
       });

@@ -41,7 +41,7 @@ function preview(kind: RoomKind, rng: Rng): RewardPreview {
     case 'elite': return { kind: 'elite' };
     case 'cache': return { kind: 'items', n: 3 };
     case 'boss': return { kind: 'boss' };
-    case 'guardian': return { kind: 'legend' };
+    case 'guardian': return { kind: 'items' };
     default: {
       const k = rng.weighted<'items' | 'credits' | 'scrap'>([['items', FIGHT_PREVIEW.items], ['credits', FIGHT_PREVIEW.credits], ['scrap', FIGHT_PREVIEW.scrap]]);
       return k === 'items' ? { kind: 'items', slot: rng.pick(PREVIEW_SLOTS), n: 1 } : { kind: k };

@@ -12,6 +12,7 @@ import { SALVAGE_SCRAP, SALVAGE_SHARDS, STASH_CAP } from '../data/balance';
 import { dropRng, rollDrop } from './loot';
 import { rarityRank } from './items';
 import { emptyKitCtx } from './kit';
+import { scrapSurplusInto } from './units';
 
 const clone = (s: SaveDataV2): SaveDataV2 => structuredClone(s);
 const byUid = (s: SaveDataV2, uid: number): Item | undefined => s.stash.find((i) => i.uid === uid);
@@ -37,6 +38,7 @@ export function pickupItem(save: SaveDataV2, seed: ItemSeed): { save: SaveDataV2
   if (seed.legend) s.archive[seed.legend.id] = Math.max(s.archive[seed.legend.id] ?? 0, seed.legend.tier);
   if (seed.rarity === 'legendary') s.flags.firstLegend = 1;
   s.codex[`b:${seed.base}`] = (s.codex[`b:${seed.base}`] ?? 0) + 1;
+  if (seed.unit) s.codex[`u:${seed.unit}`] = (s.codex[`u:${seed.unit}`] ?? 0) + 1;
   return { save: s, uid };
 }
 /** Take a found item (see pickupItem) */
@@ -200,7 +202,7 @@ export function autoSalvageOverflow(save: SaveDataV2): SaveDataV2 {
     .sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || a.gs - b.gs || a.quality - b.quality || a.uid - b.uid);
   return salvage(save, cand.slice(0, over).map((i) => i.uid));
 }
-/** Mission over (win or death): finds and credits stay; result stored; overflow auto-salvaged lowest first */
+/** Mission over (win or death): finds and credits stay; result stored; units over the collection cap become scrap */
 export function finishRun(save: SaveDataV2, win: boolean): SaveDataV2 {
   const s = clone(save);
   const r = s.run;
@@ -211,6 +213,9 @@ export function finishRun(save: SaveDataV2, win: boolean): SaveDataV2 {
     s.last = { win, time: r.time, kills: r.kills, rank: '-', credits: r.credits, scrap: r.scrap };
   }
   s.flags.firstMission = 1;
+  // Teil 3.1a (R13): kein Lager mit Plätzen; was über die Grenze der Sammlung geht, wird von selbst Schrott
+  const sp = scrapSurplusInto(s);
+  if (s.last) s.last.scrap += sp.scrap;
   s.run = null;
-  return autoSalvageOverflow(s);
+  return s;
 }
