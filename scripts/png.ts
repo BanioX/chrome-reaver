@@ -17,3 +17,10 @@ export function encodePng(w: number, h: number, rgba: Uint8Array): Buffer {
   ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
+
+/** Verlustfreies WebP (Bildpunkte bleiben gleich, auch unter Alpha 0). Etwa 40 % kleiner als PNG (E-074). */
+export async function encodeWebp(w: number, h: number, rgba: Uint8Array): Promise<Buffer> {
+  const sharp = (await import('sharp')).default;
+  return sharp(Buffer.from(rgba.buffer, rgba.byteOffset, w * h * 4), { raw: { width: w, height: h, channels: 4 } })
+    .webp({ lossless: true, effort: 6, quality: 100, exact: true }).toBuffer();
+}

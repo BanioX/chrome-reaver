@@ -162,6 +162,13 @@ export function bakeCast(): { entries: CastEntry[]; manifest: CastManifest } {
   return { entries, manifest: { version: CAST_VERSION, atlas: 'cast', enemies, weapons, boss: BOSS_META, items: ITEM_META, props: PROP_META, data, res: { e: k, w: k, b: k } } };
 }
 
+/** 64-bit-FNV-artiger Kurz-Hash über die Bildpunkte (zwei 32-Bit-Läufe), nur zum Finden gleicher Bilder. */
+function hashPx(px: Uint32Array): string {
+  let a = 0x811c9dc5, b = 0x9747b28c;
+  for (let i = 0; i < px.length; i++) { const v = px[i]; a = Math.imul(a ^ v, 16777619); b = Math.imul(b + v, 0x85ebca6b) ^ (b >>> 13); }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
 /** Shelf-pack by group (enemy, boss, item + prop); enemy and boss start on fresh pages, props follow the items. */
 export function packCast(entries: CastEntry[], page = CAST_PAGE): PackedCast {
   const pages: Img[] = [];
@@ -173,12 +180,18 @@ export function packCast(entries: CastEntry[], page = CAST_PAGE): PackedCast {
     // props continue on the item pages (both are small)
     let pg: Img | null = null, cx = 0, cy = 0, rowH = 0;
     if (g === 'prop' && shared) { ({ pg, cy } = shared); cx = page; groupPages.prop.push(...groupPages.item); }
+    // Gleiche Bilder (gleiche Bildpunkte und Grösse) teilen sich einen Platz im Atlas (E-074), nur der Ankerpunkt bleibt je Name.
+    const same = new Map<string, { f: CastFrame; px: Uint32Array }>();
     for (const e of list) {
+      const key = `${e.img.w}x${e.img.h}:${hashPx(e.img.px)}`;
+      const twin = same.get(key);
+      if (twin && twin.px.every((v, i) => v === e.img.px[i])) { frames[e.name] = { ...twin.f, ax: Math.round(e.ax * 10) / 10, ay: Math.round(e.ay * 10) / 10 }; continue; }
       const w = e.img.w + 1, h = e.img.h + 1;
       if (pg && cx + w > page) { cx = 0; cy += rowH; rowH = 0; }
       if (!pg || cy + h > page) { pg = new Img(page, page); pages.push(pg); groupPages[g].push(pages.length - 1); cx = 0; cy = 0; rowH = 0; }
       for (let y = 0; y < e.img.h; y++) pg.px.set(e.img.px.subarray(y * e.img.w, (y + 1) * e.img.w), (cy + y) * page + cx);
       frames[e.name] = { p: pages.length - 1, x: cx, y: cy, w: e.img.w, h: e.img.h, ax: Math.round(e.ax * 10) / 10, ay: Math.round(e.ay * 10) / 10 };
+      same.set(key, { f: frames[e.name], px: e.img.px });
       cx += w; rowH = Math.max(rowH, h);
     }
     if (g === 'item' && pg) shared = { pg, cy: cy + rowH };
