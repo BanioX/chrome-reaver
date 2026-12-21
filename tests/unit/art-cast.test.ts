@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bakeCast, packCast, manifestNames, ENEMY_PAGES, CAST_PAGE } from '../../src/art/cast';
+import { bakeCast, packCast, manifestNames, groupMiB, CAST_MIB, CAST_PAGE } from '../../src/art/cast';
 import { USE } from '../../src/art/anims';
 
 const { entries, manifest } = bakeCast();
@@ -14,8 +14,8 @@ describe('cast atlas (KILN units, boss, items, props)', () => {
     expect(new Set(entries.map((e) => e.name)).size).toBe(entries.length);
   });
 
-  it('keeps enemy frames on at most two pages, each group on its own pages', () => {
-    expect(packed.groupPages.enemy.length).toBeLessThanOrEqual(ENEMY_PAGES);
+  it('keeps every group inside its memory budget in MiB, each group on its own pages (E-073)', () => {
+    for (const g of ['enemy', 'boss', 'item', 'prop'] as const) expect(groupMiB(packed, g)).toBeLessThanOrEqual(CAST_MIB[g]);
     for (const e of entries) expect(packed.groupPages[e.group]).toContain(packed.frames[e.name].p);
     for (const pg of packed.pages) expect(pg.w).toBeLessThanOrEqual(CAST_PAGE);
   });

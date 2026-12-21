@@ -271,7 +271,7 @@ function softLight(diag: number, r: { x0: number; y0: number; x1: number; y1: nu
  * and `crease` > 0, the far side of a depth edge inside the figure is inked too (plate and part lines). Returns the
  * new image and the crop offset relative to the input.
  */
-export function inkTrim(src: Img, rgb: number, t: number, depth?: Int16Array, column?: Int32Array, modelW = 0, cut = -1, crease = 0): { img: Img; ox: number; oy: number } {
+export function inkTrim(src: Img, rgb: number, t: number, depth?: Int16Array, column?: Int32Array, modelW = 0, cut = -1, crease = 0, edge = 0): { img: Img; ox: number; oy: number } {
   const W = src.w, H = src.h, s = src.px;
   const P = t + 1;
   const w = W + 2 * P, h = H + 2 * P;
@@ -285,12 +285,19 @@ export function inkTrim(src: Img, rgb: number, t: number, depth?: Int16Array, co
   const disc: number[] = [];
   for (let dy = -t; dy <= t; dy++) for (let dx = -t; dx <= t; dx++) if (dx * dx + dy * dy <= r2) disc.push(dy * w + dx);
   const cutOn = !!depth && cut >= 0;
+  // edge light (Teil 1.3): body pixels within `edge` px of an emitting edge pixel, lifted once
+  const lit = edge > 0 ? new Uint8Array(w * h) : null;
+  const e2 = (edge - 0.5) * (edge - 0.5);
+  const ring: number[] = [];
+  if (lit) for (let dy = -edge; dy <= edge; dy++) for (let dx = -edge; dx <= edge; dx++) if (dx * dx + dy * dy <= e2) ring.push(dy * w + dx);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const j = (y + P) * w + x + P;
     if (!a[j] || (a[j - 1] && a[j + 1] && a[j - w] && a[j + w])) continue;
     if (cutOn) { const z = depth![y * W + x]; if (z >= 0 && z < cut) continue; }
     for (let k = 0; k < disc.length; k++) { const q = j + disc[k]; if (!a[q]) d[q] = oc; }
+    if (lit) for (let k = 0; k < ring.length; k++) { const q = j + ring[k]; if (a[q]) lit[q] = 1; }
   }
+  if (lit) for (let q = 0; q < lit.length; q++) if (lit[q]) d[q] = edgeLight(d[q]);
   if (crease > 0 && depth && column && modelW > 0) {
     // the pixel lies behind a neighbour whose surface point is far away in the model (another part in front)
     const ct = Math.max(1, Math.round(t / 2));
@@ -314,6 +321,18 @@ export function inkTrim(src: Img, rgb: number, t: number, depth?: Int16Array, co
   }
   const tr = big.trim(1);
   return { img: tr.img, ox: tr.ox - P, oy: tr.oy - P };
+}
+
+/** light steel of the edge light; how much a dark pixel moves towards it (a light one barely moves) */
+const EDGE = { r: 0xd4, g: 0xdb, b: 0xe2, amt: 0.62, dark: 170 } as const;
+/** Edge light of one pixel (ABGR): dark surfaces lift towards light steel, light ones stay. */
+export function edgeLight(c: number): number {
+  const r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255;
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const k = EDGE.amt * Math.max(0, Math.min(1, 1 - l / EDGE.dark));
+  if (k <= 0) return c;
+  const m = (v: number, t: number) => Math.round(v + (t - v) * k);
+  return ((c & 0xff000000) | (m(b, EDGE.b) << 16) | (m(g, EDGE.g) << 8) | m(r, EDGE.r)) >>> 0;
 }
 
 /** Outline on the scratch image inside the touched rectangle (+1), opaque mask = depth >= 0. Returns grown rect. */

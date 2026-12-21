@@ -123,11 +123,11 @@ export class Debris {
     }
   }
   /** Teil eines Bildes (cx,cy,cw,ch im Bild) fliegt weg */
-  spawn(frame: string, x: number, y: number, z: number, crop: [number, number, number, number], vx: number, vy: number, vz: number, life: number, rs: number, tint: number, flick = 0, tex = ATLAS): void {
+  spawn(frame: string, x: number, y: number, z: number, crop: [number, number, number, number], vx: number, vy: number, vz: number, life: number, rs: number, tint: number, flick = 0, tex = ATLAS, scale = 1): void {
     const i = this.next; this.next = (this.next + 1) % this.n;
     const im = this.imgs[i];
     if (im.texture.key !== tex) im.setTexture(tex, frame); else im.setFrame(frame);
-    im.setCrop(crop[0], crop[1], crop[2], crop[3]).setVisible(true).setRotation(0).setAlpha(1).setTint(tint).setBlendMode(Phaser.BlendModes.NORMAL);
+    im.setCrop(crop[0], crop[1], crop[2], crop[3]).setScale(scale).setVisible(true).setRotation(0).setAlpha(1).setTint(tint).setBlendMode(Phaser.BlendModes.NORMAL);
     Object.assign(this.d[i], { x, y, z, vx, vy, vz, life, max: life, rs, flick });
   }
   update(dt: number, v: View): void {

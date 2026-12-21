@@ -7,19 +7,22 @@
 import { Vox, col, glow, hash3, type V3 } from '../voxel';
 import { P } from '../palette';
 import { OFF } from '../parts/style';
-import { renderStackTrimmed } from '../raster';
+import type { renderStackTrimmed } from '../raster';
 import { poseInto, projectRel, type FigRig } from '../figure';
-import { INK } from '../bake';
+import { renderBody } from '../bake';
+import { ART_RES, voxAtRes } from '../hires';
 import { xy, type Add } from './types';
 
 export const DRONE_DIRS = 16;
 type Lights = 'off' | 'dim' | 'on' | 'hot';
+/** rust speckle of the old look; the round look (Teil 1.3) keeps the plates smooth */
+const rust = (x: number, y: number, z: number, seed: number, p: number): boolean => !ART_RES.round && hash3(x, y, z, seed) < p;
 const lit = (l: Lights, on: number, hot = on): number => (l === 'off' ? col(OFF) : l === 'dim' ? col(0x6a3014) : l === 'hot' ? glow(hot) : glow(on));
 
 /** Ram drone, front = +x. `l` = light level of prow, chevrons and thrusters. */
 function ramDrone(l: Lights, flame: number): Vox {
   const v = new Vox(30, 17, 11);
-  const plate = (x: number, y: number, z: number) => col(hash3(x, y, z, 7) < 0.12 ? P.rust : z > 6 ? P.graph3 : P.graph2);
+  const plate = (x: number, y: number, z: number) => col(rust(x, y, z, 7, 0.12) ? P.rust : z > 6 ? P.graph3 : P.graph2);
   // hull: tapered wedge
   for (let x = 5; x <= 21; x++) { const w = 3 + Math.round((x - 5) * 0.28); v.box(x, 8 - w, 2, x, 8 + w, 7, plate); }
   v.box(8, 4, 8, 19, 12, 8, col(P.graph4)); // spine plate
@@ -28,7 +31,7 @@ function ramDrone(l: Lights, flame: number): Vox {
   // chevrons pointing forward (charge direction)
   for (const cx of [11, 15, 19]) for (let k = 0; k <= 3; k++) { v.set(cx - k, 8 - k, 9, lit(l, P.hostile, P.molten)); v.set(cx - k, 8 + k, 9, lit(l, P.hostile, P.molten)); }
   // ram prow: heavy iron block with teeth, glowing edge
-  v.box(22, 1, 1, 25, 15, 8, (x, y, z) => col(hash3(x, y, z, 9) < 0.2 ? P.rust : P.graph4));
+  v.box(22, 1, 1, 25, 15, 8, (x, y, z) => col(rust(x, y, z, 9, 0.2) ? P.rust : P.graph4));
   for (let y = 1; y <= 15; y += 2) v.box(26, y, 2, 28, y, 7, col(P.steel));
   v.box(29, 2, 3, 29, 14, 6, lit(l, P.red, P.molten));
   v.box(26, 1, 4, 26, 15, 5, lit(l, P.hostileD, P.hostile));
@@ -96,13 +99,16 @@ function repairStates(): DroneState[] {
 
 export const DRONES: Record<string, () => DroneState[]> = { ram_drone: ramStates, repair_drone: repairStates };
 
-function shot(vox: Vox, rot: V3, lift: number, ang: number, pts: Record<string, V3>): { img: ReturnType<typeof renderStackTrimmed>['img']; ax: number; ay: number; pt: Record<string, [number, number]> } {
+function shot(src: Vox, rot: V3, lift0: number, ang: number, pts0: Record<string, V3>): { img: ReturnType<typeof renderStackTrimmed>['img']; ax: number; ay: number; pt: Record<string, [number, number]> } {
+  const k = ART_RES.k, vox = voxAtRes(src), lift = lift0 * k;
+  const pts: Record<string, V3> = {};
+  for (const [n, p] of Object.entries(pts0)) pts[n] = [p[0] * k, p[1] * k, p[2] * k];
   const R = Math.ceil(Math.hypot(vox.w, vox.d, vox.h) / 2) + 2;
   const S = 2 * R;
   const pivot: V3 = [vox.w / 2, vox.d / 2, vox.h / 2];
   const rig: FigRig = { parts: [{ name: 'b', vox, pivot, sockets: pts }], size: [S, S, S + lift], root: [R, R, R + lift - R + vox.h / 2] };
   const posed = poseInto(rig, { j: { b: rot } });
-  const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.35, cols: posed.cols });
+  const r = renderBody(posed.vox, ang, posed.cols, 0.35);
   const pt: Record<string, [number, number]> = {};
   for (const k of Object.keys(pts)) pt[k] = xy(projectRel(rig.size, ang, posed.points['b.' + k]));
   return { img: r.img, ax: r.ax, ay: r.ay, pt };

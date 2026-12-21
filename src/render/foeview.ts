@@ -13,7 +13,7 @@ import { USE } from '../art/anims';
 import { TAU } from '../core/math';
 import { t } from '../i18n';
 import { eliteNameKeys, AFFIX_COLOR } from '../data/elites';
-import { CAST, castMeta, castData, castFrame, castWeapon, castAnimLen, dirOf, hasCastKind } from './cast';
+import { CAST, castMeta, castData, castFrame, castWeapon, castAnimLen, castInv, dirOf, hasCastKind } from './cast';
 import { FOE } from './feel';
 
 /** wrecks kept on the floor (oldest is reused) */
@@ -102,7 +102,8 @@ export class FoeView {
     const dir = dirOf(e.face + rot, km.dirs);
     const [an, fr] = this.anim(e, i, mask, dt);
     const name = castFrame(e.def.id, e.variant, mask, an, fr, dir)!;
-    const s = e.scale || 1;
+    // s: image scale (world scale over the bake resolution); ws: world scale
+    const ws = e.scale || 1, s = ws * castInv(name);
     const slump = e.staggerT > 0;
     if (img.texture.key !== CAST) img.setTexture(CAST, name); else img.setFrame(name);
     img.setVisible(true).setPosition(sx, sy - z).setDepth(sy).setScale(s).setRotation(slump ? Math.sin(this.t * 3 + i) * 0.06 : 0)
@@ -122,15 +123,15 @@ export class FoeView {
     const gl = this.glow[i], rg = this.ring[i];
     if (e.elite || e.glow) {
       const col = e.affixes.length ? AFFIX_COLOR[e.affixes[0]] ?? FOE.col : FOE.col;
-      gl.setVisible(true).setPosition(sx, sy - z - 14 * s).setScale(s * 1.1).setDepth(sy - 0.1).setTint(col).setAlpha(0.55 + Math.sin(this.t * 4 + i) * 0.12);
-      rg.setVisible(true).setPosition(sx, sy).setScale(s).setTint(col).setAlpha(0.8);
+      gl.setVisible(true).setPosition(sx, sy - z - 14 * ws).setScale(ws * 1.1).setDepth(sy - 0.1).setTint(col).setAlpha(0.55 + Math.sin(this.t * 4 + i) * 0.12);
+      rg.setVisible(true).setPosition(sx, sy).setScale(ws).setTint(col).setAlpha(0.8);
     } else { if (gl.visible) gl.setVisible(false); if (rg.visible) rg.setVisible(false); }
     // kamikaze lamp: lit for a moment after every beep
     const lp = this.lamp[i], bp = data?.pt?.blink;
     if (bp && this.t - this.beepAt[i] < BLINK_T) lp.setVisible(true).setPosition(sx + bp[0] * s, sy - z + bp[1] * s).setDepth(sy + 0.2).setScale(0.9 + e.beepT * 0);
     else if (lp.visible) lp.setVisible(false);
     const top = data?.pt?.top;
-    return top ? -top[1] * s : 26 * s;
+    return top ? -top[1] * s : 26 * ws;
   }
 
   /** Hide the extra images of a slot (enemy gone or off screen) */
@@ -176,7 +177,7 @@ export class FoeView {
       const name = k.t < DEATH_T && n > 0 ? castFrame(k.kind, k.variant, k.mask, 'death', Math.floor((k.t / DEATH_T) * n), k.dir) : castFrame(k.kind, k.variant, k.mask, 'wreck', 0, k.dir);
       if (!name) continue;
       // wrecks lie under the living (depth of the floor decals), the dying fall at their own depth
-      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(1).setTint(k.t < DEATH_T ? 0xffffff : WRECK.tint);
+      k.img.setVisible(true).setFrame(name).setPosition(sx, sy).setScale(k.scale * castInv(name)).setDepth(k.t < DEATH_T ? sy : this.depthDecal + 4 + sy * 1e-3).setAlpha(1).setTint(k.t < DEATH_T ? 0xffffff : WRECK.tint);
       // a wreck reads as a wreck: scorch under it, embers and a thin smoke trail for a while
       if (k.t >= DEATH_T) this.smoke(gFx, k, sx, sy);
     }

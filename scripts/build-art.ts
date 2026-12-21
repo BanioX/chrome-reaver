@@ -15,7 +15,7 @@ import { P } from '../src/art/palette';
 import { bakeSet, setsFor } from '../src/art/bake';
 import { lookKey } from '../src/art/look';
 import { STARTER_LOOK } from '../src/art/looks';
-import { bakeCast, packCast, usedHeight, ENEMY_PAGES } from '../src/art/cast';
+import { bakeCast, packCast, usedHeight, groupMiB, CAST_MIB } from '../src/art/cast';
 
 const OUT = 'public/assets/gen';
 const PAGE = 2048;
@@ -137,12 +137,15 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
 
 // ---------------------------------------------------------------- Besetzung (KILN-Einheiten, Boss, Gegenstaende, Halle)
 // Eigener Multi-Atlas "cast" (cast<N>.png + cast.json, Phaser JSONHash) und das Manifest castmeta.json
-// (Namen, Varianten, Masken, Bilddaten). Gegnerbilder liegen auf hoechstens ENEMY_PAGES Seiten.
+// (Namen, Varianten, Masken, Bilddaten). Jede Gruppe bleibt im Speicherrahmen CAST_MIB (Teil 1.3, E-073).
 {
   const t1 = Date.now();
   const { entries: ce, manifest } = bakeCast();
   const packed = packCast(ce);
-  if (packed.groupPages.enemy.length > ENEMY_PAGES) throw new Error(`Gegnerbilder auf ${packed.groupPages.enemy.length} Seiten (hoechstens ${ENEMY_PAGES})`);
+  for (const g of ['enemy', 'boss', 'item', 'prop'] as const) {
+    const m = groupMiB(packed, g);
+    if (m > CAST_MIB[g]) throw new Error(`Besetzung, Gruppe ${g}: ${m.toFixed(1)} MiB (hoechstens ${CAST_MIB[g]} MiB)`);
+  }
   for (const f of readdirSync(OUT)) if (/^cast\d+\.png$/.test(f)) unlinkSync(join(OUT, f));
   const tex = packed.pages.map((pg, pi) => {
     const hh = usedHeight(packed, pi);
@@ -155,7 +158,7 @@ fx('arrow', 8, 8, (c) => { c.lineTo(1, 1, 6, 4, 0xffffff); c.lineTo(6, 4, 1, 7, 
   });
   writeFileSync(join(OUT, 'cast.json'), JSON.stringify({ textures: tex, meta: { app: 'chrome-reaver build-art cast' } }));
   writeFileSync(join(OUT, 'castmeta.json'), JSON.stringify({ sig, ...manifest, pages: tex.map((t) => t.size), groupPages: packed.groupPages }));
-  console.log(`Besetzung: ${ce.length} Bilder auf ${packed.pages.length} Seiten (Gegner ${packed.groupPages.enemy.length}: ${packed.groupPages.enemy.map((p) => `${tex[p].size.w}x${tex[p].size.h}`).join(', ')}) in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
+  console.log(`Besetzung: ${ce.length} Bilder auf ${packed.pages.length} Seiten (Gegner ${packed.groupPages.enemy.length}, ${groupMiB(packed, 'enemy').toFixed(1)} MiB; Boss ${packed.groupPages.boss.length}, ${groupMiB(packed, 'boss').toFixed(1)} MiB) in ${((Date.now() - t1) / 1000).toFixed(2)} s`);
 }
 
 // ---------------------------------------------------------------- Packen (Regal-Verfahren)

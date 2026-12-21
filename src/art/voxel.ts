@@ -112,6 +112,11 @@ export interface StackOpts {
   ink?: number;
   /** Bildprobe: Tusche auch innen an Tiefenkanten (Abstand im Modell in Voxeln, 0 = aus) */
   crease?: number;
+  /**
+   * Teil 1.3 (E-073): Kantenlicht, Breite in Pixeln innen am Umriss (0 = aus): dunkle Flaechen werden dort zum
+   * hellen Stahl hin aufgehellt, helle bleiben fast gleich. Gebacken, nie zur Laufzeit.
+   */
+  edge?: number;
 }
 
 export interface StackResult {

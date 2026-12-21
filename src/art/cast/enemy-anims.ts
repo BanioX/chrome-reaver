@@ -71,7 +71,7 @@ export function enemyPoses(cls: EnemyClass): Record<EnemyAnim, Pose[]> {
       };
     }
     case '2h': { // slasher with hammer: slow overhead smash
-      const I: J = { torso: [20, 10, 0], head: [-20, -4, 0], armR: [0, -60, 12], melee: [10, -85, 0], armL: [0, -55, 28] };
+      const I: J = { torso: [16, 10, 0], head: [-16, -4, 0], armR: [0, -36, 34], melee: [-10, 58, 0], armL: [0, -34, -22] };
       return {
         idle: idle(I), ...c,
         move: move((i) => ({ ...I, torso: [16 - 4 * swing(i), 14, 0] }), [0, 8, 0], 30),
@@ -88,7 +88,7 @@ export function enemyPoses(cls: EnemyClass): Record<EnemyAnim, Pose[]> {
     }
     case 'gun1h':
     case 'armgun': { // gunner: keeps distance and strafes; windup = gun up and steady, attack = recoil
-      const I: J = { torso: [-10, 4, 0], head: [8, -4, 0], armR: [0, -12, 14], armL: [0, -38, -8], ranged: [0, -20, 0] };
+      const I: J = { torso: [-10, 4, 0], head: [8, -4, 0], armR: [0, -12, 14], armL: [-10, -58, -30], ranged: [0, -8, 0] };
       const AIM: J = { torso: [28, 4, 0], head: [-24, -4, 0], armR: [0, -30, 28], armL: [-28, -90, 0], ranged: [0, 0, 0] };
       const kick = cls === 'armgun' ? 1.4 : 1;
       return {

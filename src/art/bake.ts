@@ -160,7 +160,7 @@ const probe = (): boolean => !!(ART_RES.stack.soft || (ART_RES.stack.ink ?? 1) >
 export function probeRender(vox: Posed['vox'], angle: number, cols: Posed['cols'], ao: number, cut = -1): Layer {
   const o = ART_RES.stack, t = o.ink ?? 1;
   const r = renderStackTrimmed(vox, angle, { ao, cols, soft: o.soft, wantDepth: true }, 1);
-  const k = inkTrim(r.img, INK, t, r.depth, r.column, vox.w, cut, o.crease ?? 0);
+  const k = inkTrim(r.img, INK, t, r.depth, r.column, vox.w, cut, o.crease ?? 0, o.edge ?? 0);
   return { img: k.img, ax: r.ax - k.ox, ay: r.ay - k.oy };
 }
 
@@ -199,7 +199,7 @@ function renderUpper(rig: FigRig, posed: Posed, angle: number): { front: Layer; 
   if (pr) {
     // Bildprobe: thick ink per layer, the hip seam (just above the waist) emits no ink
     const ink = (img: Img): Layer => {
-      const k = inkTrim(img, INK, ART_RES.stack.ink ?? 1, depth, column, W, waistZ + kLen(1), ART_RES.stack.crease ?? 0);
+      const k = inkTrim(img, INK, ART_RES.stack.ink ?? 1, depth, column, W, waistZ + kLen(1), ART_RES.stack.crease ?? 0, ART_RES.stack.edge ?? 0);
       return { img: k.img, ax: r.ax - k.ox, ay: r.ay - k.oy };
     };
     return { front: ink(r.img), back: back ? ink(back) : undefined };

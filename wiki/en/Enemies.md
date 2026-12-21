@@ -16,37 +16,37 @@ All enemies of the factory hall. Elites carry an extra trait and take more punis
 
 ### Slasher
 
-<img src="../img/e_slasher.png" alt="Slasher" width="68" height="136">
+<img src="../img/e_slasher.png" alt="Slasher" width="112" height="170">
 
 KILN melee unit. Wears a blade (quick double slash) or a hammer (slow overhead smash with a big area). Both can be parried just before they land.
 
 ### Gunner
 
-<img src="../img/e_gunner.png" alt="Gunner" width="114" height="150">
+<img src="../img/e_gunner.png" alt="Gunner" width="128" height="152">
 
 Keeps its distance and strafes. A laser line announces the pulse burst; the scatter arm fires a wide cone.
 
 ### Breaker Drone
 
-<img src="../img/e_ram_drone.png" alt="Breaker Drone" width="164" height="152">
+<img src="../img/e_ram_drone.png" alt="Breaker Drone" width="120" height="108">
 
 Rams in a straight line, announced by a warning line. If it hits a wall, it is stunned for a moment.
 
 ### Shield Guard
 
-<img src="../img/e_shield_guard.png" alt="Shield Guard" width="82" height="136">
+<img src="../img/e_shield_guard.png" alt="Shield Guard" width="128" height="172">
 
 Blocks from the front and turns slowly. Attack from behind, stagger it with posture damage or reflect shots into the shield.
 
 ### Kamikaze Puppet
 
-<img src="../img/e_kamikaze.png" alt="Kamikaze Puppet" width="90" height="150">
+<img src="../img/e_kamikaze.png" alt="Kamikaze Puppet" width="88" height="148">
 
 Runs in, beeps faster and faster and explodes. Destroyed early, its charge only hurts its own side.
 
 ### Repair Drone
 
-<img src="../img/e_repair_drone.png" alt="Repair Drone" width="144" height="148">
+<img src="../img/e_repair_drone.png" alt="Repair Drone" width="141" height="144">
 
 Repairs allies with a visible beam and keeps its distance. Take it out first.
 
@@ -94,7 +94,7 @@ Phases at 100, 66 and 33 % structure, none is skipped. Stagger 4 s. Phase 1: Hop
 
 ### Mahlwerk
 
-<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="306" height="324">
+<img src="../img/b_mahlwerk.png" alt="Mahlwerk" width="296" height="280">
 
 A KILN recycler on two treads with a grinder mouth in front. It waits in the Shredder Hall, where conveyor belts drag everything to the grinder at the back wall. Claw (left shoulder) and hopper (back) are free weak points: hits there fill their posture; when one breaks, it staggers and that part can be torn off. At one third you tear off its Shredder Fist, the signature, and finish it with it.
 

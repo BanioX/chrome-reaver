@@ -18,7 +18,7 @@ import type { FxEvent } from '../core/fx';
 import type { World } from '../core/world';
 import type { Enemy } from '../core/entities';
 import type { Renderer } from './renderer';
-import { CAST, castMeta, castPart, dirOf } from './cast';
+import { CAST, castMeta, castPart, castInv, dirOf } from './cast';
 import { FoeView } from './foeview';
 import { BossView, bossTornFrame } from './bossview';
 import { RARITY, RARITY_IDS, P } from '../art/palette';
@@ -51,6 +51,8 @@ const N = 6;
 interface Flight {
   img: Phaser.GameObjects.Image; rim: Phaser.GameObjects.Image;
   live: boolean; full: boolean; t: number; id: number; z0: number; scale: number; rimK: number;
+  /** world px per image px of the part's frame (castInv) */
+  inv: number;
   /** half width and height of the part's opaque content (px at scale 1) */
   cw: number; ch: number;
   x0: number; y0: number; x1: number; y1: number; col: number; spin: number; trailT: number;
@@ -95,7 +97,7 @@ export class CloseUp {
     const km = FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
     for (const i of [en.tears, en.tears - 1]) {
       const name = km && i >= 0 ? castPart(en.def.id, en.variant, i, dirOf(en.face + r.rot, km.dirs)) : null;
-      const c = name ? r.frameContent(name) : null;
+      const c = name ? worldContent(r, name) : null;
       if (c) h = Math.max(h, Math.hypot(c[2] - c[0], c[3] - c[1]) / 2 * partScale(c, TEAR_FX.full.scale) + 3);
     }
     return h;
@@ -155,6 +157,11 @@ export class CloseUp {
   }
 }
 /** biggest scale of a flying part: the wanted scale, less for a long part (TEAR_FX.maxSize), never under 1 */
+/** content box of a cast frame in world px (cast units are baked at res 2, castInv) */
+function worldContent(r: { frameContent(name: string): number[] | null }, name: string): number[] | null {
+  const c = r.frameContent(name), k = castInv(name);
+  return c && k !== 1 ? [c[0] * k, c[1] * k, c[2] * k, c[3] * k] : c;
+}
 const partScale = (c: number[], want: number): number => Math.max(1, Math.min(want, TEAR_FX.maxSize / Math.max(1, c[2] - c[0], c[3] - c[1])));
 function add(b: Box, x0: number, y0: number, x1: number, y1: number): void {
   b.x0 = Math.min(b.x0, x0); b.y0 = Math.min(b.y0, y0); b.x1 = Math.max(b.x1, x1); b.y1 = Math.max(b.y1, y1);
@@ -185,7 +192,7 @@ export class TearFx {
     for (let i = 0; i < N; i++) {
       const rim = sc.add.image(0, 0, CAST, 'm/normal').setVisible(false).setTintMode(Phaser.TintModes.FILL).setBlendMode(Phaser.BlendModes.ADD);
       const img = sc.add.image(0, 0, CAST, 'm/normal').setVisible(false);
-      this.fl.push({ img, rim, live: false, full: false, t: 0, id: -1, z0: 0, scale: 1, rimK: 1, cw: 8, ch: 8, x0: 0, y0: 0, x1: 0, y1: 0, col: 0xffffff, spin: 0, trailT: 0 });
+      this.fl.push({ img, rim, live: false, full: false, t: 0, id: -1, z0: 0, scale: 1, rimK: 1, inv: 1, cw: 8, ch: 8, x0: 0, y0: 0, x1: 0, y1: 0, col: 0xffffff, spin: 0, trailT: 0 });
     }
   }
 
@@ -227,7 +234,7 @@ export class TearFx {
     this.quietT = r.time + S.hold + S.fly + 0.1;
     r.hushTexts(q.x0, q.y0, q.x1, q.y1);
     // half size of the flying part at its biggest (rotating: the half diagonal of its content), for the label's spot
-    const cb = name ? r.frameContent(name) : null, sMax = cb ? partScale(cb, phone ? TEAR_FX.phone.scale : S.scale) : S.scale;
+    const cb = name ? worldContent(r, name) : null, sMax = cb ? partScale(cb, phone ? TEAR_FX.phone.scale : S.scale) : S.scale;
     const ps = cb ? Math.hypot(cb[2] - cb[0], cb[3] - cb[1]) / 2 * sMax + 3 : 18;
     this.placeLabel(e, col, S.text, full, x1, y1, z0, half, top, en ? en.elite : false, ps, S.hold + S.fly);
     r.addLight(e.x, e.y, full ? 130 : phone ? TEAR_FX.phone.light : 80, col, full ? 0.6 : phone ? 0.45 : 0.3);
@@ -248,7 +255,8 @@ export class TearFx {
     f.x0 = e.x; f.y0 = e.y; f.x1 = x1; f.y1 = y1;
     f.spin = (Math.cos(e.a) >= 0 ? 1 : -1) * (full ? 7 : 11);
     // the part turns about the centre of its content (the cast frame is padded)
-    const fs = r.frameSize(name) ?? [16, 16], c = cb ?? [-8, -8, 8, 8];
+    f.inv = castInv(name);
+    const fs = r.frameSize(name) ?? [16, 16], c = (name ? r.frameContent(name) : null) ?? [-8, -8, 8, 8];
     const ox = 0.5 + (c[0] + c[2]) / 2 / fs[0], oy = 0.5 + (c[1] + c[3]) / 2 / fs[1];
     f.cw = (c[2] - c[0]) / 2; f.ch = (c[3] - c[1]) / 2;
     f.img.setTexture(CAST, name).setOrigin(ox, oy).setVisible(false).setRotation(0).setAlpha(1);
@@ -338,10 +346,10 @@ export class TearFx {
       const a = k < 1 ? 1 : Math.max(0, 1 - (k - 1) * 4);
       // the part is drawn over the figures (it never hides behind the body it came from)
       const dep = Math.max(sy, v.vy(f.x0, f.y0), v.vy(this.w.player.x, this.w.player.y)) + 3;
-      f.img.setVisible(true).setPosition(sx, sy - z).setDepth(dep).setScale(sc).setRotation(rot).setAlpha(a);
+      f.img.setVisible(true).setPosition(sx, sy - z).setDepth(dep).setScale(sc * f.inv).setRotation(rot).setAlpha(a);
       // the rim: white on the hold, rarity colour in flight
       const hold = f.t < S.hold;
-      f.rim.setVisible(true).setPosition(sx, sy - z).setDepth(dep - 0.1).setScale(sc * (hold ? 1.1 : 1.25) * f.rimK).setRotation(rot)
+      f.rim.setVisible(true).setPosition(sx, sy - z).setDepth(dep - 0.1).setScale(sc * (hold ? 1.1 : 1.25) * f.rimK * f.inv).setRotation(rot)
         .setTint(hold ? 0xffffff : f.col).setAlpha(Math.min(1, a * (hold ? 0.55 : 0.85) * (f.rimK > 1 ? 1.2 : 1)));
       if (k > 0 && k < 1) {
         // trail in the rarity colour

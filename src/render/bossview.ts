@@ -10,7 +10,7 @@ import type { Enemy } from '../core/entities';
 import type { View } from './view';
 import { P } from '../art/palette';
 import { TAU } from '../core/math';
-import { CAST, castMeta, castData, dirOf } from './cast';
+import { CAST, castMeta, castData, castInv, dirOf } from './cast';
 import { FOE, BOSS_FX } from './feel';
 
 const PARTS = ['claw', 'hopper', 'fist'] as const;
@@ -74,7 +74,7 @@ export class BossView {
     const dir = dirOf(e.face + rot, this.dirs);
     const [st, f] = this.state(e, dt);
     const name = this.names[st]?.[f]?.[dir] ?? this.names.idle[0][dir];
-    const s = BOSS_FX.scale * (e.scale || 1);
+    const ws = BOSS_FX.scale * (e.scale || 1), s = ws * castInv(name);
     const rt = e.bossRt!;
     const shake = rt.mode === 'stagger' || rt.mode === 'phase' ? Math.sin(this.t * 40) * 1.2 : 0;
     if (img.texture.key !== CAST) img.setTexture(CAST, name); else img.setFrame(name);
@@ -89,7 +89,7 @@ export class BossView {
         .setDepth(sy + (o && o[2] ? -0.05 : 0.05)).setTint(img.tintTopLeft).setTintMode(img.tintMode).setAlpha(img.alpha);
     }
     const top = data?.pt?.top;
-    return top ? -top[1] * s + 10 : 40 * s;
+    return top ? -top[1] * s + 10 : 40 * ws;
   }
 
   /** Does a visible part image (claw, hopper, fist) drawn in front of depth `d` overlap the box x0..x1, y0..y1? */
@@ -144,7 +144,7 @@ export class BossView {
     if (!this.wreckOn) return;
     this.wt += dt;
     const sx = v.vx(this.wx, this.wy), sy = v.vy(this.wx, this.wy), m = castMeta()!.boss;
-    this.wreckImg.setVisible(true).setFrame(`b/${m.id}/wreck/0/${this.wdir}`).setPosition(sx, sy).setScale(BOSS_FX.scale)
+    this.wreckImg.setVisible(true).setFrame(`b/${m.id}/wreck/0/${this.wdir}`).setPosition(sx, sy).setScale(BOSS_FX.scale * castInv(`b/`))
       .setDepth(this.depthDecal + 4 + sy * 1e-3).setTint(this.wt < 0.6 ? 0xffb070 : 0x6a6e78);
   }
 

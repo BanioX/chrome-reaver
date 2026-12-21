@@ -12,9 +12,9 @@
 import { Vox, col, glow, hash3, type V3, type Pose } from '../voxel';
 import { P } from '../palette';
 import { OFF } from '../parts/style';
-import { renderStackTrimmed } from '../raster';
 import { poseInto, projectRel, type FigPart, type FigRig } from '../figure';
-import { INK } from '../bake';
+import { renderBody } from '../bake';
+import { ART_RES, voxAtRes } from '../hires';
 import { piece } from '../parts/registry';
 import { xy, type Add } from './types';
 
@@ -33,13 +33,16 @@ export function scaleVox(v: Vox, k: number): Vox {
   return o;
 }
 
+/** rust speckle of the old look; the round look (Teil 1.3) keeps the plates smooth */
+const rust = (x: number, y: number, z: number, seed: number, p: number): boolean => !ART_RES.round && hash3(x, y, z, seed) < p;
+
 const memo = new Map<string, Vox>();
-const once = (k: string, f: () => Vox): Vox => { let v = memo.get(k); if (!v) { v = f(); memo.set(k, v); } return v; };
+const once = (k0: string, f: () => Vox): Vox => { const k = k0 + (ART_RES.round ? '/r' : ''); let v = memo.get(k); if (!v) { v = f(); memo.set(k, v); } return v; };
 
 function hull(l: Look): Vox {
   return once(`hull/${JSON.stringify(l)}`, () => {
     const v = new Vox(42, 38, 26);
-    const plate = (x: number, y: number, z: number) => col(hash3(x, y, z, 3) < 0.04 ? P.rust : z > 19 ? P.steel : z > 12 ? P.graph4 : P.graph3);
+    const plate = (x: number, y: number, z: number) => col(rust(x, y, z, 3, 0.04) ? P.rust : z > 19 ? P.steel : z > 12 ? P.graph4 : P.graph3);
     // treads with moving cleats
     for (const [y0, y1] of [[0, 8], [29, 37]]) {
       v.box(2, y0, 0, 38, y1, 8, (x, _y, z) => col(z === 8 || z === 0 ? ((x + l.tread) % 4 < 2 ? P.graph4 : P.graph1) : P.graph1));
@@ -73,7 +76,7 @@ function claw(l: Look): Vox {
   return once(`claw/${l.clawHot}/${l.lights}`, () => {
     const v = new Vox(38, 18, 12);
     v.ell(4, 9, 6, 4, 4, 4, col(P.graph2)); // shoulder ball
-    v.box(5, 6, 3, 22, 11, 9, (x, y, z) => col(hash3(x, y, z, 5) < 0.12 ? P.rust : z > 7 ? P.graph4 : P.graph3)); // beam
+    v.box(5, 6, 3, 22, 11, 9, (x, y, z) => col(rust(x, y, z, 5, 0.12) ? P.rust : z > 7 ? P.graph4 : P.graph3)); // beam
     for (let x = 7; x <= 20; x++) if (((x >> 1) & 1) === 0) v.set(x, 6, 9, col(P.hazard)).set(x, 11, 9, col(P.hazard));
     v.box(22, 4, 2, 26, 13, 10, col(P.graph2)); // wrist block
     // two heavy prongs, opened in y and hooked inwards, hot inner edges
@@ -108,7 +111,7 @@ function fistArm(l: Look): Vox {
   return once(`farm/${l.lights}`, () => {
     const v = new Vox(16, 10, 10);
     v.ell(3, 5, 5, 3.6, 3.6, 3.6, col(P.graph2));
-    v.box(4, 2, 2, 15, 7, 7, (x, y, z) => col(hash3(x, y, z, 6) < 0.12 ? P.rust : P.graph3));
+    v.box(4, 2, 2, 15, 7, 7, (x, y, z) => col(rust(x, y, z, 6, 0.12) ? P.rust : P.graph3));
     v.box(8, 2, 7, 13, 7, 7, col(P.hazard));
     v.set(6, 5, 8, lamp(l, P.hostile));
     return v;
@@ -116,10 +119,13 @@ function fistArm(l: Look): Vox {
 }
 const FIST_K = 3;
 const fistPiece = () => piece('shredder_fist', 'weapon', { maker: 'ferrox', rarity: 'signature', hostile: true });
-const FIST = (): Vox => once('fist', () => scaleVox(fistPiece().vox, FIST_K));
+const FIST = (): Vox => once('fist' + ART_RES.tag, () => scaleVox(fistPiece().vox, FIST_K));
 /** pivot (the grip) and weak point (the middle of the grinder drum, 4.5 voxels behind the face) of the 3x model */
 const fistPivot = (): V3 => fistPiece().pivot.map((c) => c * FIST_K) as V3;
-const fistWeak = (): V3 => { const p = fistPivot(); return [(fistPiece().sockets.tip[0] - 4.5) * FIST_K, p[1], p[2]]; };
+const fistWeak = (): V3 => { const p = fistPivot(); return [(fistPiece().sockets.tip[0] - 4.5 * ART_RES.k) * FIST_K, p[1], p[2]]; };
+/** a point of the hand-built models at the current resolution (Teil 1.3) */
+const K = (p: V3): V3 => [p[0] * ART_RES.k, p[1] * ART_RES.k, p[2] * ART_RES.k];
+const KS = (s: Record<string, V3>): Record<string, V3> => { const o: Record<string, V3> = {}; for (const [n, p] of Object.entries(s)) o[n] = K(p); return o; };
 
 /** Body poses per state: [hull lean], claw, hopper, arm joints. */
 type J = Record<string, V3>;
@@ -147,16 +153,17 @@ export const BOSS_STATES: Record<string, Frame[]> = {
 };
 
 function rig(l: Look, draw: 'body' | BossPart): FigRig {
-  const S = 112;
+  const S = 112 * ART_RES.k;
   const d = (n: string) => draw === n || (draw === 'body' && n === 'hull');
+  const R = voxAtRes;
   const parts: FigPart[] = [
-    { name: 'hull', vox: hull(l), pivot: HULL_PIVOT, sockets: SOCK, draw: d('hull'), layer: 3 },
-    { name: 'claw', vox: claw(l), pivot: [4, 9, 6], parent: 'hull', socket: 'shoulderL', rest: [-30, 0, 0], sockets: { weak: [24, 8.5, 11], mid: [18, 9, 6] }, draw: d('claw'), layer: 4 },
-    { name: 'hopper', vox: hopper(l), pivot: HOPPER_PIVOT, parent: 'hull', socket: 'back', sockets: { weak: [9, 12, 4], mid: [9, 12, 7] }, draw: d('hopper'), layer: 4 },
-    { name: 'arm', vox: fistArm(l), pivot: [3, 5, 5], parent: 'hull', socket: 'shoulderR', rest: [30, 0, 0], sockets: { hand: [15, 5, 4.5], mid: [10, 5, 5] }, draw: d('fist'), layer: 4 },
+    { name: 'hull', vox: R(hull(l)), pivot: K(HULL_PIVOT), sockets: KS(SOCK), draw: d('hull'), layer: 3 },
+    { name: 'claw', vox: R(claw(l)), pivot: K([4, 9, 6]), parent: 'hull', socket: 'shoulderL', rest: [-30, 0, 0], sockets: KS({ weak: [24, 8.5, 11], mid: [18, 9, 6] }), draw: d('claw'), layer: 4 },
+    { name: 'hopper', vox: R(hopper(l)), pivot: K(HOPPER_PIVOT), parent: 'hull', socket: 'back', sockets: KS({ weak: [9, 12, 4], mid: [9, 12, 7] }), draw: d('hopper'), layer: 4 },
+    { name: 'arm', vox: R(fistArm(l)), pivot: K([3, 5, 5]), parent: 'hull', socket: 'shoulderR', rest: [30, 0, 0], sockets: KS({ hand: [15, 5, 4.5], mid: [10, 5, 5] }), draw: d('fist'), layer: 4 },
     { name: 'fist', vox: FIST(), pivot: fistPivot(), parent: 'arm', socket: 'hand', sockets: { weak: fistWeak() }, draw: d('fist'), layer: 5 },
   ];
-  return { parts, size: [S, S, 48], root: [S / 2, S / 2, 0] };
+  return { parts, size: [S, S, 48 * ART_RES.k], root: [S / 2, S / 2, 0] };
 }
 
 const angleOf = (d: number, n = BOSS_DIRS): number => (d / n) * Math.PI * 2;
@@ -182,19 +189,19 @@ export function bakeBoss(add: Add): void {
         const ang = angleOf(d);
         const br = rig(l, 'body');
         const posed = poseInto(br, p);
-        const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.4, cols: posed.cols });
+        const r = renderBody(posed.vox, ang, posed.cols, 0.4);
         const s = Math.sin(ang), c = Math.cos(ang);
         const depth = (q: V3) => (q[0] - br.size[0] / 2) * s + (q[1] - br.size[1] / 2) * c;
         const P2 = (n: string) => xy(projectRel(br.size, ang, posed.points[n]));
         const pt: Record<string, [number, number]> = { weak_claw: P2('claw.weak'), weak_hopper: P2('hopper.weak'), weak_fist: P2('fist.weak'), mouth: P2('hull.mouth'), top: P2('hull.top') };
         const hd = depth(posed.frames.hull.T);
         const parts: Record<string, [number, number, number]> = {};
-        for (const part of BOSS_PARTS) parts[part] = [0, 0, depth(posed.points[(part === 'fist' ? 'arm' : part) + '.mid']) - hd < -3 ? 1 : 0];
+        for (const part of BOSS_PARTS) parts[part] = [0, 0, depth(posed.points[(part === 'fist' ? 'arm' : part) + '.mid']) - hd < -3 * ART_RES.k ? 1 : 0];
         put({ name: `b/mahlwerk/${state}/${fi}/${d}`, img: r.img, ax: r.ax, ay: r.ay, data: { pt, parts } });
         for (const part of BOSS_PARTS) {
           const pr = rig(l, part);
           const pp = poseInto(pr, p);
-          const q = renderStackTrimmed(pp.vox, ang, { outline: INK, ao: 0.4, cols: pp.cols });
+          const q = renderBody(pp.vox, ang, pp.cols, 0.4);
           put({ name: `b/mahlwerk/${part}/${state}/${fi}/${d}`, img: q.img, ax: q.ax, ay: q.ay });
         }
       }
@@ -204,7 +211,7 @@ export function bakeBoss(add: Add): void {
   const wl: Look = { ...L0, lights: 'off' };
   for (let d = 0; d < BOSS_DIRS; d++) {
     const posed = poseInto(rig(wl, 'body'), { j: with_({ hull: [0, 10, 14] }), lift: -2 });
-    const r = renderStackTrimmed(posed.vox, angleOf(d), { outline: INK, ao: 0.4, cols: posed.cols });
+    const r = renderBody(posed.vox, angleOf(d), posed.cols, 0.4);
     put({ name: `b/mahlwerk/wreck/0/${d}`, img: r.img, ax: r.ax, ay: r.ay });
   }
   // torn parts, tumbling (8 angles)
@@ -212,7 +219,7 @@ export function bakeBoss(add: Add): void {
     const pr = rig(L0, part);
     const posed = poseInto(pr, { j: with_({ hull: [0, 0, 0], claw: [0, 50, 30], hopper: [0, 60, 20], arm: [0, 40, 30] }), lift: 4 });
     const ang = angleOf(d, 8);
-    const r = renderStackTrimmed(posed.vox, ang, { outline: INK, ao: 0.4, cols: posed.cols });
+    const r = renderBody(posed.vox, ang, posed.cols, 0.4);
     // anchor = the part's own centre (it flies on its own)
     const [mx, my] = projectRel(pr.size, ang, posed.points[(part === 'fist' ? 'arm' : part) + '.mid']);
     put({ name: `b/mahlwerk/torn/${part}/${d}`, img: r.img, ax: r.ax + mx, ay: r.ay + my });

@@ -6,9 +6,20 @@ import { Vox, col, glow, type V3 } from '../voxel';
 import { P } from '../palette';
 import { paint, OFF } from '../parts/style';
 import { LAYER, type Piece, type PartStyle } from '../parts/types';
+import { ART_RES, scalePiece } from '../hires';
 
 const cache = new Map<string, Piece>();
-const once = (k: string, f: () => Piece): Piece => { let p = cache.get(k); if (!p) { p = f(); cache.set(k, p); } return p; };
+/** Built once per setting; at k > 1 (Teil 1.3, Fassung D2) the piece is upscaled like every registry part. */
+const once = (k: string, f: () => Piece): Piece => {
+  const key = k + ART_RES.tag;
+  let p = cache.get(key);
+  if (!p) {
+    p = f();
+    if (ART_RES.k !== 1 || ART_RES.smooth) p = scalePiece(p, [ART_RES.k, ART_RES.k, ART_RES.k], ART_RES.smooth);
+    cache.set(key, p);
+  }
+  return p;
+};
 
 /** Front shield (held at the left hand): a tall slab with a furnace slit, maker-styled face. */
 export function shieldPiece(s: PartStyle): Piece {

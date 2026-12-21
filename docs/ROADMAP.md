@@ -6,7 +6,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 Ab dem 20.12.2026 gilt das Zielbild 2027 (`docs/ZIELBILD-2027.md`). Stand: Korrekturrunde 1 vom 21.12.2026 nach der Prüfung der Pläne; Entscheide E-060 bis E-068 in `docs/DECISIONS.md`. Die Phasen 3 bis 8 sind ersetzt durch die Pakete 0 bis 6 (mit 3b und 5a, die Zone als Karte und die Laden-Seite) des Zielbilds, mit kleinerem Umfang für die Demo (Steam Next Fest, Juni 2027) und Version 1.0. Version 1.0 wird nach der Demo mit den gemessenen Zahlen aus den Paketen 1 bis 4 neu geplant. Seit dem 20.12.2026 wird Version 1.0 ein Story-Spiel von etwa 5 Stunden mit festen Einheiten statt Seltenheit (Zielbild R12, R13; `docs/GESCHICHTE.md`, `docs/plan/STORYSPIEL-5H.md`).
 
-**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0, Teil 1.1 und Teil 1.2 sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071; Teil 1.2: E-072). Nächster Schritt: **Teil 1.3, sechs Gegner und Mahlwerk im neuen Aussehen** (Vorlage `docs/plan/UEBERGABE-PAKET-1.md`).
+**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0 und Paket 1 (Teile 1.1 bis 1.3) sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071; Teil 1.2: E-072; Teil 1.3: E-073). Nächster Schritt: **Paket 2, Teil 2.1 Zwei Hände, Kern** (Vorlage `docs/plan/UEBERGABE-PAKET-2.md`).
 
 Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abriss-Finisher, Lade-Rhythmus, erster Einsatz mit Boss und Signaturteil. Offen sind drei Punkte: die Spass-Prüfung durch den Besitzer, die Leistungsrunde für den Stresstest (das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht) und die Messung auf einem echten Handy. Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
@@ -68,7 +68,7 @@ Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abris
 Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig, wenn» aus dem Muss und etwas, das der Besitzer spielen oder ansehen kann. Ab Paket 2 zeigt jede Meldung ein Bild oder kurzes Video der Desktop-Fassung mit Gamepad. Reihenfolge der Pakete: 0, 1, 2, 3, 5a, 3b, 4, 5, 6.
 
 - [x] **Paket 0 Der Besitzer spielt** (Woche ab 21.12.2026, Tor 1): auf `main` seit 21.12.2026, Tor 1 als Annahme (E-069)
-- [ ] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen (erledigt am 21.12.2026, E-072, Messungen unten), 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder. Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve.
+- [x] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen (erledigt am 21.12.2026, E-072, Messungen unten), 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder (erledigt am 21.12.2026, E-073, Messungen unten).
 - [ ] **Paket 2 Zwei Hände** (18.01. bis 31.01.): 2.1 Kern, 2.2 Bild und Bedienung, 2.3 Kette, Ladung, Bot mit fünf Bauten. Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen.
 - [ ] **Paket 3 Feste Einheiten** (01.02. bis 14.02.): 3.1 Entwurf, altes Beute-System stilllegen, feste Einheiten (zwei Sitzungen), 3.2 Werkbank, 3.3 Meisterschaft bis Stufe 5.
 - [ ] **Paket 5a Laden-Seite** (01.02. bis 14.02., neben Paket 3): Namensprüfung, Bilder, Kurztext, Liste für den Besitzer; Konto, Name und jede Veröffentlichung entscheidet der Besitzer (Konto und Seite «Demnächst» bis 28.02., nur mit seinem Ja).
@@ -130,6 +130,26 @@ Gleicher Rechner wie Teil 1.1 (Cloud-Container, 4 Kerne, Chromium mit SwiftShade
 | Stresstest (120 Gegner, 600 Geschosse), Drossel 4x, zwei Läufe | 37,8/79,6, 25,9/56,1 ms | 33,2/68,9, 31,1/56,9 ms |
 
 Was die Zahlen sagen: Der Spar-Hebel kürzt den Teiletausch um rund das 3-fache; bei Drossel 4x steht das neue Bild nach rund 1 s (vorher 0,2 bis 0,6 s), Aktionen und Ganzkörper folgen nach weiteren rund 4 s und kommen bis dahin aus dem vorigen Aussehen. Die Bildzeit im Mittel bleibt im Budget von 16,7 ms (p50 9 bis 12 ms bei Drossel 4x). Die langsamsten Bilder (p95) liegen an diesem Rechner schon vorher über 16,7 ms (18 bis 24 ms) und mit D2 1 bis 5 ms höher (21 bis 29 ms), vor allem im Render (p95 8,8 bis 11,1 gegen 7,5 bis 9,9 ms): grössere Bilder, die verkleinert gezeichnet werden. Das Rauschen zwischen zwei Läufen derselben Fassung ist 3 bis 6 ms. Messen am echten Handy: Paket 6 (E-069). Spar-Hebel für später, falls das Handy es verlangt: Mipmaps oder eine halbierte Kopie für kleine Zoomstufen, weniger Richtungen für die Aktionen.
+
+### Teil 1.3 Gegner und Mahlwerk in D2: Messungen (21.12.2026)
+
+Gleicher Rechner wie Teil 1.1 und 1.2 (Cloud-Container, 4 Kerne, Chromium mit SwiftShader). «Vorher» ist `main` vor Teil 1.3 (df950fe: Null in D2, Gegner und Mahlwerk in A), im selben Lauf gemessen. Gegner und Mahlwerk werden in D2 gebacken und auf 1,5-fach verkleinert (E-073).
+
+| | vorher (A) | Teil 1.3 (D2, verkleinert auf 1,5) |
+|---|---|---|
+| Besetzung (`cast`): Bilder, Seiten | 8030, 4 | 8062, 7 |
+| Gegnerbilder (Einheiten, Waffen, Teile): Seiten, MiB RGBA | 2, 25,1 | 4, 56,5 (ganz in k = 2: 7 Seiten, 98,0) |
+| Mahlwerk: Seiten, MiB RGBA | 1, 12,9 | 2, 28,5 (ganz in k = 2: 4 Seiten, 49,8) |
+| Texturen der Besetzung im Spiel (aus Phaser gelesen) | 39,3 MiB | 86,3 MiB |
+| PNG der Besetzung (Download) | 4,3 MB | 17,2 MB; `dist` gesamt 15,8 → 28,7 MB |
+| Speicher im Browser nach dem Laden eines Kampfraums (`?play`, 844x390 Touch, Summe Pss aller Chromium-Prozesse, zwei Läufe) | 668, 676 MiB (GPU-Prozess 247, 250) | 769, 766 MiB (GPU-Prozess 295, 296) |
+| Schätzung Gegnerbilder und ein Boss: Demo (7 Arten) / Version 1.0 (etwa 20 Arten), hochgerechnet wie in Teil 1.1 (heutige Besetzung mal 7/4 bzw. 20/4) | 57 / 139 MiB | 127 / 311 MiB (ganz in k = 2: 222 / 540) |
+| `npm run art` gesamt (davon Besetzung) | 9,8 s (6,0 s) | rund 40 s (36 s) |
+| Bildzeit Handy-Modell, normaler Raum mit Bot (`npm run bench:frame -- --cases phone4 --hidden --scene bot`), Update+Render p50/p95, zwei Läufe | 6,7/15,3, 7,9/23,5 ms (Render 3,1/7,7, 3,4/10,0) | 7,1/24,7, 8,2/19,6 ms (Render 2,8/11,4, 3,7/8,7) |
+| Stresstest (120 Gegner, 600 Geschosse), Drossel 4x, zwei Läufe | 22,5/57,3, 21,7/65,3 ms | 20,8/38,0, 23,9/50,8 ms |
+| Kontrast am Umriss gegen jede Bodenart (`tests/unit/art-legible.test.ts`, Grenze 1,75:1) | 9 von 16 Figuren darunter (kleinster Wert 1,35, Schildwache in Eisen) | alle darüber (kleinster Wert 1,79) |
+
+Was die Zahlen sagen: Der Speicher ist der Preis des neuen Aussehens. Die Verkleinerung auf 1,5 spart 44 % gegenüber k = 2 (85 statt 148 MiB Textur) und ist im echten Massstab kaum zu sehen. Im Browser kostet Teil 1.3 rund 95 MiB mehr, davon rund 47 im GPU-Prozess (Texturen) und 23 im Seitenprozess (die entpackten PNG, die Phaser für einen Kontextverlust behält). Die Bildzeit bleibt im Rauschen (p50 im normalen Raum 7 bis 8 ms bei Drossel 4x, Budget 16,7 ms). Offen: das echte Handy (Paket 6); der grössere Download (die Grenze des Workers vor dem nächsten Ausrollen prüfen); `npm run art` dauert rund 30 s länger (die CI baut mit). Spar-Hebel, falls das Handy es verlangt: Gegnerbilder je Zone laden (ab Version 1.0 nötig), Mahlwerk erst vor dem Boss-Raum laden, die entpackten PNG nach dem Hochladen freigeben, Mahlwerk in 8 statt 16 Richtungen (rund 14 MiB weniger). Version 1.0 passt ohne Laden je Zone nicht in ein Handy.
 
 ### Ausgangswerte (Stand `2b57e58`, nachgezählt)
 

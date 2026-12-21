@@ -71,6 +71,21 @@ export function upscaleVox(v: Vox, kx: number, ky: number, kz: number, smooth: b
   return o;
 }
 
+const fine = new WeakMap<Vox, { tag: string; v: Vox }>();
+/**
+ * A hand-built model (drones, boss) at the current resolution: k-fold and smoothed, once per model and setting.
+ * Identity at k = 1 without smoothing.
+ */
+export function voxAtRes(v: Vox): Vox {
+  const r = ART_RES;
+  if (r.k === 1 && !r.smooth) return v;
+  const c = fine.get(v);
+  if (c && c.tag === r.tag) return c.v;
+  const o = upscaleVox(v, r.k, r.k, r.k, r.smooth);
+  fine.set(v, { tag: r.tag, v: o });
+  return o;
+}
+
 const sc = (p: V3, f: V3): V3 => [p[0] * f[0], p[1] * f[1], p[2] * f[2]];
 
 /** A piece at another scale: grid, pivot and sockets. */

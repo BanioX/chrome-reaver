@@ -6,6 +6,7 @@
 import { Vox } from '../voxel';
 import { cutBelow, mirrored, mirrorSockets, paint } from './style';
 import { LAYER, type Piece, type PartStyle, type Side } from './types';
+import { ART_RES } from '../hires';
 
 const RIVET = 0xb0b5bb;
 
@@ -91,9 +92,12 @@ export function ferroxPiece(piece: string, s: PartStyle, side: Side): Piece {
       const v = new Vox(5, 11, 11);
       v.box(1, 1, 0, 4, 9, 6, k.worn(pal.base, 51)); // tank
       v.box(1, 1, 6, 4, 9, 6, C(pal.baseL));
-      v.cyl(1.5, 2.5, 1.2, 4, 10, (_x, _y, z) => C(z === 10 ? pal.dark : pal.baseD)); // exhaust stacks
-      v.cyl(1.5, 8.5, 1.2, 4, 10, (_x, _y, z) => C(z === 10 ? pal.dark : pal.baseD));
-      v.box(0, 4, 2, 0, 6, 3, C(pal.stencil)); // stencil plate
+      // round look (Teil 1.3, E-073): the team light glows in the stack mouths and the back plate, so a figure in iron
+      // shows whom it belongs to from behind as well (Null cyan, KILN furnace orange)
+      const lit = !!ART_RES.round;
+      v.cyl(1.5, 2.5, 1.2, 4, 10, (_x, _y, z) => (z === 10 ? (lit ? k.team() : C(pal.dark)) : C(pal.baseD))); // exhaust stacks
+      v.cyl(1.5, 8.5, 1.2, 4, 10, (_x, _y, z) => (z === 10 ? (lit ? k.team() : C(pal.dark)) : C(pal.baseD)));
+      v.box(0, 4, 2, 0, 6, 3, lit ? k.team() : C(pal.stencil)); // stencil plate (round: team light)
       v.box(1, 1, 4, 1, 9, 4, k.trim(pal.dark));
       return { vox: v, pivot: [5, 5.5, 4], sockets: {}, layer: LAYER.back };
     }

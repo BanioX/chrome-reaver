@@ -37,7 +37,7 @@ import { dmgFont, bitmapable, DMG_SIZES } from './dmgfont';
 import { BossView, bossTornFrame } from './bossview';
 import { bossFx, suctionStreaks } from './bossfx';
 import { MAHLWERK_ATK } from '../data/balance';
-import { CAST, castPart, castMeta, dirOf } from './cast';
+import { CAST, castPart, castMeta, castInv, dirOf } from './cast';
 import { LootView } from './lootview';
 import { TearFx } from './tearfx';
 import type { Sfx, SfxOpts } from '../audio/api';
@@ -590,14 +590,14 @@ export class Renderer {
     const sp = TEAR.speed;
     if (en && BossView.has(en) && bit > 0) {
       const name = bossTornFrame(bit, 0), f = this.sc.textures.getFrame(CAST, name);
-      this.debris.spawn(name, x, y, z + 30, [0, 0, f.width, f.height], Math.cos(a) * sp * 1.4, Math.sin(a) * sp * 1.4, 300, TEAR.life * 1.4, TEAR.spin * 0.5, 0xffffff, 0, CAST);
+      this.debris.spawn(name, x, y, z + 30, [0, 0, f.width, f.height], Math.cos(a) * sp * 1.4, Math.sin(a) * sp * 1.4, 300, TEAR.life * 1.4, TEAR.spin * 0.5, 0xffffff, 0, CAST, castInv(name));
     }
     // cast units: the torn part as its own image (part index = tears done - 1)
     const km = en && FoeView.has(en) ? castMeta()?.enemies[en.def.id] : undefined;
     const name = km && en ? castPart(en.def.id, en.variant, Math.max(0, en.tears - 1), dirOf(en.face + this.rot, km.dirs)) : null;
     if (en && en.boss) { /* the boss part flew above */ } else if (name) {
       const f = this.sc.textures.getFrame(CAST, name);
-      this.debris.spawn(name, x, y, z + 10, [0, 0, f.width, f.height], Math.cos(a) * sp, Math.sin(a) * sp, 240, TEAR.life, TEAR.spin, 0xffffff, 0, CAST);
+      this.debris.spawn(name, x, y, z + 10, [0, 0, f.width, f.height], Math.cos(a) * sp, Math.sin(a) * sp, 240, TEAR.life, TEAR.spin, 0xffffff, 0, CAST, castInv(name));
     } else if (img && img.visible) {
       const f = img.frame, fw = f.width, fh = f.height;
       this.debris.spawn(f.name, x, y, z, [0, 0, fw, Math.max(4, Math.round(fh * 0.45))], Math.cos(a) * sp, Math.sin(a) * sp, 220, TEAR.life, TEAR.spin, 0xffffff, 0, img.texture.key);

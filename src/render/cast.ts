@@ -37,6 +37,15 @@ export function setCast(m: CastManifest): void {
   for (const f of m.items.frames) if (f.startsWith('g/')) { const k = f.slice(2, f.lastIndexOf('/')); (groundNames[k] ??= []).push(f); }
 }
 export const castMeta = (): CastManifest | null => man;
+/**
+ * World pixels per image pixel of a cast frame (Teil 1.3: units, their weapons and the boss are baked at res 2 and
+ * drawn at 1/2; items and props at 1). Per-frame data (points, grips, part offsets) is in image pixels: scale it
+ * with the image scale.
+ */
+export function castInv(name: string): number {
+  const r = man?.res?.[name[0]];
+  return r ? 1 / r : 1;
+}
 export const castData = (name: string): CastData | undefined => man?.data[name];
 export const hasCastKind = (kind: string): boolean => kind in enemyNames;
 

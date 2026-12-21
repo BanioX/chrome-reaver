@@ -3,7 +3,8 @@
  * manifest (design 3.6, 3.8, 3.9). Pure: build-art.ts writes the pages and JSON, the unit test runs it in Node.
  *
  * Packing: per group, frames sorted by height on shelves of PAGE x PAGE pages. Enemy frames (units, their
- * wrecks, torn parts and weapon images) come first and must fit on at most ENEMY_PAGES pages.
+ * wrecks, torn parts and weapon images) come first. Teil 1.3 (E-073): the limit is a GPU memory budget in MiB per
+ * group (RGBA of the used page heights), not a page count: CAST_MIB.
  */
 import { Img } from '../voxel';
 import { bakeHumanoids, bakeEnemyWeapons, HUMANOIDS, masksOf, variantGear, ENEMY_DIRS, type WeaponUse } from './enemies';
@@ -13,9 +14,12 @@ import { bakeBoss, BOSS_META } from './boss';
 import { bakeItems, ITEM_META } from './items';
 import { bakeProps, PROP_META } from './props';
 import type { CastData, CastEntry, CastGroup } from './types';
+import { ART_RES, withRes } from '../hires';
+import { CAST_RES } from '../nullres';
 
 export const CAST_PAGE = 2048;
-export const ENEMY_PAGES = 2;
+/** GPU memory budget per group in MiB (RGBA, used page heights; measured in docs/ROADMAP.md, Teil 1.3) */
+export const CAST_MIB: Record<CastGroup, number> = { enemy: 72, boss: 32, item: 4, prop: 4 };
 
 export interface CastFrame { p: number; x: number; y: number; w: number; h: number; ax: number; ay: number; }
 export interface PackedCast { pages: Img[]; frames: Record<string, CastFrame>; groupPages: Record<CastGroup, number[]>; }
@@ -39,11 +43,67 @@ export interface CastManifest {
   boss: typeof BOSS_META;
   items: typeof ITEM_META;
   props: typeof PROP_META;
-  /** per-frame data (points relative to the anchor) */
+  /** per-frame data (points relative to the anchor, in image pixels) */
   data: Record<string, CastData>;
+  /**
+   * image pixels per world pixel by the first letter of a frame name (Teil 1.3: e = units, w = their weapons,
+   * b = boss at Fassung D2); missing letters are 1 (items, props, icons). The renderer draws with 1/res.
+   */
+  res: Record<string, number>;
 }
 
-export const CAST_VERSION = 1;
+export const CAST_VERSION = 2;
+
+/**
+ * Teil 1.3 (E-073): units, their weapons and the boss are baked in Fassung D2 (k = 2) and then shrunk by this factor
+ * with an area filter (res 1.5): 0.56 of the memory of k = 2, the soft light and the thick ink stay smooth. Null
+ * stays at res 2 (he is on screen all the time).
+ */
+export const CAST_SHRINK = 0.75;
+
+/** An entry shrunk by f (area filter, premultiplied alpha); anchor and every point of its data follow. */
+export function shrinkEntry<T extends Omit<CastEntry, 'group'>>(e: T, f: number): T {
+  if (f === 1) return e;
+  const img = shrinkImg(e.img, f);
+  const s = (v: number): number => Math.round(v * f * 10) / 10;
+  let data = e.data;
+  if (data) {
+    data = { ...data };
+    if (data.grip) data.grip = data.grip.map((v, i) => (i % 5 < 2 ? s(v) : v));
+    if (data.pt) { const pt: Record<string, [number, number]> = {}; for (const [k, p] of Object.entries(data.pt)) pt[k] = [s(p[0]), s(p[1])]; data.pt = pt; }
+    if (data.parts) { const o: Record<string, [number, number, number]> = {}; for (const [k, p] of Object.entries(data.parts)) o[k] = [s(p[0]), s(p[1]), p[2]]; data.parts = o; }
+    if (data.tip) data.tip = [s(data.tip[0]), s(data.tip[1])];
+  }
+  return { ...e, img, ax: e.ax * f, ay: e.ay * f, data };
+}
+
+/** Area-filtered downscale by f < 1 (premultiplied alpha, so the ink does not bleed into transparent pixels). */
+export function shrinkImg(src: Img, f: number): Img {
+  const W = Math.max(1, Math.ceil(src.w * f)), H = Math.max(1, Math.ceil(src.h * f));
+  const o = new Img(W, H), inv = 1 / f;
+  for (let Y = 0; Y < H; Y++) {
+    const y0 = Y * inv, y1 = Math.min(src.h, (Y + 1) * inv);
+    for (let X = 0; X < W; X++) {
+      const x0 = X * inv, x1 = Math.min(src.w, (X + 1) * inv);
+      let r = 0, g = 0, b = 0, a = 0, area = 0;
+      for (let y = Math.floor(y0); y < y1; y++) {
+        const wy = Math.min(y + 1, y1) - Math.max(y, y0);
+        for (let x = Math.floor(x0); x < x1; x++) {
+          const w = (Math.min(x + 1, x1) - Math.max(x, x0)) * wy;
+          area += w;
+          const c = src.px[y * src.w + x], al = (c >>> 24) / 255;
+          if (!al) continue;
+          a += al * w; r += (c & 255) * al * w; g += ((c >>> 8) & 255) * al * w; b += ((c >>> 16) & 255) * al * w;
+        }
+      }
+      if (a <= 0) continue;
+      const A = a / area;
+      if (A < 1 / 255) continue;
+      o.px[Y * W + X] = ((Math.round(A * 255) << 24) | (Math.round(b / a) << 16) | (Math.round(g / a) << 8) | Math.round(r / a)) >>> 0;
+    }
+  }
+  return o;
+}
 
 /** Every frame name the manifest promises (the test checks that each one is baked). */
 export function manifestNames(m: CastManifest): string[] {
@@ -60,15 +120,24 @@ export function manifestNames(m: CastManifest): string[] {
 export function bakeCast(): { entries: CastEntry[]; manifest: CastManifest } {
   const entries: CastEntry[] = [];
   const data: Record<string, CastData> = {};
-  const adder = (group: CastGroup) => (e: Omit<CastEntry, 'group'>): void => {
+  const adder = (group: CastGroup) => (e0: Omit<CastEntry, 'group'>): void => {
+    // Teil 1.3 (E-073): units, weapons and boss are baked at k = 2 and stored at CAST_SHRINK of that (res 1.5)
+    const e = group === 'enemy' || group === 'boss' ? shrinkEntry(e0, shrink) : e0;
     entries.push({ ...e, group });
     if (e.data) data[e.name] = e.data;
   };
+  let shrink = 1;
   const wuse: WeaponUse = new Map();
-  const hc = bakeHumanoids(adder('enemy'), wuse);
-  const dc = bakeDrones(adder('enemy'));
-  const weapons = bakeEnemyWeapons(adder('enemy'), wuse);
-  bakeBoss(adder('boss'));
+  // Teil 1.3: units, their weapons and the boss in Fassung D2 (a setting made by a script wins, see withRes)
+  const { hc, dc, weapons, k } = withRes(CAST_RES, () => {
+    shrink = ART_RES.k > 1 ? CAST_SHRINK : 1;
+    const hc = bakeHumanoids(adder('enemy'), wuse);
+    const dc = bakeDrones(adder('enemy'));
+    const weapons = bakeEnemyWeapons(adder('enemy'), wuse);
+    bakeBoss(adder('boss'));
+    return { hc, dc, weapons, k: ART_RES.k * shrink };
+  });
+  shrink = 1;
   bakeItems(adder('item'));
   bakeProps(adder('prop'));
 
@@ -90,7 +159,7 @@ export function bakeCast(): { entries: CastEntry[]; manifest: CastManifest } {
     enemies[kind] = { body: 'drone', dirs: DRONE_DIRS, tear: [], masks: { 0: anims }, variants: [{ id: 0, maker: 'kiln', weapon: null, poseClass: 'drone', gear: [] }] };
   }
   void ENEMY_ANIMS;
-  return { entries, manifest: { version: CAST_VERSION, atlas: 'cast', enemies, weapons, boss: BOSS_META, items: ITEM_META, props: PROP_META, data } };
+  return { entries, manifest: { version: CAST_VERSION, atlas: 'cast', enemies, weapons, boss: BOSS_META, items: ITEM_META, props: PROP_META, data, res: { e: k, w: k, b: k } } };
 }
 
 /** Shelf-pack by group (enemy, boss, item + prop); enemy and boss start on fresh pages, props follow the items. */
@@ -123,4 +192,11 @@ export function usedHeight(p: PackedCast, page: number): number {
   let used = 0;
   for (const f of Object.values(p.frames)) if (f.p === page) used = Math.max(used, f.y + f.h + 1);
   return Math.min(Math.max(4, Math.ceil(used / 4) * 4), p.pages[page].h);
+}
+
+/** RGBA memory of a group's pages in MiB (used heights, as written by build-art). */
+export function groupMiB(p: PackedCast, g: CastGroup, page = CAST_PAGE): number {
+  let px = 0;
+  for (const i of g === 'prop' ? p.groupPages.prop.filter((x) => !p.groupPages.item.includes(x)) : p.groupPages[g]) px += usedHeight(p, i) * page;
+  return (px * 4) / 2 ** 20;
 }
