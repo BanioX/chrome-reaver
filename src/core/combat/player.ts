@@ -56,7 +56,6 @@ export function setKit(w: World, kit: Kit, fresh = false): void {
   p.mw = kit.hands[p.mHand].melee; p.pendHand = p.mHand;
   if (!kit.hands[p.gHand]?.gun) p.gHand = kit.hands[1].gun ? 1 : 0;
   p.gw = kit.hands[p.gHand].gun;
-  p.gunCdRest = 0; p.gunCdAt = 0;
   p.stepK = (p.mw ? p.mw.speed : 1) / Math.max(0.5, s.attackSpeed);
 }
 

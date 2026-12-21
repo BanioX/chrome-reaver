@@ -11,10 +11,10 @@ import { join } from 'node:path';
 import { encodePng } from './png';
 import { Img, rgba, type Pose } from '../src/art/voxel';
 import { setArtRes, ART_RES } from '../src/art/hires';
-import { bakeSet, gripsOf, probeRender, weaponRig, poseWeapon, weaponShot, INK, type BakedSet, type SetId } from '../src/art/bake';
+import { bakeSet, stanceOf, gripsOf, probeRender, weaponRig, poseWeapon, weaponShot, INK, type BakedSet, type SetId } from '../src/art/bake';
 import { composeSplit, type FigureSets } from '../src/art/compose';
 import { STARTER_LOOK, makerLook } from '../src/art/looks';
-import { meleeClass, rangedClass, type BodyLook } from '../src/art/look';
+import type { BodyLook } from '../src/art/look';
 import { HUMANOIDS, variantRig } from '../src/art/cast/enemies';
 import { enemyPoses } from '../src/art/cast/enemy-anims';
 import { poseInto } from '../src/art/figure';
@@ -42,8 +42,8 @@ function setsOf(look: BodyLook, stance: 'melee' | 'ranged', cache: Map<string, B
   const get = (s: SetId): BakedSet => { let b = cache.get(look === NULL_START ? 'S' + s : look === NULL_IRON ? 'I' + s : 'C' + s); if (!b) { b = bakeSet(look, s); cache.set(look === NULL_START ? 'S' + s : look === NULL_IRON ? 'I' + s : 'C' + s, b); } return b; };
   return {
     lower: get('lower'),
-    upper: get((stance === 'melee' ? `melee:${meleeClass(look.melee)}` : `ranged:${rangedClass(look.ranged)}`) as SetId),
-    melee: get('wpn:melee'), ranged: get('wpn:ranged'),
+    upper: get(stanceOf(look, stance === 'melee' ? 0 : 1)),
+    wR: get('wpn:R'), wL: get('wpn:L'),
   };
 }
 

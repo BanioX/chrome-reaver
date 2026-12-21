@@ -39,7 +39,7 @@ export class PlayerView {
   /** Draw the body; returns false when the caller must draw the fallback figure */
   draw(w: World, dt: number, sx: number, sy: number, alpha: number): boolean {
     const p = w.player, b = this.body;
-    b.follow(p.kit?.look, p.stance);
+    b.follow(p.kit?.look, (p.stance === 1 ? p.gHand : p.mHand) ? 1 : 0);
     this.ps.fill(w, dt, this.r.rot, this.pose, (role, an) => b.count(role, an));
     this.ok = b.draw(this.pose, sx, sy - p.z, sy, alpha);
     if (b.switched) { b.switched = false; this.equipSpark(p.x, p.y); }

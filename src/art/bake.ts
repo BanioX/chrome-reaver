@@ -4,12 +4,17 @@
  *
  * A look is baked as independent SETS, each with its own pages (at most 1024 x 1024) and frame table:
  *  - `lower`            pelvis + legs: idle, run. Frame data: `waist`.
- *  - `melee:<class>`    upper body stance set per melee pose class (1h, 2h, fist).
- *  - `ranged:<class>`   upper body stance set per ranged pose class (gun1h, armgun).
+ *  - `melee:<class>`    upper body stance set per melee pose class (1h, fist): the right hand strikes.
+ *  - `ranged:<class>`   upper body stance set per ranged pose class (gun1h, armgun): the left hand aims.
+ *  - `melee:<class>@L`, `ranged:<class>@R`  the same sets for the other hand (Teil 2.2): the look with swapped hands
+ *                       is posed and then mirrored at the body's middle plane before rasterising (never a flipped
+ *                       image: the light keeps its direction).
+ *  - `ranged:dual`      two guns: both arms aim together.
  *  - `full`             whole body: dash, hurt, death, launch, air1, air2, slam, finisher, cast.
- *  - `wpn:melee`, `wpn:ranged`, `wpn:trophy`  rigid weapon images (yaw x pitch), anchored at the grip.
+ *  - `wpn:R`, `wpn:L`, `wpn:trophy`  rigid weapon images (yaw x pitch) of the right / left hand, anchored at the grip.
  * Upper and full frames export the grip transforms of the five mounts (MOUNTS order: right hand, left hand, melee
  * holster, ranged holster, trophy hand), each as [x, y, yaw index, pitch index, behind], plus default `use` bits.
+ * Mirrored sets export them in the same order (right hand first), read from the mirrored pose.
  * Upper frames also export `waist` and may have a `back` layer (pixels below the waist behind the body axis).
  * Draw order of one figure: weapons with behind = 1, upper back, lower, upper front (or the full image), weapons
  * with behind = 0. Upper anchor = lower anchor + lower.waist - upper.waist.
@@ -18,10 +23,10 @@ import { Img, type Pose, type V3 } from './voxel';
 import { renderStackTrimmed, outlineTrim, inkTrim } from './raster';
 import { ART_RES, kLen, withRes } from './hires';
 import { NULL_RES } from './nullres';
-import { poseInto, projectRel, type FigRig, type Posed } from './figure';
+import { mirrorPosed, poseInto, projectRel, type FigRig, type Posed } from './figure';
 import { fullRig, lowerRig, upperRig, MOUNTS, SHADE } from './rig';
-import { FULL, LOWER, MELEE_SETS, RANGED_SETS, USE, expand, type AnimDef } from './anims';
-import { fullKey, lowerKey, meleeClass, rangedClass, upperKey, weaponKey, type BodyLook, type LookPart } from './look';
+import { DUAL_SET, FULL, LOWER, MELEE_SETS, RANGED_SETS, USE, expand, type AnimDef } from './anims';
+import { fullKey, isGun, lowerKey, meleeClass, rangedClass, swapHands, upperKey, weaponKey, type BodyLook, type LookPart } from './look';
 import { weaponPieceOf, piece } from './parts/registry';
 import { ShelfPacker } from './pack';
 
@@ -35,8 +40,12 @@ export const WEAPON_PITCHES = [-75, -45, -20, 0, 20, 45, 75] as const;
 const BACK_DEPTH = 1.5;
 
 /** Upper stance sets: `melee:1h` holds idle and run (the look switches as soon as these are baked), `melee:1h+` the rest. */
-export type StanceSet = 'melee:1h' | 'melee:2h' | 'melee:fist' | 'ranged:gun1h' | 'ranged:armgun';
-export type SetId = 'lower' | StanceSet | `${StanceSet}+` | 'full' | 'wpn:melee' | 'wpn:ranged' | 'wpn:trophy';
+type MeleeSet = 'melee:1h' | 'melee:fist';
+type RangedSet = 'ranged:gun1h' | 'ranged:armgun';
+export type StanceSet = MeleeSet | `${MeleeSet}@L` | RangedSet | `${RangedSet}@R` | 'ranged:dual';
+export type SetId = 'lower' | StanceSet | `${StanceSet}+` | 'full' | 'wpn:R' | 'wpn:L' | 'wpn:trophy';
+/** Hand index: 0 right, 1 left */
+export type Hand = 0 | 1;
 /** Animations of the stance core set (Teil 1.2, Spar-Hebel: stand and run first). */
 export const CORE_ANIMS: readonly string[] = ['idle', 'run'];
 export type SetKind = 'lower' | 'upper' | 'full' | 'weapon';
@@ -78,23 +87,41 @@ export const frameName = (anim: string, frame: number, dir: number): string => `
 export const angleOf = (dir: number, dirs = DIRS): number => (dir / dirs) * Math.PI * 2;
 
 /**
+ * Stance set of a hand (Teil 2.2): the set in which that hand acts. Two guns share `ranged:dual`; a melee weapon or
+ * the empty hand (fist) strikes with the melee set of its class, mirrored for the left hand; a gun aims with the
+ * ranged set of its class, mirrored for the right hand.
+ */
+export function stanceOf(look: BodyLook, hand: Hand): StanceSet {
+  const w = hand ? look.handL : look.handR;
+  if (isGun(look.handR) && isGun(look.handL)) return 'ranged:dual';
+  if (isGun(w)) return (hand ? `ranged:${rangedClass(w)}` : `ranged:${rangedClass(w)}@R`) as StanceSet;
+  return (hand ? `melee:${meleeClass(w)}@L` : `melee:${meleeClass(w)}`) as StanceSet;
+}
+
+/**
  * Default sets of a look in progressive order: lower, weapons, active stance core, other stance core (the look can
  * switch here), active stance actions, other stance actions, trophy, full.
  */
-export function setsFor(look: BodyLook, active: 'melee' | 'ranged' = 'melee'): SetId[] {
-  const m = `melee:${meleeClass(look.melee)}` as StanceSet, r = `ranged:${rangedClass(look.ranged)}` as StanceSet;
-  const [a, b] = active === 'melee' ? [m, r] : [r, m];
+export function setsFor(look: BodyLook, active: Hand = 0): SetId[] {
+  const a = stanceOf(look, active), b = stanceOf(look, active ? 0 : 1);
   const out: SetId[] = ['lower'];
-  if (look.melee) out.push('wpn:melee');
-  if (look.ranged) out.push('wpn:ranged');
-  out.push(a, b, `${a}+`, `${b}+`, 'wpn:trophy', 'full');
+  if (look.handR) out.push('wpn:R');
+  if (look.handL) out.push('wpn:L');
+  out.push(a);
+  if (b !== a) out.push(b);
+  out.push(`${a}+`);
+  if (b !== a) out.push(`${b}+`);
+  out.push('wpn:trophy', 'full');
   return out;
 }
 
 const TROPHY: LookPart = { model: 'trophy', maker: 'ferrox', rarity: 'normal' };
 function weaponRef(look: BodyLook, set: SetId): LookPart | null {
-  return set === 'wpn:melee' ? look.melee : set === 'wpn:ranged' ? look.ranged : set === 'wpn:trophy' ? TROPHY : null;
+  return set === 'wpn:R' ? look.handR : set === 'wpn:L' ? look.handL : set === 'wpn:trophy' ? TROPHY : null;
 }
+
+/** Mirrored stance set (the other hand acts): posed with swapped hands, mirrored before rasterising. */
+export const mirroredSet = (set: SetId): boolean => set.includes('@');
 
 /** Cache key of a set (body sets ignore weapons; weapon sets ignore the body). */
 export function setKey(look: BodyLook, set: SetId): string {
@@ -108,11 +135,11 @@ export function kindOf(set: SetId): SetKind {
   return set === 'lower' ? 'lower' : set === 'full' ? 'full' : set.startsWith('wpn:') ? 'weapon' : 'upper';
 }
 
-function animsOf(set: SetId): Record<string, AnimDef> {
+export function animsOf(set: SetId): Record<string, AnimDef> {
   if (set === 'lower') return LOWER;
   if (set === 'full') return FULL;
-  const act = set.endsWith('+'), id = act ? set.slice(0, -1) : set;
-  const all = id.startsWith('melee:') ? MELEE_SETS[id.slice(6) as keyof typeof MELEE_SETS] : id.startsWith('ranged:') ? RANGED_SETS[id.slice(7) as keyof typeof RANGED_SETS] : null;
+  const act = set.endsWith('+'), id = (act ? set.slice(0, -1) : set).replace(/@[LR]$/, '');
+  const all = id === 'ranged:dual' ? DUAL_SET : id.startsWith('melee:') ? MELEE_SETS[id.slice(6) as keyof typeof MELEE_SETS] : id.startsWith('ranged:') ? RANGED_SETS[id.slice(7) as keyof typeof RANGED_SETS] : null;
   if (!all) return {};
   return Object.fromEntries(Object.entries(all).filter(([n]) => CORE_ANIMS.includes(n) !== act));
 }
@@ -131,8 +158,12 @@ function nearestPitch(elevDeg: number): number {
   return best;
 }
 
-/** Grip transforms of all mounts: [x, y, yaw index, pitch index, behind] x 5. */
-export function gripsOf(rig: FigRig, posed: Posed, angle: number): number[] {
+/**
+ * Grip transforms of all mounts: [x, y, yaw index, pitch index, behind] x 5. `mirrored`: the pose was mirrored, so
+ * the right-hand mount now sits at the left hand (and the holsters swap sides): the pairs are exported swapped,
+ * right hand first as always.
+ */
+export function gripsOf(rig: FigRig, posed: Posed, angle: number, mirrored = false): number[] {
   const out: number[] = [];
   const W = rig.size[0], D = rig.size[1];
   const s = Math.sin(angle), c = Math.cos(angle);
@@ -149,7 +180,11 @@ export function gripsOf(rig: FigRig, posed: Posed, angle: number): number[] {
     const behind = depth(mid) - depth(torso) < -kLen(BACK_DEPTH) ? 1 : 0;
     out.push(round1(x), round1(y), yi, nearestPitch(elev), behind);
   }
+  if (mirrored) { swap5(out, 0, 1); swap5(out, 2, 3); }
   return out;
+}
+function swap5(a: number[], i: number, j: number): void {
+  for (let k = 0; k < 5; k++) { const t = a[i * 5 + k]; a[i * 5 + k] = a[j * 5 + k]; a[j * 5 + k] = t; }
 }
 const round1 = (v: number): number => Math.round(v * 10) / 10;
 
@@ -281,13 +316,14 @@ function* bakeAt(look: BodyLook, set: SetId, dirs: number): Generator<void, Bake
     return { key: setKey(look, set), set, kind, dirs: WEAPON_YAWS, anims, frames, ...pagesOf(packer), res: ART_RES.k };
   }
   const defs = animsOf(set);
-  const rig = kind === 'lower' ? lowerRig(look) : kind === 'upper' ? upperRig(look) : fullRig(look);
+  const mir = mirroredSet(set), pl = mir ? swapHands(look) : look;
+  const rig = kind === 'lower' ? lowerRig(pl) : kind === 'upper' ? upperRig(pl) : fullRig(pl);
   const baseUse = useBits(look, set);
   for (const [anim, def] of Object.entries(defs)) {
     const poses: Pose[] = expand(def);
     anims[anim] = poses.length;
     for (let fi = 0; fi < poses.length; fi++) {
-      const posed = poseInto(rig, poses[fi]);
+      const posed = mir ? mirrorPosed(rig, poseInto(rig, poses[fi])) : poseInto(rig, poses[fi]);
       const use = baseUse | (def.trophyFrom !== undefined && fi >= keyFrame(def, def.trophyFrom) ? USE.trophy : 0);
       for (let d = 0; d < dirs; d++) {
         const ang = angleOf(d, dirs);
@@ -297,7 +333,7 @@ function* bakeAt(look: BodyLook, set: SetId, dirs: number): Generator<void, Bake
           frames[name] = { ...put(l.img, l.ax, l.ay), waist: pt(rig, posed, 'pelvis.waist', ang) };
         } else if (kind === 'upper') {
           const u = renderUpper(rig, posed, ang);
-          const f: BodyFrame = { ...put(u.front.img, u.front.ax, u.front.ay), waist: pt(rig, posed, 'hips.waist', ang), grip: gripsOf(rig, posed, ang), use };
+          const f: BodyFrame = { ...put(u.front.img, u.front.ax, u.front.ay), waist: pt(rig, posed, 'hips.waist', ang), grip: gripsOf(rig, posed, ang, mir), use };
           if (u.back) f.back = put(u.back.img, u.back.ax, u.back.ay);
           frames[name] = f;
         } else {
@@ -323,12 +359,12 @@ function pagesOf(packer: ShelfPacker): { pages: { w: number; h: number }[]; pixe
   return { pages: pg.map((p) => ({ w: p.w, h: p.h })), pixels: pg.map((p) => p.data) };
 }
 
-/** Default use bits of a body set: the stance weapon in hand, forearm mounts always on the arm. */
-function useBits(look: BodyLook, set: SetId): number {
-  const fM = look.melee?.mount === 'forearm', fR = look.ranged?.mount === 'forearm';
-  if (set.startsWith('ranged:')) return USE.ranged | (fM ? USE.melee : 0);
-  if (set.startsWith('melee:2h')) return USE.melee | (fR ? USE.ranged : 0);
-  return USE.melee | (fR ? USE.ranged : 0);
+/**
+ * Default use bits of a body set (Teil 2.2): both hands hold their weapon (bit `melee` = right hand, `ranged` = left
+ * hand); the trophy bit is added per frame during the finisher.
+ */
+function useBits(look: BodyLook, _set: SetId): number {
+  return (look.handR ? USE.melee : 0) | (look.handL ? USE.ranged : 0);
 }
 
 /** Bake a whole set at once (Node, Worker). */

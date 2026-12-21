@@ -89,3 +89,14 @@ Geprüft am 21.12.2026 von einer zweiten Sitzung, die nur Entwurf und Code las (
 - `kitPower`, Bot und Simulation lesen `Kit.melee` und `Kit.gun` (eine Hand je Art); für die fünf Bauten über `Kit.hands` rechnen und den Bot Rollen in Hand-Tasten übersetzen lassen (die Umkehrung von `routeHands`).
 - Zwei Fernkampfwaffen laden heute nur über Perfekt-Ausweichen und Regeneration: R4 (normale Schüsse laden wenig) ist für sie Pflicht.
 - Fähigkeitswerte der Faust gegen die anderen Familien erst nach der Simulation der fünf Bauten festlegen (Faustwirbel und Schockballen wirken günstig).
+
+## 10. Teil 2.2 gebaut (21.12.2026)
+
+Entscheide und Annahmen in `docs/DECISIONS.md` (E-076), Messungen in `docs/ROADMAP.md` (Abschnitt «Teil 2.2»).
+
+- **Bild:** zwei Hände im Aussehen (`handR`, `handL`), je Hand ein Haltungssatz (`stanceOf`), gespiegelt beim Backen (`@L`, `@R`, `mirrorPosed`), `ranged:dual` für zwei Fernkampfwaffen, Hammer einhändig mit den Sätzen der Klinge, die leere Hand als runde Faust des Arm-Teils. Puppe im Hangar zeigt beide Hände.
+- **Kampf:** Zustand je Fernkampfwaffe (`gunCd`, `gunBloom`), `fireMask`, beide zugleich mit `DUAL_FIRE`; die Zwischenform `gunCdRest` ist weg. Der Bau von heute bleibt bildpunktgleich (Simulation gleich).
+- **Bedienung:** Hand-Zeichen in HUD und Touch (behebt das falsche Zeichen bei `?hands=pulse,scatter`), Ladungsring am Knopf der Fernkampfhand, Zielhilfe auch für eine Fernkampfwaffe rechts; Hangar mit zwei Hand-Zeilen, «Rechte Hand», «Linke Hand», «Hand leeren»; Feldtausch-Karte mit beiden Händen. Der Hangar stösst das Backen an (Befund der zweiten Sicht: beide Hände vor dem ersten Raum).
+- **Abnahme-Browser-Test** (`tests/e2e/flow.spec.ts`, Bosssieg): die Figur des Bots nimmt dort keinen Schaden mehr (wie `?safe`), Spielzeit in kleineren Schritten; ein verlorener Kampf kam nie bei «gewonnen» an.
+
+**Offen für 2.3:** `kitPower`, Bot, Simulation und die Waffenzeilen der Vergleichskarte lesen weiter `Kit.melee` und `Kit.gun` (je Art die erste Hand); `DUAL_FIRE.rate` mit den fünf Bauten prüfen; der Abriss bei zwei Fernkampfwaffen liegt auf der Taste Interagieren.

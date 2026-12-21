@@ -4,11 +4,12 @@
  *  - the build-time starter look is loaded at boot (look.json + look<N>.png) and adopted,
  *  - drawing follows src/art/compose.ts: weapons behind, upper back layer, lower, upper front (or the single full
  *    image), weapons in front; the upper anchor is lower anchor + lower.waist - upper.waist,
- *  - weapons are their own images at the grip transforms (yaw x pitch frames), inactive ones holstered.
+ *  - weapons are their own images at the grip transforms (yaw x pitch frames): each hand holds its own weapon
+ *    (Teil 2.2, both always in hand); during the finisher the trophy takes the left hand and its weapon is holstered.
  * Frame names are cached strings: nothing is built per frame once a name was used.
  */
 import Phaser from 'phaser';
-import { LookAtlas, createBakeWorker, textureKey, type ResolvedLook, type StarterAtlas, type Role } from '../art/atlas';
+import { LookAtlas, createBakeWorker, textureKey, type ResolvedLook, type StarterAtlas } from '../art/atlas';
 import type { BodyFrame, FrameRec, SetMeta } from '../art/bake';
 import { WEAPON_PITCHES } from '../art/bake';
 import { USE } from '../art/anims';
@@ -101,15 +102,15 @@ export interface BodyPose {
   upper: string; upperF: number;
   /** directions 0..15: legs, upper body, full image */
   dirL: number; dirU: number; dirF: number;
-  /** extra use bits (trophy during the finisher) and stance (1 = ranged upper set) */
+  /** hand acting this frame (0 right, 1 left): its stance set draws the upper body (Teil 2.2) */
   stance: 0 | 1;
 }
 export const newPose = (): BodyPose => ({ full: '', fullF: 0, lower: 'idle', lowerF: 0, upper: 'idle', upperF: 0, dirL: 0, dirU: 0, dirF: 0, stance: 0 });
 
-/** Body images of the player: 3 weapons, upper back, lower, upper/full. */
+/** Body images of the player: 3 weapons (right hand, left hand, trophy), upper back, lower, upper/full. */
 export class PlayerBody {
-  readonly wMelee: Phaser.GameObjects.Image;
-  readonly wRanged: Phaser.GameObjects.Image;
+  readonly wR: Phaser.GameObjects.Image;
+  readonly wL: Phaser.GameObjects.Image;
   readonly wTrophy: Phaser.GameObjects.Image;
   readonly back: Phaser.GameObjects.Image;
   readonly lower: Phaser.GameObjects.Image;
@@ -128,8 +129,8 @@ export class PlayerBody {
 
   constructor(scene: Phaser.Scene) {
     const mk = (): Phaser.GameObjects.Image => scene.add.image(0, 0, '__WHITE').setVisible(false);
-    this.wMelee = mk(); this.wRanged = mk(); this.wTrophy = mk(); this.back = mk(); this.lower = mk(); this.upper = mk();
-    this.all = [this.wMelee, this.wRanged, this.wTrophy, this.back, this.lower, this.upper];
+    this.wR = mk(); this.wL = mk(); this.wTrophy = mk(); this.back = mk(); this.lower = mk(); this.upper = mk();
+    this.all = [this.wR, this.wL, this.wTrophy, this.back, this.lower, this.upper];
     readyHook = () => { this.switched = true; };
   }
 
@@ -137,19 +138,20 @@ export class PlayerBody {
   get baking(): boolean { return !!atlas?.busy; }
 
   /** Follow the kit's look: request when it changed (the old look stays until the new one is ready). */
-  follow(look: BodyLook | undefined, stance: 0 | 1): void {
+  follow(look: BodyLook | undefined, hand: 0 | 1): void {
     if (!atlas) return;
     const l = look ?? starterLook;
     if (!l || l === this.look) return;
     this.look = l;
-    atlas.request(l, stance ? 'ranged' : 'melee');
+    atlas.request(l, hand);
   }
 
-  /** Count of frames of an anim in a role of the current look (0 = missing) */
-  count(role: Role, anim: string): number {
+  /** Count of frames of an anim in the full set or in the stance sets of a hand (0 = missing) */
+  count(role: 'full' | 0 | 1, anim: string): number {
     const s = this.cur?.sets;
     if (!s) return 0;
-    return s[role]?.anims[anim] ?? (role === 'melee' ? s.meleeAct?.anims[anim] : role === 'ranged' ? s.rangedAct?.anims[anim] : 0) ?? 0;
+    if (role === 'full') return s.full?.anims[anim] ?? 0;
+    return (role ? s.upL : s.upR)?.anims[anim] ?? (role ? s.actL : s.actR)?.anims[anim] ?? 0;
   }
 
   hide(): void { for (const im of this.all) im.setVisible(false); }
@@ -172,7 +174,7 @@ export class PlayerBody {
       if (body) { this.lower.setVisible(false); this.back.setVisible(false); }
     }
     if (!body) {
-      const ls = r.sets.lower, core = ps.stance ? r.sets.ranged : r.sets.melee, act = ps.stance ? r.sets.rangedAct : r.sets.meleeAct;
+      const ls = r.sets.lower, core = ps.stance ? r.sets.upL : r.sets.upR, act = ps.stance ? r.sets.actL : r.sets.actR;
       // stand and run come from the stance core set, the actions from its second set (baked after the switch)
       const us = core?.anims[ps.upper] || !act || !frameSet(act) || !act.anims[ps.upper] ? core : act;
       if (!ls || !us) { this.hide(); return false; }
@@ -194,11 +196,13 @@ export class PlayerBody {
     put(this.upper, textureKey(bodySet!.key, body.p), uName, body, ux, uy, d, alpha, ib);
     // top of the figure read from the image (Fassung D2 draws at 1/res)
     this.top = uy - body.ay * ib - sy;
-    // weapons at the grips
-    const g = body.grip, use = body.use ?? USE.melee;
-    this.weapon(this.wMelee, r.sets.wMelee, g, ib, use & USE.melee ? 0 : 2, ux, uy, d, alpha, use & USE.melee ? 1 : 0);
-    this.weapon(this.wRanged, r.sets.wRanged, g, ib, use & USE.ranged ? 1 : 3, ux, uy, d, alpha, use & USE.ranged ? 2 : 0);
-    if (use & USE.trophy) this.weapon(this.wTrophy, r.sets.trophy, g, ib, 4, ux, uy, d, alpha, 0);
+    // weapons at the grips: each hand holds its weapon; the trophy takes the left hand (its weapon goes to the back
+    // unless it is worn on the forearm)
+    const g = body.grip, use = body.use ?? 0, trophy = (use & USE.trophy) !== 0;
+    const stowL = trophy && r.look.handL?.mount !== 'forearm';
+    this.weapon(this.wR, r.sets.wR, g, ib, 0, ux, uy, d, alpha, 1);
+    this.weapon(this.wL, r.sets.wL, g, ib, stowL ? 3 : 1, ux, uy, d, alpha, stowL ? 0 : 2);
+    if (trophy) this.weapon(this.wTrophy, r.sets.trophy, g, ib, 4, ux, uy, d, alpha, 0);
     else this.wTrophy.setVisible(false);
     if (g) { const m = ps.stance ? 1 : 0; this.gripX = ux + g[m * 5] * ib - sx; this.gripY = uy + g[m * 5 + 1] * ib - sy; }
     return true;

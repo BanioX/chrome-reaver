@@ -34,8 +34,9 @@ export interface LookWeapon extends LookPart { poseClass: string; mount: 'hand' 
 export interface BodyLook {
   frame: FrameId; species: Species; paint?: string; pattern?: string;
   parts: Record<'head' | 'torso' | 'arms' | 'legs' | 'back', LookPart | null>;
-  melee: LookWeapon | null;
-  ranged: LookWeapon | null;
+  /** weapon in the right / left hand (Zielbild R1: any weapon in any hand; null = the arm's own fist) */
+  handR: LookWeapon | null;
+  handL: LookWeapon | null;
 }
 
 /**

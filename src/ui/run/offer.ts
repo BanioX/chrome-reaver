@@ -8,6 +8,7 @@
  */
 import type { Offer } from '../../core/fieldswap';
 import type { CardItem, CompareCard } from '../../core/fieldswap';
+import type { EquipSlot } from '../../core/types';
 import { h } from '../dom';
 import { glyph } from '../glyphs';
 import { nav, type NavScope } from '../nav';
@@ -43,7 +44,7 @@ export class OfferCard {
   }
 }
 
-export interface CompareActions { equip(): void; take(): void; salvage(): void; close(): void }
+export interface CompareActions { equip(hand?: EquipSlot): void; take(): void; salvage(): void; close(): void }
 
 function side(title: string, c: CardItem | null): HTMLElement {
   if (!c) return h('div.cc-side.empty', h('small.dim', title), h('p.dim', t('card.emptySlot')));
@@ -70,7 +71,10 @@ export function openCompare(root: HTMLElement, card: CompareCard, pct: number, a
       card.find.legend ? null : edgeLine(card.find.item, card.equipped?.item ?? null),
       deltaRows(card.deltas, 10, card.weapon),
       h('div.cc-btns',
-        h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'equip', onclick: act(a.equip) }, glyph('check', 16), ' ', t('card.equip')),
+        // a weapon: one button per hand (Teil 2.2), the default hand first and focused
+        ...(card.hand ? (card.hand === 'handR' ? ['handR', 'handL'] as const : ['handL', 'handR'] as const).map((hd, i) =>
+          h('button.btn' + (i ? '' : '.big.go'), { 'data-autofocus': i === 0 || undefined, 'data-act': i ? 'equip2' : 'equip', 'data-hand': hd, onclick: act(() => a.equip(hd)) }, glyph('check', 16), ' ', t('card.equip.' + hd)))
+          : [h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'equip', onclick: act(() => a.equip()) }, glyph('check', 16), ' ', t('card.equip'))]),
         h('button.btn', { 'data-act': 'take', onclick: act(a.take) }, t('card.take')),
         h('button.btn', { 'data-act': 'salvage', onclick: act(a.salvage) }, glyph('scrap', 16), ' ', t('card.salvage', { n: card.salvage.scrap })),
         h('button.btn.back', { 'data-act': 'close', onclick: act(a.close) }, t('ui.back')),

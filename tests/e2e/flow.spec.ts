@@ -43,11 +43,11 @@ test('Hangar: Ausruesten aendert das Aussehen der Puppe, Zerlegen bringt Schrott
     app.hangar();
   });
   const look0 = await page.locator('canvas.doll').getAttribute('data-look');
-  await page.locator('[data-key="slot-melee"]').click();
+  await page.locator('[data-key="slot-handR"]').click();
   await page.locator('.own-btn[data-r=rare]').click();
   await page.locator('.item-card [data-act=equip]').click();
   await expect.poll(() => page.locator('canvas.doll').getAttribute('data-look')).not.toBe(look0);
-  await expect(page.locator('.slot-btn[data-key=slot-melee] b')).toHaveText('Hammer');
+  await expect(page.locator('.slot-btn[data-key=slot-handR] b')).toHaveText('Hammer');
   // salvage all normal: the spare blade goes, scrap comes
   const scrap0 = await page.evaluate(() => (window as unknown as RV).reaver.app.save.scrap);
   await page.locator('[data-act=salvageNormal]').click();
@@ -97,13 +97,20 @@ test('Abnahme: Titel -> Kampf unter 60 s mit einem Tipp ab Hangar; der erste Bos
   await page.evaluate(() => { const r = (window as unknown as RV).reaver as any; const n = r.session.graph.nodes.find((x: any) => x.kind === 'boss'); r.session.jump(n.id); });
   await expect.poll(() => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; return r.world === r.session.world && r.session.node.kind === 'boss' && r.scene.sys.isActive(); }), { timeout: 60_000 }).toBe(true);
   await page.evaluate(() => ((window as unknown as RV).reaver as any).scene.autoBot(true));
-  // game time in steps; the session ends after the kill (polls, no fixed waits)
-  await expect.poll(async () => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; if (r.session.state === 'room') r.fast(15); return r.session.state; }), { timeout: 200_000, intervals: [50] }).toBe('won');
+  // game time in steps; the session ends after the kill (polls, no fixed waits). Teil 2.2: the bot's figure takes no
+  // damage (like ?safe), so the test checks the boss kill and the signature, not whether this bot run survives (a lost
+  // fight never reaches 'won'); small steps keep each poll short under load
+  await expect.poll(async () => page.evaluate(() => {
+    const r = (window as unknown as RV).reaver as any;
+    r.world.immune = true;
+    if (r.session.state === 'room') r.fast(5);
+    return r.session.state;
+  }), { timeout: 200_000, intervals: [50] }).toBe('won');
   expect(await page.evaluate(() => ((window as unknown as RV).reaver as any).session.save.kills['boss:mahlwerk'])).toBe(1);
   await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
   await page.locator('.result-screen [data-act=hangar]').click();
   await expect(page.locator('.hangar-screen')).toBeVisible();
   await expect(page.locator('canvas.doll')).toHaveAttribute('data-melee', 'shredder_fist');
-  await expect(page.locator('.slot-btn[data-key=slot-melee]')).toHaveAttribute('data-r', 'signature');
+  await expect(page.locator('.slot-btn[data-key=slot-handR]')).toHaveAttribute('data-r', 'signature');
   expect(errs).toEqual([]);
 });

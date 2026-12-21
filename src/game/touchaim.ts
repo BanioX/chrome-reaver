@@ -47,8 +47,10 @@ export class TouchAim {
     const gunHand = p.kit.hands[1].gun ? 1 : p.kit.hands[0].gun ? 0 : -1;
     if (autoFire && e && !busy && gunHand === 1 && !i.fire) i.fire = true;
     else if (autoFire && e && !busy && gunHand === 0 && !i.attack) i.attack = true;
-    // fire at the target unless the player drags the fire control by hand
-    if (i.fire && e && !t.fireX && !t.fireY) { i.ax = e.x - p.x; i.ay = e.y - p.y; }
+    // fire at the target unless the player drags the fire control by hand (a gun in the right hand fires with the
+    // big button, which never aims by dragging)
+    const gunHeld = (i.fire && !!p.kit.hands[1].gun) || (i.attack && !!p.kit.hands[0].gun);
+    if (gunHeld && e && !t.fireX && !t.fireY) { i.ax = e.x - p.x; i.ay = e.y - p.y; }
     // a released ability: dragged = that point, tapped = the target
     if (t.castSlot >= 0) {
       const ab = p.kit.abilities[t.castSlot];

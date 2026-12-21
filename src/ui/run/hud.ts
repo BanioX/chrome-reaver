@@ -2,7 +2,9 @@
  * Kampf-HUD als DOM-Schicht über dem Spiel (Design 7): drei Abwehr-Schichten (Schild, Panzer, Struktur),
  * Dash-Ladungen, Ladung als Leiste und als Ring am Fadenkreuz oder an der Feuer-Fläche, Fähigkeiten mit Symbol,
  * Abklingzeit, Kosten und Tasten-Symbol, Kombo mit Stil-Rang und "gemischt", Wellen-Punkte, Treffer-Richtung,
- * Warnung bei wenig Struktur, Abriss-Hinweis mit dem Symbol des benutzten Geräts.
+ * Warnung bei wenig Struktur, Abriss-Hinweis mit dem Symbol des benutzten Geräts. Teil 2.2: die zwei Hand-Tasten
+ * zeigen das Zeichen der Waffe ihrer Hand (Klinge, Faust der leeren Hand, Fadenkreuz einer Fernkampfwaffe), am Touch
+ * auf den zwei grossen Knöpfen, sonst neben den Fähigkeiten.
  * Schreibt ins DOM nur, wenn sich ein Wert ändert.
  */
 import type { World } from '../../core/world';
@@ -15,6 +17,13 @@ import { touch } from '../../input/touch';
 import { glyph, keyCap } from '../glyphs';
 import { AbilitySlot, ChargeRing } from './hudslots';
 import { BossBar, RadioStrip } from './bossbar';
+import type { KitHand } from '../../core/types';
+
+/** Glyph of a hand: gun = crosshair, empty hand = fist, any other weapon = blade */
+export const handGlyph = (h: KitHand | undefined): string => (h?.gun ? 'fire' : h?.fist ? 'fist' : 'melee');
+/** Action (button) of a hand: right `attack`, left `fire` */
+const HAND_ACT: Action[] = ['attack', 'fire'];
+const FIN_ACTS: Action[] = ['attack', 'fire', 'interact'];
 
 const el = (cls: string, parent: HTMLElement, tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
 const AB: Action[] = ['ab1', 'ab2', 'ab3', 'ab4'];
@@ -43,6 +52,9 @@ export class Hud {
   private ret: HTMLElement; private retRing: ChargeRing; private fireRing: ChargeRing | null = null;
   private dirs: { e: HTMLElement; t: number }[] = []; private dirNext = 0;
   private fin: HTMLElement; private finKey: HTMLElement;
+  private handBox: HTMLElement;
+  /** touch button that carries the charge ring (the gun hand's) */
+  private gunBtn: HTMLElement | null = null;
   private cache: Record<string, string | number | boolean> = {};
   private bannerT = 0;
   colorblind = false;
@@ -83,6 +95,8 @@ export class Hud {
     this.boss = new BossBar(r); this.radio = new RadioStrip(r);
     // Fähigkeiten (Tastatur, Gamepad)
     const abs = el('h-abs', r);
+    // Hand-Tasten (Teil 2.2): rechte Hand, linke Hand, je mit dem Zeichen ihrer Waffe und der Taste
+    this.handBox = el('h-hands', abs);
     for (let i = 0; i < 4; i++) this.slots.push(new AbilitySlot(el('', abs), i));
     // Ladungsring am Fadenkreuz
     this.ret = el('h-ret', r); this.retRing = new ChargeRing(el('', this.ret)); el('dot', this.ret);
@@ -163,10 +177,11 @@ export class Hud {
   }
   /** Abriss-Hinweis über dem taumelnden Ziel (Bildschirm-Pixel) oder ausblenden */
   finisher(pos: [number, number] | null): void {
-    if (!pos) { this.set('fin', false, () => { this.fin.classList.remove('on'); touch.btns.attack?.classList.remove('fin'); }); return; }
-    this.set('fin', true, () => { this.fin.classList.add('on'); touch.btns.attack?.classList.add('fin'); });
-    this.set('finK', this.device + this.keyName('attack'), () => {
-      this.finKey.replaceChildren(this.device === 'touch' ? glyph('melee', 18) : keyCap(this.keyName('attack'), this.device === 'pad'));
+    const fb = touch.btns[this.finAct];
+    if (!pos) { this.set('fin', false, () => { this.fin.classList.remove('on'); for (const a of FIN_ACTS) touch.btns[a]?.classList.remove('fin'); }); return; }
+    this.set('fin', this.finAct, () => { this.fin.classList.add('on'); for (const a of FIN_ACTS) touch.btns[a]?.classList.toggle('fin', touch.btns[a] === fb); });
+    this.set('finK', this.device + this.keyName(this.finAct) + this.finAct, () => {
+      this.finKey.replaceChildren(this.device === 'touch' ? glyph('melee', 18) : keyCap(this.keyName(this.finAct), this.device === 'pad'));
     });
     // never on the boss bar: the key sits above the point, so keep the point below the bar plus the key's height
     let y = pos[1];
@@ -219,8 +234,8 @@ export class Hud {
       const empty = ck < 0.02 && co <= 0.005;
       this.chg.classList.toggle('empty', empty);
       // a loaded bar pulls to the gun: the fire button glows while GELADEN (pressing fire now pays) and dims when empty
-      touch.btns.fire?.classList.toggle('full', full);
-      touch.btns.fire?.classList.toggle('empty', empty);
+      this.gunBtn?.classList.toggle('full', full);
+      this.gunBtn?.classList.toggle('empty', empty);
     });
     this.retRing.update(p.charge, cmax, p.loaded);
     const pop = (e: HTMLElement, v: number): void => { e.textContent = String(v); replay(e, 'pop'); };
@@ -236,23 +251,50 @@ export class Hud {
     // Fähigkeiten: Leiste (Tastatur, Gamepad) oder die Touch-Knöpfe
     const pad = this.device === 'pad';
     if (this.device === 'touch' && touch.mounted) {
-      if (this.touchSlots.length === 0 || this.touchSlots[0].root !== touch.btns.ab1) this.mountTouch();
+      if (this.touchSlots.length === 0 || this.touchSlots[0].root !== touch.btns.ab1) { delete this.cache.hands; this.mountTouch(w.player.kit?.hands ?? []); }
       for (const s of this.touchSlots) s.update(w, '', false);
       this.fireRing?.update(p.charge, cmax);
     } else for (let i = 0; i < 4; i++) this.slots[i].update(w, this.keyName(AB[i]), pad);
+    this.handsOf(w);
     // Treffer-Richtung
     for (const d of this.dirs) if (d.t > 0) { d.t -= dt; if (d.t <= 0) d.e.classList.remove('on'); else d.e.style.opacity = String(Math.min(1, d.t / (DIR_T * 0.6))); }
     // Boss
     this.boss.update(w);
     this.radio.update(dt);
   }
-  /** Touch-Knöpfe bekommen Symbole, Abklingzeit und Ladungsring */
-  private mountTouch(): void {
+  /** Tear-off key: the button of the first melee hand (also the fist), else interact (two guns) */
+  private finAct: Action = 'attack';
+  /** the weapons in the hands changed: hand keys, touch glyphs, tear-off key */
+  private handsOf(w: World): void {
+    const h = w.player.kit?.hands;
+    if (!h) return;
+    const sig = handGlyph(h[0]) + handGlyph(h[1]) + this.device + this.keyName('attack') + this.keyName('fire');
+    this.set('hands', sig, () => {
+      this.finAct = !h[0].gun ? 'attack' : !h[1].gun ? 'fire' : 'interact';
+      this.handBox.replaceChildren();
+      h.forEach((hand, i) => {
+        const b = el('abs hand' + (hand.gun ? ' rng' : ''), this.handBox);
+        b.title = t(i ? 'hud.handL' : 'hud.handR');
+        el('ic', b).append(glyph(handGlyph(hand), 27));
+        if (this.device !== 'touch') el('key', b).append(keyCap(this.keyName(HAND_ACT[i]), this.device === 'pad'));
+      });
+      if (this.device === 'touch' && touch.mounted) this.mountTouch(h);
+    });
+  }
+  /** Touch-Knöpfe bekommen Symbole, Abklingzeit und Ladungsring; die zwei Hand-Knöpfe das Zeichen ihrer Waffe */
+  private mountTouch(h = [] as KitHand[]): void {
     this.touchSlots = [];
     AB.forEach((a, i) => { const b = touch.btns[a]; if (b) { b.textContent = ''; this.touchSlots.push(new AbilitySlot(b, i)); } });
+    // the charge ring sits on the button of the gun hand (the left one unless only the right hand holds a gun)
+    const ringAt = h[1]?.gun || !h[0]?.gun ? 'fire' : 'attack';
+    this.fireRing = null;
     const f = touch.btns.fire;
-    if (f) { f.replaceChildren(glyph('fire', 27)); this.fireRing = new ChargeRing(el('', f)); }
-    const m = touch.btns.attack; if (m) m.replaceChildren(glyph('melee', 36));
+    if (f) { f.replaceChildren(glyph(h[1] ? handGlyph(h[1]) : 'fire', 27)); if (ringAt === 'fire') this.fireRing = new ChargeRing(el('', f)); }
+    const m = touch.btns.attack;
+    if (m) { m.replaceChildren(glyph(h[0] ? handGlyph(h[0]) : 'melee', 36)); if (ringAt === 'attack') this.fireRing = new ChargeRing(el('', m)); }
+    for (const b of [f, m]) b?.classList.remove('full', 'empty');
+    this.gunBtn = touch.btns[ringAt] ?? null;
+    delete this.cache.chg; // the full / empty state goes onto the (new) gun button
     const d = touch.btns.dash; if (d) d.replaceChildren(glyph('dash', 27));
     const it = touch.btns.interact; if (it) it.replaceChildren(glyph('interact', 27));
     const pz = touch.btns.pause; if (pz) pz.textContent = 'II';

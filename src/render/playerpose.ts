@@ -6,7 +6,7 @@
  */
 import type { World } from '../core/world';
 import { MELEE_SETS, FULL, type AnimDef } from '../art/anims';
-import { meleeClass } from '../art/look';
+import { isGun, meleeClass } from '../art/look';
 import { findAbility } from '../data/abilities';
 import type { BodyPose } from './body';
 import { TWIST_LIMIT } from './feel';
@@ -51,14 +51,20 @@ export class PoseState {
   /** backpedal this frame */
   back = false;
 
-  /** Fill ps for the player; counts come from the body (0 = anim missing in the set). */
-  fill(w: World, dt: number, rot: number, ps: BodyPose, count: (role: 'full' | 'melee' | 'ranged', anim: string) => number): void {
-    const p = w.player, s = p.state;
+  /**
+   * Fill ps for the player; counts come from the body (0 = anim missing in the set). `ps.stance` is the acting hand
+   * (Teil 2.2): the gun hand after a shot (Player.stance 1), else the hand of the melee step.
+   */
+  fill(w: World, dt: number, rot: number, ps: BodyPose, count: (role: 'full' | 0 | 1, anim: string) => number): void {
+    const p = w.player, s = p.state, look = p.kit?.look;
     const sp = Math.hypot(p.vx, p.vy);
     if (p.shots !== this.lastShot) { this.lastShot = p.shots; this.sinceShot = 0; } else this.sinceShot += dt;
     this.idle += dt;
-    ps.full = ''; ps.fullF = 0; ps.stance = p.stance;
-    const cls = meleeClass(p.kit?.look?.melee ?? null);
+    const mh = (p.mHand ? 1 : 0) as 0 | 1, gh = (p.gHand ? 1 : 0) as 0 | 1;
+    ps.full = ''; ps.fullF = 0; ps.stance = p.stance === 1 ? gh : mh;
+    const handW = (h: number) => (h ? look?.handL : look?.handR) ?? null;
+    const aiming = isGun(handW(ps.stance));
+    const cls = meleeClass(handW(mh));
     // legs: movement with the twist rule
     const moving = sp > 14 && s !== 'dash';
     let legAng = p.face;
@@ -76,8 +82,8 @@ export class PoseState {
     ps.dirL = dirOf(legAng + rot);
     ps.dirU = dirOf(p.aim + rot);
     ps.dirF = dirOf(p.face + rot);
-    // upper body by stance
-    if (p.stance === 1) {
+    // upper body by stance: the gun hand aims after a shot
+    if (aiming) {
       if (p.recoil > 0.05 || this.sinceShot < 0.12) { ps.upper = 'shoot'; ps.upperF = Math.min(2, Math.floor(this.sinceShot / 0.04)); }
       else if (this.sinceShot < 1.2) { ps.upper = 'aim'; ps.upperF = 0; }
       else { ps.upper = moving ? 'run' : 'idle'; ps.upperF = moving ? ps.lowerF : Math.floor(this.idle * 3) % 4; }
@@ -86,15 +92,15 @@ export class PoseState {
     switch (s) {
       case 'attack': case 'heavy': {
         if (!step) break;
-        ps.stance = 0;
-        const n = count('melee', step.anim);
+        ps.stance = mh;
+        const n = count(mh, step.anim);
         ps.upper = step.anim;
         ps.upperF = timelineFrame(n, STRIKE[cls]?.[step.anim] ?? 2, p.st, step.hits[0] * k, step.dur * k);
         ps.dirU = dirOf(p.face + rot);
         if (!moving) ps.dirL = ps.dirU;
         break;
       }
-      case 'heavyCharge': ps.stance = 0; ps.upper = 'heavyCharge'; ps.upperF = Math.floor(this.idle * 8) % 2; ps.dirU = dirOf(p.face + rot); if (!moving) ps.dirL = ps.dirU; break;
+      case 'heavyCharge': ps.stance = mh; ps.upper = 'heavyCharge'; ps.upperF = Math.floor(this.idle * 8) % 2; ps.dirU = dirOf(p.face + rot); if (!moving) ps.dirL = ps.dirU; break;
       case 'launcher': case 'airAttack': case 'slam': {
         const anim = s === 'launcher' ? 'launch' : s === 'slam' ? 'slam' : (p.airHits & 1 ? 'air2' : 'air1');
         ps.full = anim;
@@ -111,9 +117,11 @@ export class PoseState {
       case 'skill': {
         const ab = findAbility(p.skillAnim), kind = ab?.kind ?? '';
         const t01 = Math.min(0.999, p.st / Math.max(0.05, p.lockT));
-        const up = ab?.from === 'melee' ? AB_UPPER[kind] : undefined, fu = AB_FULL[kind];
-        if (up && count('melee', up)) { ps.stance = 0; ps.upper = up; ps.upperF = Math.floor(t01 * count('melee', up)); ps.dirU = dirOf(p.face + rot); }
-        else if (ab?.from === 'ranged' && kind !== 'move') { ps.stance = 1; ps.upper = kind === 'beam' ? 'aim' : 'shoot'; ps.upperF = kind === 'beam' ? 0 : Math.floor(t01 * 3); ps.dirU = dirOf(p.aim + rot); }
+        // the hand of the ability's weapon acts (Teil 2.2); its stance set must hold the motion
+        const ah = (p.skillHand === 1 ? 1 : 0) as 0 | 1;
+        const up = ab?.from === 'melee' && !isGun(handW(ah)) ? AB_UPPER[kind] : undefined, fu = AB_FULL[kind];
+        if (up && count(ah, up)) { ps.stance = ah; ps.upper = up; ps.upperF = Math.floor(t01 * count(ah, up)); ps.dirU = dirOf(p.face + rot); }
+        else if (ab?.from === 'ranged' && kind !== 'move' && isGun(handW(ah))) { ps.stance = ah; ps.upper = kind === 'beam' ? 'aim' : 'shoot'; ps.upperF = kind === 'beam' ? 0 : Math.floor(t01 * 3); ps.dirU = dirOf(p.aim + rot); }
         else { ps.full = fu ?? 'cast'; ps.fullF = Math.floor(t01 * count('full', ps.full)); }
         break;
       }

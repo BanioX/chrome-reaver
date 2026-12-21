@@ -37,7 +37,7 @@ const scaleFor = (img: Img, target: number): number => Math.max(1, Math.min(4, M
 
 /** Die Spielerfigur in einem Aussehen, zugeschnitten */
 function body(look: BodyLook, step = DOLL_STEP, stance: 'melee' | 'ranged' = 'melee'): Img {
-  const d = dollImage(look, step, stance).img;
+  const d = dollImage(look, step, stance === 'melee' ? 0 : 1).img;
   const c = new Canvas2(d.w, d.h); c.stamp(d, 0, 0);
   return c.trim(1).img;
 }

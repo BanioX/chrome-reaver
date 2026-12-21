@@ -49,6 +49,13 @@ export const STRONG_ROUND = {
  */
 export const SHOULDER = { rate: 0.35, stance: 0.15 } as const;
 /**
+ * Two guns firing together (Teil 2.2, Zielbild R3: they fire independently): while both triggers are held each gun
+ * fires at `rate` x its own rate (together 2 x rate of one gun), so holding both is a choice of two effects, not twice
+ * the damage. `side`: px each muzzle sits beside the aim line (right hand to the right). Tuned with the five builds
+ * of Teil 2.3.
+ */
+export const DUAL_FIRE = { rate: 0.6, side: 4 } as const;
+/**
  * ENTLADEN cue (fx 'switch'): the first strong round after the bar filled up (GELADEN) or refilled past this share of
  * max after it was empty; once per fill, so tapping fire between melee hits does not repeat it
  */

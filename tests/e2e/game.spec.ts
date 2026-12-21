@@ -166,8 +166,10 @@ test('HUD (844 x 390, Tastatur): drei Abwehr-Leisten, vier Faehigkeiten, nichts 
   await page.evaluate(() => { const r = (window as unknown as RV).reaver; r.scene.speed = 0; const p = r.world.player; p.combo = 25; p.mixedT = 3; });
   await expect(page.locator('.h-combo')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.h-ly')).toHaveCount(3);
-  await expect(page.locator('.h-abs .abs')).toHaveCount(4);
-  await expect(page.locator('.h-abs .abs .key .kc').first()).toHaveText('Q');
+  await expect(page.locator('.h-abs > .abs')).toHaveCount(4);
+  // Teil 2.2: the two hand keys beside the abilities, each with the glyph of its weapon
+  await expect(page.locator('.h-hands .abs.hand')).toHaveCount(2);
+  await expect(page.locator('.h-abs > .abs .key .kc').first()).toHaveText('Q');
   const sel = ['.h-life', '.h-obj', '.h-combo', '.h-abs'];
   const boxes = await Promise.all(sel.map((q) => page.locator(q).boundingBox()));
   for (let a = 0; a < sel.length; a++) for (let b = a + 1; b < sel.length; b++) expect(overlap(boxes[a]!, boxes[b]!), `${sel[a]} / ${sel[b]}`).toBe(false);

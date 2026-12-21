@@ -15,7 +15,7 @@ const body = (maker: string, rarity: Rarity = 'normal'): BodyLook['parts'] => ({
 
 /** A whole look from one maker. */
 export function makerLook(maker: string, melee: string, ranged: string, rarity: Rarity = 'normal'): BodyLook {
-  return { frame: 'shade', species: 'android', parts: body(maker, rarity), melee: weapon(melee, maker, rarity), ranged: weapon(ranged, maker, rarity) };
+  return { frame: 'shade', species: 'android', parts: body(maker, rarity), handR: weapon(melee, maker, rarity), handL: weapon(ranged, maker, rarity) };
 }
 
 /** Starter look: blade and pulse gun on a shade body with mismatched normal parts of both makers (a prototype). */
@@ -25,13 +25,13 @@ export const STARTER_LOOK: BodyLook = {
     head: part('shade_head', 'nivex'), torso: part('shade_torso', 'ferrox'), arms: part('shade_arms', 'nivex'),
     legs: part('shade_legs', 'ferrox'), back: null,
   },
-  melee: weapon('blade', 'nivex'), ranged: weapon('pulse', 'ferrox'),
+  handR: weapon('blade', 'nivex'), handL: weapon('pulse', 'ferrox'),
 };
 
 /** Bare frame: no parts at all (the skeleton and skin of the frame show). */
 export const BARE_LOOK: BodyLook = {
   frame: 'shade', species: 'android', parts: { head: null, torso: null, arms: null, legs: null, back: null },
-  melee: weapon('blade', 'nivex'), ranged: weapon('pulse', 'nivex'),
+  handR: weapon('blade', 'nivex'), handL: weapon('pulse', 'nivex'),
 };
 
 export const SAMPLE_LOOKS: Record<string, BodyLook> = {
@@ -41,10 +41,15 @@ export const SAMPLE_LOOKS: Record<string, BodyLook> = {
   nivex: makerLook('nivex', 'blade', 'pulse'),
   ferroxLegendary: makerLook('ferrox', 'blade', 'pulse', 'legendary'),
   nivexRare: makerLook('nivex', 'hammer', 'scatter', 'rare'),
-  signature: { ...makerLook('ferrox', 'shredder_fist', 'pulse', 'reinforced'), melee: weapon('shredder_fist', 'ferrox', 'signature') },
+  signature: { ...makerLook('ferrox', 'shredder_fist', 'pulse', 'reinforced'), handR: weapon('shredder_fist', 'ferrox', 'signature') },
   mixed: {
     frame: 'shade', species: 'android',
     parts: { ...body('ferrox'), head: part('shade_head', 'nivex', 'rare'), arms: part('shade_arms', 'nivex', 'set'), back: part('shade_back', 'nivex', 'ancient') },
-    melee: weapon('hammer', 'ferrox', 'legendary'), ranged: weapon('pulse', 'nivex', 'reinforced'),
+    handR: weapon('hammer', 'ferrox', 'legendary'), handL: weapon('pulse', 'nivex', 'reinforced'),
   },
+  /** Teil 2.2: two blades, two guns, swapped hands, two empty fists */
+  blades: { ...makerLook('nivex', 'blade', 'pulse'), handL: weapon('blade', 'ferrox') },
+  guns: { ...makerLook('ferrox', 'pulse', 'scatter'), handR: weapon('pulse', 'nivex') },
+  swapped: { ...makerLook('ferrox', 'hammer', 'pulse'), handR: weapon('pulse', 'ferrox'), handL: weapon('hammer', 'ferrox') },
+  fists: { ...makerLook('nivex', 'blade', 'pulse'), handR: null, handL: null },
 };

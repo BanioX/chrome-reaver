@@ -244,3 +244,7 @@
 .rotate small { color: var(--dim); font-size: 13px; max-width: 280px; }
 .calm .rotate i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .rotate i { animation: none; } }
+/* Hand-Tasten (Teil 2.2): rechte und linke Hand mit dem Zeichen ihrer Waffe, links von den Fähigkeiten */
+.h-hands { display: flex; gap: 8px; margin-right: 10px; }
+.abs.hand { border-color: var(--line2); }
+.abs.hand.rng { border-color: rgba(63,224,255,.55); }

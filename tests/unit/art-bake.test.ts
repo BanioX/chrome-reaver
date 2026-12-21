@@ -49,9 +49,9 @@ describe('art: part registry', () => {
 describe('art: keys', () => {
   const base = SAMPLE_LOOKS.nivex;
   it('a weapon swap changes no body key', () => {
-    const swapped = { ...base, melee: weapon('hammer', 'ferrox', 'legendary'), ranged: weapon('pulse', 'ferrox', 'rare') };
+    const swapped = { ...base, handR: weapon('hammer', 'ferrox', 'legendary'), handL: weapon('pulse', 'ferrox', 'rare') };
     expect([lowerKey(swapped), upperKey(swapped), fullKey(swapped)]).toEqual([lowerKey(base), upperKey(base), fullKey(base)]);
-    expect(weaponKey(swapped.melee!)).not.toBe(weaponKey(base.melee!));
+    expect(weaponKey(swapped.handR!)).not.toBe(weaponKey(base.handR!));
   });
   it('a head swap changes only the upper key', () => {
     const h = { ...base, parts: { ...base.parts, head: part('shade_head', 'ferrox', 'rare') } };
@@ -68,7 +68,7 @@ describe('art: keys', () => {
 describe('art: bake', () => {
   it('is deterministic (same look, same bytes, also after other bakes)', () => {
     const a = bakeSet(STARTER_LOOK, 'melee:1h');
-    bakeSet(SAMPLE_LOOKS.ferrox, 'melee:2h');
+    bakeSet(SAMPLE_LOOKS.ferrox, 'melee:1h@L');
     bakeSet(SAMPLE_LOOKS.ferrox, 'lower');
     const b = bakeSet(STARTER_LOOK, 'melee:1h');
     expect(sum(b)).toBe(sum(a));
@@ -95,17 +95,17 @@ describe('art: bake', () => {
     }
   });
   it('set keys separate body and weapons', () => {
-    expect(setKey(STARTER_LOOK, 'wpn:melee')).toBe(weaponKey(STARTER_LOOK.melee!));
+    expect(setKey(STARTER_LOOK, 'wpn:R')).toBe(weaponKey(STARTER_LOOK.handR!));
     expect(setKey(STARTER_LOOK, 'melee:1h')).toContain(upperKey(STARTER_LOOK));
   });
   it('the seam between the halves stays small (split vs one full-body render)', () => {
     let diff = 0, opaque = 0;
     for (const lk of [SAMPLE_LOOKS.ferrox, SAMPLE_LOOKS.nivex, SAMPLE_LOOKS.mixed]) {
-      const lower = bakeSet(lk, 'lower'), upper = bakeSet(lk, `melee:${lk.melee!.poseClass}` as 'melee:1h');
+      const lower = bakeSet(lk, 'lower'), upper = bakeSet(lk, 'melee:1h');
       // Teil 1.2: Null is baked in Fassung D2, the reference image is rendered the same way
       withRes(NULL_RES, () => {
       const rig = fullRig(lk);
-      const lp = expand(LOWER.idle)[0], up = expand(MELEE_SETS[lk.melee!.poseClass as '1h'].idle)[0];
+      const lp = expand(LOWER.idle)[0], up = expand(MELEE_SETS['1h'].idle)[0];
       const posed = poseInto(rig, { j: { ...lp.j, ...up.j }, lift: lp.lift, lean: lp.lean });
       for (let d = 0; d < 16; d++) {
         const a = new Img(160, 160), b = new Img(160, 160);
@@ -130,7 +130,7 @@ describe('art: look atlas (main-thread fallback in Node)', () => {
     expect(atlas.current).toBeNull();
     while (!atlas.current) await new Promise((r) => setTimeout(r, 5));
     const first = atlas.current!;
-    expect(first.sets.lower && first.sets.melee && first.sets.ranged && first.sets.wMelee && first.sets.wRanged).toBeTruthy();
+    expect(first.sets.lower && first.sets.upR && first.sets.upL && first.sets.wR && first.sets.wL).toBeTruthy();
     atlas.request(SAMPLE_LOOKS.nivex);
     expect(atlas.current!.key).toBe(first.key);
     while (atlas.current!.key === first.key) await new Promise((r) => setTimeout(r, 5));
@@ -153,7 +153,7 @@ describe('art: hangar doll', () => {
     clearDoll();
     const a = dollImage(SAMPLE_LOOKS.mixed, 3), b = dollImage(SAMPLE_LOOKS.mixed, 35);
     expect(b).toBe(a);
-    const noWeapons = dollImage({ ...SAMPLE_LOOKS.mixed, melee: null, ranged: null }, 3);
+    const noWeapons = dollImage({ ...SAMPLE_LOOKS.mixed, handR: null, handL: null }, 3);
     const n = (i: Img) => i.px.filter((v) => v >>> 24).length;
     expect(n(a.img)).toBeGreaterThan(n(noWeapons.img));
   });

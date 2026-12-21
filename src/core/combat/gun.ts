@@ -11,11 +11,13 @@
  * Cues (E-048): fx 'switch' = ENTLADEN (the first strong round after the bar filled: Player.armed, once per fill),
  * fx 'dry' = LEER (a running discharge finds the bar empty); GELADEN (fx 'loaded') comes from charge.ts.
  * Origin: muzzle in ranged stance, shoulder height 8 px along aim during a melee step or a full-body animation.
+ * Two guns (Teil 2.2): each hand's gun fires while its button is held (Player.fireMask), with its own cooldown and
+ * bloom; held together both fire at DUAL_FIRE.rate, each muzzle DUAL_FIRE.side px beside the aim line.
  */
 import type { World } from '../world';
 import type { Player } from '../entities';
 import { ACTOR_PLAYER, FROM_IDX, HF } from '../types';
-import { AIM_ASSIST, DISCHARGE_ARM, MUZZLE, SHOULDER } from '../../data/balance';
+import { AIM_ASSIST, DISCHARGE_ARM, DUAL_FIRE, MUZZLE, SHOULDER } from '../../data/balance';
 import { assistTarget } from './aim';
 import { enemyAt } from '../actors';
 import { endLoaded, switchMode } from './charge';
@@ -40,7 +42,7 @@ export function canFire(p: Player): boolean {
 
 /** Per tick: cooldown, bloom decay, recoil decay, firing while held */
 export function updateGun(w: World, dt: number): void {
-  const p = w.player, g = p.gw;
+  const p = w.player, hands = p.kit.hands;
   // the trigger (E-048): true exactly when the latest press of fire came after the latest melee press. A fire press
   // during a swing or a held heavy counts, the strong rounds then start by themselves in ranged stance; a fire button
   // held from before the chain never fires them (its press is older). A press of both in one tick: melee wins.
@@ -53,13 +55,18 @@ export function updateGun(w: World, dt: number): void {
   const melee = meleeStep(p) || w.intent.attack || press;
   if (melee && p.strongRun) p.strongRun = false;
   if (melee || bodyBusy(p)) p.meleeLock = SHOULDER.stance; else if (p.meleeLock > 0) p.meleeLock -= dt;
-  if (p.fireCd > 0) p.fireCd -= dt;
   if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 10);
-  if (!g) return;
-  const def = g.def;
-  if (p.bloom > 0) p.bloom = Math.max(0, p.bloom - def.bloomDecay * dt);
+  let guns = 0;
+  for (let k = 0; k < 2; k++) {
+    const g = hands[k].gun;
+    if (p.gunCd[k] > 0) p.gunCd[k] -= dt;
+    if (!g) continue;
+    guns++;
+    if (p.gunBloom[k] > 0) p.gunBloom[k] = Math.max(0, p.gunBloom[k] - g.def.bloomDecay * dt);
+  }
+  if (!guns) return;
   const i = w.intent;
-  if (!i.fire || !canFire(p)) { if (p.fireCd < 0) p.fireCd = 0; return; }
+  if (!i.fire || !canFire(p)) { for (let k = 0; k < 2; k++) if (p.gunCd[k] < 0) p.gunCd[k] = 0; return; }
   // aim assist for touch and gamepad (no pointer): snap to the nearest enemy inside the cone around the raw aim
   if (!i.point && w.assistK > 0) {
     const cone = (i.ax || i.ay ? p.stats.aimAssist : AIM_ASSIST.touchCone) * w.assistK;
@@ -67,18 +74,28 @@ export function updateGun(w: World, dt: number): void {
     if (t) p.aim = Math.atan2(t.y - p.y, t.x - p.x);
   }
   p.stance = 1;
-  const fr = p.stats.fireRate;
-  let guard = 0;
-  while (p.fireCd <= 0 && guard++ < 4) {
-    const strong = fireShot(w);
-    const rate = strong ? def.chargedRate : rangedStance(p) ? def.rate : def.rate * SHOULDER.rate;
-    p.fireCd += 1 / Math.max(0.1, rate * fr);
+  const fr = p.stats.fireRate, both = (p.fireMask & 3) === 3 && guns === 2;
+  for (let k = 0; k < 2; k++) {
+    const g = hands[k].gun;
+    if (!g) continue;
+    if (!((p.fireMask >> k) & 1)) { if (p.gunCd[k] < 0) p.gunCd[k] = 0; continue; }
+    p.gw = g; p.gHand = k;
+    const def = g.def;
+    let guard = 0;
+    while (p.gunCd[k] <= 0 && guard++ < 4) {
+      const strong = fireShot(w, k);
+      const rate = (strong ? def.chargedRate : rangedStance(p) ? def.rate : def.rate * SHOULDER.rate) * (both ? DUAL_FIRE.rate : 1);
+      p.gunCd[k] += 1 / Math.max(0.1, rate * fr);
+    }
   }
 }
 
-/** One shot (all pellets). Returns true when it was a charged shot. */
-export function fireShot(w: World): boolean {
-  const p = w.player, g = p.gw!, def = g.def, s = p.stats;
+/** Hand of the gun that fired last (or the first gun hand) */
+const p0Hand = (w: World): number => (w.player.kit.hands[w.player.gHand]?.gun ? w.player.gHand : w.player.kit.hands[1].gun ? 1 : 0);
+
+/** One shot (all pellets) of the gun in hand k. Returns true when it was a charged shot. */
+export function fireShot(w: World, k = p0Hand(w)): boolean {
+  const p = w.player, h = p.kit.hands, g = h[k].gun!, def = g.def, s = p.stats;
   const cost = def.chargeCost * s.chargeCost;
   const stance = rangedStance(p);
   const charged = w.autoCharged && cost > 0 && stance && p.trigger && p.charge >= cost;
@@ -98,11 +115,14 @@ export function fireShot(w: World): boolean {
   switchMode(w, 2);
   const busy = bodyBusy(p);
   const off = busy ? MUZZLE.shoulder : MUZZLE.ranged;
-  const ox = p.x + Math.cos(p.aim) * off, oy = p.y + Math.sin(p.aim) * off;
+  // two guns: each muzzle beside the aim line, the right hand to the right of it (screen y down)
+  const side = h[0].gun && h[1].gun ? (k ? -DUAL_FIRE.side : DUAL_FIRE.side) : 0;
+  const ox = p.x + Math.cos(p.aim) * off - Math.sin(p.aim) * side, oy = p.y + Math.sin(p.aim) * off + Math.cos(p.aim) * side;
   const spread = def.spread * s.spread, n = Math.max(1, def.pellets);
+  const bloom = p.gunBloom[k];
   const speed = def.proj.speed, life = def.proj.life * s.range;
   for (let k = 0; k < n; k++) {
-    const jitter = (w.rng.next() * 2 - 1) * (n > 1 ? spread / n : spread + p.bloom);
+    const jitter = (w.rng.next() * 2 - 1) * (n > 1 ? spread / n : spread + bloom);
     const a = p.aim + (n > 1 ? (k / (n - 1) - 0.5) * 2 * spread : 0) + jitter;
     const q = w.proj(charged ? 'charged' : 'shot', ox, oy, Math.cos(a) * speed, Math.sin(a) * speed, g.dmg * mul, 1, life, def.proj.r, charged ? 0xe8ffff : 0x5fe8ff);
     if (!q) break;
@@ -111,7 +131,7 @@ export function fireShot(w: World): boolean {
     q.pierce = def.proj.pierce; q.owner = ACTOR_PLAYER; q.shot = p.shotId; q.knock = 20 + def.kick * 0.3;
     if (def.status) { q.statusChance = def.status.chance; q.statusT = def.status.t; }
   }
-  p.bloom = Math.min(def.bloomMax * s.spread, p.bloom + def.bloom);
+  p.gunBloom[k] = Math.min(def.bloomMax * s.spread, bloom + def.bloom);
   p.recoil = def.recoil * s.recoil;
   if (def.kick > 0) { p.vx -= Math.cos(p.aim) * def.kick; p.vy -= Math.sin(p.aim) * def.kick; }
   w.fx.emit('shot', ox, oy, p.aim, n, charged ? 'charged' : 'player', charged ? 0xe8ffff : 0x5fe8ff, p.z + 10);

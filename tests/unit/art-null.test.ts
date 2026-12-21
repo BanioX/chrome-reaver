@@ -39,13 +39,13 @@ describe('Null in Fassung D2', () => {
     atlas.request(swap);
     while (atlas.current!.look !== swap) await new Promise((r) => setTimeout(r, 2));
     const cur = atlas.current!;
-    expect(cur.sets.melee && cur.sets.ranged).toBeTruthy();
+    expect(cur.sets.upR && cur.sets.upL).toBeTruthy();
     // right after the switch the action sets are still the previous look's (or already the new ones)
-    expect(cur.sets.meleeAct).toBeDefined();
+    expect(cur.sets.actR).toBeDefined();
     while (atlas.baking) await new Promise((r) => setTimeout(r, 2));
     const done = atlas.current!;
-    expect(done.sets.meleeAct!.key).toContain('#melee:1h+');
-    expect(done.sets.meleeAct!.key).toBe(bakeSet(swap, 'melee:1h+').key);
+    expect(done.sets.actR!.key).toContain('#melee:1h+');
+    expect(done.sets.actR!.key).toBe(bakeSet(swap, 'melee:1h+').key);
   }, 30000);
 
   it('Nulls Eisen ist dunkel und ohne Rostkoernung, das Eisen der Gegner bleibt', () => {

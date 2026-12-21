@@ -6,7 +6,7 @@ Die acht Phasen stammen aus `docs/AUFTRAG.md` (Abschnitt 13). Nach jeder Phase: 
 
 Ab dem 20.12.2026 gilt das Zielbild 2027 (`docs/ZIELBILD-2027.md`). Stand: Korrekturrunde 1 vom 21.12.2026 nach der Prüfung der Pläne; Entscheide E-060 bis E-068 in `docs/DECISIONS.md`. Die Phasen 3 bis 8 sind ersetzt durch die Pakete 0 bis 6 (mit 3b und 5a, die Zone als Karte und die Laden-Seite) des Zielbilds, mit kleinerem Umfang für die Demo (Steam Next Fest, Juni 2027) und Version 1.0. Version 1.0 wird nach der Demo mit den gemessenen Zahlen aus den Paketen 1 bis 4 neu geplant. Seit dem 20.12.2026 wird Version 1.0 ein Story-Spiel von etwa 5 Stunden mit festen Einheiten statt Seltenheit (Zielbild R12, R13; `docs/GESCHICHTE.md`, `docs/plan/STORYSPIEL-5H.md`).
 
-**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0 und Paket 1 (Teile 1.1 bis 1.3) sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071; Teil 1.2: E-072; Teil 1.3: E-073). Teil 2.1 Zwei Hände, Kern ist auf `main` (E-075, Entwurf `docs/plan/paket2-design.md` mit den Messungen zu gespiegelten Bildsätzen). Nächster Schritt: **Paket 2, Teil 2.2 Bild und Bedienung** (Vorlage `docs/plan/UEBERGABE-PAKET-2.md`, Plan im Entwurf Abschnitt 7 und 9).
+**Gebaut wird in Teilen, ein Teil je Sitzung** (Zielbild, Abschnitt 6; Liste unten). Fertig ist die Übergabe für Teil 1.1 (`docs/plan/UEBERGABE-TEIL-1.1.md`). Die Übergaben für Paket 1 bis 4 (`docs/plan/UEBERGABE-PAKET-1.md`, `-2.md`, `-3.md`, `-3B.md`, `-4.md`) sind Vorlagen; die Übergabe für einen Teil schreibt der Plan-Chat, wenn das Teil davor abgenommen ist. Paket 0 und Paket 1 (Teile 1.1 bis 1.3) sind auf `main` (Tor 1 und Tor 3 als Annahme, E-069, E-071; Teil 1.2: E-072; Teil 1.3: E-073). Teil 2.1 Zwei Hände, Kern ist auf `main` (E-075, Entwurf `docs/plan/paket2-design.md` mit den Messungen zu gespiegelten Bildsätzen). Teil 2.2 Bild und Bedienung ist auf `main` (E-076, Messungen unten). Nächster Schritt: **Paket 2, Teil 2.3 Kette, Ladung, Bot mit fünf Bauten** (Vorlage `docs/plan/UEBERGABE-PAKET-2.md`, Plan im Entwurf Abschnitt 7, 9 und 10).
 
 Phase 1 ist fertig. Phase 2 ist spielbar und liegt auf `main`: Kampf-Kern, Abriss-Finisher, Lade-Rhythmus, erster Einsatz mit Boss und Signaturteil. Offen sind drei Punkte: die Spass-Prüfung durch den Besitzer, die Leistungsrunde für den Stresstest (das normale Spiel hält das Budget von 16,7 ms je Bild auf dem Handy-Modell, der Stresstest noch nicht) und die Messung auf einem echten Handy. Der Entwurf steht in `docs/plan/phase2-design.md`, die Schritte stehen unten, die Abnahme prüfen `tests/unit/slice.test.ts` und `tests/e2e/flow.spec.ts`.
 
@@ -69,7 +69,7 @@ Quelle: Zielbild, Abschnitt 6, und E-064, E-065. Je Teil ein Ziel, ein «Fertig,
 
 - [x] **Paket 0 Der Besitzer spielt** (Woche ab 21.12.2026, Tor 1): auf `main` seit 21.12.2026, Tor 1 als Annahme (E-069)
 - [x] **Paket 1 Aussehen** (28.12. bis 17.01.): 1.1 Bildprobe und Wahl (Tor 3; erledigt am 21.12.2026, Wahl als Annahme D2, E-071, Messungen unten), 1.2 Null im gewählten Aussehen (erledigt am 21.12.2026, E-072, Messungen unten), 1.3 sechs Gegner und Mahlwerk, Kontrast-Test, Galerie, Wiki-Bilder (erledigt am 21.12.2026, E-073, Messungen unten).
-- [ ] **Paket 2 Zwei Hände** (18.01. bis 31.01.): 2.1 Kern, 2.2 Bild und Bedienung, 2.3 Kette, Ladung, Bot mit fünf Bauten. Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen.
+- [ ] **Paket 2 Zwei Hände** (18.01. bis 31.01.): 2.1 Kern (erledigt am 21.12.2026, E-075), 2.2 Bild und Bedienung (erledigt am 21.12.2026, E-076, Messungen unten), 2.3 Kette, Ladung, Bot mit fünf Bauten. Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen.
 - [ ] **Paket 3 Feste Einheiten** (01.02. bis 14.02.): 3.1 Entwurf, altes Beute-System stilllegen, feste Einheiten (zwei Sitzungen), 3.2 Werkbank, 3.3 Meisterschaft bis Stufe 5.
 - [ ] **Paket 5a Laden-Seite** (01.02. bis 14.02., neben Paket 3): Namensprüfung, Bilder, Kurztext, Liste für den Besitzer; Konto, Name und jede Veröffentlichung entscheidet der Besitzer (Konto und Seite «Demnächst» bis 28.02., nur mit seinem Ja).
 - [ ] **Paket 3b Zone als Karte** (15.02. bis 07.03.): 3b.1 Versuch (scheitert er: flache Karte, Entscheid des Besitzers), 3b.2 Karte (zwei Sitzungen), 3b.3 Kisten, Abkürzungen, Aufzug, Boss-Tor, 3b.4 Auftrag, Hinweis, Wegweiser, Kartenansicht, Abläufe (zwei Sitzungen), 3b.5 Funke folgt.
@@ -150,6 +150,22 @@ Gleicher Rechner wie Teil 1.1 und 1.2 (Cloud-Container, 4 Kerne, Chromium mit Sw
 | Kontrast am Umriss gegen jede Bodenart (`tests/unit/art-legible.test.ts`, Grenze 1,75:1) | 9 von 16 Figuren darunter (kleinster Wert 1,35, Schildwache in Eisen) | alle darüber (kleinster Wert 1,79) |
 
 Was die Zahlen sagen: Der Speicher ist der Preis des neuen Aussehens. Die Verkleinerung auf 1,5 spart 44 % gegenüber k = 2 (85 statt 148 MiB Textur) und ist im echten Massstab kaum zu sehen. Im Browser kostet Teil 1.3 rund 95 MiB mehr, davon rund 47 im GPU-Prozess (Texturen) und 23 im Seitenprozess (die entpackten PNG, die Phaser für einen Kontextverlust behält). Die Bildzeit bleibt im Rauschen (p50 im normalen Raum 7 bis 8 ms bei Drossel 4x, Budget 16,7 ms). Offen: das echte Handy (Paket 6); der grössere Download (die Grenze des Workers vor dem nächsten Ausrollen prüfen); `npm run art` dauert rund 30 s länger (die CI baut mit). Spar-Hebel, falls das Handy es verlangt: Gegnerbilder je Zone laden (ab Version 1.0 nötig), Mahlwerk erst vor dem Boss-Raum laden, die entpackten PNG nach dem Hochladen freigeben, Mahlwerk in 8 statt 16 Richtungen (rund 14 MiB weniger). Version 1.0 passt ohne Laden je Zone nicht in ein Handy.
+
+### Teil 2.2 Jede Waffe in jeder Hand: Messungen (21.12.2026)
+
+Node auf diesem Rechner (Cloud-Container, 4 Kerne), Null in Fassung D2, ein warmer Lauf je Satz. «Erstes Bild»: Unterkörper, Waffen und Stand und Lauf beider Hände (dann wechselt das Aussehen, E-072); «alles»: dazu Aktionen, Abriss-Teil und Ganzkörper. Gleiche Sätze zählen einmal. Faktor Node zu Chromium mit Drossel 4x: rund 4,9.
+
+| Bau | Haltungssätze | erstes Bild | alles | Bilder, Seiten, MiB RGBA |
+|---|---|---|---|---|
+| Klinge + Pulsgewehr (heute, Keramik) | `melee:1h`, `ranged:gun1h` | 0,35 s | 1,11 s | 2304, 12, 27,1 |
+| Klinge + Klinge | `melee:1h`, `melee:1h@L` | 0,32 s | 1,30 s | 2528, 12, 32,3 |
+| Faust + Faust | `melee:fist`, `melee:fist@L` | 0,27 s | 1,30 s | 2272, 11, 28,3 |
+| Pulsgewehr + Schrotarm | `ranged:dual` | 0,22 s | 0,65 s | 1600, 8, 14,9 |
+| Hammer + Pulsgewehr (Eisen), vorher mit `melee:2h` | `melee:1h`, `ranged:gun1h` | 0,61 s (vorher 0,55) | 1,94 s (vorher 2,03) | 2304, 13, 38,1 (vorher 2416, 14, 38,9) |
+| Hammer + Hammer (Eisen) | `melee:1h`, `melee:1h@L` | 0,60 s | 2,36 s | 2528, 14, 46,5 |
+| getauscht: Pulsgewehr + Hammer (Eisen) | `ranged:gun1h@R`, `melee:1h@L` | 0,62 s | 1,96 s | 2304, 13, 37,8 |
+
+Was die Zahlen sagen: Der teuerste Fall aus Teil 2.1 (zwei Hämmer, geschätzt +14,7 MiB und +0,7 s bis zum ersten Bild bei Drossel 4x) kostet jetzt +8,4 MiB gegenüber Hammer und Pulsgewehr und gleich viel Zeit bis zum ersten Bild, weil der Hammer die Sätze der Klinge nutzt. Zwei Fernkampfwaffen sind der billigste Bau (ein gemeinsamer Satz). Der Bau von heute kostet nichts mehr. Bei Drossel 4x steht das erste Bild nach rund 1,6 bis 3 s (geschätzt), der Hangar backt vor dem ersten Raum. `npm run art` (Start-Aussehen) unverändert 9 Sätze, 13 Seiten. Die Simulation (`npm run sim`) gibt für den Bau von heute dieselben Zahlen wie vor Teil 2.2.
 
 ### Worker-Paket verkleinern (E-074, 21.12.2026)
 

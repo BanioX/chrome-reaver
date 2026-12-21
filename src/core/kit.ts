@@ -215,8 +215,8 @@ export function buildKit(ctx: KitCtx): Kit {
 }
 
 /**
- * Plain look data of a body (consumed by src/art; no art imports here). Until the mirrored sets of part 2.2 the figure
- * shows one melee weapon (the first melee hand) and one gun (the first gun hand); an empty hand shows the fist.
+ * Plain look data of a body (consumed by src/art; no art imports here). Teil 2.2: each hand shows its own weapon; an
+ * empty hand shows the arm's fist.
  */
 export function bodyLook(frame: FrameId, items: Partial<Record<EquipSlot, Item>>): BodyLook {
   const f = frameDef(frame);
@@ -224,16 +224,13 @@ export function bodyLook(frame: FrameId, items: Partial<Record<EquipSlot, Item>>
     const it = items[s], b = it && findBase(it.base);
     return it && b && b.slot === s ? { model: b.model, maker: it.maker, rarity: it.rarity } : null;
   };
-  const weapon = (kind: 'melee' | 'ranged'): LookWeapon | null => {
-    for (const h of kind === 'melee' ? HAND_SLOTS : [...HAND_SLOTS].reverse()) {
-      const it = items[h], b = it && findBase(it.base);
-      if (!it || !b || b.slot !== kind || !isWeaponSlot(b.slot)) continue;
-      const poseClass = b.melee?.poseClass ?? b.gun?.poseClass ?? (kind === 'melee' ? '1h' : 'gun1h');
-      return { model: b.model, maker: it.maker, rarity: it.rarity, poseClass, mount: b.mount ?? 'hand' };
-    }
-    return null;
+  const weapon = (h: (typeof HAND_SLOTS)[number]): LookWeapon | null => {
+    const it = items[h], b = it && findBase(it.base);
+    if (!it || !b || !isWeaponSlot(b.slot)) return null;
+    const poseClass = b.melee?.poseClass ?? b.gun?.poseClass ?? (b.slot === 'melee' ? '1h' : 'gun1h');
+    return { model: b.model, maker: it.maker, rarity: it.rarity, poseClass, mount: b.mount ?? 'hand' };
   };
   const parts = {} as BodyLook['parts'];
   for (const s of BODY) parts[s] = part(s);
-  return { frame, species: f.species, parts, melee: weapon('melee'), ranged: weapon('ranged') };
+  return { frame, species: f.species, parts, handR: weapon('handR'), handL: weapon('handL') };
 }

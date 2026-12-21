@@ -3,6 +3,7 @@
  * The rules come from the mission session of core (`Session`): it steps the world, the room, loot, staging and hints.
  * A door ('door' event) fades out and restarts this scene with the same session, which already holds the next room.
  */
+import { lookAtlas } from '../render/body';
 import Phaser from 'phaser';
 import type { World } from '../core/world';
 import type { Session, SessionEvent } from '../core/session';
@@ -196,7 +197,9 @@ export class RunScene extends Phaser.Scene {
     this.cameras.main.fadeIn(FADE_IN, 0, 0, 0);
     // events of the room entry (roomStart) are already queued
     this.drainEvents();
-    (window as unknown as { reaver: Record<string, unknown> }).reaver = Object.assign((window as unknown as { reaver?: Record<string, unknown> }).reaver ?? {}, { scene: this, world: w, session: s, fast: (sec: number) => this.fast(sec), quality: this.rend.quality });
+    (window as unknown as { reaver: Record<string, unknown> }).reaver = Object.assign((window as unknown as { reaver?: Record<string, unknown> }).reaver ?? {}, { scene: this, world: w, session: s, fast: (sec: number) => this.fast(sec), quality: this.rend.quality,
+      // tests: which baked set fills each role of the figure now (e.g. { upR: 'melee:1h', wL: 'wpn:L' })
+      lookSets: () => { const c = lookAtlas()?.current; return c ? Object.fromEntries(Object.entries(c.sets).map(([k, v]) => [k, v?.set])) : null; } });
   }
   private botOf: Session | null = null;
 
@@ -421,7 +424,7 @@ export class RunScene extends Phaser.Scene {
     this.setPaused(true);
     const done = (fn: () => void) => (): void => { fn(); this.closeCard?.(); this.closeCard = null; this.setPaused(false); };
     this.closeCard = openCompare(document.getElementById('ui')!, card, pct, {
-      equip: done(() => { s.equip(); }), take: done(() => { s.take(); audio.sfx('pickup'); }),
+      equip: (hand) => done(() => { s.equip(hand); })(), take: done(() => { s.take(); audio.sfx('pickup'); }),
       salvage: done(() => { s.salvage(); audio.sfx('pickup', { pitch: 0.7 }); }), close: done(() => undefined),
     });
   }

@@ -177,3 +177,44 @@ export function projectRel(size: V3, angle: number, p: V3, step = 1): [number, n
   const c = Math.cos(angle), s = Math.sin(angle);
   return [dx * c - dy * s, dx * s + dy * c - p[2] * step];
 }
+
+/** Reusable mirror grid per size (Teil 2.2). */
+const mirrors = new Map<string, Target>();
+/**
+ * Mirror a posed figure at the body's middle plane (y = D / 2, the lateral axis): the left hand becomes the right
+ * one. Done after posing and before rasterising, so the light keeps its fixed direction (never a flipped image).
+ * Only the occupied columns are copied; points and part frames are mirrored too (R -> M R M with M = diag(1, -1, 1)).
+ * The returned grid is valid until the next mirror of the same size.
+ */
+export function mirrorPosed(rig: FigRig, posed: Posed): Posed {
+  const key = rig.size.join('x');
+  let t = mirrors.get(key);
+  const [W, D, H] = rig.size, WD = W * D;
+  if (!t) {
+    t = { vox: new Vox(W, D, H), prio: new Uint8Array(0), mark: new Uint8Array(0), cols: { list: new Int32Array(WD), n: 0, zmin: new Int16Array(WD).fill(-1), zmax: new Int16Array(WD).fill(-1) } };
+    mirrors.set(key, t);
+  } else {
+    const c = t.cols;
+    for (let i = 0; i < c.n; i++) {
+      const cc = c.list[i];
+      for (let z = c.zmin[cc]; z <= c.zmax[cc]; z++) t.vox.data[cc + z * WD] = 0;
+      c.zmin[cc] = -1; c.zmax[cc] = -1;
+    }
+    c.n = 0;
+  }
+  const src = posed.vox.data, dst = t.vox.data, sc = posed.cols, dc = t.cols;
+  for (let i = 0; i < sc.n; i++) {
+    const c = sc.list[i], x = c % W, y = (c - x) / W, m = x + (D - 1 - y) * W;
+    for (let z = sc.zmin[c]; z <= sc.zmax[c]; z++) dst[m + z * WD] = src[c + z * WD];
+    dc.list[dc.n++] = m; dc.zmin[m] = sc.zmin[c]; dc.zmax[m] = sc.zmax[c];
+  }
+  const mp = (p: V3): V3 => [p[0], D - p[1], p[2]];
+  const points: Record<string, V3> = {};
+  for (const n in posed.points) points[n] = mp(posed.points[n]);
+  const frames: Record<string, { R: M3; T: V3 }> = {};
+  for (const n in posed.frames) {
+    const { R, T } = posed.frames[n];
+    frames[n] = { R: [R[0], -R[1], R[2], -R[3], R[4], -R[5], R[6], -R[7], R[8]] as M3, T: mp(T) };
+  }
+  return { vox: t.vox, cols: dc, points, frames };
+}

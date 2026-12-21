@@ -5,7 +5,7 @@ Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear
 
 **State: phase 2.** One mission in the factory zone with fight, elite and cache rooms and the boss Mahlwerk. Blade, hammer, pulse rifle and scatter arm, body parts of two makers, legendaries and one signature.
 
-<img src="../img/hero.png" alt="Null" width="186" height="202">
+<img src="../img/hero.png" alt="Null" width="186" height="216">
 
 ## Flow
 

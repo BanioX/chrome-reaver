@@ -24,7 +24,7 @@ import { compareCard, equipOffer, findOffer, salvageOffer, takeOffer, type Compa
 import { isFirstMission, missionGraph, missionSpecFor, nodeOf } from './mission';
 import { finisherTarget } from './combat/finisher';
 import type { FxEvent } from './fx';
-import type { Item, MissionGraph, MissionNode, MissionSpec, Rarity, RoomKind, SaveDataV2 } from './types';
+import type { EquipSlot, Item, MissionGraph, MissionNode, MissionSpec, Rarity, RoomKind, SaveDataV2 } from './types';
 import { RARITY_IDX } from './types';
 import type { Lang } from '../i18n';
 import { CLEAR_REWARD, SAVE_DEBOUNCE_T } from '../data/balance';
@@ -258,11 +258,11 @@ export class Session {
 
   // ------------------------------------------------------------------ field swap
 
-  /** Equip the offer at once (design 4.3) */
-  equip(): boolean {
+  /** Equip the offer at once (design 4.3); a weapon goes into `hand` when given (Teil 2.2), else its default hand */
+  equip(hand?: EquipSlot): boolean {
     const o = this.offer;
     if (!o || this.state !== 'room') return false;
-    this.save = equipOffer(this.world, this.save, o);
+    this.save = equipOffer(this.world, this.save, o, hand);
     this.offer = null;
     this.events.push({ type: 'equip', slot: o.slot, base: o.seed.base, rarity: o.seed.rarity });
     this.dirty();

@@ -167,10 +167,13 @@ test('H7: Vergleichskarte mit dem Gamepad (Navigations-Schicht): Steuerkreuz und
   await expect(page.locator('.compare')).toBeVisible();
   // the find is a weapon: its damage lines stand in the card (lead note H4)
   await expect(page.locator('.compare .drow.wl').first()).toBeVisible();
-  // pad: right moves the focus from "equip" to "take", A presses it
-  await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act)).toBe('equip');
-  await press(15);
-  await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act)).toBe('take');
+  // pad: the focus starts on "equip" (the default hand); the d-pad reaches "take" (Teil 2.2: the other hand's button
+  // stands between them), A presses it
+  const act = () => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act);
+  await expect.poll(act).toBe('equip');
+  const seen: string[] = [];
+  for (let i = 0; i < 6 && (await act()) !== 'take'; i++) { await press(i < 3 ? 15 : 13); seen.push(String(await act())); }
+  expect(await act(), seen.join(' > ')).toBe('take');
   await press(0);
   await expect(page.locator('.compare')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length)).toBe(before + 1);

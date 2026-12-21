@@ -7,9 +7,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodePng } from './png';
 import { Img, rgba } from '../src/art/voxel';
-import { bakeSet, setKey, type BakedSet, type SetId } from '../src/art/bake';
+import { bakeSet, setKey, stanceOf, type BakedSet, type SetId } from '../src/art/bake';
 import { composeFull, composeSplit, type FigureSets } from '../src/art/compose';
-import { meleeClass, rangedClass, type BodyLook } from '../src/art/look';
+import type { BodyLook } from '../src/art/look';
 import { SAMPLE_LOOKS, makerLook, weapon } from '../src/art/looks';
 import { USE } from '../src/art/anims';
 import { castSheets } from './art-cast';
@@ -51,10 +51,10 @@ function get(look: BodyLook, set: SetId): BakedSet {
 function setsOf(look: BodyLook, stance: 'melee' | 'ranged'): FigureSets {
   return {
     lower: get(look, 'lower'),
-    upper: get(look, (stance === 'melee' ? `melee:${meleeClass(look.melee)}` : `ranged:${rangedClass(look.ranged)}`) as SetId),
+    upper: get(look, stanceOf(look, stance === 'melee' ? 0 : 1)),
     full: get(look, 'full'),
-    melee: look.melee ? get(look, 'wpn:melee') : undefined,
-    ranged: look.ranged ? get(look, 'wpn:ranged') : undefined,
+    wR: look.handR ? get(look, 'wpn:R') : undefined,
+    wL: look.handL ? get(look, 'wpn:L') : undefined,
     trophy: get(look, 'wpn:trophy'),
   };
 }
@@ -94,9 +94,9 @@ const fullAnims = ['dash', 'hurt', 'death', 'launch', 'air1', 'air2', 'slam', 'f
 sheet('d_full', fullAnims.map((a) => { const n = setsOf(L.starter, 'melee').full!.anims[a]; return Array.from({ length: n }, (_, f) => full(L.starter, a, f, 2)); }), 2, CW, 72);
 // 6. weapons: five models, both makers, yaw 8 steps at pitch 0 and three pitches
 const wcell = (model: string, maker: string, rarity: 'normal' | 'legendary' | 'signature', yaw: number, pitch: number): Cell => {
-  const lk = { ...makerLook(maker, 'blade', 'pulse'), melee: weapon(model, maker, rarity) };
+  const lk = { ...makerLook(maker, 'blade', 'pulse'), handR: weapon(model, maker, rarity) };
   return (dst, x, y) => {
-    const s = get(lk, 'wpn:melee');
+    const s = get(lk, 'wpn:R');
     const f = s.frames[`${yaw}/${pitch}`];
     const page = new Uint32Array(s.pixels[f.p].buffer);
     for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) { const c = page[(f.y + yy) * s.pages[f.p].w + f.x + xx]; if (c >>> 24) dst.set(Math.round(x - f.ax) + xx, Math.round(y - 20 - f.ay) + yy, c); }
@@ -115,7 +115,7 @@ castSheets(OUT, only);
 // 8. hangar doll: 32 angles of the mixed look (melee) and the starter (ranged)
 import('../src/art/doll').then(({ dollImage }) => {
   const dcell = (lk: BodyLook, st: 'melee' | 'ranged', step: number): Cell => (dst, x, y) => {
-    const d = dollImage(lk, step, st);
+    const d = dollImage(lk, step, st === 'melee' ? 0 : 1);
     for (let yy = 0; yy < d.img.h; yy++) for (let xx = 0; xx < d.img.w; xx++) { const c = d.img.px[yy * d.img.w + xx]; if (c >>> 24) dst.set(Math.round(x - d.ax) + xx, Math.round(y - d.ay) + yy, c); }
   };
   sheet('g_doll', [0, 1].flatMap((h) => [[L.mixed, 'melee'], [L.starter, 'ranged']].map(([lk, st]) => Array.from({ length: 16 }, (_, i) => dcell(lk as BodyLook, st as 'melee', h * 16 + i)))), 1);

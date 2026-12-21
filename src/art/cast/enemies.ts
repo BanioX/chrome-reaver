@@ -67,14 +67,14 @@ export function variantLook(kind: HumanoidKind, v: EnemyVariantArt): BodyLook {
     : { head: p('shade_head'), torso: p('shade_torso'), arms: p('shade_arms'), legs: p('shade_legs'), back: p('shade_back') };
   const w = v.weapon ? lw(v.weapon, v.maker) : null;
   const ranged = v.cls === 'gun1h' || v.cls === 'armgun';
-  return { frame: 'shade', species: 'android', parts, melee: ranged ? null : w, ranged: ranged ? w : null };
+  return { frame: 'shade', species: 'android', parts, handR: ranged ? null : w, handL: ranged ? w : null };
 }
 
 /** Gear of a variant for the game data (GearRef without rarity): what it wears and drops. */
 export function variantGear(kind: HumanoidKind, v: EnemyVariantArt): { slot: string; model: string; maker: string }[] {
   const lk = variantLook(kind, v), out: { slot: string; model: string; maker: string }[] = [];
-  if (lk.melee) out.push({ slot: 'melee', model: lk.melee.model, maker: v.maker });
-  if (lk.ranged) out.push({ slot: 'ranged', model: lk.ranged.model, maker: v.maker });
+  if (lk.handR) out.push({ slot: 'melee', model: lk.handR.model, maker: v.maker });
+  if (lk.handL) out.push({ slot: 'ranged', model: lk.handL.model, maker: v.maker });
   for (const [s, r] of Object.entries(lk.parts)) if (r) out.push({ slot: s, model: r.model, maker: r.maker });
   return out;
 }
@@ -95,7 +95,7 @@ export function variantRig(kind: HumanoidKind, v: EnemyVariantArt, mask: number,
   for (const t of torn) if (t.stump) extra.push(fp('stump' + t.stump, stumpPiece(off), 'torso', t.stump === 'R' ? 'shoulderR' : 'shoulderL'));
   const hide = torn.flatMap((t) => t.hide);
   const rig = fullRig({ ...look, parts }, { hostile: true, off, hide, extra });
-  let use = look.melee ? USE.melee : look.ranged ? USE.ranged : 0;
+  let use = look.handR ? USE.melee : look.handL ? USE.ranged : 0;
   if (torn.some((t) => t.id === 'weapon')) use = 0;
   return { rig, use };
 }
@@ -120,8 +120,8 @@ export function bakeHumanoids(add: Add, wuse: WeaponUse): Record<string, Record<
     for (const v of kind.variants) {
       const poses = enemyPoses(v.cls);
       const look = variantLook(kind, v);
-      const wref = look.melee ?? look.ranged;
-      const mount = look.melee ? 0 : 1; // MOUNTS index: mR (melee) / mL (ranged)
+      const wref = look.handR ?? look.handL;
+      const mount = look.handR ? 0 : 1; // MOUNTS index: mR (melee, right hand) / mL (ranged, left hand)
       const wkey = wref ? `${wref.model}/${v.maker}` : '';
       const anims: Record<string, number> = {};
       for (const { mask, anims: list } of masksOf(kind)) {
@@ -175,8 +175,8 @@ function bakeTornPart(add: Add, kind: HumanoidKind, v: EnemyVariantArt, t: TearP
   const parts: FigPart[] = [];
   const P = (name: string, p: Piece, parent?: string, socket?: string, rest?: V3): FigPart => ({ name, vox: p.vox, pivot: p.pivot, parent, socket, rest, joint: name === 'root' ? 'root' : '_fix', sockets: p.sockets, layer: p.layer });
   if (t.id === 'weapon') {
-    const ref = look.melee ?? look.ranged!;
-    const side = look.melee ? 'R' : 'L';
+    const ref = look.handR ?? look.handL!;
+    const side = look.handR ? 'R' : 'L';
     const forearm = ref.mount === 'forearm';
     parts.push(P('root', bodyPiece('shade', look.parts.arms, forearm ? 'armUpper' : 'arm', side, true)));
     parts.push(P('w', weaponPieceOf(ref, true), 'root', forearm ? 'elbow' : 'hand', [0, 90, 0]));

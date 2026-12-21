@@ -114,8 +114,8 @@ describe('buildKit', () => {
     expect(k.stats.repair).toBeGreaterThan(0);
     expect(k.ult).toBeNull();
     expect(k.effects[TRIGGERS.indexOf('perfect')].length).toBe(1);
-    expect(k.look.melee).toMatchObject({ model: 'blade', poseClass: '1h', mount: 'hand' });
-    expect(k.look.ranged).toMatchObject({ model: 'pulse', maker: 'nivex' });
+    expect(k.look.handR).toMatchObject({ model: 'blade', poseClass: '1h', mount: 'hand' });
+    expect(k.look.handL).toMatchObject({ model: 'pulse', maker: 'nivex' });
     expect(k.items.handR).toBeGreaterThan(0);
   });
 
@@ -183,7 +183,7 @@ describe('buildKit', () => {
     expect(k.abilities.slice(0, 2).map((a) => a?.id)).toEqual(['maelstrom', 'scrap_shot']);
     expect(k.abilities[0]!.flags & (1 << ABILITY_FLAGS.indexOf('doubleScrap'))).toBeTruthy();
     expect(k.abilities[1]!.cost).toBe(0);
-    expect(k.look.melee).toMatchObject({ poseClass: 'fist', mount: 'forearm' });
+    expect(k.look.handR).toMatchObject({ poseClass: 'fist', mount: 'forearm' });
   });
 
   it('body parts show up in the look', () => {

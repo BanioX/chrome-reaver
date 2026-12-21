@@ -25,7 +25,11 @@ export interface AnimDef {
   trophyFrom?: number;
 }
 
-/** Use bits per frame: which weapons are in hand by default (else holstered), trophy in the left hand. */
+/**
+ * Use bits per frame: which weapons are in hand by default (else holstered), trophy in the left hand. For the player
+ * (Teil 2.2) `melee` means the right hand's weapon and `ranged` the left hand's; enemies hold a melee weapon right
+ * and a gun left, so for them both readings agree.
+ */
 export const USE = { melee: 1, ranged: 2, trophy: 4 } as const;
 
 export function expand(def: AnimDef): Pose[] {
@@ -107,53 +111,11 @@ const BLADE: Record<string, AnimDef> = {
   ], sub: [1, 3] },
 };
 
-/** two-hand hammer: slow, heavy; deep wind-up, a held peak, a fast strike, a long follow-through */
-const H_IDLE: J = { torso: [20, 8, 0], head: [-20, -4, 0], armR: [0, -60, 12], melee: [10, -85, 0], armL: [0, -55, 28], ranged: [0, -20, 0] };
-const hammerSwing = (wind: J, peak: J, hit: J, follow: J, leanHit = 14): AnimDef => ({
-  keys: [pose(wind, 0, [0, -4, 0]), pose(peak, 0, [0, -6, 0]), pose(hit, 0, [0, leanHit, 0]), pose(follow, 0, [0, leanHit + 2, 0])],
-  sub: [2, 1, 2],
-});
-const HAMMER: Record<string, AnimDef> = {
-  idle: idle2(H_IDLE),
-  run: { keys: runArms({ ...H_IDLE, torso: [10, 10, 0] }, 12, 10) },
-  atk1: hammerSwing( // diagonal overhead smash
-    { torso: [30, -8, 0], head: [-20, 6, 0], armR: [0, -160, 30], armL: [0, -150, 12], melee: [0, 30, 0] },
-    { torso: [36, -14, 0], head: [-24, 8, 0], armR: [0, -172, 26], armL: [0, -160, 10], melee: [0, 18, 0] },
-    { torso: [-10, 30, 0], head: [0, -14, 0], armR: [0, -70, 6], armL: [0, -66, 22], melee: [0, 100, 0] },
-    { torso: [-20, 34, 0], head: [6, -16, 0], armR: [0, -36, 4], armL: [0, -32, 20], melee: [0, 96, 0] }),
-  atk2: hammerSwing( // flat sweep right to left
-    { torso: [60, 10, 0], head: [-45, -4, 0], armR: [0, -80, 85], armL: [0, -82, 60], melee: [0, 90, 0] },
-    { torso: [72, 10, 0], head: [-55, -4, 0], armR: [0, -82, 95], armL: [0, -84, 68], melee: [0, 90, 0] },
-    { torso: [-10, 16, 0], head: [5, -6, 0], armR: [0, -90, 2], armL: [0, -90, 30], melee: [0, 90, 0] },
-    { torso: [-72, 14, 0], head: [50, -6, 0], armR: [0, -80, -70], armL: [0, -80, -30], melee: [0, 92, 0] }, 10),
-  atk3: hammerSwing( // backhand sweep left to right
-    { torso: [-60, 10, 0], head: [45, -4, 0], armR: [0, -80, -60], armL: [0, -82, -40], melee: [0, 90, 0] },
-    { torso: [-70, 10, 0], head: [52, -4, 0], armR: [0, -82, -66], armL: [0, -84, -46], melee: [0, 90, 0] },
-    { torso: [10, 16, 0], head: [-5, -6, 0], armR: [0, -90, 10], armL: [0, -90, 34], melee: [0, 90, 0] },
-    { torso: [70, 14, 0], head: [-50, -6, 0], armR: [0, -80, 85], armL: [0, -80, 70], melee: [0, 92, 0] }, 10),
-  atk4: hammerSwing( // rising uppercut swing
-    { torso: [25, 24, 0], head: [-15, -10, 0], armR: [0, 40, 20], armL: [0, 30, 30], melee: [0, 20, 0] },
-    { torso: [30, 28, 0], head: [-18, -12, 0], armR: [0, 46, 22], armL: [0, 36, 32], melee: [0, 16, 0] },
-    { torso: [0, -10, 0], head: [0, 8, 0], armR: [0, -125, 10], armL: [0, -118, 28], melee: [0, 90, 0] },
-    { torso: [-5, -16, 0], head: [0, 12, 0], armR: [0, -160, 10], armL: [0, -152, 26], melee: [0, 100, 0] }, -6),
-  atk5: hammerSwing( // ender: huge overhead slam into the ground
-    { torso: [10, -18, 0], head: [-6, 10, 0], armR: [0, -170, 12], armL: [0, -165, 10], melee: [0, 25, 0] },
-    { torso: [12, -24, 0], head: [-6, 14, 0], armR: [0, -178, 10], armL: [0, -172, 8], melee: [0, 12, 0] },
-    { torso: [0, 40, 0], head: [0, -20, 0], armR: [0, -48, 6], armL: [0, -44, 22], melee: [0, 115, 0] },
-    { torso: [0, 44, 0], head: [0, -22, 0], armR: [0, -40, 6], armL: [0, -36, 22], melee: [0, 112, 0] }, 20),
-  heavyCharge: { keys: [
-    pose({ torso: [75, 16, 0], head: [-60, -8, 0], armR: [0, 35, 40], armL: [0, 10, 55], melee: [0, -5, 0] }, 0, [0, 6, 0]),
-    pose({ torso: [80, 18, 0], head: [-62, -8, 0], armR: [0, 38, 42], armL: [0, 12, 57], melee: [0, -8, 0] }, 0, [0, 7, 0]),
-  ] },
-  heavy: { keys: [ // hammer whirl: one heavy turn with the head out
-    pose({ torso: [100, 12, 0], head: [-60, -4, 0], armR: [0, -85, 80], armL: [0, -85, 60], melee: [0, 90, 0] }, 0, [0, 4, 0]),
-    pose({ torso: [-20, 12, 0], head: [0, -6, 0], armR: [0, -85, 80], armL: [0, -85, 60], melee: [0, 90, 0] }, 0, [0, 8, 0]),
-    pose({ torso: [-140, 12, 0], head: [0, -6, 0], armR: [0, -85, 80], armL: [0, -85, 60], melee: [0, 90, 0] }, 0, [0, 8, 0]),
-    pose({ torso: [-250, 14, 0], head: [-20, -6, 0], armR: [0, -70, 50], armL: [0, -70, 40], melee: [0, 95, 0] }, 0, [0, 10, 0]),
-  ], sub: [2, 2, 2] },
-};
-
-/** forearm fist (signature shredder fist): boxer guard, punches; the fist follows the right forearm */
+/**
+ * fist: boxer guard, punches. Worn by the signature shredder fist (it follows the right forearm) and by the empty hand
+ * (the arm's own round fist, Zielbild R2). Teil 2.2: the hammer is one-handed and uses the blade set (its weight lives
+ * in its moves), so there is no two-hand set any more.
+ */
 const F_IDLE: J = { torso: [18, 8, 0], head: [-15, -4, 0], armR: [0, -60, 12], armL: [0, -50, -16], ranged: [0, -10, 0] };
 const punch = (wind: J, hit: J, back: J): AnimDef => ({ keys: [pose(wind), pose(hit, 0, [0, 8, 0]), pose(back, 0, [0, 4, 0])], sub: [2, 2] });
 const FIST: Record<string, AnimDef> = {
@@ -179,7 +141,7 @@ const FIST: Record<string, AnimDef> = {
     pose({ torso: [-8, 16, 0], head: [4, -8, 0], armR: [0, -93, -4], armL: [0, -40, -30] }, 0, [0, 12, 0]),
   ] },
 };
-export const MELEE_SETS: Record<MeleeClass, Record<string, AnimDef>> = { '1h': BLADE, '2h': HAMMER, fist: FIST };
+export const MELEE_SETS: Record<MeleeClass, Record<string, AnimDef>> = { '1h': BLADE, fist: FIST };
 
 // ------------------------------------------------------------------------------------------- UPPER: ranged
 /** right arm relaxed (melee holstered), the left hand holds or wears the gun */
@@ -207,6 +169,36 @@ const ARMGUN: Record<string, AnimDef> = {
   ] },
 };
 export const RANGED_SETS: Record<RangedClass, Record<string, AnimDef>> = { gun1h: GUN, armgun: ARMGUN };
+
+/**
+ * Two guns (Teil 2.2, set `ranged:dual`): both arms aim together, the torso square to the aim. The right arm is the
+ * left arm mirrored (yaw and roll change sign). A hand gun in the right hand hangs on the melee joint without the
+ * left mount's rest rotation, so it gets the rest's 90 degrees of pitch added; forearm guns follow the forearm.
+ */
+const mirrorJ = (v: V3): V3 => [-v[0], v[1], -v[2]];
+function dualPose(j: J, lift = 0, lean: V3 = [0, 0, 0]): Pose {
+  const r = j.ranged ?? [0, 0, 0];
+  return pose({ ...j, torso: [0, j.torso?.[1] ?? 4, 0], head: [0, j.head?.[1] ?? -4, 0], armR: mirrorJ(j.armL), melee: [0, 90 + r[1], 0] }, lift, lean);
+}
+const D_IDLE: J = { torso: [0, 4, 0], head: [0, -4, 0], armL: [0, -38, -8], ranged: [0, -20, 0] };
+const D_AIM: J = { torso: [0, 4, 0], head: [0, -4, 0], armL: [0, -90, -4], ranged: [0, 0, 0] };
+const dualRun: Pose[] = [];
+for (let i = 0; i < RUN_FRAMES; i++) {
+  const sw = Math.sin((i / RUN_FRAMES) * Math.PI * 2);
+  const p = dualPose({ ...D_IDLE, torso: [-4 * sw, 8, 0], armL: [0, -45 + 6 * sw, -8] });
+  p.j.armR = [0, -45 - 6 * sw, 8];
+  dualRun.push(p);
+}
+export const DUAL_SET: Record<string, AnimDef> = {
+  idle: { keys: [dualPose(D_IDLE), dualPose({ ...D_IDLE, torso: [0, 7, 0], head: [0, -2, 0] })], sub: 2, pingpong: true },
+  run: { keys: dualRun },
+  aim: { keys: [dualPose(D_AIM)] },
+  shoot: { keys: [
+    dualPose({ ...D_AIM, torso: [0, -4, 0], armL: [0, -104, -4], ranged: [0, -10, 0] }, 0, [0, -3, 0]),
+    dualPose({ ...D_AIM, torso: [0, 1, 0], armL: [0, -96, -4], ranged: [0, -4, 0] }),
+    dualPose(D_AIM),
+  ] },
+};
 
 // ------------------------------------------------------------------------------------------- FULL
 const FULL_STAND: J = { legL: [0, -26, -7], legR: [0, 22, 7] };

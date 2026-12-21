@@ -8,7 +8,8 @@ import { kitOf as saveKit, withHands } from '../../src/core/starter';
 import { targetSlot } from '../../src/core/fieldswap';
 import { addPosture } from '../../src/core/combat/posture';
 import type { EquipSlot, Item } from '../../src/core/types';
-import { WEAPON_BASE } from '../../src/data/balance';
+import { DUAL_FIRE, WEAPON_BASE } from '../../src/data/balance';
+import { ACTOR_PLAYER } from '../../src/core/types';
 
 let uid = 500;
 const mk = (base: string, slot: 'melee' | 'ranged', abilities: string[]): Item =>
@@ -101,6 +102,20 @@ describe('Zwei Hände: Kampf', () => {
     run(w, 20, { fire: true, fireP: true, ax: 1 });
     expect(w.player.gw?.base).toBe('pulse');
     expect(w.player.shots).toBeGreaterThan(n);
+  });
+  it('zwei Fernkampfwaffen feuern zugleich, jede mit eigener Abklingzeit, zusammen mit DUAL_FIRE.rate (Teil 2.2)', () => {
+    const kit = kitOf({ handR: mk('pulse', 'ranged', ['burst_volley']), handL: mk('pulse', 'ranged', ['burst_volley']) });
+    const one = mkWorld({ kit }), two = mkWorld({ kit });
+    run(one, 120, { fire: true, fireP: true, ax: 1 });
+    run(two, 120, { attack: true, attackP: true, fire: true, fireP: true, ax: 1 });
+    expect(two.player.fireMask).toBe(3);
+    const r = two.player.shots / one.player.shots;
+    expect(r).toBeGreaterThan(2 * DUAL_FIRE.rate - 0.25);
+    expect(r).toBeLessThan(2 * DUAL_FIRE.rate + 0.25);
+    // both muzzles: shots leave on both sides of the aim line
+    const ys = new Set<number>();
+    for (const q of two.projs) if (q.alive && q.owner === ACTOR_PLAYER) ys.add(Math.sign(Math.round(q.y - two.player.y)));
+    expect(ys.size).toBeGreaterThan(1);
   });
   it('der Bau von heute (Nahkampf rechts, Fernkampf links) bleibt wie er war', () => {
     const w = mkWorld();

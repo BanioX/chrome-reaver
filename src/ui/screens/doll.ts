@@ -41,7 +41,7 @@ function boxOf(d: DollImage): { top: number; bot: number; l: number; r: number }
 export interface Doll { el: HTMLCanvasElement; turn(d: number): void }
 
 export function doll(look: BodyLook): Doll {
-  const cv = h<'canvas'>('canvas.doll', { 'aria-hidden': 'true', 'data-look': lookKey(look), 'data-melee': look.melee?.model ?? '' });
+  const cv = h<'canvas'>('canvas.doll', { 'aria-hidden': 'true', 'data-look': lookKey(look), 'data-melee': look.handR?.model ?? '', 'data-left': look.handL?.model ?? '' });
   const ctx = cv.getContext('2d');
   let ang = dollAng, idle = 0, drag: { x: number; a: number } | null = null, mounted = false, last = performance.now();
   let shown = -1;

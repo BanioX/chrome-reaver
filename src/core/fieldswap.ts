@@ -36,9 +36,9 @@ export function equippedIn(save: SaveDataV2, slot: SlotId | EquipSlot): Item | n
   return uid ? save.stash.find((i) => i.uid === uid) ?? null : null;
 }
 
-/** Comparison of a seed against the active build (a temporary uid 0 item) */
-export function compareSeed(save: SaveDataV2, seed: ItemSeed): ItemCompare {
-  return compareItems(kitCtxOf(save), { ...seed, uid: 0 }, undefined, targetSlot(save, seed.slot));
+/** Comparison of a seed against the active build (a temporary uid 0 item), in `hand` or its default place */
+export function compareSeed(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): ItemCompare {
+  return compareItems(kitCtxOf(save), { ...seed, uid: 0 }, undefined, hand ?? targetSlot(save, seed.slot));
 }
 const LOWER_BETTER = new Set(['dmgTaken', 'chargeCost']);
 const isBetter = (d: StatDelta): boolean => (LOWER_BETTER.has(d.stat) ? d.to < d.from : d.to > d.from);
@@ -76,8 +76,8 @@ function lift(q: FieldItem): ItemSeed | null {
 }
 
 /**
- * Hand a found weapon goes to (until the hangar lets you choose, part 2.2): the hand that holds the same kind, else an
- * empty hand (a fist), else its home hand. Other items: their slot.
+ * Hand a found weapon goes to by default (quick equip; the card and the hangar let you choose, Teil 2.2): the hand
+ * that holds the same kind, else an empty hand (a fist), else its home hand. Other items: their slot.
  */
 export function targetSlot(save: SaveDataV2, slot: SlotId): EquipSlot {
   if (slot !== 'melee' && slot !== 'ranged') return homeSlot(slot);
@@ -91,12 +91,13 @@ export function targetSlot(save: SaveDataV2, slot: SlotId): EquipSlot {
   return home;
 }
 
-/** Equip at once: stash + bag, equip in the active build, kit rebuilt into the world, i-frames */
-export function equipOffer(w: World, save: SaveDataV2, o: Offer): SaveDataV2 {
+/** Equip at once: stash + bag, equip in the active build (a weapon in the chosen hand), kit rebuilt, i-frames */
+export function equipOffer(w: World, save: SaveDataV2, o: Offer, hand?: EquipSlot): SaveDataV2 {
   const s = lift(o.item);
   if (!s) return save;
   const r = pickupItem(save, s);
-  const out = equip(r.save, r.uid, targetSlot(save, s.slot));
+  const weapon = s.slot === 'melee' || s.slot === 'ranged';
+  const out = equip(r.save, r.uid, weapon && (hand === 'handR' || hand === 'handL') ? hand : targetSlot(save, s.slot));
   w.setKit(kitOf(out));
   const p = w.player;
   p.iframes = Math.max(p.iframes, w.real + FIELD_SWAP_IFRAMES);
@@ -125,6 +126,8 @@ export interface CardItem { item: ItemSeed; abilities: string[]; legend: string 
 /** Data of the full compare card (design 4.3) */
 export interface CompareCard {
   slot: SlotId;
+  /** weapons: the hand the find goes to by default (the card offers both hands); null for other slots */
+  hand: EquipSlot | null;
   find: CardItem;
   equipped: CardItem | null;
   /** per stat: from (equipped kit) -> to (with the find), better = green arrow */
@@ -149,10 +152,10 @@ function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: 
   return { hit, dps, shot, shotDps, strong: g ? shot * g.def.chargedMul : 0 };
 }
 /** the weapon lines of a find for the melee or ranged slot (rounded lines that do not change are dropped) */
-function weaponLines(save: SaveDataV2, seed: ItemSeed): WeaponLine[] {
+function weaponLines(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): WeaponLine[] {
   if (seed.slot !== 'melee' && seed.slot !== 'ranged') return [];
   const ctx = kitCtxOf(save);
-  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [targetSlot(save, seed.slot)]: { ...seed, uid: 0 } } }));
+  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [hand ?? targetSlot(save, seed.slot)]: { ...seed, uid: 0 } } }));
   const rows: [WeaponLine['key'], number, number][] = seed.slot === 'melee'
     ? [['hit', a.hit, b.hit], ['dps', a.dps, b.dps]]
     : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.strong, b.strong]];
@@ -167,13 +170,16 @@ function cardItem(it: ItemSeed, lang: Lang): CardItem {
   const legend = leg ? describeMod(leg.def, leg.tier, lang) : sig ? describeMod(sig, 1, lang) : null;
   return { item: it, abilities: itemAbilities(full), legend };
 }
-/** Full compare card of a seed against the active build */
-export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang): CompareCard {
-  const cmp = compareSeed(save, seed);
-  const eq = equippedIn(save, seed.slot);
+/** Full compare card of a seed against the active build (a weapon against the weapon in `hand`, else its default hand) */
+export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang, hand?: EquipSlot): CompareCard {
+  const weapon = seed.slot === 'melee' || seed.slot === 'ranged';
+  const hd = weapon ? hand ?? targetSlot(save, seed.slot) : undefined;
+  const cmp = compareSeed(save, seed, hd);
+  const eq = equippedIn(save, hd ?? seed.slot);
   return {
-    slot: seed.slot, find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
+    slot: seed.slot, hand: hd ?? null,
+    find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
     deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, salvage: salvageValue(seed),
-    weapon: weaponLines(save, seed),
+    weapon: weaponLines(save, seed, hd),
   };
 }

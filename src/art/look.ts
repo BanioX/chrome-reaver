@@ -15,14 +15,23 @@ export type BodySlot = keyof BodyLook['parts'];
 export const BODY_SLOTS: readonly BodySlot[] = ['head', 'torso', 'arms', 'legs', 'back'];
 
 /** Art version: bump when part builders, poses or the bake format change (persisted caches are keyed by it). */
-export const ART_VERSION = 2;
+export const ART_VERSION = 3;
 
 const ref = (r: LookPart | null): string => (r ? `${r.model}:${r.maker}:${r.rarity}` : '-');
 
-/** Melee weapons are held in the right hand / on the right forearm, ranged weapons in the left (design 2.8). */
+/** A forearm-mounted weapon replaces the forearm of its hand (Zielbild R1: any weapon in either hand). */
 export function forearmHidden(l: BodyLook): { L: boolean; R: boolean } {
-  return { L: l.ranged?.mount === 'forearm', R: l.melee?.mount === 'forearm' };
+  return { L: l.handL?.mount === 'forearm', R: l.handR?.mount === 'forearm' };
 }
+
+/** The look with the two hands swapped: posed and then mirrored at bake time it shows the original look (Teil 2.2). */
+export function swapHands(l: BodyLook): BodyLook {
+  return { ...l, handR: l.handL, handL: l.handR };
+}
+
+/** Pose classes of guns (everything else, and the empty hand, is held or swung like a melee weapon). */
+const GUN_CLASSES = new Set(['gun1h', 'gun2h', 'armgun', 'shoulder']);
+export const isGun = (w: LookWeapon | null): boolean => !!w && GUN_CLASSES.has(w.poseClass);
 
 export function lowerKey(l: BodyLook): string {
   return `L${ART_VERSION}|${l.frame}|${l.species}|${l.paint ?? ''}|${l.pattern ?? ''}|${ref(l.parts.legs)}`;
@@ -44,7 +53,7 @@ export function weaponKey(w: LookPart): string {
 
 /** Short stable hash of the whole look including weapons (FNV-1a based). */
 export function lookKey(l: BodyLook): string {
-  return hash(fullKey(l) + '|' + ref(l.melee) + '|' + ref(l.ranged));
+  return hash(fullKey(l) + '|' + ref(l.handR) + '|' + ref(l.handL));
 }
 
 /** FNV-1a 32 bit, 8 hex digits. */
@@ -54,17 +63,19 @@ export function hash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Melee and ranged pose classes that have their own animation sets; others map onto the closest one. */
-export const MELEE_CLASSES = ['1h', '2h', 'fist'] as const;
+/**
+ * Melee and ranged pose classes that have their own animation sets; others map onto the closest one. Teil 2.2: the
+ * hammer is held in one hand and swings with the one-hand set (its weight is in its moves: slower steps, more
+ * posture); the empty hand punches with the fist set (the arm's own round fist shows).
+ */
+export const MELEE_CLASSES = ['1h', 'fist'] as const;
 export const RANGED_CLASSES = ['gun1h', 'armgun'] as const;
 export type MeleeClass = (typeof MELEE_CLASSES)[number];
 export type RangedClass = (typeof RANGED_CLASSES)[number];
 
 export function meleeClass(w: LookWeapon | null): MeleeClass {
-  const c = w?.poseClass;
-  if (c === '2h' || c === 'polearm') return '2h';
-  if (c === 'fist') return 'fist';
-  return '1h';
+  if (!w) return 'fist';
+  return w.poseClass === 'fist' ? 'fist' : '1h';
 }
 export function rangedClass(w: LookWeapon | null): RangedClass {
   const c = w?.poseClass;

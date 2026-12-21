@@ -2,8 +2,8 @@
  * Reference composition of one figure from baked sets, exactly in the order the renderer must use:
  *   weapons with behind = 1, upper back layer, lower, upper front (or the single FULL image), weapons with behind = 0.
  * The upper anchor is lower anchor + lower.waist - upper.waist. Weapons are drawn at the frame's grip transforms:
- * melee at the right hand (mount 0) when USE.melee is set, else at its holster (mount 2); ranged at the left hand
- * (mount 1) or its holster (mount 3); the trophy at mount 4 when USE.trophy is set.
+ * the right hand's weapon (`wR`) at the right hand (mount 0) when USE.melee is set, else at its holster (mount 2); the
+ * left hand's (`wL`) at the left hand (mount 1) or its holster (mount 3); the trophy at mount 4 when USE.trophy is set.
  * Used by the contact sheets, the hangar doll fallback and the tests. Pure (Img in, Img out).
  */
 import { Img } from './voxel';
@@ -14,8 +14,9 @@ export interface FigureSets {
   lower?: BakedSet;
   upper?: BakedSet;
   full?: BakedSet;
-  melee?: BakedSet;
-  ranged?: BakedSet;
+  /** weapon images of the right and the left hand */
+  wR?: BakedSet;
+  wL?: BakedSet;
   trophy?: BakedSet;
 }
 
@@ -33,8 +34,8 @@ export function blitFrame(dst: Img, set: BakedSet, f: FrameRec, x: number, y: nu
 /** Weapon draws of a body frame: [set, mount index] for every weapon present, by the frame's use bits. */
 function weaponDraws(f: BodyFrame, s: FigureSets, use = f.use ?? USE.melee): [BakedSet, number][] {
   const out: [BakedSet, number][] = [];
-  if (s.melee) out.push([s.melee, use & USE.melee ? 0 : 2]);
-  if (s.ranged) out.push([s.ranged, use & USE.ranged ? 1 : 3]);
+  if (s.wR) out.push([s.wR, use & USE.melee ? 0 : 2]);
+  if (s.wL) out.push([s.wL, use & USE.ranged ? 1 : 3]);
   if (s.trophy && use & USE.trophy) out.push([s.trophy, 4]);
   return out;
 }

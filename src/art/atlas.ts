@@ -4,7 +4,7 @@
  *
  *   const atlas = new LookAtlas({ onPage, onReady, onEvict });
  *   atlas.adopt(starterMetas);              // sets whose pages are already loaded as textures (build-time starter)
- *   atlas.request(kit.look, 'melee');       // bake in the Worker; the old look stays current until the new is ready
+ *   atlas.request(kit.look, 0);             // bake in the Worker (hand 0 acting first); the old look stays current
  *   const cur = atlas.current;              // { look, key, sets } - what to draw now
  *   const f = atlas.frame(cur, 'lower', 'run/3/5');      // BodyFrame: page, rect, anchor, waist, grip, use
  *   textureKey(cur.sets.lower!.key, f.p)    // texture of that page
@@ -16,9 +16,8 @@
  * Main-thread fallback: when the Worker fails or does not answer within 2 s, sets are baked sliced over animation
  * frames (one image at a time within a small budget).
  */
-import { bakeSteps, setKey, setsFor, type BakedSet, type BodyFrame, type SetId, type SetMeta } from './bake';
+import { bakeSteps, setKey, setsFor, stanceOf, type BakedSet, type BodyFrame, type Hand, type SetId, type SetMeta } from './bake';
 import { hash, lookKey, type BodyLook } from './look';
-import { meleeClass, rangedClass } from './look';
 
 export interface PageMsg { setKey: string; page: number; w: number; h: number; data: Uint8ClampedArray }
 export interface AtlasEvents {
@@ -32,8 +31,11 @@ export interface AtlasOpts extends AtlasEvents {
   /** budget per animation frame of the main-thread fallback (ms) */
   budgetMs?: number;
 }
-/** Role of a set inside a look. */
-export type Role = 'lower' | 'melee' | 'ranged' | 'meleeAct' | 'rangedAct' | 'full' | 'wMelee' | 'wRanged' | 'trophy';
+/**
+ * Role of a set inside a look (Teil 2.2): `upR` / `upL` the stance sets in which the right / left hand acts (stand
+ * and run), `actR` / `actL` their actions, `wR` / `wL` the weapon images of the hands.
+ */
+export type Role = 'lower' | 'upR' | 'upL' | 'actR' | 'actL' | 'full' | 'wR' | 'wL' | 'trophy';
 export interface ResolvedLook {
   look: BodyLook;
   key: string;
@@ -51,16 +53,16 @@ export function createBakeWorker(): Worker {
 export const textureKey = (setKey: string, page: number): string => `look:${hash(setKey)}:${page}`;
 
 export function rolesOf(look: BodyLook): Record<Role, SetId | null> {
-  const m = `melee:${meleeClass(look.melee)}` as const, r = `ranged:${rangedClass(look.ranged)}` as const;
+  const r = stanceOf(look, 0), l = stanceOf(look, 1);
   return {
-    lower: 'lower', melee: m, ranged: r, meleeAct: `${m}+`, rangedAct: `${r}+`, full: 'full',
-    wMelee: look.melee ? 'wpn:melee' : null, wRanged: look.ranged ? 'wpn:ranged' : null, trophy: 'wpn:trophy',
+    lower: 'lower', upR: r, upL: l, actR: `${r}+`, actL: `${l}+`, full: 'full',
+    wR: look.handR ? 'wpn:R' : null, wL: look.handL ? 'wpn:L' : null, trophy: 'wpn:trophy',
   };
 }
-/** roles a look needs to switch (stand and run of both stances, weapons); the others follow */
-const READY_ROLES: Role[] = ['lower', 'melee', 'ranged', 'wMelee', 'wRanged'];
+/** roles a look needs to switch (stand and run of both hands, weapons); the others follow */
+const READY_ROLES: Role[] = ['lower', 'upR', 'upL', 'wR', 'wL'];
 /** roles that fall back to the previous look's own set until their own is baked */
-const LATE_ROLES: Role[] = ['meleeAct', 'rangedAct', 'full'];
+const LATE_ROLES: Role[] = ['actR', 'actL', 'full'];
 
 interface Pending { id: number; look: BodyLook; key: string; sets: SetId[] }
 
@@ -105,7 +107,7 @@ export class LookAtlas {
   has(look: BodyLook): boolean { return this.missing(look).length === 0; }
 
   /** Request a look. The previous look stays current until the new one is ready. */
-  request(look: BodyLook, active: 'melee' | 'ranged' = 'melee'): void {
+  request(look: BodyLook, active: Hand = 0): void {
     const key = lookKey(look);
     if (this.cur?.key === key && !this.pending) return;
     if (this.pending?.key === key) return;

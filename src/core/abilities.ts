@@ -36,7 +36,7 @@ export function cast(w: World, caster: ActorRef, team: 0 | 1, ability: CompiledA
   if (isPlayer(caster)) {
     const p = w.player;
     c.slot = ability.slot;
-    p.state = 'skill'; p.st = 0; p.hitIdx = 0; p.lockT = ability.lock; p.skillAnim = ability.anim;
+    p.state = 'skill'; p.st = 0; p.hitIdx = 0; p.lockT = ability.lock; p.skillAnim = ability.anim; p.skillHand = ability.hand;
     p.vx *= 0.2; p.vy *= 0.2;
     p.aim = c.ang;
     if (ability.flags & AF.iframes) p.iframes = Math.max(p.iframes, w.real + ability.lock);

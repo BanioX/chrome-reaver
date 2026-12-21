@@ -71,8 +71,14 @@ export class Player {
   charge = 0;
   /** in diesem Hieb gewonnene Ladung (Deckel je Hieb) und reflektierte Ladung */
   swingGain = 0; swingReflect = 0;
-  /** Schusswaffe: Abklingzeit, Streuung durch Dauerfeuer, Rückstoss (Darstellung), Schuss-Zähler */
-  fireCd = 0; bloom = 0; recoil = 0; shotId = 0;
+  /**
+   * Schusswaffen je Hand (Teil 2.2, 0 rechts, 1 links): Abklingzeit und Streuung durch Dauerfeuer; Rückstoss
+   * (Darstellung) und Schuss-Zähler gelten für beide. fireMask: Bits der Hände, deren Fernkampf-Taste gehalten wird.
+   */
+  readonly gunCd = new Float64Array(2);
+  readonly gunBloom = new Float64Array(2);
+  fireMask = 0;
+  recoil = 0; shotId = 0;
   /** Fähigkeiten: Abklingzeit je Knopf, Sperre des laufenden Wirkens (s), Abklingkürzung je Merkmal (Kit), Zahl der Einsätze */
   readonly abCd = new Float32Array(4);
   lockT = 0;
@@ -103,14 +109,13 @@ export class Player {
   stepK = 1;
   /**
    * Zwei Hände (Zielbild R1, combat/hands.ts): Nahkampf der aktiven Hand (mw, Hand mHand) und Fernkampfwaffe der
-   * aktiven Hand (gw, Hand gHand). pendHand = Hand des letzten Nahkampf-Drucks; sie wird aktiv, wenn der nächste Hieb
-   * beginnt (ein laufender Hieb trifft mit seiner Waffe zu Ende). fireHeld = Taste der linken Hand im letzten Schritt.
+   * zuletzt feuernden Hand (gw, Hand gHand). pendHand = Hand des letzten Nahkampf-Drucks; sie wird aktiv, wenn der
+   * nächste Hieb beginnt (ein laufender Hieb trifft mit seiner Waffe zu Ende). fireHeld = Taste der linken Hand im
+   * letzten Schritt.
    */
   mw: KitMelee | null = null;
   gw: KitGun | null = null;
   mHand = 0; pendHand = 0; gHand = 1;
-  /** Abklingzeit der ruhenden Fernkampfwaffe beim Wechsel (Rest in s, Zeitpunkt in Welt-Zeit) */
-  gunCdRest = 0; gunCdAt = 0;
   fireHeld = false;
   /** Schuss-Nummer, deren Treffer schon für Kombo und Haltung zählte (je Schuss, nicht je Schrotkugel) */
   shotHit = -1;
@@ -123,8 +128,9 @@ export class Player {
   readonly tagAdd = new Float32Array(10);
   readonly resType = new Float32Array(7);
   readonly vsState = new Float32Array(7);
-  /** Laufende Fähigkeit (Darstellung) */
+  /** Laufende Fähigkeit (Darstellung) und die Hand ihrer Waffe (0 rechts, 1 links, -1 keine) */
   skillAnim = '';
+  skillHand = -1;
   /** Ziel (Hieb, Finisher) */
   targetRef: ActorRef = -1;
   /** Finisher: Ziel, belegter Zeitlupen-Platz, Abriss erfolgt */

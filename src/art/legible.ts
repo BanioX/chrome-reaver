@@ -9,9 +9,9 @@
  * Pure (no DOM, no Phaser): the unit test and scripts/art-legible.ts (Schatten-Bogen) use it.
  */
 import { Img, rgba } from './voxel';
-import { bakeSet, type BakedSet, type SetId } from './bake';
+import { bakeSet, stanceOf, type BakedSet, type SetId } from './bake';
 import { composeSplit, type FigureSets } from './compose';
-import { meleeClass, rangedClass, type BodyLook } from './look';
+import type { BodyLook } from './look';
 import { USE } from './anims';
 import type { CastManifest, PackedCast } from './cast';
 import { bakeProps } from './cast/props';
@@ -124,8 +124,8 @@ export function nullFigure(look: BodyLook, stance: 'melee' | 'ranged', d16: numb
   const get = (s: SetId): BakedSet => { const k = JSON.stringify(look) + s; let b = cache.get(k); if (!b) { b = bakeSet(look, s); cache.set(k, b); } return b; };
   const sets: FigureSets = {
     lower: get('lower'),
-    upper: get((stance === 'melee' ? `melee:${meleeClass(look.melee)}` : `ranged:${rangedClass(look.ranged)}`) as SetId),
-    melee: look.melee ? get('wpn:melee') : undefined, ranged: look.ranged ? get('wpn:ranged') : undefined,
+    upper: get(stanceOf(look, stance === 'melee' ? 0 : 1)),
+    wR: look.handR ? get('wpn:R') : undefined, wL: look.handL ? get('wpn:L') : undefined,
   };
   const S = 160 * (sets.lower!.res ?? 1), img = new Img(S, S), X = S / 2, Y = S * 0.7;
   composeSplit(img, X, Y, sets, `idle/0/${d16}`, `idle/0/${d16}`, stance === 'melee' ? USE.melee : USE.ranged);

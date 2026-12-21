@@ -28,6 +28,8 @@ const G: Record<string, string[]> = {
   'ab-move': ['....w....', '...www...', '..wwwww..', '....w....', '....w....', '...ccc...', '..c...c..', '.c.....c.', '.........'],
   /** melee button: blade */
   melee: ['........w', '.......ws', '......ws.', '.....ws..', '....ws...', '.c.ws....', '..cs.....', '.c.c.....', 'c........'],
+  /** empty hand (Zielbild R2): a closed fist, knuckles up */
+  fist: ['.........', '..w.w.w..', '.wswswsw.', '.wsssssw.', '.wsssssww', '.wsssscsw', '..wssssw.', '...wwww..', '...cccc..'],
   /** fire control: crosshair */
   fire: ['....c....', '....c....', '..w...w..', '.w.....w.', 'cc..w..cc', '.w.....w.', '..w...w..', '....c....', '....c....'],
   /** dash: double chevron */
