@@ -46,3 +46,9 @@ Wunsch des Besitzers (21.12.2026): «Intuitives Ringmenü mit 8 Feldern, pro Slo
 ## Vorschlag für die Demo (Annahme)
 
 Das Rad mit allen acht Feldern sichtbar, gefüllt sind nur: beide Hände, Schutz (2), Ampullen (3), Gadgets (2). Manöver, Programme und Treibstoff stehen als Umriss da und kommen in Version 1.0. Gebaut wird das Rad im Umbau von Paket 3 (Werkbank) zusammen mit der einfachen Steuerung, nicht vorher.
+
+## Nachtrag (Besitzer, 21.12.2026): Parkplatz bis Tor 4
+
+- Manöver: Kurzstrecke fliegen (Sprungdüse), Sprung, Ausbrechen (aus Griff oder Umzingelung).
+- Schutz: Schild anlegen als eigene Taste im Kampf, nicht nur im Rad.
+- Programme: einen Androiden hacken und übernehmen; er kämpft eine Weile für dich (passt zum Zustand Hack und zum Leitsatz).
