@@ -376,7 +376,7 @@ export class RunScene extends Phaser.Scene {
     { const cur = this.hud.device === 'kb' ? 'none' : ''; if (this.game.canvas.style.cursor !== cur) this.game.canvas.style.cursor = cur; }
     this.hud.finisher(this.finisherPos());
     this.updateOffer();
-    if (touch.mounted) { touch.showInteract(interactNear(this.world)); touch.showUlt(false); }
+    if (touch.mounted) { touch.showInteract(interactNear(this.world) || this.session.containerNear()); touch.showUlt(false); }
     if (this.aimG) this.touchAim.draw(this.aimG, this.rend.view, this.world, inp, touchDev, this.world.time);
     this.room.update(dt);
     this.stage.update(dt);
@@ -459,19 +459,22 @@ export class RunScene extends Phaser.Scene {
     if (first && p.loaded) this.loadedSeen = true;
     const cycle = !dodge && first && this.loadedSeen && !this.cycled && inRoom;
     const cycleNow = cycle && p.state !== 'finisher' && now > CYCLE_HINT_AFTER;
-    const h = dodge ? 'dodge' : cycle ? (cycleNow ? 'cycle' : null) : this.session.hints.active;
+    // next to the closed cache container: how to open it, on every device and in every mission (playtest 21.12.2026:
+    // on the phone the container looked usable but had no button, E-077)
+    const cache = inRoom && !dodge && this.session.containerNear();
+    const h = cache ? 'cache' : dodge ? 'dodge' : cycle ? (cycleNow ? 'cycle' : null) : this.session.hints.active;
     if (h !== this.hintOn) { this.hintOn = h; this.hintShowT = now; this.hintVisible = false; this.hintDev = ''; }
     if (!h) { if (this.hintVisible) { this.hud.showHint('', 0); this.hintVisible = false; } return; }
-    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = dodge || h === 'cycle' || age < HINT_SHOW;
+    const age = (now - this.hintShowT) % (HINT_SHOW + HINT_REST), show = dodge || cache || h === 'cycle' || age < HINT_SHOW;
     // the key of the current device in front (dodge: dash, hold and tear: melee, charge: fire); touch: text alone
-    const act = h === 'dodge' ? 'dash' : h === 'charge' || h === 'cycle' ? 'fire' : 'attack';
+    const act = h === 'dodge' ? 'dash' : h === 'charge' || h === 'cycle' ? 'fire' : h === 'cache' ? 'interact' : 'attack';
     const key = dev === 'touch' ? '' : `[${this.hud.keyName(act)}]  `;
     if (show === this.hintVisible && dev + key === this.hintDev) return;
     this.hintVisible = show; this.hintDev = dev + key;
     if (!show) { this.hud.showHint('', 0); return; }
     // the cycle hint names the fire key inside the sentence; touch: the text alone
     if (h === 'cycle') { this.hud.showHint(dev === 'touch' ? t('hint.cycle.touch') : t('hint.cycle', { k: this.hud.keyName('fire') }), 1e9); return; }
-    this.hud.showHint(key + t('hint.' + h + (dodge && dev === 'touch' ? '.touch' : '')), 1e9);
+    this.hud.showHint(key + t('hint.' + h + ((dodge || cache) && dev === 'touch' ? '.touch' : '')), 1e9);
   }
   // ---------------------------------------------------------------- Steuerungshinweise
   private hintsShown = new Set<string>();

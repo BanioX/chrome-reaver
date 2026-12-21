@@ -217,3 +217,21 @@ test('Spieltest 21.12.: Ziel-Linien aus, Licht und Schein ohne Pixelblöcke', as
     await page.context().close();
   }
 });
+
+// Spieltest 21.12.2026 (E-077): the cache container looked usable, but the phone had no button for it
+test('Spieltest 21.12.: am Handy öffnet die Aufheben-Taste den Vorrat', async ({ browser }) => {
+  const page = await newPage(browser, PHONE);
+  const errs = watch(page);
+  await fresh(page, '/?play&room=cache&safe&seed=7&q=low');
+  await waitWorld(page);
+  const btn = page.locator('.tbtn.int');
+  await expect(btn).toHaveClass(/hide/);
+  await page.evaluate(() => { const r = (window as unknown as RV).reaver as any, c = r.session.layout.container, p = r.world.player; p.x = c.x; p.y = c.y + 26; r.fast(0.2); });
+  await expect(btn).not.toHaveClass(/hide/);
+  await expect(page.locator('body')).toContainText('Vorrat öffnen');
+  await btn.dispatchEvent('pointerdown');
+  await expect.poll(() => page.evaluate(() => { const r = (window as unknown as RV).reaver as any; r.fast(0.05); return r.session.layout.container.open; })).toBe(true);
+  await btn.dispatchEvent('pointerup');
+  expect(errs).toEqual([]);
+  await page.context().close();
+});

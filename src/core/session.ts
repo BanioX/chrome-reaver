@@ -238,10 +238,14 @@ export class Session {
   interact(): InteractUse {
     if (this.state !== 'room') return 'none';
     if (this.room.enterDoor()) return 'door';
-    const c = this.layout.container, p = this.world.player;
-    if (c && !c.open && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < CONTAINER_REACH ** 2) { this.openContainer(); return 'container'; }
+    if (this.containerNear()) { this.openContainer(); return 'container'; }
     if (this.offer) { this.equip(); return 'equip'; }
     return 'none';
+  }
+  /** the closed cache container is in reach of interact (the touch pad shows its button then, E-077) */
+  containerNear(): boolean {
+    const c = this.layout.container, p = this.world.player;
+    return this.state === 'room' && !!c && !c.open && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < CONTAINER_REACH ** 2;
   }
   private openContainer(): void {
     const c = this.layout.container!, w = this.world;
