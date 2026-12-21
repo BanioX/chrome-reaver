@@ -23,6 +23,8 @@ Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen, Gegnern Teile abreiss
 - Neue Entscheidungen mit Begründung in `docs/DECISIONS.md` eintragen.
 - Antworten an den Nutzer auf Deutsch, mit „du“, ohne ß.
 
+- Charakter-Porträts, Items sowie Aktions- und Interaktionsmenüs sind eine eigene Gestaltungsaufgabe mit Liebe zum Detail, nie Platzhalter (Regel des Besitzers, 21.12.2026). Hintergrund und Vorschläge: `docs/plan/AKTIONSANZEIGEN.md`.
+
 ## Verboten
 
 - Namen und Inhalte aus Byte-Ninja: Byte, ECHO, Kowloon, Katana, die alte Geschichte, Schleich-Einsätze.
