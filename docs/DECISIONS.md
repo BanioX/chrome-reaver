@@ -503,7 +503,7 @@ Gewählt (nach E-070 als Annahme der Bau-Sitzung; der Besitzer kann jede ändern
 
 Begründung: Sein Satz «ausweichen ist intuitiv»: die Linien kosten Ruhe im Bild und sagen ihm nichts, was er nicht schon liest. Ein kleines Zeichen am Gegner hält das Ausweichen fair, ohne den Raum zu durchschneiden. Wer die Linien will, schaltet sie ein.
 
-## E-078 Teil 2.3: Kette über beide Hände mit Handwechsel, Ladung für jedes Paar, Schlitzer mit zwei Klingen, Bot mit fünf Bauten (21.12.2026)
+## E-079 Teil 2.3: Kette über beide Hände mit Handwechsel, Ladung für jedes Paar, Schlitzer mit zwei Klingen, Bot mit fünf Bauten (21.12.2026)
 
 Teil 2.3 ist gebaut (Entwurf `docs/plan/paket2-design.md`, Abschnitt 11). Damit ist das Muss von Paket 2 gebaut (Teil 2.4 Einfache Steuerung folgt nach dem Spieltest, `docs/plan/TEIL-2.4.md`). Die Werte der fünf Bauten stehen in `docs/BALANCE.md` (Abschnitt «Fünf Bauten») und in `docs/ROADMAP.md` (Abschnitt «Teil 2.3»). Nichts Neues an Hangar, Lager, Seltenheit, Güte, Rang oder Zerlegen; kein neuer Spielstand.
 
