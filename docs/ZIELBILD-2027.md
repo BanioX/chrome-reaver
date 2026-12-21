@@ -342,7 +342,7 @@ Gebaut wird **ein Teil je Sitzung**; in Klammern Teile, die zwei Sitzungen brauc
 
 | Wochen | Was | Stopp-Regel |
 |---|---|---|
-| 21.12. bis 27.12.2026 | Kein Bau (Besitzer, 20.12.2026). Der Besitzer spielt Paket 0 (Tor 1). Korrektur der Pläne. Bilder der Figuren (Auftrag 0007). | |
+| 21.12. bis 27.12.2026 | Baupause aufgehoben (E-070): Teil 1.1 ab 21.12. Der Besitzer spielt Paket 0 (Tor 1). Korrektur der Pläne. Bilder der Figuren (Auftrag 0007). | |
 | 28.12. bis 17.01.2027 (3 Wochen) | Teile 1.1 (Tor 3), 1.2, 1.3 | Steht 1.3 am 17.01. nicht: nur Null und drei Gegner im neuen Aussehen, der Rest in die Reserve |
 | 18.01. bis 31.01. (2) | Teile 2.1 bis 2.3 | Am 31.01. Ist gegen Plan vergleichen; bei mehr als einer Woche Verzug sofort die zweite Ebene streichen (flache Karte mit Abgrund-Kacheln) |
 | 01.02. bis 14.02. (2) | Teile 3.1 bis 3.3; daneben Paket 5a | Was fehlt, in die Reserve |
