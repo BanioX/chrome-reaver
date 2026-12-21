@@ -32,7 +32,7 @@ test('?hands=fist,fist: beide Faeuste schlagen, Taste R wirkt die dritte Faust-F
   expect(errs).toEqual([]);
 });
 
-/** Teil 2.2 Bild und Bedienung: jede Waffe in jeder Hand, Hand-Tasten, Touch, Hangar */
+/** Teil 2.2 Bild und Bedienung: jede Waffe in jeder Hand, Hand-Tasten, Touch, Werkbank */
 test('?hands=pulse,scatter am Handy quer: beide Knöpfe zeigen das Fadenkreuz, beide Waffen feuern zugleich, die Figur hält beide', async ({ browser }) => {
   const page = await newPage(browser, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const errs = watch(page);
@@ -56,19 +56,21 @@ test('?hands=pulse,scatter am Handy quer: beide Knöpfe zeigen das Fadenkreuz, b
   await page.context().close();
 });
 
-test('Hangar: eine Waffe in die linke Hand legen und die Hand wieder leeren', async ({ page }) => {
+test('Werkbank: eine Waffe in die linke Hand legen und die Hand wieder leeren', async ({ page }) => {
   const errs = watch(page);
   await fresh(page, '/?safe');
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
+  await expect(page.locator('.bench-screen')).toBeVisible();
   await page.locator('[data-key="slot-handL"]').click();
   // the start blade into the left hand: the right hand is a fist now
   await page.locator('.own-btn', { hasText: /Klinge|Blade/ }).first().click();
-  await page.locator('.item-card [data-hand=handL]').click();
+  await page.locator('.sheet [data-hand=handL]').click();
   await expect(page.locator('canvas.doll')).toHaveAttribute('data-left', 'blade');
   await expect(page.locator('.slot-btn[data-key=slot-handR] b')).toHaveText(/Faust|Fist/);
-  await page.locator('.item-card [data-act=unequip]').click();
+  // the fist stands at the end of the row: it empties the hand
+  await page.locator('.own-btn[data-uid="0"]').click();
+  await page.locator('.sheet [data-act=unequip]').click();
   await expect(page.locator('canvas.doll')).toHaveAttribute('data-left', '');
   expect(errs).toEqual([]);
 });

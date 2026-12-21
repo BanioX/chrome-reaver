@@ -3,7 +3,7 @@
  * Bildergalerie aus dem echten Spiel: PNG in media/shots/ in zwei Grössen, 1280x720 (Desktop) und 844x390 (Handy quer,
  * mit Touch-Steuerung), immer mit voller Bildqualität (?q=high):
  * - title: Titel
- * - hangar: Hangar nach dem ersten Einsatz (der Bot hat ihn gespielt), mit getragenen Funden und der Signatur
+ * - bench: Werkbank nach dem ersten Einsatz (der Bot hat ihn gespielt), mit getragenen Funden und der Signatur
  * - combat: Kampf in einem Raum
  * - tearoff: der Abriss-Moment (der Bot reisst der Elite das erste Teil ab)
  * - signature: die Signatur des Mahlwerks in ihrer goldenen Lichtsäule (Teil 3.1b: es gibt keine legendären Funde mehr)
@@ -82,7 +82,7 @@ const SCENES = {
     // the boot splash fades out over the title (0.6 s) and is then removed: wait for that, or its lettering shows through the logo
     await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 30_000 });
   },
-  async hangar(page) {
+  async bench(page) {
     await page.goto(BASE + '/?q=high');
     await page.waitForSelector('.title-screen', { timeout: 60_000 });
     // the first mission, played by the average bot through the session (same as tests/unit/slice.test.ts)
@@ -98,7 +98,9 @@ const SCENES = {
       return s.state;
     });
     if (won !== 'won') throw new Error('erster Einsatz nicht gewonnen: ' + won);
-    await page.waitForSelector('.hangar-screen canvas.doll', { timeout: 30_000 });
+    await page.waitForSelector('.bench-screen canvas.doll', { timeout: 30_000 });
+    // the worker has baked the body and every unit picture
+    await page.waitForFunction(() => Number(document.querySelector('canvas.doll')?.dataset.baked ?? 0) > 0 && !document.querySelector('img.upic.ph'), null, { timeout: 60_000 });
   },
   async combat(page) {
     await fight(page, '/?play&seed=21');

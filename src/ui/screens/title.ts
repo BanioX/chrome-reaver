@@ -1,6 +1,6 @@
 /**
  * Titel und Spielstände: Logo (public/logo.png aus scripts/brand.ts), Spielen und Einstellungen; danach 3 Plätze mit Neues Spiel, Laden,
- * Export, Import und Löschen. Ein neuer Spielstand führt direkt in den Hangar.
+ * Export, Import und Löschen. Ein neuer Spielstand führt direkt an die Werkbank.
  */
 import type { App } from '../app';
 import type { SaveData } from '../../core/save';

@@ -1,14 +1,16 @@
 /**
  * Meta operations (design 1.8): pure functions `(save, input, rng?) -> save` without any world dependency
  * (the 100-hour progression model in phase 6 uses them). They return a new save object; the input stays untouched.
- * Hangar side (equip) and run side (startRun, takeDrop, pickup, finishRoom, finishRun). No salvaging (R7): what
+ * Workbench side (equip) and run side (startRun, takeDrop, pickup, finishRoom, finishRun). No salvaging (R7): what
  * goes over the collection cap becomes scrap at the end of a mission (src/core/units.ts).
  */
 import type { Rng } from './rng';
 import type {
   DropResult, DropSource, EquipSlot, Item, ItemSeed, KitCtx, LootCtx, MissionGraph, MissionSpec, RunState, SaveDataV2,
 } from './types';
-import { fitsSlot, homeSlot } from './types';
+import { HAND_SLOTS, fitsSlot, homeSlot } from './types';
+import { pickOf, withPick } from './abpick';
+import { ringLearn } from './ring';
 import { dropRng, rollDrop } from './loot';
 import { emptyKitCtx } from './kit';
 import { equipped, scrapSurplusInto } from './units';
@@ -25,6 +27,8 @@ export const equippedUids = equipped;
 export function pickupItem(save: SaveDataV2, seed: ItemSeed): { save: SaveDataV2; uid: number } {
   const s = clone(save);
   const uid = s.nextUid++;
+  // the first find of a weapon takes a free place in the ring menu (Teil 3.2)
+  if (!s.codex[`u:${seed.unit}`] && !s.stash.some((i) => i.unit === seed.unit)) ringLearn(s, seed);
   s.stash.push({ ...structuredClone(seed), uid });
   if (s.run) s.run.bag.push(uid);
   s.codex[`b:${seed.base}`] = (s.codex[`b:${seed.base}`] ?? 0) + 1;
@@ -70,8 +74,9 @@ export function kitCtxOf(save: SaveDataV2): KitCtx {
   const ctx = emptyKitCtx(b.frame);
   for (const k in b.equip) {
     const it = byUid(save, b.equip[k as EquipSlot] ?? 0);
-    if (it && fitsSlot(it.slot, k)) ctx.items[k] = it;
+    if (it && fitsSlot(it.slot, k)) ctx.items[k] = withPick(save, it);
   }
+  for (const h of HAND_SLOTS) { const p = ctx.items[h] ? null : pickOf(save, null, h); if (p) (ctx.fist ??= {})[h] = p; }
   ctx.mastery = save.mastery;
   ctx.calib = { ...save.calib.nodes };
   return ctx;
@@ -112,7 +117,7 @@ export function finishRoom(save: SaveDataV2, next: number, rng?: Rng): SaveDataV
 /**
  * One drop event of the current room: rolls with dropRng(run seed, node, drop counter), advances the counter,
  * stores the signature-miss counters and adds the currencies (save and run). Items come back as seeds: the world places them,
- * `pickup` takes them. Without a run the rng falls back to `rng` (tests, hangar tools).
+ * `pickup` takes them. Without a run the rng falls back to `rng` (tests, tools).
  */
 export function takeDrop(save: SaveDataV2, src: DropSource, ctx: LootCtx, rng?: Rng): { save: SaveDataV2; drop: DropResult } {
   const s = clone(save);

@@ -2,7 +2,7 @@
 
 Cyborg-Looter mit Nah- und Fernkampf: Du kämpfst Räume frei, reisst Gegnern Teile ab und baust deinen eigenen Körper daraus. Was ein Gegner trägt, kannst du haben. Die Fabrik-KI recycelt jeden Androiden, der nicht mehr gehorcht; du bist Null, ein ausgemusterter Prototyp, und baust dich Raum für Raum und Boss für Boss neu auf.
 
-**Stand: Phase 1 von 8 (Gerüst).** Es gibt den Titel, drei Spielstand-Plätze, den Hangar und eine Testarena mit der Klinge, acht Gegnerarten und einem Boss (Torwächter). Fernkampf, Körperteile, Beute und Zonen folgen in den nächsten Phasen, siehe [docs/ROADMAP.md](docs/ROADMAP.md). Der volle Auftrag steht in [docs/AUFTRAG.md](docs/AUFTRAG.md).
+**Stand: Phase 1 von 8 (Gerüst).** Es gibt den Titel, drei Spielstand-Plätze, die Werkbank und eine Testarena mit der Klinge, acht Gegnerarten und einem Boss (Torwächter). Fernkampf, Körperteile, Beute und Zonen folgen in den nächsten Phasen, siehe [docs/ROADMAP.md](docs/ROADMAP.md). Der volle Auftrag steht in [docs/AUFTRAG.md](docs/AUFTRAG.md).
 
 Technik: Phaser 4, TypeScript (strict), Vite, PWA, Electron, Capacitor. Grafik, Musik und Geräusche entstehen aus Code, es gibt keine fremden Assets.
 
@@ -35,7 +35,7 @@ Nach Änderungen an Spieldaten: `npm run docs` und `npm run wiki`, `docs/DESIGN.
 
 | Schalter | Wirkung |
 |---|---|
-| `?play` | direkt in den Kampf, ohne Titel und Hangar |
+| `?play` | direkt in den Kampf, ohne Titel und Werkbank |
 | `?bot` | der Bot spielt |
 | `?stress` | hält 120 Gegner am Leben (Leistungstest) |
 | `?endless` | Wellen laufen immer wieder durch, ohne Boss |
@@ -54,7 +54,7 @@ Im Browser: `window.reaver` mit `game`, `app`, `scene`, `world` und `fast(sekund
 | `src/render` | Darstellung: Boden, Figuren, Licht, Partikel |
 | `src/art` | Voxel-Rezepte für Figuren, Gegner und Kulissen |
 | `src/audio` | Synthesizer, Geräusche, Musik |
-| `src/ui` | DOM-Oberfläche: Titel, Hangar, Einstellungen, Anzeige im Kampf |
+| `src/ui` | DOM-Oberfläche: Titel, Werkbank, Einstellungen, Anzeige im Kampf |
 | `src/input` | Tastatur, Maus, Gamepad, Touch |
 | `src/i18n` | Sprachtabellen Deutsch und Englisch |
 | `scripts` | Atlas, Marke, Simulation, Design-Dokument, Wiki, Bildergalerie, Worker-Paket |

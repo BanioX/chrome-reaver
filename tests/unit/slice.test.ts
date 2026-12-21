@@ -4,7 +4,7 @@
  * - the scatter arm of the first elite is torn off and equipped within 300 s;
  * - Teil 3.1a (R13): the finds are fixed units (no rarity), at least six different ones in the first mission;
  * - the first boss kill yields the signature, it is equipped in the same fight and stays on the body afterwards.
- * The browser parts (title -> combat in 2 taps, the hangar doll) are in tests/e2e/flow.spec.ts.
+ * The browser parts (title -> combat in 2 taps, the doll of the workbench) are in tests/e2e/flow.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
 import { Session } from '../../src/core/session';
@@ -63,7 +63,7 @@ describe('slice acceptance (session, average bot, first mission)', () => {
       const b = save.builds[save.activeBuild];
       const uid = b.equip.handR;
       expect(save.stash.find((i) => i.uid === uid)?.base).toBe('shredder_fist');
-      // the hangar draws the look of the active build: the fist is part of it, its two abilities are in the kit
+      // the workbench draws the look of the active build: the fist is part of it, its two abilities are in the kit
       const look = bodyLook(kitCtxOf(save).frame, kitCtxOf(save).items);
       expect(JSON.stringify(look)).toContain('shredder_fist');
       const kit = kitOf(save);

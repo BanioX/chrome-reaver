@@ -25,7 +25,7 @@ async function fakePad(page: Page): Promise<(i: number) => Promise<void>> {
 
 /** the equip button lies completely inside the viewport */
 const equipInView = (page: Page): Promise<boolean> => page.evaluate(() => {
-  const b = document.querySelector('.item-card [data-act=equip]');
+  const b = document.querySelector('.sheet [data-act=equip]');
   if (!b) return false;
   const r = b.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
@@ -38,8 +38,8 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await fresh(page, '/?safe&q=low');
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
-  await page.locator('.hangar-screen .btn.big').click();
+  await expect(page.locator('.bench-screen')).toBeVisible();
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   // two head units with their fixed effect and stat rows are found and taken (the first mission's head slot is empty)
   for (let k = 0; k < 2; k++) {
@@ -56,10 +56,10 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await expect.poll(() => page.evaluate(() => !!((window as unknown as RV).reaver as any).app.runScene()?.sys.isActive())).toBe(true);
   await page.evaluate(() => ((window as unknown as RV).reaver as any).app.runScene().abort());
   await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
-  await page.locator('.result-screen [data-act=hangar]').click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
-  // the hangar opens on the find: a unit card with its fixed effect, the equip button fully in view
-  await expect(page.locator('.item-card .cc-fx')).toBeVisible();
+  await page.locator('.result-screen [data-act=bench]').click();
+  await expect(page.locator('.bench-screen')).toBeVisible();
+  // the workbench opens on the find: a unit card with its fixed effect, the equip button fully in view
+  await expect(page.locator('.sheet .sh-fx')).toBeVisible();
   expect(await equipInView(page)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect.poll(() => equipInView(page)).toBe(true);
@@ -67,13 +67,13 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await expect.poll(() => equipInView(page)).toBe(true);
   const headEquipped = (): Promise<boolean> => page.evaluate(() => !!document.querySelector('.own-btn.eq'));
   expect(await headEquipped()).toBe(false);
-  // gamepad (nav layer): from "Einsatz starten" right and down to the equip button, A equips
+  // gamepad (nav layer): from "Einsatz starten" up to the equip button, A equips
   const seen: string[] = [];
   for (let k = 0; k < 8; k++) {
     const act = await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act);
     seen.push(await page.evaluate(() => { const e = document.activeElement as HTMLElement; return (e?.dataset.act ?? e?.dataset.key ?? e?.className ?? '') + ''; }));
     if (act === 'equip') break;
-    await press(k === 0 ? 15 : 13);
+    await press(12);
   }
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), { message: seen.join(' > ') }).toBe('equip');
   await press(0);
@@ -83,7 +83,7 @@ test('S1: nach dem ersten Einsatz mit Fund: Ausrüsten am Handy sichtbar, mit Ga
   await other.tap();
   await expect.poll(() => equipInView(page)).toBe(true);
   const uid = await other.getAttribute('data-uid');
-  await page.locator('.item-card [data-act=equip]').tap();
+  await page.locator('.sheet [data-act=equip]').tap();
   await expect(page.locator(`.own-btn.eq[data-uid="${uid}"]`)).toBeVisible();
   expect(errs).toEqual([]);
   await page.context().close();
@@ -117,7 +117,7 @@ test('S4: im Elite-Raum steht der Ausweich-Hinweis, bis einmal ausgewichen wurde
   await fresh(page, '/?safe&q=low');
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await page.locator('.hangar-screen .btn.big').click();
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   await page.evaluate(() => { const s = (window as unknown as RV).reaver.session as any; s.jump(s.graph.nodes.find((n: any) => n.kind === 'elite').id); });
   await expect.poll(() => page.evaluate(() => ((window as unknown as RV).reaver.session as any).node.kind), { timeout: 30_000 }).toBe('elite');
@@ -172,7 +172,7 @@ test('F3: der erste volle Balken im ersten Einsatz erklärt den Zyklus, bis die 
   await fresh(page, '/?safe&q=low');
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await page.locator('.hangar-screen .btn.big').click();
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   await page.evaluate(() => ((window as unknown as RV).reaver as any).fast(2));
   await expect(page.locator('.h-hint.on')).not.toContainText('Ladung voll');

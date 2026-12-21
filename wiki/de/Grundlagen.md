@@ -10,7 +10,9 @@ Chrome Reaver ist ein Cyborg-Looter mit Nah- und Fernkampf: Räume freikämpfen,
 ## Ablauf
 
 1. Im Titel auf Spielen drücken und einen der drei Plätze wählen (neues Spiel, laden, exportieren, importieren, löschen).
-2. Im Hangar startest du einen Einsatz. Der erste ist fest und führt dich durch alles Wichtige, die späteren werden ausgewürfelt.
+2. An der Werkbank baust du deinen Körper um und startest einen Einsatz. Der erste ist fest und führt dich durch alles Wichtige, die späteren werden ausgewürfelt.
+   - Reiter **Bau:** acht Plätze um Null herum. Platz wählen, darunter die Einheit, daneben zeigt das Blatt Effekt, Fähigkeiten und Werte und was sich gegenüber jetzt ändert. Liegt eine Waffe in der Hand, wählst du auf ihrem Blatt die zwei aktiven Fähigkeiten: aus allen der Familie, die eine deiner gefundenen Einheiten trägt. Die Faust kennt ihre vier von Anfang an.
+   - Reiter **Rad:** was später im Kampf im Ringmenü liegt, acht Felder mit je acht Plätzen. Belegt sind heute die beiden Hände und die Programme (deine vier Fähigkeiten).
 3. Ein Einsatz ist eine Folge von Räumen. Ist ein Raum gesäubert, öffnen sich die Türen; jede zeigt, welche Belohnung dahinter wartet. Am Ende steht der Boss. Fällst du, bleiben alle Funde und Credits.
 
 ## Steuerung

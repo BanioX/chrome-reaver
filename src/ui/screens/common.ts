@@ -11,11 +11,11 @@ export function currencies(app: App): HTMLElement {
     h('span', { title: t('ui.scrap') }, glyph('scrap', 18), h('b', fmtNum(s.scrap))),
   );
 }
-export function topBar(app: App, title: string, back?: () => void, extra?: HTMLElement | null): HTMLElement {
+export function topBar(app: App, title: string, back?: () => void, ...extra: (HTMLElement | null)[]): HTMLElement {
   return h('header.bar',
     back ? h('button.btn.back', { onclick: back }, '‹ ' + t('ui.back')) : null,
     h('h1', title),
-    extra ?? null,
+    ...extra,
     currencies(app),
     h('button.btn.small.gear', { 'aria-label': t('ui.settings'), title: t('ui.settings'), onclick: () => app.openSettings() }, '⚙'),
   );

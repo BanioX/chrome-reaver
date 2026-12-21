@@ -1,6 +1,6 @@
 /**
  * Result of a mission (win or death, A§7, design 4.2): time, rooms, kills, credits, scrap and the list of finds (name,
- * kind and maker); "Nochmal" restarts the same mission at room 1 with one tap, "Hangar" goes back. On death the text says
+ * kind and maker); "Nochmal" restarts the same mission at room 1 with one tap, "Werkbank" goes back. On death the text says
  * that nothing found is lost.
  */
 import type { App } from '../app';
@@ -36,8 +36,8 @@ export function resultScreen(app: App, ss: Session): void {
       ),
       h('div.res-btns',
         h('button.btn.big.go', { 'data-autofocus': true, 'data-act': 'again', onclick: () => app.again(ss) }, t('res.again')),
-        h('button.btn.big', { 'data-act': 'hangar', onclick: () => app.hangar() }, t('res.hangar')),
+        h('button.btn.big', { 'data-act': 'bench', onclick: () => app.bench() }, t('res.bench')),
       ),
     ));
-  app.show(el, { onBack: () => app.hangar() }, 'hub');
+  app.show(el, { onBack: () => app.bench() }, 'hub');
 }

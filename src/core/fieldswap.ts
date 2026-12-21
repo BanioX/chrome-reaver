@@ -15,8 +15,9 @@ import { equip, kitCtxOf, pickupItem } from './meta';
 import { kitOf } from './starter';
 import { itemAbilities, sigMod, unitFx } from './items';
 import { wouldScrap } from './units';
+import { withPick } from './abpick';
 import { describeMod } from './mods';
-import type { Lang } from '../i18n';
+import { hasIn, tl, type Lang } from '../i18n';
 import { FIELD_SWAP_IFRAMES, OFFER_REACH, REF_DPS, WEAPON_BASE } from '../data/balance';
 import { buildKit } from './kit';
 import type { Kit } from './types';
@@ -44,7 +45,8 @@ export function equippedIn(save: SaveDataV2, slot: SlotId | EquipSlot): Item | n
 export function compareSeed(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): ItemCompare {
   return compareItems(kitCtxOf(save), { ...seed, uid: 0 }, undefined, hand ?? targetSlot(save, seed.slot));
 }
-const LOWER_BETTER = new Set(['dmgTaken', 'chargeCost']);
+/** stats where less is better */
+export const LOWER_BETTER: ReadonlySet<string> = new Set(['dmgTaken', 'chargeCost', 'shieldDelay', 'dashCd', 'spread', 'recoil']);
 const isBetter = (d: StatDelta): boolean => (LOWER_BETTER.has(d.stat) ? d.to < d.from : d.to > d.from);
 
 /** Nearest field item within reach of the player, or null */
@@ -80,7 +82,7 @@ function lift(q: FieldItem): ItemSeed | null {
 }
 
 /**
- * Hand a found weapon goes to by default (quick equip; the card and the hangar let you choose, Teil 2.2): the hand
+ * Hand a found weapon goes to by default (quick equip; the card and the workbench let you choose, Teil 2.2): the hand
  * that holds the same kind, else an empty hand (a fist), else its home hand. Other items: their slot.
  */
 export function targetSlot(save: SaveDataV2, slot: SlotId): EquipSlot {
@@ -136,7 +138,7 @@ export interface CompareCard {
 export interface WeaponLine { key: 'hit' | 'dps' | 'shot' | 'charged'; from: number; to: number; better: boolean }
 
 /** damage numbers of the weapon in hand `h` (0 right, 1 left; stats applied, against no particular enemy type) */
-function weaponNums(k: Kit, h: number): { hit: number; dps: number; shot: number; shotDps: number; strong: number } {
+export function weaponNums(k: Kit, h: number): { hit: number; dps: number; shot: number; shotDps: number; strong: number } {
   const s = k.stats, m = k.hands[h].melee, g = k.hands[h].gun;
   const hit = m ? m.dmg * s.meleeDmg : 0;
   const dps = m ? m.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / m.speed * s.attackSpeed * s.meleeDmg : 0;
@@ -156,10 +158,19 @@ function weaponLines(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): Weapon
   for (const [key, from, to] of rows) if (Math.round(from * 10) !== Math.round(to * 10)) out.push({ key, from, to, better: to > from });
   return out;
 }
+/**
+ * What a unit does, in one sentence (or its signature), null without one. Teil 3.2: the written sentence of the unit
+ * (`u.<id>.fx`), because nobody reads the exact text of describeMod in three seconds; that one stays in the wiki and
+ * is the fallback.
+ */
+export function unitText(it: Item, lang: Lang): string | null {
+  const m = unitFx(it) ?? sigMod(it);
+  const key = `u.${it.unit}.fx`;
+  return !m ? null : hasIn(lang, key) ? tl(lang, key) : describeMod(m, 1, lang);
+}
 function cardItem(it: ItemSeed, lang: Lang): CardItem {
   const full: Item = { ...it, uid: 0 };
-  const m = unitFx(full) ?? sigMod(full);
-  return { item: it, abilities: itemAbilities(full), fx: m ? describeMod(m, 1, lang) : null };
+  return { item: it, abilities: itemAbilities(full), fx: unitText(full, lang) };
 }
 /** Full compare card of a seed against the active build (a weapon against the weapon in `hand`, else its default hand) */
 export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang, hand?: EquipSlot): CompareCard {
@@ -169,7 +180,7 @@ export function compareCard(save: SaveDataV2, seed: ItemSeed, lang: Lang, hand?:
   const eq = equippedIn(save, hd ?? seed.slot);
   return {
     slot: seed.slot, hand: hd ?? null,
-    find: cardItem(seed, lang), equipped: eq ? cardItem(eq, lang) : null,
+    find: cardItem(seed, lang), equipped: eq ? cardItem(withPick(save, eq), lang) : null,
     deltas: cmp.deltas.map((d) => ({ ...d, better: isBetter(d) })), score: cmp.scoreDelta, scrap: wouldScrap(save, seed),
     weapon: weaponLines(save, seed, hd),
   };

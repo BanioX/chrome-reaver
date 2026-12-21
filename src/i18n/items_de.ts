@@ -101,4 +101,14 @@ export const itemsDe: Record<string, string> = {
   'u.coil_arms': 'Spulenarme',
   'u.glide_legs': 'Gleitbeine',
   'u.spark_back': 'Funkenrücken',
+  // was eine Einheit tut, in einem Satz (Blatt und Vergleichskarte, Teil 3.2; genau: describeMod im Wiki)
+  'u.rust_edge.fx': 'Jeder fünfte Hieb schlägt eine Wuchtwelle.',
+  'u.glass_edge.fx': 'Kritische Hiebe springen als Blitz auf zwei Gegner über.',
+  'u.press_bolt.fx': 'Schwere Hiebe lösen eine Druckwelle aus.',
+  'u.shock_ram.fx': 'Wer taumelt, bekommt einen Schock.',
+  'u.spark_pulse.fx': 'Jeder achte Schuss springt als Blitz weiter.',
+  'u.rivet_pulse.fx': 'Treffer zersetzen manchmal den Panzer.',
+  'u.scatter_cannon.fx': 'Wen sie erledigt, der explodiert.',
+  'u.splinter_arm.fx': 'Perfekt-Ausweichen schiesst eine Splittersalve.',
+  'u.shredder_fist.fx': 'Abschüsse im Wirbel geben doppelten Schrott.',
 };

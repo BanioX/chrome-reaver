@@ -36,6 +36,13 @@ const G: Record<string, string[]> = {
   dash: ['.........', 'w...w....', '.w...w...', '..w...w..', '...c...c.', '..w...w..', '.w...w...', 'w...w....', '.........'],
   /** interact: hand grip / pick up */
   interact: ['....w....', '....w....', '..w.w.w..', '...www...', '....w....', '.........', 'w.......w', 'w.ccccc.w', 'wwwwwwwww'],
+  // fields of the ring menu (Teil 3.2)
+  'ring-guard': ['wwwwwwwww', 'w.......w', 'w...c...w', 'w..ccc..w', 'w...c...w', '.w.....w.', '.w.....w.', '..ww.ww..', '....w....'],
+  'ring-move': ['......ww.', '......ww.', '..wwww...', '.w..www..', '....www.c', '...ww.w..', '.www..ww.', 'w......w.', 'c.c....ww'],
+  'ring-program': ['.w.w.w.w.', 'wwwwwwwww', '.w.....w.', 'ww.c.c.ww', '.w..c..w.', 'ww.c.c.ww', '.w.....w.', 'wwwwwwwww', '.w.w.w.w.'],
+  'ring-fuel': ['...www...', '.wwwwwww.', '.w.....w.', '.w..c..w.', '.w.cc..w.', '.w.ccc.w.', '.w..c..w.', '.w.....w.', '.wwwwwww.'],
+  'ring-vial': ['..wwwww..', '...w.w...', '...w.w...', '..w...w..', '.w.....w.', '.wcccccw.', '.wcccccw.', '.wcccccw.', '..wwwww..'],
+  'ring-gadget': ['...ww..c.', '...ww.c..', '..wwwww..', '.w.....w.', 'w..w.w..w', 'w.......w', 'w..w.w..w', '.w.....w.', '..wwwww..'],
   boss: ['o.o.o.o.o', 'ooooooooo', 'o.......o', 'o.ww.ww.o', 'o.......o', 'o..OOO..o', 'oo.....oo', '.ooooooo.', '.........'],
 };
 const cache: Record<string, string> = {};

@@ -1,5 +1,5 @@
 /*
- * Menüs: Titel, Spielstände, Hangar, Pause, Funk, Einstellungen, Hinweise.
+ * Menüs: Titel, Spielstände, Pause, Funk, Einstellungen, Hinweise.
  * Dunkler Stahl mit Plattenfugen, Chrom-Schrift, Kühlmittel-Cyan für Fokus, Ofen-Orange nur für Gefahr (Löschen).
  */
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; z-index: 10; padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));
@@ -62,27 +62,6 @@ body.kbnav :focus { outline: 2px solid var(--cyan) !important; outline-offset: 3
 .slot-info { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .slot-info div { display: flex; align-items: center; gap: 4px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
-
-/* Hangar: Bucht mit drehender Figur, daneben (Querformat) oder darunter (Hochformat) Name und Knöpfe */
-.hangar-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); align-items: center; gap: 12px 28px; }
-.hangar-body .bay { position: relative; height: 100%; min-height: 0; display: flex; align-items: stretch; justify-content: center;
-  background: radial-gradient(ellipse at 50% 88%, rgba(63,224,255,.12), transparent 42%), radial-gradient(ellipse at 50% 100%, rgba(255,106,31,.1), transparent 60%); }
-.hangar-body .bay::before, .hangar-body .bay::after { content: ''; position: absolute; top: 8%; bottom: 10%; width: 10px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 6px, #0f0f11 6px 12px); opacity: .55; }
-.hangar-body .bay::before { left: 6%; } .hangar-body .bay::after { right: 6%; }
-.turntable { width: 100%; height: 100%; min-height: 160px; display: block; image-rendering: pixelated; }
-.hangar-side { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
-.hangar-side .pilot { display: flex; flex-direction: column; gap: 2px; }
-.hangar-side .pilot small { color: var(--dim); letter-spacing: .3em; text-transform: uppercase; font-size: 11px; }
-.hangar-side .pilot b { font-size: clamp(34px, 6vw, 64px); font-weight: 900; letter-spacing: .12em; text-transform: uppercase; line-height: 1.05; background: var(--chrome-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #07080a); }
-.hangar-side .last-result { display: block; font-size: 13px; margin: 0; line-height: 1.4; }
-.hangar-side .last-result .gl { vertical-align: -4px; margin-right: 6px; }
-.hangar-side .last-result .dim { display: block; }
-.hangar-side .btn { width: 100%; }
-@media (max-aspect-ratio: 1/1) {
-  .hangar-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .hangar-side { width: min(420px, 100%); margin: 0 auto; text-align: center; }
-  .hangar-side .last-result { text-align: center; }
-}
 
 /* Pause */
 .pause { background: rgba(7,8,10,.74); align-items: center; justify-content: center; z-index: 30; animation: none; }
@@ -154,8 +133,6 @@ body.kbnav :focus { outline: 2px solid var(--cyan) !important; outline-offset: 3
   .title-screen .menu { flex-direction: row; }
   .title-screen .foot { display: none; }
   .btn.big { padding: 10px 22px; font-size: 16px; }
-  .hangar-side { gap: 8px; }
-  .hangar-side .pilot b { font-size: 34px; }
 }
 
 /* Textgrösse (Barrierefreiheit): Inhalte der Bildschirme und die Anzeige skalieren */

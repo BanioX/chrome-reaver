@@ -15,6 +15,8 @@ import { FRAMES } from '../data/frames';
 import { UNIT_SCRAP, findUnit, startUnit, wornUnit, type UnitDef } from '../data/units';
 import { validateItem } from './items';
 import { scrapSurplusInto, unitSeed } from './units';
+import { sanitizePicks } from './abpick';
+import { defaultRing, sanitizeRing } from './ring';
 
 /**
  * 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL`.
@@ -25,8 +27,10 @@ import { scrapSurplusInto, unitSeed } from './units';
  *    Fähigkeiten kommen aus der Tabelle), Rang, Sternkerne, Archiv, Pity, Leerkerne, Splitter, Kernstaub, höchste
  *    Stufe und die Kern-Plätze der Bauten sind aus dem Spielstand gelöscht; die Fehlversuche der Signatur heissen
  *    `sigMiss` (aus `pity['sig:<boss>']`).
+ * 6: Werkbank (Teil 3.2, E-084): gewählte Fähigkeiten (`abPick`, leer = die der Einheit) und die Schnellwahl des
+ *    Ringmenüs (`ring`: acht Felder mit je acht Plätzen, Standard aus den Händen, der Sammlung und den Fähigkeiten).
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SETTINGS_VERSION = 6;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
@@ -67,7 +71,7 @@ export interface LifeStats {
   kills: number; finishers: number; perfects: number; counters: number; maxCombo: number; dashes: number;
   runs: number; wins: number; deaths: number; bosses: number; launches: number; airHits: number; playTime: number;
 }
-/** Letztes Ergebnis in der Arena (Anzeige im Hangar) */
+/** Letztes Ergebnis in der Arena (Anzeige an der Werkbank) */
 export interface RunResult { win: boolean; time: number; kills: number; rank: string; credits: number; scrap: number; }
 /** The save shape (design 1.8): SaveDataV2 from the contracts */
 export type SaveData = SaveDataV2;
@@ -102,7 +106,7 @@ export function fresh(slot = 0, difficulty: DifficultyId = 'normal'): SaveData {
     threat: { max: 1, cur: 1 },
     mastery: {}, calib: { points: 0, nodes: {} }, orders: {}, trackers: {}, weekly: { week: '', best: 0 },
     flags: { firstMission: 0 },
-    nextUid: stash.length + 1, codex: {}, run: null,
+    nextUid: stash.length + 1, codex: {}, abPick: {}, ring: defaultRing({ stash, builds, activeBuild: 0 }), run: null,
   };
 }
 
@@ -229,6 +233,9 @@ export function migrate(raw: unknown, slot = 0): SaveData {
   for (const k of ['credits', 'scrap'] as const) s[k] = Math.max(0, num(s[k], 0));
   if (v < 4) toUnits(s, raw);
   dropDice(s, raw, v);
+  // last: both only keep what the collection still has
+  s.abPick = sanitizePicks(raw.abPick, s.stash);
+  s.ring = sanitizeRing(v < 6 ? null : raw.ring, s);
   return s;
 }
 /** Fields of the old dice that version 5 removes from the save (deepMerge keeps unknown keys) */

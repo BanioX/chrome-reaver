@@ -284,4 +284,4 @@ Gegner in den Wellen (Gewicht): Schlitzer 30, Schütze 24, Brecher-Drohne 14, Sc
 
 ## Spielstand
 
-- Version 5, 3 Plätze
+- Version 6, 3 Plätze

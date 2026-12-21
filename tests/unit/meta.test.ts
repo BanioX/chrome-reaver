@@ -21,7 +21,7 @@ const graph: MissionGraph = {
 };
 const ctx = lootCtx('scrapyard', 0, 1);
 
-describe('meta: hangar operations', () => {
+describe('meta: workbench operations', () => {
   it('pickup assigns uids, input stays untouched', () => {
     const s0 = fresh();
     const { save: s1, uid } = pickupItem(s0, seed());

@@ -1,5 +1,5 @@
 /**
- * Ablauf ausserhalb des Kampfs: Titel → Spielstände → Hangar → Einsatz (Räume) → Hangar.
+ * Ablauf ausserhalb des Kampfs: Titel → Spielstände → Werkbank → Einsatz (Räume) → Werkbank.
  * Hält Spielstand und Einstellungen, speichert nach jeder Änderung, startet die RunScene mit der passenden RunConfig.
  */
 import type Phaser from 'phaser';
@@ -14,7 +14,7 @@ import { nav, type NavScope } from './nav';
 import { h } from './dom';
 import { t } from '../i18n';
 import { titleScreen } from './screens/title';
-import { hangarScreen } from './screens/hangar';
+import { benchScreen } from './screens/bench';
 import { settingsScreen } from './screens/settings';
 import { setIconTextures } from './itemui';
 import { applySettings } from './settings-apply';
@@ -41,7 +41,7 @@ export class App {
   }
   /** the running mission (null in the menus) */
   session: Session | null = null;
-  /** finds of the last mission of this visit (uids, best first) and whether the hangar has not opened on them yet */
+  /** finds of the last mission of this visit (uids, best first) and whether the workbench has not opened on them yet */
   lastFinds: number[] = [];
   freshFinds = false;
 
@@ -60,14 +60,15 @@ export class App {
     const list = nav.focusables();
     const idx = list.indexOf(document.activeElement as HTMLElement);
     const key = (document.activeElement as HTMLElement)?.dataset?.key;
-    const scrollers = this.screen ? Array.from(this.screen.querySelectorAll<HTMLElement>('.scroll')).map((e) => e.scrollTop) : [];
+    const at = (e: HTMLElement, i: number): string => e.dataset.keep ?? String(i);
+    const scrollers = new Map(this.screen ? Array.from(this.screen.querySelectorAll<HTMLElement>('.scroll')).map((e, i) => [at(e, i), [e.scrollTop, e.scrollLeft]]) : []);
     const el = build();
     this.screen?.remove();
     this.screen = el;
     el.classList.add('screen', 'noanim');
     this.root.appendChild(el);
     nav.replace({ root: el, ...scope });
-    el.querySelectorAll<HTMLElement>('.scroll').forEach((s, i) => { s.scrollTop = scrollers[i] ?? 0; });
+    el.querySelectorAll<HTMLElement>('.scroll').forEach((s, i) => { const p = scrollers.get(at(s, i)); if (p) { s.scrollTop = p[0]; s.scrollLeft = p[1]; } });
     requestAnimationFrame(() => {
       const byKey = key ? el.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) : null;
       const now = nav.focusables();
@@ -83,9 +84,9 @@ export class App {
   open(save: SaveData): void {
     this.save = save;
     this.persist();
-    this.hangar();
+    this.bench();
   }
-  hangar(): void { this.last = () => this.hangar(); hangarScreen(this); }
+  bench(): void { this.last = () => this.bench(); benchScreen(this); }
   openSettings(): void { const lang = this.settings.lang; settingsScreen(this, () => { if (this.settings.lang !== lang) this.last(); }); }
 
   // ---------------------------------------------------------------- Einsatz
@@ -117,7 +118,7 @@ export class App {
     this.persist();
     this.lastFinds = ss.result?.finds.map((f) => f.uid) ?? [];
     this.freshFinds = this.lastFinds.length > 0;
-    this.last = () => this.hangar();
+    this.last = () => this.bench();
     resultScreen(this, ss);
   }
   /** "Nochmal": the same mission again from room 1, one tap */

@@ -94,4 +94,14 @@ export const itemsEn: Record<string, string> = {
   'u.coil_arms': 'Coil Arms',
   'u.glide_legs': 'Glide Legs',
   'u.spark_back': 'Spark Back',
+  // was eine Einheit tut, in einem Satz (Blatt und Vergleichskarte, Teil 3.2; genau: describeMod im Wiki)
+  'u.rust_edge.fx': 'Every fifth hit sends out a shock wave.',
+  'u.glass_edge.fx': 'Critical hits arc as lightning to two enemies.',
+  'u.press_bolt.fx': 'Heavy hits set off a pressure wave.',
+  'u.shock_ram.fx': 'Whoever staggers gets a shock.',
+  'u.spark_pulse.fx': 'Every eighth shot jumps on as lightning.',
+  'u.rivet_pulse.fx': 'Hits sometimes corrode the armour.',
+  'u.scatter_cannon.fx': 'Whoever it finishes explodes.',
+  'u.splinter_arm.fx': 'A perfect dodge fires a salvo of splinters.',
+  'u.shredder_fist.fx': 'Kills with a whirl drop double scrap.',
 };

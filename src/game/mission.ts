@@ -1,5 +1,5 @@
 /**
- * Builds the RunConfig of a mission session (hangar, ?play, ?bot, ?stress): the session of core plus the settings.
+ * Builds the RunConfig of a mission session (workbench, ?play, ?bot, ?stress): the session of core plus the settings.
  */
 import type { SaveData, Settings } from '../core/save';
 import type { RunConfig, RunMode } from './run';

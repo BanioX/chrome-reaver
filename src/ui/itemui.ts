@@ -1,5 +1,5 @@
 /**
- * Shared item presentation for the DOM screens (offer card, compare card, result, hangar): name of the unit, its tag
+ * Shared item presentation for the DOM screens (offer card, compare card, result): name of the unit, its tag
  * (kind and maker, the signature with crown and colour), effect lines, icon from the cast atlas (ground form, read through Phaser's texture manager as a data URL, cached),
  * signed stat deltas, the power change in percent.
  */
@@ -10,6 +10,8 @@ import type { WeaponLine } from '../core/fieldswap';
 import { statDef } from '../data/stats';
 import { findUnit } from '../data/units';
 import { findBase } from '../data/bases';
+import { findAbility } from '../data/abilities';
+import { ABILITY_KINDS } from '../core/types/mods';
 import { RARITY } from '../art/palette';
 import { CAST, groundFrame } from '../render/cast';
 import { h } from './dom';
@@ -38,6 +40,8 @@ export function effectText(it: Pick<ItemSeed, 'unit'>): string {
   }
   return out.join(' · ');
 }
+/** ABILITY_KINDS index of an ability (its glyph) */
+export const compiledKind = (id: string): number => ABILITY_KINDS.indexOf(findAbility(id)?.kind as (typeof ABILITY_KINDS)[number]);
 /** Effect line of a unit card (null when it has none) */
 export function effectLine(it: Pick<ItemSeed, 'unit'>): HTMLElement | null {
   const tx = effectText(it);
@@ -104,7 +108,7 @@ export function deltaLine(pct: number, better: number, worse: number): HTMLEleme
     h('b' + cls, (pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : '= ') + pct + ' % ' + t('card.power')),
     better ? h('span.up', ' ▲' + better) : null, worse ? h('span.down', ' ▼' + worse) : null);
 }
-/** Stat rows with green / red arrows (compare card, hangar) */
+/** Stat rows with green / red arrows (compare card) */
 export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max = 99, weapon: readonly WeaponLine[] = []): HTMLElement {
   const box = h('div.deltas');
   // the weapon's own damage lines first (lead note H4)
@@ -122,4 +126,4 @@ export function deltaRows(ds: readonly (StatDelta & { better: boolean })[], max 
   return box;
 }
 /** a damage number: one decimal below 10, whole above */
-const fmtDmg = (v: number): string => (v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
+export const fmtDmg = (v: number): string => (v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));

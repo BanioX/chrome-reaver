@@ -30,7 +30,7 @@ describe('compare card: weapon damage lines (lead note H4)', () => {
 describe('compare card: fixed units (Teil 3.1b)', () => {
   it('shows the acting effect of a worn weapon and nothing for a start unit', () => {
     const c = compareCard(fresh(), seed('press_bolt'), 'de');
-    expect(c.find.fx).toMatch(/schwerem Treffer/);
+    expect(c.find.fx).toMatch(/Schwere Hiebe/);
     expect(c.equipped?.fx).toBeNull();
   });
   it('«wird Schrott»: a find over the collection cap is marked', () => {

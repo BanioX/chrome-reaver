@@ -5,8 +5,8 @@ import { unitItem } from '../../src/core/units';
 import { fresh, migrate, migrateSettings, freshSettings, SAVE_VERSION, SETTINGS_VERSION } from '../../src/core/save';
 
 describe('Spielstand', () => {
-  it('Version 5, neuer Stand hat Startwerte', () => {
-    expect(SAVE_VERSION).toBe(5);
+  it('Version 6, neuer Stand hat Startwerte', () => {
+    expect(SAVE_VERSION).toBe(6);
     const s = fresh(1, 'hard');
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.slot).toBe(1);
@@ -273,7 +273,7 @@ describe('Spielstand Version 5: alter Würfel weg (Teil 3.1b)', () => {
   };
   it('Umzug 4 -> 5: Funde nur noch uid und Einheit, Fehlversuche der Signatur bleiben, tote Felder weg', () => {
     const m = migrate(v4());
-    expect(m.version).toBe(5);
+    expect(m.version).toBe(SAVE_VERSION);
     expect(m.stash.find((i) => i.uid === 4)).toEqual({ ...unitItem('press_bolt'), uid: 4, seen: true });
     expect(m.stash.find((i) => i.uid === 1)).toEqual({ ...unitItem('proto_blade'), uid: 1 });
     for (const it of m.stash) for (const k of ['rarity', 'gs', 'quality', 'props']) expect(k in it, k).toBe(false);

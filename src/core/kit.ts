@@ -182,7 +182,7 @@ export function buildKit(ctx: KitCtx): Kit {
     const base = e && (e.base.melee || e.base.gun) ? e.base : FIST_BASE;
     const ref = e && base !== FIST_BASE ? weaponRef(e.base, e.item) : { dmg: WEAPON_BASE.fist.dmg * fistF, posture: POSTURE_DMG.chain * WEAPON_BASE.fist.postureMul };
     const pool = base.sig ? [] : base.abilityPool ?? [];
-    let ids = e && base !== FIST_BASE ? itemAbilities(e.item).slice(0, 2) : pool.slice(0, 2);
+    let ids = e && base !== FIST_BASE ? itemAbilities(e.item).slice(0, 2) : ctx.fist?.[h]?.slice() ?? pool.slice(0, 2);
     if (!base.sig) {
       const taken = new Set([...used, ...ids]);
       ids = ids.map((id) => {

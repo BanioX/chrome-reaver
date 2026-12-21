@@ -156,11 +156,11 @@ test('Wegweiser: zeigt nach dem Räumen zur offenen Tür und lässt sich abschal
 
 test('Autopilot: im Pausenmenü schalten, «Autopilot» steht im Bild, er räumt den Raum allein', async ({ page }) => {
   const errs = watch(page);
-  // the pause menu belongs to the app: title, slot, hangar, start
+  // the pause menu belongs to the app: title, slot, workbench, start
   await fresh(page, '/?q=low');
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await page.locator('.hangar-screen .btn.big').click();
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   await expect(page.locator('.h-auto.on')).toHaveCount(0);
   await page.keyboard.press('Escape');

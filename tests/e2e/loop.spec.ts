@@ -73,8 +73,8 @@ test('Eingebetteter Rahmen: gesperrte Browser-Funktionen halten weder Start noch
   await expect(page.locator('.title-screen')).toBeVisible({ timeout: 60_000 });
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
-  await page.locator('.hangar-screen .btn.big').click();
+  await expect(page.locator('.bench-screen')).toBeVisible();
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   // the frame loop runs: world time moves on its own
   const t0 = await page.evaluate(() => (window as unknown as RV).reaver.world.time);

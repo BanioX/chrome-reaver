@@ -55,7 +55,7 @@ const SAFE = switches().safe;
 const HINT_SHOW = 10, HINT_REST = 30;
 /** the charge cycle hint waits this long after a room starts (its intro: doors, first drop pods) */
 const CYCLE_HINT_AFTER = 1.5;
-/** mission = from the hangar; play = ?play (straight into a fight room); stress = ?stress */
+/** mission = from the workbench; play = ?play (straight into a fight room); stress = ?stress */
 export type RunMode = 'mission' | 'play' | 'stress';
 
 export interface RunConfig {

@@ -72,9 +72,17 @@ class Nav {
     if (!list.length) return;
     const cur = document.activeElement as HTMLElement;
     if (!list.includes(cur)) { list[0].focus(); return; }
+    // a group may name where up leads (`data-nav-up` = selector): the row of the workbench goes back to its chosen slot,
+    // which stands far to the side, instead of jumping over the stage to the header
+    const up = dy < 0 ? cur.closest<HTMLElement>('[data-nav-up]')?.dataset.navUp : undefined;
+    const to = up ? list.find((el) => el.matches(up)) : undefined;
+    if (to) { to.focus({ preventScroll: true }); audio.sfx('hover', { vol: 0.3 }); return; }
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best: HTMLElement | null = null, bestD = Infinity;
+    // an element that lies beside the direction (right: more or less above or below, up: in the same row) only counts
+    // when nothing lies ahead
+    let near: HTMLElement | null = null, nearD = Infinity;
     for (const el of list) {
       if (el === cur) continue;
       const b = el.getBoundingClientRect();
@@ -84,8 +92,10 @@ class Nav {
       if (along <= 2) continue;
       const side = Math.abs(vx * dy - vy * dx);
       const d = along + side * 2.2;
-      if (d < bestD) { bestD = d; best = el; }
+      const over = dx ? Math.min(a.right, b.right) - Math.max(a.left, b.left) : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (over > 0.5 * (dx ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) { if (d < nearD) { nearD = d; near = el; } } else if (d < bestD) { bestD = d; best = el; }
     }
+    best ??= near;
     if (best) { best.focus({ preventScroll: false }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); audio.sfx('hover', { vol: 0.3 }); }
   }
   private key(e: KeyboardEvent): void {

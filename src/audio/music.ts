@@ -139,7 +139,7 @@ const DEFS: Record<Exclude<Track, 'none'>, Def> = {
     snare: 'gate', delay: 0.4, fb: 0.5, vol: 0.85,
     lay: () => lay({ hat: 0.35, bass: 0.7, pad: 1, arp: 0.8, lead: 0.7, amb: 1 }),
   },
-  // Hangar: ruhiger Lofi-Synth mit Swing, draussen Regen
+  // Werkbank: ruhiger Lofi-Synth mit Swing, draussen Regen
   hub: {
     seed: 0x40b, bpm: 84, root: 50, scale: DOR, swing: 0.16,
     a: {

@@ -2,7 +2,7 @@
  * Kit (design 1.6): everything the world reads about an equipped body. Built once by buildKit (src/core/kit.ts,
  * pure); at runtime nothing is merged, looked up by string in a hot path or allocated.
  */
-import type { EquipSlot, FrameId, Species, Rarity } from './ids';
+import type { EquipSlot, FrameId, HandSlot, Species, Rarity } from './ids';
 import type { DashDef, ExoDef } from './actors';
 import type { GunDef, Item, MeleeMoves } from './items';
 import type { AbilityParams } from './mods';
@@ -15,6 +15,8 @@ export interface KitCtx {
   frame: FrameId;
   /** items per equip slot; a weapon may sit in either hand (handR, handL) */
   items: Partial<Record<EquipSlot, Item>>;
+  /** chosen abilities of an empty hand (the fist; Teil 3.2), default: the first two of its family */
+  fist?: Partial<Record<HandSlot, string[]>>;
   mastery: Record<string, { xp: number; ender?: string }>;
   calib: Record<string, number>;
   codexBonus: Partial<Stats>;

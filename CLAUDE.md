@@ -66,7 +66,8 @@ Seit Teil 3.1a (E-081) gelten feste Einheiten statt Seltenheit (Zielbild R13): S
 | Bedrohung | Threat | `threat` |
 | Einsatzbefehl, Peilsender, Boss-Jagd | Mission Order, Tracker, Boss Hunt | `order`, `tracker`, `hunt` |
 | Kodex, Meisterschaft, Kalibrierungsnetz | Codex, Mastery, Calibration Grid | `codex`, `mastery`, `calib` |
-| Hangar (bis Teil 3.2, dann Werkbank), Bau (Loadout) | Hangar (until part 3.2, then Workbench), Build | `hangar`, `build` |
+| Werkbank (früher Hangar), Bau (Loadout), Blatt | Workbench (formerly Hangar), Build, Sheet | `bench`, `build`, `sheet` |
+| Rad (das Ringmenü) mit acht Feldern: Rechte Hand, Linke Hand, Schutz, Manöver, Programme, Treibstoff, Ampullen, Gadgets | Wheel: Right hand, Left hand, Guard, Manoeuvres, Programs, Fuel, Vials, Gadgets | `ring`: `handR`, `handL`, `guard`, `move`, `program`, `fuel`, `vial`, `gadget` |
 
 Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache des Service Workers `reaver-vN`).
 
@@ -80,7 +81,7 @@ Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache de
 | `src/render` | Darstellung: Sicht, Boden, Figuren, Licht, Partikel, Bildeffekte |
 | `src/art` | Voxel-Rezepte: Körperteile je Hersteller, Waffen, Gegner, Kulissen; Laufzeit-Atlas der Spielerfigur |
 | `src/audio` | Synthesizer, Geräusche, Musik in Ebenen |
-| `src/ui` | DOM-Oberfläche: Titel, Hangar, HUD, Einstellungen |
+| `src/ui` | DOM-Oberfläche: Titel, Werkbank (`screens/bench.ts`, Bilder aus dem Worker in `pics/`), HUD, Einstellungen |
 | `src/input` | Tastatur, Maus, Gamepad, Touch |
 | `src/i18n` | Sprachtabellen Deutsch und Englisch |
 | `scripts` | Atlas, Marke, Simulation, Design-Dokument, Wiki, Screenshots, Trailer, Worker-Paket |

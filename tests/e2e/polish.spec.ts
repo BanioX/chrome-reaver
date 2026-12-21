@@ -7,11 +7,11 @@ import type { Page } from '@playwright/test';
  */
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
-async function toHangar(page: Page, url = '/?safe&q=low'): Promise<void> {
+async function toBench(page: Page, url = '/?safe&q=low'): Promise<void> {
   await fresh(page, url);
   await page.locator('.title-screen .btn.big').first().click();
   await page.locator('.slot .btn').first().click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
+  await expect(page.locator('.bench-screen')).toBeVisible();
 }
 
 /** top of the drawn boss (body and part images, client px) and the bottom of the HUD band above it */
@@ -53,11 +53,11 @@ test('Befund 1: Boss am Handy (844 x 390) ganz unter dem HUD, auch nah am Spiele
   await page.context().close();
 });
 
-test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeruestetes und neue Funde im Bild', async ({ browser }) => {
+test('Befund 5: Werkbank am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeruestetes und neue Funde im Bild', async ({ browser }) => {
   const page = await newPage(browser, PHONE);
   const errs = watch(page);
-  await toHangar(page);
-  // 30 finds as after a mission (copies of owned items with new uids), then the hangar opens on them
+  await toBench(page);
+  // 30 finds as after a mission (copies of owned items with new uids), then the workbench opens on them
   const n = await page.evaluate(() => {
     const a = (window as unknown as RV).reaver.app as any, s = a.save;
     let uid = Math.max(...s.stash.map((i: any) => i.uid)) + 1;
@@ -65,16 +65,16 @@ test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeru
     const add: number[] = [];
     for (let k = 0; k < 30; k++) { const src = base[k % base.length]; const it = { ...src, uid: uid++ }; s.stash.push(it); add.push(it.uid); }
     s.last = { win: true, time: 300, kills: 40, rank: '-', credits: 50, scrap: 5 };
-    a.lastFinds = add; a.freshFinds = true; a.hangar();
+    a.lastFinds = add; a.freshFinds = true; a.bench();
     return add.length;
   });
-  await expect(page.locator('.hangar-screen')).toBeVisible();
+  await expect(page.locator('.bench-screen')).toBeVisible();
   // nothing of the screen leaves the viewport (scrolling lists and the card's scrolling stat rows excepted; the
   // card itself and its actions are checked: playtest 2, S1)
   const out = await page.evaluate(() => {
     const bad: string[] = [];
-    for (const e of document.querySelectorAll('.hangar-screen *')) {
-      if ((e as HTMLElement).closest('.owned, .slots, .ic-body')) continue;
+    for (const e of document.querySelectorAll('.bench-screen *')) {
+      if ((e as HTMLElement).closest('.owned, .sh-body')) continue;
       const r = e.getBoundingClientRect();
       if (r.width && r.height && (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1)) bad.push((e as HTMLElement).className);
     }
@@ -86,7 +86,7 @@ test('Befund 5: Hangar am Handy nach einem Einsatz: nichts laeuft ueber, Ausgeru
     const box = document.querySelector('.owned')!.getBoundingClientRect(), el = document.querySelector(q);
     if (!el) return false;
     const r = el.getBoundingClientRect();
-    return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+    return r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= box.left - 1 && r.right <= box.right + 1;
   }, sel);
   expect(await inList('.own-btn.eq')).toBe(true);
   expect(await inList('.own-btn:not(.eq) .new')).toBe(true);
@@ -152,8 +152,8 @@ test('H7: Vergleichskarte mit dem Gamepad (Navigations-Schicht): Steuerkreuz und
     await page.evaluate((b) => { (window as any).__pad.buttons[b].pressed = false; }, i);
     await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
   };
-  await toHangar(page);
-  await page.locator('.hangar-screen .btn.big').click();
+  await toBench(page);
+  await page.locator('.bench-screen .btn.big').click();
   await waitWorld(page);
   const before = await page.evaluate(() => ((window as unknown as RV).reaver.session as any).save.stash.length);
   await page.evaluate(() => {
@@ -182,7 +182,7 @@ test('H7: Vergleichskarte mit dem Gamepad (Navigations-Schicht): Steuerkreuz und
 
 test('H6: jedes Einsatz-Ende meldet sich genau einmal bei der automatischen Qualitaet', async ({ page }) => {
   const errs = watch(page);
-  await toHangar(page);
+  await toBench(page);
   const seam = () => page.evaluate(() => ({ ...((window as unknown as RV).reaver as any).qualitySeam }));
   const abort = async (): Promise<void> => {
     await waitWorld(page);
@@ -190,14 +190,14 @@ test('H6: jedes Einsatz-Ende meldet sich genau einmal bei der automatischen Qual
     await page.evaluate(() => ((window as unknown as RV).reaver as any).app.runScene().abort());
     await expect(page.locator('.result-screen')).toBeVisible({ timeout: 30_000 });
   };
-  await page.locator('.hangar-screen .btn.big').click();
+  await page.locator('.bench-screen .btn.big').click();
   await abort();
   expect(await seam()).toEqual({ starts: 1, ends: 1 });
   await page.locator('.result-screen [data-act=again]').click();
   await abort();
   expect(await seam()).toEqual({ starts: 2, ends: 2 });
-  await page.locator('.result-screen [data-act=hangar]').click();
-  await expect(page.locator('.hangar-screen')).toBeVisible();
+  await page.locator('.result-screen [data-act=bench]').click();
+  await expect(page.locator('.bench-screen')).toBeVisible();
   expect(await seam()).toEqual({ starts: 2, ends: 2 });
   expect(errs).toEqual([]);
 });

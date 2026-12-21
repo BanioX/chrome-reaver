@@ -64,7 +64,7 @@ Was 3.1a bewusst noch nicht hat: ein Effekt, der etwas tut statt eine Zahl zu ä
 
 - **Version 4 (Teil 3.1a):** Jeder Fund wird zur nächsten festen Einheit seiner Art: gleiche Grundform und gleicher Hersteller; bei Klinge (Ferrox) und Pulsgewehr (Nivex) wird ein Fund mit GS 1 zur Prototyp-Einheit, alle anderen zur getragenen. Die Uid bleibt, die Bauten zeigen auf dieselben Funde. Was keine Einheit hat (Sekundärteile, unbekannte Grundformen), wird Schrott. Danach gilt die Grenze: was über 2 (Waffen) oder 1 (sonst) Stück hinausgeht, wird Schrott, Ausgerüstetes zuerst behalten. Rang, Sternkerne, Archiv und Pity werden geleert; Leerkerne, Splitter und Kernstaub gehen 1:1 in Schrott. Test in `tests/unit/save.test.ts`.
 - **Version 5 (Teil 3.1b, E-082):** der alte Würfel verlässt den Spielstand: ein Fund ist nur noch `uid` und `unit`, Rang, Sternkerne, Archiv, Pity, Leerkerne, Splitter, Kernstaub, höchste Stufe und die Kern-Plätze der Bauten sind gelöscht, die Fehlversuche der Signatur heissen `sigMiss`.
-- **Version 6 (Teil 3.2):** Schnellwahl des Ringmenüs (`ring`: je Feld bis 8 Einträge), Standard aus den ausgerüsteten Händen und den Fähigkeiten.
+- **Version 6 (Teil 3.2, E-084):** Schnellwahl des Ringmenüs (`ring`: acht Felder mit je acht Plätzen), Standard aus den ausgerüsteten Händen, der Faust, der Sammlung und den Fähigkeiten; dazu die gewählten Fähigkeiten (`abPick`).
 - **Version 7 (Teil 3.3):** Meisterschaft je Familie (`mastery` gibt es schon als leeres Feld; neu: Stufe, Gabelung).
 - Regel für alle drei: neues Feld mit Standardwert in `fresh()`, Umzug in `migrate()`, `SAVE_VERSION` hoch, Test.
 
@@ -91,13 +91,13 @@ Die Gegner sind nach der **Zahl** der Abrisse gebacken (0, 1, 2), nicht je Teil.
 
 ## 7. Die zwei Versuche aus R9
 
-Der Abriss in drei Stärken als Handy-Video und das Blatt eines Funds drei Sekunden zeigen: gehören zur Werkbank und laufen am Anfang von Teil 3.2 mit dem neuen Blatt. In 3.1a gibt es noch kein neues Blatt, nur die bisherigen Karten mit den Angaben der Einheit.
+Der Abriss in drei Stärken als Handy-Video und das Blatt eines Funds drei Sekunden zeigen: gehören zur Werkbank und laufen am Anfang von Teil 3.2 mit dem neuen Blatt. In 3.1a gibt es noch kein neues Blatt, nur die bisherigen Karten mit den Angaben der Einheit. Ergebnis (Teil 3.2): E-084.
 
 ## 8. Teile und Reihenfolge
 
 1. **3.1a Feste Einheiten (diese Sitzung, kleinster spielbarer Schritt):** `src/data/units.ts` mit den 22 Einheiten, Beute gibt nur noch Einheiten, Anzeige ohne Seltenheit, GS, Güte und Eigenschaften (Signatur bleibt als Glanz), Sammlung mit Grenze statt Zerlegen, Spielstand Version 4 mit Umzug und Test, Texte Deutsch und Englisch, Begriffe in `CLAUDE.md`, Simulation, Wiki, `DESIGN.md`.
 2. **3.1b Aufräumen (erledigt, E-082):** toter Würfel-Code weg, Härte nach Tiefe statt GS, Effekte mit Wirkung für die acht getragenen Waffen. Die Gegnerbilder je Teil (Abschnitt 6) baut Chat 2.13 parallel als eigenes Teil.
-3. **3.2 Werkbank:** Puppe, 8 Plätze, Reihe, Blatt mit Vergleich, Fähigkeiten wählen, Ring an der Werkbank (Daten, Spielstand 6); die zwei Versuche aus R9.
+3. **3.2 Werkbank (erledigt, E-084):** Puppe, 8 Plätze, Reihe, Blatt mit Vergleich, Fähigkeiten wählen, Ring an der Werkbank (Daten, Spielstand 6); die zwei Versuche aus R9.
 4. **3.3 Meisterschaft** bis Stufe 5 mit einer Gabelung (Spielstand 7).
 5. **3.4 Ringmenü im Kampf** (ersetzt Soll 3 und Soll 10).
 

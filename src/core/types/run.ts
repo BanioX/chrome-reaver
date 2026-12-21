@@ -3,6 +3,7 @@ import type { RoomKind, SlotId } from './ids';
 import type { GearRef } from './actors';
 import type { Item } from './items';
 import type { BuildDef } from './kit';
+import type { RingState } from '../ring';
 import type { DifficultyId, LifeStats, RunResult } from '../save';
 
 // --- loot (pure, src/core/loot.ts) ---
@@ -117,5 +118,9 @@ export interface SaveDataV2 {
   flags: Record<string, number>;
   nextUid: number;
   codex: Record<string, number>;
+  /** chosen abilities: 'u<uid>' = weapon, 'handR' / 'handL' = the empty hand (src/core/abpick.ts) */
+  abPick: Record<string, string[]>;
+  /** quick choice of the ring menu: per field eight places (src/core/ring.ts) */
+  ring: RingState;
   run: RunState | null;
 }
