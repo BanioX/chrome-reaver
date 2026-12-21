@@ -2,7 +2,7 @@
 import type { RoomKind, SlotId } from './ids';
 import type { GearRef } from './actors';
 import type { Item } from './items';
-import type { BuildDef } from './kit';
+import type { BuildDef, MasteryState } from './kit';
 import type { RingState } from '../ring';
 import type { DifficultyId, LifeStats, RunResult } from '../save';
 
@@ -86,6 +86,8 @@ export interface RunState {
   time: number; kills: number;
   /** visited node ids */
   path: number[];
+  /** mastery XP per family at the start of the mission (result screen) */
+  mxp?: Record<string, number>;
 }
 
 /** Save shape version 2 (design 1.8). save.ts adopts it in chain B; the old fields stay. */
@@ -109,7 +111,8 @@ export interface SaveDataV2 {
   unlocked: string[];
   credits: number; scrap: number;
   threat: { max: number; cur: number };
-  mastery: Record<string, { xp: number; ender?: string }>;
+  /** mastery per weapon family (src/data/mastery.ts) */
+  mastery: Record<string, MasteryState>;
   calib: { points: number; nodes: Record<string, number> };
   orders: Record<string, number>;
   trackers: Record<string, number>;

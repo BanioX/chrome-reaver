@@ -17,6 +17,7 @@ import { ABILITIES } from '../data/abilities';
 import { STAT_DEFS, baseStats, capStat, statDef } from '../data/stats';
 import { scaled } from './mods';
 import { enemyAt } from './actors';
+import { hitFam } from './mastery';
 import { gainCharge, CS_ABILITY } from './combat/charge';
 import { AK } from './abilities/entities';
 import { spawnCast, pullTo } from './abilities/exec';
@@ -54,6 +55,7 @@ function condOk(w: World, e: CompiledEffect, target: ActorRef, hit: Hit | null):
   if (e.cTags !== 0 && (!hit || (hit.tags & e.cTags) === 0)) return false;
   if (e.cAbility >= 0 && (!hit || hit.ability !== e.cAbility)) return false;
   if (e.cFrom >= 0 && (!hit || hit.from !== e.cFrom)) return false;
+  if (e.cFam >= 0 && (hit ? hitFam(hit) : w.player.mw?.fam ?? -1) !== e.cFam) return false;
   if (e.cSlot >= 0 && (!hit || slotOf(hit) !== e.cSlot)) return false;
   if (e.cIcd > 0 && w.time < e.icdUntil) return false;
   const p = w.player;

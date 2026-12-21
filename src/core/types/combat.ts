@@ -90,14 +90,16 @@ export interface Hit {
   launch: number; flinch: number;
   /** ABILITY_FLAGS bitmask of the ability behind the hit (0 = none; e.g. doubleScrap on kill) */
   abFlags: number;
+  /** weapon family behind the hit (MASTERY_FAMILIES index, -1 = none or the ability's own, see hitFam) */
+  fam: number;
 }
 export function newHit(): Hit {
-  return { attacker: -1, team: 1, from: 0, ability: -1, tags: 0, type: 0, amount: 0, posture: 0, flags: 0, proc: 0, x: 0, y: 0, dir: 0, knock: 0, status: -1, statusT: 0, statusChance: 0, move: '', launch: 0, flinch: 0, abFlags: 0 };
+  return { attacker: -1, team: 1, from: 0, ability: -1, tags: 0, type: 0, amount: 0, posture: 0, flags: 0, proc: 0, x: 0, y: 0, dir: 0, knock: 0, status: -1, statusT: 0, statusChance: 0, move: '', launch: 0, flinch: 0, abFlags: 0, fam: -1 };
 }
 /** Reset a reused Hit to defaults (no allocation) */
 export function resetHit(h: Hit): Hit {
   h.attacker = -1; h.team = 1; h.from = 0; h.ability = -1; h.tags = 0; h.type = 0; h.amount = 0; h.posture = 0; h.flags = 0; h.proc = 0;
-  h.x = 0; h.y = 0; h.dir = 0; h.knock = 0; h.status = -1; h.statusT = 0; h.statusChance = 0; h.move = ''; h.launch = 0; h.flinch = 0; h.abFlags = 0;
+  h.x = 0; h.y = 0; h.dir = 0; h.knock = 0; h.status = -1; h.statusT = 0; h.statusChance = 0; h.move = ''; h.launch = 0; h.flinch = 0; h.abFlags = 0; h.fam = -1;
   return h;
 }
 

@@ -11,13 +11,16 @@ import type { Stats } from './stats';
 /** Saved build (Bau): frame + item uid per equip slot (two hands, body) */
 export interface BuildDef { name: string; frame: FrameId; equip: Partial<Record<EquipSlot, number>> }
 
+/** Mastery of one weapon family in the save (Teil 3.3): the level follows from xp; fork = chosen branch (none = 'a') */
+export interface MasteryState { xp: number; fork?: 'a' | 'b' }
+
 export interface KitCtx {
   frame: FrameId;
   /** items per equip slot; a weapon may sit in either hand (handR, handL) */
   items: Partial<Record<EquipSlot, Item>>;
   /** chosen abilities of an empty hand (the fist; Teil 3.2), default: the first two of its family */
   fist?: Partial<Record<HandSlot, string[]>>;
-  mastery: Record<string, { xp: number; ender?: string }>;
+  mastery: Record<string, MasteryState>;
   calib: Record<string, number>;
   codexBonus: Partial<Stats>;
   protocols: string[];
@@ -99,6 +102,8 @@ export interface CompiledEffect {
   cSlot: number;
   /** FROMS index or -1 */
   cFrom: number;
+  /** MASTERY_FAMILIES index of the weapon behind the hit, or -1 (any) */
+  cFam: number;
   /** every n-th occurrence (0 or 1 = every) */
   cN: number;
   /** chance 0..1 (1 = always), resolved at tier/rank */
@@ -145,6 +150,8 @@ export interface CompiledTagMod {
 /** Melee weapon as the world uses it */
 export interface KitMelee {
   base: string; item: number;
+  /** MASTERY_FAMILIES index */
+  fam: number;
   moves: MeleeMoves;
   /** hit damage and posture of a plain chain hit at the unit's power (before stats) */
   dmg: number; posture: number;
@@ -161,6 +168,8 @@ export interface KitHand { melee: KitMelee | null; gun: KitGun | null; fist: boo
 /** Ranged weapon as the world uses it (def carries pattern numbers; dmg/posture final at the unit's power) */
 export interface KitGun {
   base: string; item: number;
+  /** MASTERY_FAMILIES index; last = mastery level 5: the strong round that empties the bar hits harder (LAST_ROUND) */
+  fam: number; last: boolean;
   def: GunDef;
   dmg: number; posture: number;
   dmgType: number;

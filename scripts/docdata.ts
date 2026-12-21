@@ -13,7 +13,8 @@ import { AFFIX_IDS } from '../src/data/elites';
 import { FIRST_MISSION, FIRST_FIGHT, FIRST_ELITE, WAVE_MIX, ELITE_KINDS, KIND_WEIGHTS } from '../src/data/missions';
 import { describeMod } from '../src/core/mods';
 import { UNITS, findUnitFx, unitCap } from '../src/data/units';
-import { ROOM_BUDGET, ROOM_GEN, DROP, ITEM_CHANCE, MAHLWERK, MAHLWERK_WEAK } from '../src/data/balance';
+import { MASTERY_XP, ROOM_BUDGET, ROOM_GEN, DROP, ITEM_CHANCE, MAHLWERK, MAHLWERK_WEAK } from '../src/data/balance';
+import { MASTERY, type MasteryReward } from '../src/data/mastery';
 import type { BaseDef, Stats } from '../src/core/types';
 
 const STAT_PCT = new Set(['meleeDmg', 'rangedDmg', 'abilityDmg', 'critChance', 'critDmg', 'attackSpeed', 'postureDmg', 'cdr', 'chargeGain', 'res_kinetic', 'res_energy', 'speed']);
@@ -42,6 +43,17 @@ export function abilityTable(lang: Lang): string[] {
     ABILITIES.filter((a) => used.has(a.id)).map((a) => [abName(lang, a.id), src(a.from), a.tags.map((g) => T(lang, `tag.${g}`)).join(', '), num(a.cd, lang, 1), a.cost || '–', T(lang, `ab.${a.id}.desc`)]),
   );
 }
+
+/** Mastery of the weapon families (Teil 3.3): what each level gives, the fork with both branches */
+export function masteryTable(lang: Lang): string[] {
+  const n = (id: string): string => `**${T(lang, 'ms.' + id)}:** ${T(lang, `ms.${id}.d`)}`;
+  const cell = (r: MasteryReward): string => (r.t === 'ability' ? `${T(lang, 'ms.ability')} ${abName(lang, r.id)}` : r.t === 'mod' ? n(r.mod.id) : r.t === 'fork' ? `A ${n(r.a.id)} B ${n(r.b.id)}` : n(r.id));
+  return table(
+    [x(lang, 'Familie', 'Family'), x(lang, 'Je Stufe', 'Per level'), ...[2, 3, 4, 5].map((l) => `${x(lang, 'Stufe', 'Level')} ${l}`)],
+    MASTERY.map((m) => [T(lang, 'w.' + m.id), T(lang, 'ms.grow.' + m.grow.k).replace('{v}', String(Math.round(m.grow.v * 100))), ...m.at.map(cell)]),
+  );
+}
+export const masteryXp = (lang: Lang): string => MASTERY_XP.slice(1).map((v, i) => `${x(lang, 'Stufe', 'Level')} ${i + 2}: ${v}`).join(', ');
 
 /** Makers and their body parts */
 export function makerTable(lang: Lang): string[] {

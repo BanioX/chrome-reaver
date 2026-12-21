@@ -114,6 +114,18 @@ Alle Zahlen stammen aus `src/data` und `src/core`. Die Abstimmung mit dem Bot st
 | Schockballen | Nahkampf | Geschoss | 6 | – | Ein Schlag ins Leere schickt eine Druckwelle nach vorn, die durch Gegner geht. |
 | Faustwirbel | Nahkampf | Wirbel | 10 | – | Ein Hagel aus Schlägen vor dir, solange er dauert. |
 
+### Meisterschaft
+
+Punkte je Familie (Schaden an Gegnern): Stufe 2: 2500, Stufe 3: 8000, Stufe 4: 22000, Stufe 5: 45000.
+
+| Familie | Je Stufe | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 |
+|---|---|---|---|---|---|
+| Faust | +6 % Schaden | **Eiserner Griff:** Ein Abriss mit der Faust füllt den Schild. | A **Druckfaust:** Jeder dritte Schlag stösst eine Druckwelle aus. B **Taktgeber:** Jeder vierte Schlag kühlt deine Fähigkeiten. | **Heranreissen:** Schwere Schläge ziehen Gegner heran. | **Haken:** Der fünfte Schlag hebt den Gegner hoch. |
+| Klinge | Kette 3 % schneller | Fähigkeit Sprunghieb | A **Überschnitt:** Jeder dritte Hieb schneidet nach und springt über. B **Tiefer Schnitt:** Jeder vierte Hieb reisst eine Blutung auf. | Fähigkeit Klingenwelle | **Durchstoss:** Der fünfte Hieb stösst weit durch die Reihe. |
+| Hammer | +4 % Haltungsschaden | Fähigkeit Hammerwirbel | A **Nachbeben:** Ein schwerer Hieb bebt kurz darauf nach. B **Sog:** Ein schwerer Hieb zieht Gegner heran. | Fähigkeit Schockfeld | **Einschlag:** Der fünfte Hieb erschüttert die Haltung ringsum. |
+| Pulsgewehr | +3 % Schaden | Fähigkeit Wachdrohne | A **Abpraller:** Jeder zehnte Treffer springt auf Gegner daneben. B **Zielmarke:** Jeder sechste Treffer markiert: Nahkampf trifft härter. | Fähigkeit Überlaststrahl | **Letzte Kugel:** Der letzte Ladeschuss trifft dreifach und durchschlägt. |
+| Schrotarm | +3 % Schaden | Fähigkeit Splittermine | A **Splitterbrand:** Jeder zehnte Splitter explodiert. B **Glutkern:** Splitter setzen Gegner manchmal in Brand. | Fähigkeit Glutatem | **Letzte Kugel:** Der letzte Ladeschuss trifft dreifach und durchschlägt. |
+
 ## Starter-Build (aus buildKit)
 
 Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,7), Struktur 100, Schild 45, Panzer 30, Ladung 100.
@@ -122,8 +134,8 @@ Rahmen shade, Nahkampfwaffe blade (Treffer 10), Fernkampfwaffe pulse (Treffer 2,
 |---|---|---|---|---|---|
 | 1 | whirl_cut | 7 | 5 | 8 | 0 |
 | 2 | storm_thrust | 24 | 16 | 7 | 0 |
-| 3 | burst_volley | 6 | 4 | 4 | 30 |
-| 4 | stasis_mine | 20 | 15 | 6 | 35 |
+| 3 | burst_volley | 8,5 | 4 | 4 | 30 |
+| 4 | stasis_mine | 22 | 15 | 6 | 35 |
 
 ## Körperteile und Hersteller
 
@@ -284,4 +296,4 @@ Gegner in den Wellen (Gewicht): Schlitzer 30, Schütze 24, Brecher-Drohne 14, Sc
 
 ## Spielstand
 
-- Version 6, 3 Plätze
+- Version 7, 3 Plätze

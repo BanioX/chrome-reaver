@@ -12,7 +12,7 @@ import { dirname, join, relative } from 'node:path';
 import {
   ROOT, x, T, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable, type Lang,
 } from './doclib';
-import { weaponTable, abilityTable, makerTable, partTable, signatureTable, affixTable, unitTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
+import { weaponTable, abilityTable, masteryTable, masteryXp, makerTable, partTable, signatureTable, affixTable, unitTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
 import { wikiPictures } from './artshots';
 import { MELEE } from '../src/data/melee';
 import { ENEMIES } from '../src/data/enemies';
@@ -47,8 +47,8 @@ const basics = (l: Lang): string[] => [
     '1. Press Play on the title screen and pick one of the three slots (new game, load, export, import, delete).'),
   x(l, '2. An der Werkbank baust du deinen Körper um und startest einen Einsatz. Der erste ist fest und führt dich durch alles Wichtige, die späteren werden ausgewürfelt.',
     '2. At the workbench you rebuild your body and start a mission. The first one is fixed and walks you through the essentials, later ones are rolled.'),
-  x(l, '   - Reiter **Bau:** acht Plätze um Null herum. Platz wählen, darunter die Einheit, daneben zeigt das Blatt Effekt, Fähigkeiten und Werte und was sich gegenüber jetzt ändert. Liegt eine Waffe in der Hand, wählst du auf ihrem Blatt die zwei aktiven Fähigkeiten: aus allen der Familie, die eine deiner gefundenen Einheiten trägt. Die Faust kennt ihre vier von Anfang an.',
-    '   - Tab **Build:** eight slots around Null. Choose a slot, then the unit below it; the sheet shows effect, abilities and values and what changes against now. For a weapon in your hand you choose its two active abilities on the sheet: from all of the family that one of the units you found carries. The fist knows its four from the start.'),
+  x(l, '   - Reiter **Bau:** acht Plätze um Null herum. Platz wählen, darunter die Einheit, daneben zeigt das Blatt Effekt, Fähigkeiten und Werte und was sich gegenüber jetzt ändert. Liegt eine Waffe in der Hand, wählst du auf ihrem Blatt die zwei aktiven Fähigkeiten: aus allen der Familie, die eine deiner gefundenen Einheiten trägt oder die Meisterschaft freischaltet. Die Faust kennt ihre vier von Anfang an.',
+    '   - Tab **Build:** eight slots around Null. Choose a slot, then the unit below it; the sheet shows effect, abilities and values and what changes against now. For a weapon in your hand you choose its two active abilities on the sheet: from all of the family that one of the units you found carries or the mastery unlocks. The fist knows its four from the start.'),
   x(l, '   - Reiter **Rad:** was später im Kampf im Ringmenü liegt, acht Felder mit je acht Plätzen. Belegt sind heute die beiden Hände und die Programme (deine vier Fähigkeiten).',
     '   - Tab **Wheel:** what will lie in the ring menu during combat, eight fields with eight places each. Both hands and the programs (your four abilities) can be filled today.'),
   x(l, '3. Ein Einsatz ist eine Folge von Räumen. Ist ein Raum gesäubert, öffnen sich die Türen; jede zeigt, welche Belohnung dahinter wartet. Am Ende steht der Boss. Fällst du, bleiben alle Funde und Credits.',
@@ -95,6 +95,10 @@ const gear = (l: Lang): string[] => [
     'What an enemy wears, you can have: a tear always drops weapons and body parts, exactly the unit the enemy wore. A find can be equipped in the field at once.'), '',
   `## ${x(l, 'Waffen', 'Weapons')}`, '', ...weaponTable(l), '',
   `## ${x(l, 'Fähigkeiten', 'Abilities')}`, '', ...abilityTable(l), '',
+  `## ${x(l, 'Meisterschaft', 'Mastery')}`, '',
+  x(l, `Jede Waffenfamilie wird durch Benutzen besser: Jeder Punkt, den ihre Hiebe, Schüsse, Fähigkeiten und Finisher einem Gegner nehmen, zählt. Die Stufe gehört der Familie, nie der einzelnen Waffe; die Schredderfaust zählt zur Faust. Eine neue Stufe wirkt sofort im Kampf. Ab Stufe 3 gilt an der Gabelung ein Zweig, ohne Wahl A; du stellst ihn an der Werkbank jederzeit kostenlos um. Punkte: ${masteryXp(l)}.`,
+    `Every weapon family improves with use: each point its strikes, shots, abilities and finishers take off an enemy counts. The level belongs to the family, never to the single weapon; the shredder fist counts as a fist. A new level works at once in combat. From level 3 one branch of the fork is active, A without a choice; change it at the workbench at any time for free. Points: ${masteryXp(l)}.`), '',
+  ...masteryTable(l), '',
   `## ${x(l, 'Hersteller und Körperteile', 'Makers and body parts')}`, '', ...makerTable(l), '', ...partTable(l), '',
   `## ${x(l, 'Feste Einheiten', 'Fixed units')}`, '', ...unitTable(l), '',
   `## ${x(l, 'Signaturen', 'Signatures')}`, '', ...signatureTable(l), '',

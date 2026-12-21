@@ -85,12 +85,18 @@ class Nav {
     let near: HTMLElement | null = null, nearD = Infinity;
     for (const el of list) {
       if (el === cur) continue;
+      // reading places of a scrolling sheet (`data-nav="read"`): only up and down from inside the same sheet, so that
+      // left and right still go to the buttons
+      if (el.dataset.nav === 'read' && (dx || !cur.closest('.sheet'))) continue;
       const b = el.getBoundingClientRect();
       const bx = b.left + b.width / 2, by = b.top + b.height / 2;
       const vx = bx - ax, vy = by - ay;
       const along = vx * dx + vy * dy;
       if (along <= 2) continue;
-      const side = Math.abs(vx * dy - vy * dx);
+      // inside a sheet rows differ in width (a full line, then two half ones): up and down go to the next row that
+      // overlaps, however far its middle stands to the side
+      const row = dy !== 0 && cur.closest('.sheet') && el.closest('.sheet');
+      const side = row ? Math.max(0, b.left - a.right, a.left - b.right) : Math.abs(vx * dy - vy * dx);
       const d = along + side * 2.2;
       const over = dx ? Math.min(a.right, b.right) - Math.max(a.left, b.left) : Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (over > 0.5 * (dx ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) { if (d < nearD) { nearD = d; near = el; } } else if (d < bestD) { bestD = d; best = el; }

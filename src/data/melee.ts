@@ -44,8 +44,8 @@ export const meleeById = (id: string): MeleeDef => {
 
 /** Hiebe einer Basis nach Hieb-Id (MeleeMoves.chain/heavy/launcher/air/slam) */
 export type MoveSet = Readonly<Record<string, AttackStep>>;
-function toSet(family: string, m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'>): MoveSet {
-  const o: Record<string, AttackStep> = {};
+function toSet(family: string, m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' | 'slam' | 'air'>, finale: AttackStep): MoveSet {
+  const o: Record<string, AttackStep> = { [`${family}.finale`]: finale };
   const put = (s: AttackStep, alias?: string): void => { o[s.anim] = s; o[`${family}.${s.anim}`] = s; if (alias) o[`${family}.${alias}`] = s; };
   for (const s of m.chain) put(s);
   // the heavy also answers to the base's own heavy id (shredder_fist: '.grind', src/data/weapons.ts)
@@ -53,16 +53,26 @@ function toSet(family: string, m: Pick<MeleeDef, 'chain' | 'heavy' | 'launcher' 
   return o;
 }
 /**
+ * Das andere Ende der Kette ab Meisterschaft Stufe 5 (src/data/mastery.ts), Id `<basis>.finale`, mit vorhandenen
+ * Bewegungen: Klinge ein langer Stoss durch die Reihe, Hammer ein Einschlag über Kopf, der die Haltung bricht, Faust ein
+ * Haken, der Gegner in die Luft hebt.
+ */
+const FINALE = {
+  blade: st('atk4', 0.46, [0.12], 74, 50, 2.6, { lunge: 46, knock: 120, stagger: 0.4, stop: 0.08, shake: 2.2, chainAt: 0.85 }),
+  hammer: st('heavy', 0.56, [0.2], 54, 360, 2.4, { lunge: 10, knock: 150, stagger: 0.6, stop: 0.14, shake: 4, chainAt: 0.9, posture: POSTURE_DMG.heavy }),
+  fist: st('atk5', 0.48, [0.14], 36, 150, 2.4, { lunge: 14, knock: 12, stagger: 0.9, stop: 0.1, shake: 2.6, chainAt: 0.85, launch: 230 }),
+} as const;
+/**
  * Hiebe je Waffenbasis, je unter der kurzen Id (`atk1`) und der Id der Basis (`blade.atk1`, MeleeMoves aus buildKit). Das Tempo der Kette kommt zur Laufzeit aus Kit.melee.speed (Hammer langsamer),
  * hier nur Form, Reichweite und Wucht: Klinge schnell und eng, Hammer weite Bögen und schwerer Hitstop,
  * Schredderfaust kurze, wuchtige Faustschläge.
  */
 export const MOVE_SETS: Readonly<Record<string, MoveSet>> = {
-  blade: toSet('blade', meleeSteps(1, 1, 20)),
-  hammer: toSet('hammer', meleeSteps(1, 1.2, 50, 1.6)),
-  shredder_fist: toSet('shredder_fist', meleeSteps(1, 0.9, 30, 1.4)),
+  blade: toSet('blade', meleeSteps(1, 1, 20), FINALE.blade),
+  hammer: toSet('hammer', meleeSteps(1, 1.2, 50, 1.6), FINALE.hammer),
+  shredder_fist: toSet('shredder_fist', meleeSteps(1, 0.9, 30, 1.4), FINALE.fist),
   // Faust der leeren Hand (R2): kurze, schnelle Schläge mit etwas mehr Wucht als die Klinge
-  fist: toSet('fist', meleeSteps(1, 0.85, 10, 1.15)),
+  fist: toSet('fist', meleeSteps(1, 0.85, 10, 1.15), FINALE.fist),
 };
 /** Hiebe einer Basis (unbekannte Basis: Klinge) */
 export const movesOf = (base: string): MoveSet => MOVE_SETS[base] ?? MOVE_SETS.blade;

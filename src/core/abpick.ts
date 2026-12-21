@@ -12,6 +12,7 @@ import { HAND_SLOTS, isWeaponSlot } from './types';
 import { findBase } from '../data/bases';
 import { FIST_BASE } from '../data/weapons';
 import { UNITS } from '../data/units';
+import { masteryUnlocks } from './mastery';
 
 export const pickKey = (it: Pick<Item, 'uid'> | null, hand: HandSlot): string => (it ? 'u' + it.uid : hand);
 /** Abilities of the family a hand fights with (null = the fist); [] for a signature: nothing to choose */
@@ -21,9 +22,9 @@ export function familyPool(it: Pick<Item, 'base'> | null): readonly string[] {
 }
 /** Units that carry an ability */
 export const carriersOf = (ability: string): string[] => UNITS.filter((u) => u.abilities?.includes(ability)).map((u) => u.id);
-/** Unlocked: a fist ability, or one a found or owned unit carries */
-export function abilityUnlocked(s: Pick<SaveDataV2, 'stash' | 'codex'>, ability: string): boolean {
-  if (FIST_BASE.abilityPool!.includes(ability)) return true;
+/** Unlocked: a fist ability, one a found or owned unit carries, or one the family's mastery gives (Teil 3.3) */
+export function abilityUnlocked(s: Pick<SaveDataV2, 'stash' | 'codex' | 'mastery'>, ability: string): boolean {
+  if (FIST_BASE.abilityPool!.includes(ability) || masteryUnlocks(s, ability)) return true;
   return carriersOf(ability).some((u) => (s.codex['u:' + u] ?? 0) > 0 || s.stash.some((i) => i.unit === u));
 }
 const okPair = (pool: readonly string[], p: unknown): p is [string, string] =>

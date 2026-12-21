@@ -17,7 +17,7 @@
 import type { World } from '../world';
 import type { Player } from '../entities';
 import { ACTOR_PLAYER, FROM_IDX, HF } from '../types';
-import { AIM_ASSIST, CHARGE_R4, DISCHARGE_ARM, DUAL_FIRE, MUZZLE, SHOULDER } from '../../data/balance';
+import { AIM_ASSIST, CHARGE_R4, DISCHARGE_ARM, DUAL_FIRE, LAST_ROUND, MUZZLE, SHOULDER } from '../../data/balance';
 import { assistTarget } from './aim';
 import { enemyAt } from '../actors';
 import { endLoaded, switchMode } from './charge';
@@ -101,6 +101,8 @@ export function fireShot(w: World, k = p0Hand(w)): boolean {
   const cost = def.chargeCost * s.chargeCost;
   const stance = rangedStance(p);
   const charged = w.autoCharged && cost > 0 && stance && p.trigger && p.charge >= cost;
+  // mastery level 5: the strong round that empties the bar
+  const last = charged && g.last && p.charge - cost < cost;
   if (charged) {
     // ENTLADEN: the first strong round of a discharge (bar at least DISCHARGE_ARM full)
     if (p.armed && p.charge >= p.stats.chargeMax * DISCHARGE_ARM - 1e-6) { p.armed = false; p.switches++; w.fx.emit('switch', p.x, p.y, p.aim, p.charge / p.stats.chargeMax, 'ranged'); }
@@ -112,7 +114,7 @@ export function fireShot(w: World, k = p0Hand(w)): boolean {
     p.strongRun = false;
     w.fx.emit('dry', p.x, p.y, p.aim);
   }
-  const mul = charged ? def.chargedMul : 1, pmul = charged ? def.chargedPosture : 1;
+  const mul = charged ? def.chargedMul * (last ? LAST_ROUND.mul : 1) : 1, pmul = charged ? def.chargedPosture : 1;
   p.shotId++; p.shots++;
   // R4: a normal shot in ranged stance charges a little on its first hit (primitives.ts); none from the shoulder
   p.shotGain[p.shotId & 15] = !charged && stance && w.autoCharged ? CHARGE_R4.shotPerSec / Math.max(0.1, def.rate) : 0;
@@ -132,9 +134,10 @@ export function fireShot(w: World, k = p0Hand(w)): boolean {
     if (!q) break;
     q.z = p.z + (busy ? MUZZLE.zShoulder : MUZZLE.zRanged);
     q.posture = g.posture * pmul; q.type = g.dmgType; q.from = FROM_IDX.ranged; q.flags = charged ? HF.CHARGED : 0;
-    q.pierce = def.proj.pierce; q.owner = ACTOR_PLAYER; q.shot = p.shotId; q.knock = 20 + def.kick * 0.3;
+    q.pierce = def.proj.pierce + (last ? LAST_ROUND.pierce : 0); q.fam = g.fam; q.owner = ACTOR_PLAYER; q.shot = p.shotId; q.knock = 20 + def.kick * 0.3;
     if (def.status) { q.statusChance = def.status.chance; q.statusT = def.status.t; }
   }
+  if (last) w.fx.emit('lastRound', ox, oy, p.aim);
   p.gunBloom[k] = Math.min(def.bloomMax * s.spread, bloom + def.bloom);
   p.recoil = def.recoil * s.recoil;
   if (def.kick > 0) { p.vx -= Math.cos(p.aim) * def.kick; p.vy -= Math.sin(p.aim) * def.kick; }

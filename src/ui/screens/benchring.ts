@@ -4,6 +4,7 @@
  * place, press an entry: it lies there (an entry already in the ring swaps places, pressing it again on its own
  * place takes it out). Fields without content yet stand as an outline and say what will come.
  */
+import { fitted } from '../fit';
 import type { BenchCtx, BenchPart } from './bench';
 import type { HandSlot, Item } from '../../core/types';
 import { ringOptions, ringReset, ringSet } from '../../core/ring';
@@ -54,16 +55,16 @@ export function ringTab(c: BenchCtx): BenchPart {
   const opts = ringOptions(s, field);
   const row = h('div.b-row',
     h('div.b-rowt', h('b', t('ring.' + field)), h('small.dim.hint', f.open ? t('ring.pickHint') : t('ring.later'))),
-    h('div.owned.scroll', { 'data-keep': 'ringrow', 'data-nav-up': '.wheel.inner .rcell.sel' }, ...(opts.length ? opts.map((e) => {
+    fitted(h('div.owned.scroll', { 'data-keep': 'ringrow', 'data-nav-up': '.wheel.inner .rcell.sel' }, ...(opts.length ? opts.map((e) => {
       const at = places.indexOf(e);
       return h('button.btn.own-btn' + (at === pos ? '.sel' : ''), { 'data-key': 'entry-' + e, 'data-act': 'entry', 'aria-pressed': String(at === pos), onclick: () => c.set(ringSet(s, field, pos, at === pos ? null : e)) },
         picture(e, 44) ?? h('span'), h('span.on', h('b', nameOf(e)), h('small.tag' + (at < 0 ? '.off' : ''), at < 0 ? t('ring.notIn') : t('ring.at', { n: at + 1 }))));
-    }) : [h('p.empty-hint', t('ring.nothing'))])));
+    }) : [h('p.empty-hint', t('ring.nothing'))])), 'row'));
 
   // the sheet of what lies on the chosen place: the same sheet as in the build tab
   let info: HTMLElement;
   if (here && f.kind === 'weapon') {
-    info = sheetEl({ save: s, sheet: unitSheet(s, here === RING_FIST ? null : itemOf(here), field as HandSlot, getLang()), armsMaker: c.armsMaker });
+    info = sheetEl({ save: s, sheet: unitSheet(s, here === RING_FIST ? null : itemOf(here), field as HandSlot, getLang()), armsMaker: c.armsMaker, set: c.set });
   } else {
     const a = here ? abOf(here) : null;
     info = h('article.sheet.note', h('div.sh-head', a ? h('span.upbox', abilityGlyph(a, 54)) : h('span.upbox.dimmed', glyph(f.icon, 54)),

@@ -5,8 +5,9 @@
  *
  * Stat stacking: contributions are collected per stat; 'add' stats = base + sum, 'mul' stats = base x prod(1 + c);
  * then soft cap and clamp (capStat). Applied sources: frame stats, frame passive, item base stats and unit bonus,
- * unit effects (two equal units count once), signature passives, codex bonus. Accepted but not applied yet (no
- * rules defined): mastery, calib, protocols, rules, exo.
+ * unit effects (two equal units count once), signature passives, codex bonus. Mastery (Teil 3.3) works per hand: the
+ * family's small value, its effects (only hits of that family) and the chain ender. Accepted but not applied yet (no
+ * rules defined): calib, protocols, rules, exo.
  *
  * Abilities: final params = ((p + sum tagMod.add) x prod tagMod.mul); dmg and posture are multipliers until the end,
  * then x the reference hit of the source weapon (melee: weapon hit / chain posture x postureMul; ranged:
@@ -28,6 +29,8 @@ import { frameDef } from '../data/frames';
 import { findMod } from '../data/modlist';
 import { compileMod, flagMask } from './mods';
 import { isSig } from './units';
+import { masteryPerks } from './mastery';
+import { MASTERY_FAMILIES, masteryDef, masteryFamilyOf, type MasteryFamily } from '../data/mastery';
 import { itemAbilities, itemFactor, itemStats, sigMod, unitFx } from './items';
 
 /** Empty context for a frame (mastery, calib ... empty) */
@@ -60,12 +63,20 @@ class StatSum {
 const BODY = ['head', 'torso', 'arms', 'legs', 'back'] as const;
 interface Equipped { item: Item; base: BaseDef }
 
+/** What the mastery of the family gives a hand */
+interface Mastered { f: MasteryFamily; mods: ModDef[]; ender: boolean; grow: number; k: string }
+function masteredOf(ctx: KitCtx, base: BaseDef): Mastered {
+  const f = masteryFamilyOf(base.id) ?? 'fist';
+  return { f, k: masteryDef(f).grow.k, ...masteryPerks(f, ctx.mastery[f]) };
+}
+
 /** Melee hand of a base at an item factor (fist: FIST_BASE, item 0) */
-function meleeOf(base: BaseDef, item: number, f: number): KitMelee {
-  const fam = meleeFamily(base);
+function meleeOf(base: BaseDef, item: number, f: number, ms: Mastered): KitMelee {
+  const fam = meleeFamily(base), moves = base.melee!, g = (k: string): number => (ms.k === k ? 1 + ms.grow : 1);
   return {
-    base: base.id, item, moves: base.melee!, dmg: fam.dmg * f,
-    posture: POSTURE_DMG.chain, dmgType: DMG_IDX[fam.dmgType], speed: fam.chainT / WEAPON_BASE.blade.chainT, postureMul: fam.postureMul,
+    base: base.id, item, fam: MASTERY_FAMILIES.indexOf(ms.f), dmg: fam.dmg * f * g('dmg'),
+    moves: ms.ender ? { ...moves, chain: [...moves.chain.slice(0, 4), `${base.id}.finale`] } : moves,
+    posture: POSTURE_DMG.chain, dmgType: DMG_IDX[fam.dmgType], speed: fam.chainT / WEAPON_BASE.blade.chainT / g('tempo'), postureMul: fam.postureMul * g('posture'),
   };
 }
 const SRC: Record<AbilityDef['from'], 0 | 1 | 2> = { melee: 0, ranged: 1, core: 2 };
@@ -148,6 +159,12 @@ export function buildKit(ctx: KitCtx): Kit {
     const ref = weaponRef(e.base, e.item).dmg;
     for (const m of [unitFx(e.item), sigMod(e.item)]) if (m && !mods.some((x) => x.def.id === m.id)) mods.push({ def: m, tier: 1, ref });
   }
+  const arms = items.arms, fistF = arms ? itemFactor(arms.item) : FIST_FRAME_POWER;
+  const handMs = HAND_SLOTS.map((h) => { const e = items[h]; return masteredOf(ctx, e && (e.base.melee || e.base.gun) ? e.base : FIST_BASE); });
+  HAND_SLOTS.forEach((h, i) => {
+    const e = items[h], ref = e ? weaponRef(e.base, e.item).dmg : WEAPON_BASE.fist.dmg * fistF;
+    for (const m of handMs[i].mods) if (!mods.some((x) => x.def.id === m.id)) mods.push({ def: m, tier: 1, ref });
+  });
   const effects: CompiledEffect[][] = TRIGGERS.map(() => []);
   const tagMods: CompiledTagMod[] = [];
   for (const m of mods) {
@@ -159,16 +176,14 @@ export function buildKit(ctx: KitCtx): Kit {
   const stats = sum.resolve();
 
   // hands (R1, R2): a weapon item, else the fist; the fist hits with the arms part's factor (frame fist without one)
-  const arms = items.arms;
-  const fistF = arms ? itemFactor(arms.item) : FIST_FRAME_POWER;
-  const hands = HAND_SLOTS.map((h): KitHand => {
-    const e = items[h];
+  const hands = HAND_SLOTS.map((h, i): KitHand => {
+    const e = items[h], ms = handMs[i];
     if (e?.base.gun) {
       const g = e.base.gun;
-      return { melee: null, gun: { base: e.base.id, item: e.item.uid, def: g, dmg: g.dmg * itemFactor(e.item), posture: g.posture, dmgType: DMG_IDX[g.dmgType] }, fist: false };
+      return { melee: null, gun: { base: e.base.id, item: e.item.uid, fam: MASTERY_FAMILIES.indexOf(ms.f), last: ms.ender, def: g, dmg: g.dmg * itemFactor(e.item) * (1 + ms.grow), posture: g.posture, dmgType: DMG_IDX[g.dmgType] }, fist: false };
     }
-    if (e?.base.melee) return { melee: meleeOf(e.base, e.item.uid, itemFactor(e.item)), gun: null, fist: false };
-    return { melee: meleeOf(FIST_BASE, 0, fistF), gun: null, fist: true };
+    if (e?.base.melee) return { melee: meleeOf(e.base, e.item.uid, itemFactor(e.item), ms), gun: null, fist: false };
+    return { melee: meleeOf(FIST_BASE, 0, fistF, ms), gun: null, fist: true };
   }) as [KitHand, KitHand];
   const melee = hands[0].melee ?? hands[1].melee, gun = hands[1].gun ?? hands[0].gun;
 

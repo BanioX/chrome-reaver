@@ -347,7 +347,7 @@ function doHit(w: World, st: AttackStep): void {
     e.lastSwing = p.swing;
     const isParry = parryable(w, e);
     const h = resetHit(w.hit);
-    h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.melee; h.type = kit.dmgType;
+    h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.melee; h.type = kit.dmgType; h.fam = kit.fam;
     h.amount = kit.dmg * mult;
     h.posture = (st.posture ?? POSTURE_DMG.chain) * kit.postureMul * (heavy ? 1 + p.heavyK * MELEE_FEEL.heavyBonus : 1) * (charged ? CHARGE_R4.heavyPosture : 1) * (isParry ? PARRY_POSTURE_MUL : 1);
     h.flags = flags | (isParry ? HF.PARRY : 0);

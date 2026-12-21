@@ -641,3 +641,34 @@ Die zwei Versuche aus R9 (Videos in `media/shots/teil-3-2/`, neu erzeugt mit `no
 - **Das Blatt eines Funds, drei Sekunden** (`blatt-3-sekunden.mp4`): Der erste Durchgang fiel durch. Der Effekt stand als «Bei Nahkampftreffer (jedes 5. Mal): Explosion: 90 % Wucht-Schaden im Radius 30 px» da, zusammen 16 Wörter bis zur Entscheidung. Jetzt hat jede Einheit mit Wirkung einen geschriebenen Satz mit höchstens neun Wörtern («Jeder fünfte Hieb schlägt eine Wuchtwelle.»), zusammen 10 Wörter; bei etwa vier gelesenen Wörtern je Sekunde passt das in drei Sekunden. Die genauen Zahlen stehen weiter im Wiki. Das ist gezählt, nicht mit Menschen geprüft: Der Fremdentest soll es bestätigen.
 
 Begründung: Zielbild R14 («die Puppe gross in der Mitte»), R6 (ein Aufbau für jede Einheit), R7 (keine Verwaltung), Leitsatz. Die Kampfwerte und die Vorgaben des Bots sind unverändert, darum bleibt `docs/BALANCE.md`, wie es ist.
+
+## E-085 Teil 3.3: Meisterschaft bis Stufe 5, zwei Klingen, keine halben Zeilen an der Werkbank, Spielstand 7 (21.12.2026)
+
+**Zwischenstand:** Der Abgleich läuft noch. Die Zahlen unten und `docs/BALANCE.md` stammen aus einem früheren Lauf und passen nicht genau zu `balance.ts`; im letzten vollen Lauf waren drei Ziele verfehlt (Elite 13,7 s, Ladeschüsse 24 %, gemischt 8 % schneller als Nahkampf).
+
+Auftrag: Teil 3.3 nach `docs/plan/UMBAU-PAKET-3.md` und Zielbild R5 über den Orchestrator (Sätze des Besitzers: «Mach mir mein Spiel fertig», «Triff Annahmen, mache dich vollständig selbständig»). Dazu die offene Annahme aus E-082 (zwei Klingen zu langsam) und drei abgeschnittene Stellen aus den Bildern von 3.2.
+
+Annahmen (nach E-070 als Empfehlung der Bau-Sitzung; der Besitzer kann jede ändern):
+- **Benutzen heisst Schaden:** Jeder Punkt, den Hiebe, Schüsse, Fähigkeiten und Finisher einer Familie einem Gegner nehmen, ist ein Punkt für die Familie. Überschuss, Attrappen und Zusatz-Effekte zählen nicht. So lohnt es sich nie, schwach zu schlagen, und alle Familien steigen gleich schnell. Ein Einsatz bringt rund 16000 Punkte zusammen; die Stufen liegen bei 2500, 8000, 22000 und 45000. Wer eine Familie in beiden Händen trägt, steigt etwa doppelt so schnell.
+- **Was es gibt (`src/data/mastery.ts`, eine Zeile je Familie):** Stufe 2 und 4 je eine Fähigkeit der Familie ohne Fund, Stufe 3 die Gabelung, Stufe 5 ein anderes Ende (Nahkampf: der fünfte Hieb; Fernkampf: der Ladeschuss, der die Ladung leert, trifft dreifach und durchschlägt). Je Stufe ein kleiner Wert, höchstens 24 %. Die Faust kennt ihre vier Fähigkeiten schon, darum bekommt sie auf Stufe 2 und 4 zwei Griffe. Die Schredderfaust zählt zur Faust.
+- **Die Gabelung** ändert, was ein Angriff tut, nicht nur eine Zahl. Ohne Wahl gilt A, damit Stufe 3 sofort im Kampf wirkt; an der Werkbank stellst du jederzeit kostenlos um. Ein Zweig zählt nur Treffer seiner Familie (`cond.fam`), auch mit zwei verschiedenen Waffen.
+- **Stufenaufstieg im Kampf:** Ringe, Funken, «STUFE AUF» über Null, eine Zeile mit Familie, Stufe und Neuem und ein eigener Klang (`levelUp`). Der Bau gilt ab dem nächsten Schritt. Das Ergebnis zeigt jede benutzte Familie.
+- **An der Werkbank** steht die Stufe als Streifen unter dem Kopf des Blatts, immer im Bild. Ist die Gabelung offen und nie gewählt, führt ein Knopf im Streifen direkt hin. Der Baum steht im Blatt zwischen Fähigkeiten und Werten (R6), kein eigener Reiter.
+- **Keine halben Zeilen (`src/ui/fit.ts`):** Das Blatt endet an der letzten ganzen Zeile und zeigt mit Pfeilen, dass es weitergeht. Die Reihe zeigt nur ganze Karten (3 am Handy quer, 2 hoch, 4 oder 5 am Desktop) und rastet ein. «andere Hand» heisst jetzt «links» oder «rechts», das ist kürzer und genauer. Am Handy hoch bekommt das Blatt mehr Höhe.
+- **Spielstand Version 7** (`migrate()`, Test in `tests/unit/mastery.test.ts`): `mastery[familie] = { xp, fork? }`. Die Stufe steht nie im Spielstand, sie folgt aus `xp`. Alte Stände beginnen bei null: aus den alten Zahlen geht nicht hervor, welche Waffe benutzt wurde.
+
+**Zwei Klingen: die Ursache lag vor allem im Bot.** Gemessen (Schritte je Einsatz) spielte der Bot fast nie eine Kette: Er würfelte den schweren Hieb in jedem Tick des ersten Hiebs neu statt einmal je Kette, und er liess geladene schwere Hiebe zu früh los (67 schwere Hiebe je Einsatz, davon 14 geladen). Jetzt entscheidet er einmal je Kette und zieht den geladenen Hieb zu Ende. Handwechsel je Einsatz: 47 vorher, 150 jetzt. Das trifft jeden Bau ohne Fernkampfwaffe.
+
+| Einsatzzeit (Simulation, Stufe Durchschnitt) | vorher (E-082) | jetzt ohne Meisterschaft | jetzt |
+|---|---|---|---|
+| zweimal Klinge | 470 s | 419 s | 398 s |
+| Klinge und Pulsgewehr (schnellster) | 312 s | 315 s | 295 s |
+| Faust und Faust | 482 s | 447 s | 408 s |
+| langsamster gegen schnellsten | 1,54 | 1,42 | 1,38 |
+
+- **Kein eigener Effekt für zwei Klingen.** Die Meisterschaft (Kette 3 % schneller je Stufe, Überschnitt mit kinetischem Schaden gegen Panzer) reicht zusammen mit dem Bot, der den Bau spielt, wie er gedacht ist. Ein Sonderfall nur für dieses Paar wäre eine Regel mehr, die man erklären muss.
+- **Werte nachgezogen, weil der Bot besser spielt:** Elite TTK 66 (52) und Haltung 880 (560), Boss TTK 212 (185), Ladeschuss Pulsgewehr Faktor 8,8 (8), Fächersalve 0,68 (0,6), Stasismine 2,2 (2), Faust Haltung 1,5 (1,3) und ihre vier Fähigkeiten 3 bis 5 % stärker. Eine gefundene Klinge bleibt stärker als die leere Hand (Test).
+- **Ziele:** vorher sechs verfehlt, jetzt eines: gemischt ist nur 8 % schneller als reiner Nahkampf (Ziel 15 %, vorher 12 %). Der geladene schwere Hieb ist, richtig gespielt, sehr stark (E-082 hatte ihn erhöht, als der Bot ihn meist verschenkte). Ihn zu senken macht die Bauten ohne Fernkampfwaffe wieder zu langsam; das ist eine Entscheidung für den Abgleich in Paket 4, nicht für diesen Teil.
+- **Simulation parallel:** jede Zelle läuft in einem eigenen Prozess (gleiche Seeds, gleiches Ergebnis), etwa 2,5 statt 5,5 Minuten auf 4 Kernen.
+
+Begründung: Zielbild R5 (Bäume gehören den Waffen), R6 (ein Blatt), R7 (keine Verwaltung).

@@ -6,7 +6,7 @@ import { ACTIONS, TRIGGERS, type CompiledEffect, type Trigger, type ActionId } f
 export function hand(on: Trigger, act: ActionId, o: Partial<CompiledEffect> = {}): CompiledEffect {
   return {
     mod: 'test_' + on + '_' + act, on: TRIGGERS.indexOf(on),
-    cTags: 0, cAbility: -1, cSlot: -1, cFrom: -1, cN: 0, cChance: 1, cIcd: 0, cBelow: 0, cTarget: -1,
+    cTags: 0, cAbility: -1, cSlot: -1, cFrom: -1, cFam: -1, cN: 0, cChance: 1, cIcd: 0, cBelow: 0, cTarget: -1,
     cChargeFull: 0, cExo: 0, cAbove: 0,
     act: ACTIONS.indexOf(act), n0: 0, n1: 0, n2: 0, n3: 0, k: -1, ref: '',
     count: 0, icdUntil: 0,

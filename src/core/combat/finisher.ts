@@ -312,7 +312,7 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
   e.staggerT = 0; e.posture = 0;
   const h = resetHit(w.hit);
   h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = TEAR_DMG * e.structureMax;
-  h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 0; h.move = 'tear';
+  h.flags = HF.TEAR | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 0; h.move = 'tear'; h.fam = p.mw?.fam ?? p.gw?.fam ?? -1;
   applyDamage(w, e.ref, h);
   e.flash = 0;
   // the torn elite reels and stands until its part has landed (E-047): the close-up frames a pair that holds still
@@ -339,6 +339,6 @@ export function removeCapability(e: Enemy, removes: readonly string[]): void {
 function execute(w: World, e: Enemy, dir: number): void {
   const p = w.player, h = resetHit(w.hit);
   h.attacker = ACTOR_PLAYER; h.team = 1; h.from = FROM_IDX.finisher; h.amount = 1;
-  h.flags = HF.EXECUTE | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE | HF.NO_COMBO; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'finisher';
+  h.flags = HF.EXECUTE | HF.NO_CRIT | HF.NO_POSTURE | HF.UNBLOCKABLE | HF.NO_COMBO; h.x = p.x; h.y = p.y; h.dir = dir; h.knock = 60; h.move = 'finisher'; h.fam = p.mw?.fam ?? p.gw?.fam ?? -1;
   applyDamage(w, e.ref, h);
 }

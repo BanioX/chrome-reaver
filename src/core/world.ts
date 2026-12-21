@@ -167,6 +167,8 @@ export class World {
   /** Statistik */
   kills = 0; creditsGot = 0; scrapGot = 0; xpGot = 0;
   /** Schaden der Spielerseite nach Quelle (FROMS) */
+  /** pool points taken off enemies per weapon family since the last booking (mastery XP, MASTERY_FAMILIES order) */
+  readonly famXp = new Float64Array(5);
   readonly dmgBy = new Float64Array(FROMS.length);
   /** part of dmgBy: charged shots (HF.CHARGED) and ranged abilities (simulation, design 9) */
   dmgCharged = 0; dmgRangedAb = 0;
@@ -287,7 +289,7 @@ export class World {
     q.alive = true; q.kind = kind; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.dmg = dmg; q.team = team; q.life = life; q.t = 0; q.r = r;
     q.color = color; q.pierce = 0; q.nHit = 0; q.data = 0; q.owner = ACTOR_NONE; q.home = ACTOR_NONE; q.z = 6;
     q.posture = 0; q.type = 0; q.from = team === 1 ? 1 : 1; q.flags = 0; q.knock = 70; q.status = -1; q.statusT = 0; q.statusChance = 0; q.shot = 0;
-    q.tags = 0; q.ability = -1; q.abFlags = 0; q.proc = 0;
+    q.tags = 0; q.ability = -1; q.abFlags = 0; q.proc = 0; q.fam = -1;
     return q;
   }
   area(kind: AreaKind, x: number, y: number, r: number, life: number, dmg = 0, team = 1): Area | null {

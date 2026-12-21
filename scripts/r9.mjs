@@ -7,7 +7,9 @@
  *   Entscheidung liest, und die kleinste Schrift
  * - werkbank-*.png: Bau und Rad, Desktop und Handy (quer und hoch)
  *
- *   node scripts/r9.mjs [abriss|blatt|bilder] [Zielordner]
+ *   node scripts/r9.mjs [abriss|blatt|bilder|meister] [Zielordner]
+ *
+ * meister (Teil 3.3): die Meisterschaft an der Werkbank, eine neue Stufe im Kampf und das Ergebnis, alle drei Grössen.
  *
  * Braucht ffmpeg. Startet einen eigenen Vite-Dev-Server (Port 5193) und stoppt ihn am Ende. Immer q=high.
  */
@@ -20,7 +22,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const what = process.argv[2] ?? 'alles';
 const OUT = join(ROOT, process.argv[3] ?? 'media/shots/teil-3-2');
 const TMP = join(ROOT, 'shots', 'r9-' + what);
-const PORT = 5193 + ['alles', 'abriss', 'blatt', 'bilder'].indexOf(what);
+const PORT = 5193 + ['alles', 'abriss', 'blatt', 'bilder', 'meister'].indexOf(what);
 const BASE = `http://127.0.0.1:${PORT}`;
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'de-DE' };
 const FPS = 30;
@@ -105,6 +107,7 @@ async function bench(page, finds) {
     for (const u of ['rust_edge', 'press_bolt', 'glass_edge', 'spark_pulse', 'scatter_cannon', 'rivet_head', 'boiler_chest', 'glide_legs', 'press_arms', 'shell_chest', 'spark_back', 'shredder_fist']) { const r = pickupItem(a.save, unitItem(u)); a.save = r.save; uid[u] = r.uid; }
     for (const [u, sl] of [['rivet_head', 'head'], ['boiler_chest', 'torso'], ['press_arms', 'arms'], ['glide_legs', 'legs']]) a.save = equip(a.save, uid[u], sl);
     a.save.last = { win: true, time: 512, kills: 48, rank: '-', credits: 50, scrap: 5 }; a.save.scrap = 128; a.save.credits = 340;
+    a.save.mastery = { blade: { xp: 12500 }, fist: { xp: 4100 }, pulse: { xp: 6300 } };
     a.lastFinds = fresh.map((u) => uid[u]); a.freshFinds = true; a.bench();
   }, finds);
   await settle(page);
@@ -152,6 +155,44 @@ async function pictures(browser) {
   }));
 }
 
+async function mastery(browser) {
+  const sizes = [['desktop', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, locale: 'de-DE' }], ['handy-quer', PHONE], ['handy-hoch', { ...PHONE, viewport: { width: 390, height: 844 } }]];
+  const save = async (page, name, id) => { const p = join(TMP, `${name}-${id}.png`); await page.screenshot({ path: p }); run('-i', p, '-vf', 'split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none', join(OUT, `${name}-${id}.png`)); };
+  await Promise.all(sizes.map(async ([id, o]) => {
+    const page = await (await browser.newContext(o)).newPage();
+    await bench(page, ['rust_edge', 'spark_back']);
+    await page.locator('[data-key=slot-handR]').click();
+    await page.locator('.own-btn', { hasText: 'Rostschneide' }).click();
+    await settle(page); await save(page, 'fund', id);
+    await page.locator('.own-btn', { hasText: 'Prototyp-Klinge' }).click();
+    await settle(page); await save(page, 'angelegt', id);
+    await page.evaluate(() => { const b = document.querySelector('.sh-body'); b.scrollTop += document.querySelector('.sh-ms').getBoundingClientRect().top - b.getBoundingClientRect().top; });
+    await settle(page); await save(page, 'meisterschaft', id);
+    await page.context().close();
+  }));
+  for (const [id, o] of sizes.slice(0, 2)) {
+    const page = await (await browser.newContext(o)).newPage();
+    await page.goto(BASE + '/?q=high&safe');
+    await page.locator('.title-screen .btn.big').first().click({ timeout: 60_000 });
+    await page.locator('.slot .btn').first().click();
+    await page.evaluate(() => { const a = window.reaver.app; a.settings.music = 0; a.settings.autopilot = true; });
+    await page.locator('[data-key=go]').click();
+    await page.waitForFunction(() => !!window.reaver?.world?.player && window.reaver.scene?.sys.isActive(), null, { timeout: 60_000 });
+    // the software renderer needs seconds per picture: the notice stands longer, then the game holds still
+    await page.evaluate(() => { const r = window.reaver, h = r.scene.hud, show = h.showMastery; r.fast(9); h.showMastery = (a, b) => show.call(h, a, b, 60_000); r.world.famXp[1] = 9000; r.fast(1 / 60); });
+    await page.evaluate(async () => { const f = () => new Promise((q) => requestAnimationFrame(q)); await f(); await f(); window.reaver.scene.game.loop.sleep(); });
+    await page.waitForFunction(() => document.querySelector('.h-mast.on') && getComputedStyle(document.querySelector('.h-mast')).opacity === '1');
+    await save(page, 'stufe-im-kampf', id);
+    await page.evaluate(() => { const r = window.reaver, s = r.scene.session; r.scene.game.loop.wake(); s.world.famXp[3] = 1800; s.jump(s.graph.nodes.at(-1).id); });
+    await page.waitForFunction(() => window.reaver.scene.session.world === window.reaver.world && window.reaver.scene.sys.isActive() && window.reaver.world.time > 0.2, null, { timeout: 60_000 });
+    await page.evaluate(() => { const s = window.reaver.scene.session; s.end(true); });
+    await page.waitForSelector('.result-screen', { timeout: 60_000 });
+    await page.waitForTimeout(600);
+    await save(page, 'ergebnis', id);
+    await page.context().close();
+  }
+}
+
 async function main() {
   const { createServer } = await import('vite');
   const vite = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), cacheDir: join(ROOT, 'node_modules/.vite-r9-' + what), logLevel: 'warn', clearScreen: false, server: { port: PORT, strictPort: true, hmr: false, watch: null } });
@@ -162,6 +203,7 @@ async function main() {
   try {
     if (what === 'blatt' || what === 'alles') await sheet(browser);
     if (what === 'bilder' || what === 'alles') await pictures(browser);
+    if (what === 'meister') await mastery(browser);
     if (what === 'abriss' || what === 'alles') {
       await Promise.all(TEARS.map((z) => tear(browser, z)));
       writeFileSync(join(TMP, 'list.txt'), TEARS.map((z) => `file '${join(TMP, z.id + '.mp4')}'`).join('\n'));

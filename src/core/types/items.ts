@@ -10,7 +10,7 @@ export type ScaledNum = number | readonly number[] | { base: readonly number[]; 
 
 export interface MeleeMoves {
   poseClass: '1h' | '2h' | 'dual' | 'fist' | 'polearm' | 'whip';
-  /** 5 move ids (AttackStep data); the 5th is the ender (replaceable by mastery later) */
+  /** 5 move ids (AttackStep data); the 5th is the ender (mastery level 5 replaces it, src/data/mastery.ts) */
   chain: string[];
   heavy: string; launcher: string; air: string[]; slam: string;
   hold?: 'heavy' | 'channel';
@@ -57,8 +57,6 @@ export interface BaseDef {
   exo?: string;
   /** signature base: fixed abilities (no roll) + ModDef id */
   sig?: { from: string; abilities: string[]; mod?: string };
-  /** phase 5 */
-  mastery?: { lvl: number; ability?: string; ender?: string }[];
 }
 
 /**

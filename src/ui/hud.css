@@ -190,6 +190,7 @@
 .h-hint { position: absolute; left: 50%; bottom: calc(76px + var(--sab)); transform: translate(-50%, 8px); max-width: min(640px, 60vw); padding: 6px 14px; background: rgba(7,8,10,.8); border: 1px solid rgba(63,224,255,.35); border-left: 3px solid var(--cyan); color: var(--text); font-size: 12px; text-align: center; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
 .h-hint.on { opacity: 1; transform: translate(-50%, 0); }
 .hud[data-dev=touch] .h-hint { bottom: auto; top: calc(64px + var(--sat)); max-width: 44vw; }
+.hud[data-dev=touch] .h-auto.on ~ .h-hint { top: calc(84px + var(--sat)); }
 /* the tear-off close-up: hints step aside at once (Paket 0) */
 .hud.cu .h-hint { opacity: 0; transition: none; }
 .debug { position: fixed; left: calc(8px + var(--sal, 0px)); top: 50%; z-index: 30; font-size: 12px; line-height: 1.35; background: rgba(0,0,0,.78); padding: 4px 8px; color: var(--cyanL); pointer-events: none; max-width: 46vw; }

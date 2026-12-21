@@ -24,6 +24,7 @@ import { glowOf, itemName } from '../itemui';
 import { powerBadge, sheetEl, unitName, unitPicture } from '../sheet';
 import { doll } from './doll';
 import { lookAtlas } from '../../render/body';
+import { fitted } from '../fit';
 import { ringTab } from './benchring';
 
 /** the slots beside the body: left and right column, top to bottom (the right hand on the left: the body faces you) */
@@ -135,20 +136,20 @@ function buildTab(c: BenchCtx): BenchPart {
       // a second press on the chosen card equips it (the button on the sheet does the same)
       onclick: () => { if (uid === pick && !eq) wear(uid); else { pick = uid; c.redraw(); } },
     }, unitPicture(x, 44, c.armsMaker),
-    h('span.on', h('b', unitName(x)), eq ? h('small.tag', t('bench.equipped')) : h('small.dl', powerBadge(sh.pct), sh.otherHand ? h('span.tag', t('bench.inOther')) : null)),
+    h('span.on', h('b', unitName(x)), eq ? h('small.tag', t('bench.equipped')) : h('small.dl', powerBadge(sh.pct), sh.otherHand ? h('span.tag', t(sel === 'handR' ? 'bench.inL' : 'bench.inR')) : null)),
     x && fresh.has(x.uid) ? h('span.new', t('bench.new')) : null);
   };
   const cards = [...items, ...(isHand(sel) ? [null] : [])];
   const row = h('div.b-row',
     h('div.b-rowt', h('b', slotName(sel)), h('small.dim', cards.length ? t('bench.owned', { n: items.length }) : ''), h('small.dim.cap-hint', t('bench.capHint'))),
-    h('div.owned.scroll', { 'data-keep': 'owned', 'data-nav-up': '.slot-btn.sel' }, ...(cards.length ? cards.map(card) : [h('p.empty-hint', t('bench.noItems') + ' ' + t('bench.emptyHint'))])));
+    fitted(h('div.owned.scroll', { 'data-keep': 'owned', 'data-nav-up': '.slot-btn.sel' }, ...(cards.length ? cards.map(card) : [h('p.empty-hint', t('bench.noItems') + ' ' + t('bench.emptyHint'))])), 'row'));
 
   // --- the sheet ---
   let side: HTMLElement;
   if (it || (isHand(sel) && pick === FIST)) {
     const sh = unitSheet(s, it, sel, getLang()), hand = isHand(sel) ? sel : null;
     side = sheetEl({
-      save: s, sheet: sh, armsMaker: c.armsMaker, choose: hand ? { hand, set: c.set } : undefined,
+      save: s, sheet: sh, armsMaker: c.armsMaker, set: c.set, choose: hand ? { hand, set: c.set } : undefined,
       acts: [sh.equipped ? null : h('button.btn.eqbtn', { 'data-key': 'equip', 'data-act': it ? 'equip' : 'unequip', 'data-hand': hand ?? undefined, onclick: () => wear(it?.uid ?? FIST) },
         glyph(it ? 'check' : 'fist', 18), t(it ? (hand ? 'bench.equip.' + hand : 'card.equip') : 'card.unequip'))],
     });

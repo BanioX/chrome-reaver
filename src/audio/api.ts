@@ -3,7 +3,7 @@ export type Sfx =
   // Kampf: Spielerfigur
   | 'slash1' | 'slash2' | 'slashHeavy' | 'whoosh' | 'hit' | 'hitHeavy' | 'crit' | 'block' | 'shieldBreak'
   | 'kill' | 'shatter' | 'cut' | 'finisher' | 'launch' | 'land' | 'slam' | 'dash' | 'perfect'
-  | 'afterimageBoom' | 'counter' | 'rankUp' | 'charge'
+  | 'afterimageBoom' | 'counter' | 'rankUp' | 'levelUp' | 'charge'
   // phase 2: layers, counter, stagger, tear, guns, abilities, states, loot
   | 'hitShield' | 'hitArmor' | 'parry' | 'reflect' | 'stagger' | 'tear' | 'shot' | 'chargedShot' | 'chargeFull'
   | 'abBlade' | 'abHammer' | 'abGun' | 'abBeam' | 'abField' | 'abTrap' | 'abSummon' | 'abFire' | 'stateOn' | 'combo'

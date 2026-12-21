@@ -44,7 +44,7 @@ export const SHOT_DPS_SHARE = 0.9;
  * 1.25/s; REF_DPS 24). Strong rounds only leave the gun in ranged stance (gun.ts `rangedStance`).
  */
 export const STRONG_ROUND = {
-  pulse: { cost: 7, rate: 4, mul: 8, posture: 10 },
+  pulse: { cost: 7, rate: 4, mul: 8.4, posture: 10 },
   scatter: { cost: 25, rate: 1.25, mul: 3.4, posture: 6 },
 } as const;
 /**
@@ -66,6 +66,15 @@ export const DUAL_FIRE = { rate: 0.5, side: 4 } as const;
  */
 export const HAND_SWAP = { tempo: 0.65 } as const;
 /**
+ * Mastery of the weapon families (Teil 3.3, src/data/mastery.ts). XP = pool points the family's hits, abilities and
+ * finishers take off enemies (a mission is about 16000 for all families together). `MASTERY_XP[k]` = total XP of
+ * level k + 1. MASTERY_GROW: small value per level above 1 (tempo: chain faster, dmg: weapon hit, posture: weapon posture).
+ */
+export const MASTERY_XP = [0, 2500, 8000, 22000, 45000] as const;
+export const MASTERY_GROW = { fist: 0.06, blade: 0.03, hammer: 0.04, pulse: 0.03, scatter: 0.03 } as const;
+/** level 5 of a gun family: the strong round that empties the bar hits x mul and goes through `pierce` more enemies */
+export const LAST_ROUND = { mul: 3, pierce: 3 } as const;
+/**
  * Charge by both hands (Teil 2.3, Zielbild R4): normal shots in ranged stance charge a little (`shotPerSec` per second
  * of held fire at the gun's normal rate, i.e. shotPerSec / rate per shot that hits; shots from the shoulder never
  * charge), so a build with two guns charges too. A fully drawn heavy (held MELEE_FEEL.heavyChargeT) released while the
@@ -80,7 +89,7 @@ export const CHARGE_R4 = { shotPerSec: 7, heavyCost: 50, heavyMul: 3.6, heavyPos
 export const DISCHARGE_ARM = 0.5;
 
 /** Kill-time budget per class (s) and the target ranges the sim checks */
-export const TTK: Record<TtkClass, number> = { normal: 2.6, tough: 5.2, elite: 52, guardian: 57, boss: 185 };
+export const TTK: Record<TtkClass, number> = { normal: 2.6, tough: 5.2, elite: 72, guardian: 57, boss: 212 };
 export const TTK_TARGET: Record<TtkClass, readonly [number, number]> = {
   normal: [1, 3], tough: [3, 5], elite: [15, 25], guardian: [45, 70], boss: [90, 150],
 };
@@ -138,7 +147,7 @@ export const WEAPON_BASE = {
   hammer: { dmg: 16, chainT: 2.6, postureMul: 2, dmgType: 'impact' },
   shredder_fist: { dmg: 14, chainT: 2.2, postureMul: 1.5, dmgType: 'impact' },
   /** Faust der leeren Hand (R2): Treffer x Faktor des Arm-Teils (ohne Arm-Teil: Faust des Rahmens, FIST_FRAME_POWER) */
-  fist: { dmg: 9.5, chainT: 1.4, postureMul: 1.3, dmgType: 'impact' },
+  fist: { dmg: 9.5, chainT: 1.4, postureMul: 1.5, dmgType: 'impact' },
   pulse: { dmg: 2.7, rate: 8, pellets: 1, spread: 0.03, bloom: 0.012, bloomMax: 0.12, bloomDecay: 0.25, recoil: 0.4, kick: 0, posture: 1, dmgType: 'energy' },
   scatter: { dmg: 2.8, rate: 1.1, pellets: 7, spread: 0.32, bloom: 0, bloomMax: 0, bloomDecay: 0, recoil: 3, kick: 60, posture: 6, dmgType: 'kinetic' },
 } as const;
@@ -149,7 +158,7 @@ export const REACTOR_MK1 = { chargeMax: 100 } as const;
 
 /** Posture (1.9): meter size per class, growth per previous stagger, damage per move */
 /** normal, tough and elite doubled in stage C1a (design: 60/90/110): a chain lands 6 hits per 1.6 s, and a plain chain must not stagger a normal enemy before it dies; heavies (50) and parries (x12) stagger */
-export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 560, boss: 220 };
+export const POSTURE_MAX: Record<'normal' | 'tough' | 'elite' | 'boss', number> = { normal: 120, tough: 180, elite: 800, boss: 220 };
 export const POSTURE_GROWTH = 0.25;
 export const POSTURE_DMG = { chain: 10, heavy: 50, launcher: 18, slam: 35, air: 8, reflect: 25, shot: 1, scatterShot: 6 } as const;
 export const PARRY_POSTURE_MUL = 12;
@@ -576,9 +585,9 @@ export const ROOM_BUDGET = {
 } as const;
 /**
  * The elite of room 2 of the first mission (E-041, E-049): attack cooldown x cd (back to 1 in E-049, it was 0.8) and
- * its posture x posture (about 120, as before E-082), so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
+ * its posture x posture (about 140, E-085), so a normal chain plus one heavy hit breaks it (the first tear comes from play, not from patience)
  */
-export const FIRST_ELITE_TUNE = { cd: 1, posture: 0.21 } as const;
+export const FIRST_ELITE_TUNE = { cd: 1, posture: 0.175 } as const;
 export const ROOM_TIME: readonly [number, number] = [45, 90];
 /** drop pod telegraph (s), door entry (stand still s), fade (s), first room load limit (s) */
 export const DROP_POD_T = 1.2;

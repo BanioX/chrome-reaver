@@ -175,3 +175,60 @@ test('Werkbank nur mit dem Gamepad am Handy quer: Platz, Anlegen, Reiter, Rad f�
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+/** half-cut lines: every visible row of the sheet stands whole above the cut, every visible card stands whole in its row */
+const cutOff = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const bad: string[] = [], b = document.querySelector<HTMLElement>('.sheet .sh-body')!, box = b.getBoundingClientRect();
+  const cut = b.style.getPropertyValue('--cut'), y = cut.endsWith('px') ? box.top + parseFloat(cut) : box.bottom;
+  for (const r of b.querySelectorAll('.sh-fx, .abrow, .vrow, .ms-lv, .ms-fork')) { const q = r.getBoundingClientRect(); if (q.top < y - 1 && q.bottom > y + 1) bad.push('Zeile: ' + r.textContent); }
+  const o = document.querySelector('.owned')!, ob = o.getBoundingClientRect();
+  for (const c of o.querySelectorAll('.own-btn')) {
+    const q = c.getBoundingClientRect();
+    if (q.left < ob.right - 3 && q.right > ob.right + 1) bad.push('Karte halb: ' + c.textContent);
+    if (q.right > ob.right + 1 || q.left < ob.left - 1) continue;
+    for (const x of c.querySelectorAll('.on > *')) { const g = document.createRange(); g.selectNodeContents(x); if (g.getBoundingClientRect().right > q.right + 1) bad.push('Text: ' + x.textContent); }
+  }
+  return bad;
+});
+for (const z of SIZES) {
+  test(`Meisterschaft ${z.name}: Stufe am Blatt, Gabelung umstellen, keine halben Zeilen`, async ({ browser }) => {
+    const page = await newPage(browser, z.opts);
+    const errs = watch(page);
+    await toBench(page, true);
+    await page.evaluate(() => { const a = (window as unknown as RV).reaver.app; a.save.mastery = { blade: { xp: 9000 } }; a.bench(); });
+    await page.locator('[data-key=slot-handR]').click();
+    await expect(page.locator('.ms-strip')).toHaveAttribute('data-level', '3');
+    await expect(page.locator('.ms-open')).toHaveText('Gabelung wählen');
+    await expect.poll(() => cutOff(page)).toEqual([]);
+    expect(await spill(page)).toEqual([]);
+    const b = page.locator('[data-key=fork-blade-b]');
+    await b.scrollIntoViewIfNeeded();
+    await b.click();
+    await expect(page.locator('[data-key=fork-blade-b]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.ms-open')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as RV).reaver.app.save.mastery.blade.fork)).toBe('b');
+    await page.locator('.own-btn[data-r=signature]').click();
+    await expect(page.locator('.ms-strip')).toHaveAttribute('data-family', 'fist');
+    await expect.poll(() => cutOff(page)).toEqual([]);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+}
+test('Meisterschaft mit der Tastatur: der Fokus erreicht die Gabelung, Enter stellt um', async ({ page }) => {
+  await toBench(page);
+  await page.evaluate(() => { const a = (window as unknown as RV).reaver.app; a.save.mastery = { blade: { xp: 9000 } }; a.bench(); });
+  await page.locator('[data-key=slot-handR]').click();
+  await page.locator('[data-key="ab-1-whirl_cut"]').focus();
+  for (let i = 0; i < 6 && !(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.act === 'fork')); i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => (window as unknown as RV).reaver.app.save.mastery.blade.fork)).toBe('b');
+});
+test('Meisterschaft im Kampf: eine neue Stufe steht im Bild', async ({ page }) => {
+  const errs = watch(page);
+  await fresh(page, '/?play&safe&q=low');
+  await waitWorld(page);
+  await page.evaluate(() => { const w = (window as unknown as RV).reaver.world; w.famXp[1] = 9000; });
+  await expect(page.locator('.h-mast.on b')).toHaveText('Klinge · Stufe 3');
+  expect(errs).toEqual([]);
+});

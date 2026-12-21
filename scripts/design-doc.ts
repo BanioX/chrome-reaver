@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ROOT, enemyTable, bossTable, bossAttackTable, meleeTable, stepTable, difficultyTable, statsTable, rankTable, controlsTable } from './doclib';
-import { weaponTable, abilityTable, makerTable, partTable, unitTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
+import { weaponTable, abilityTable, masteryTable, masteryXp, makerTable, partTable, unitTable, signatureTable, affixTable, dropTable, bossPartTable, roomTable, firstMissionTable } from './docdata';
 import { MELEE } from '../src/data/melee';
 import { SAVE_VERSION } from '../src/core/save';
 import { starterKit } from '../src/core/starter';
@@ -43,6 +43,7 @@ const L: string[] = [
   ...MELEE.flatMap((m) => [`### Hiebe: ${m.id}`, '', ...stepTable('de', m), '']),
   '## Waffen', '', ...weaponTable('de'), '',
   '### Fähigkeiten', '', ...abilityTable('de'), '',
+  '### Meisterschaft', '', `Punkte je Familie (Schaden an Gegnern): ${masteryXp('de')}.`, '', ...masteryTable('de'), '',
   '## Starter-Build (aus buildKit)', '', ...starterTable(), '',
   '## Körperteile und Hersteller', '', ...makerTable('de'), '', ...partTable('de'), '',
   '## Feste Einheiten (Teil 3.1a, R13; Wirkung Teil 3.1b)', '', ...unitTable('de'), '',

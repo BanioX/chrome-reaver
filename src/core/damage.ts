@@ -18,6 +18,7 @@ import { mixMelee, mixShot, mixedStyle } from './combat/charge';
 import { perfectDodge } from './combat/dodge';
 import { trig, T } from './combat/triggers';
 import { angDiff } from './math';
+import { hitFam } from './mastery';
 import { hitState, applyPlayerState } from './status';
 
 const F_MELEE = 0, F_RANGED = 1, F_ABILITY = 2, F_SUMMON = 3, F_REFLECT = 5, F_FINISHER = 6;
@@ -126,6 +127,7 @@ function hurtEnemy(w: World, e: Enemy, h: Hit, r: DamageResult): DamageResult {
   e.flash = 0.09; e.hitT = w.time; e.lastAtt = h.attacker; e.dmgT = 0;
   if (mine) {
     w.dmgBy[h.from] += dealt;
+    if (e.def.role !== 'special') { const f = hitFam(h); if (f >= 0) w.famXp[f] += dealt; }
     if (h.flags & HF.CHARGED) { if (h.from === F_MELEE) w.dmgHeavyCharged += dealt; else w.dmgCharged += dealt; }
     if (h.ability >= 0 && ABILITIES[h.ability]?.from === 'ranged') w.dmgRangedAb += dealt;
   }

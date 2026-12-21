@@ -73,7 +73,7 @@ const DEFS: Record<AbilityId, Row> = {
   // --- pulse (energy) ---
   burst_volley: {
     from: 'ranged', tags: ['projectile'], kind: 'shots', dmgType: 'energy', cd: 4, cost: 30, lock: 0.2,
-    p: { dmg: 0.6, posture: 0.4, count: 7, spread: 0.5, speed: 460, range: 260, radius: 3 },
+    p: { dmg: 0.85, posture: 0.4, count: 7, spread: 0.5, speed: 460, range: 260, radius: 3 },
   },
   overload_beam: {
     from: 'ranged', tags: ['beam'], kind: 'beam', dmgType: 'energy', cd: 6, cost: 45, lock: 1,
@@ -85,7 +85,7 @@ const DEFS: Record<AbilityId, Row> = {
   },
   stasis_mine: {
     from: 'ranged', tags: ['trap'], kind: 'trap', dmgType: 'energy', cd: 6, cost: 35, lock: 0.2,
-    p: { dmg: 2.0, posture: 1.5, radius: 48, dur: 8, statusT: 3, statusChance: 1 }, status: 'frost',
+    p: { dmg: 2.2, posture: 1.5, radius: 48, dur: 8, statusT: 3, statusChance: 1 }, status: 'frost',
   },
   // --- scatter (kinetic) ---
   slug_blast: {
@@ -118,19 +118,19 @@ const DEFS: Record<AbilityId, Row> = {
   // --- fist (impact): the empty hand carries these itself (Zielbild R2) ---
   rocket_jab: {
     from: 'melee', tags: ['thrust'], kind: 'thrust', dmgType: 'impact', cd: 7, cost: 0, lock: 0.3,
-    p: { dmg: 3.0, posture: 2.4, range: 80, speed: 560, pierce: 99, knock: 150 }, flags: ['iframes'],
+    p: { dmg: 3.1, posture: 2.4, range: 80, speed: 560, pierce: 99, knock: 150 }, flags: ['iframes'],
   },
   ground_pound: {
     from: 'melee', tags: ['area'], kind: 'blast', dmgType: 'impact', cd: 9, cost: 0, lock: 0.5,
-    p: { dmg: 2.4, posture: 2.2, radius: 80, knock: 160 }, status: 'concussion',
+    p: { dmg: 2.5, posture: 2.2, radius: 80, knock: 160 }, status: 'concussion',
   },
   shock_palm: {
     from: 'melee', tags: ['projectile'], kind: 'shots', dmgType: 'impact', cd: 6, cost: 0, lock: 0.3,
-    p: { dmg: 2.2, posture: 1.6, count: 1, speed: 340, range: 150, pierce: 8, radius: 16, knock: 180 },
+    p: { dmg: 2.3, posture: 1.6, count: 1, speed: 340, range: 150, pierce: 8, radius: 16, knock: 180 },
   },
   fist_flurry: {
     from: 'melee', tags: ['whirl'], kind: 'whirl', dmgType: 'impact', cd: 10, cost: 0, lock: 0.7,
-    p: { dmg: 0.66, posture: 0.6, radius: 40, dur: 0.7, tick: 0.09, knock: 30 }, flags: ['followAim'],
+    p: { dmg: 0.68, posture: 0.6, radius: 40, dur: 0.7, tick: 0.09, knock: 30 }, flags: ['followAim'],
   },
 };
 

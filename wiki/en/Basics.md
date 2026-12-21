@@ -11,7 +11,7 @@ Chrome Reaver is a cyborg looter with melee and ranged combat: clear rooms, tear
 
 1. Press Play on the title screen and pick one of the three slots (new game, load, export, import, delete).
 2. At the workbench you rebuild your body and start a mission. The first one is fixed and walks you through the essentials, later ones are rolled.
-   - Tab **Build:** eight slots around Null. Choose a slot, then the unit below it; the sheet shows effect, abilities and values and what changes against now. For a weapon in your hand you choose its two active abilities on the sheet: from all of the family that one of the units you found carries. The fist knows its four from the start.
+   - Tab **Build:** eight slots around Null. Choose a slot, then the unit below it; the sheet shows effect, abilities and values and what changes against now. For a weapon in your hand you choose its two active abilities on the sheet: from all of the family that one of the units you found carries or the mastery unlocks. The fist knows its four from the start.
    - Tab **Wheel:** what will lie in the ring menu during combat, eight fields with eight places each. Both hands and the programs (your four abilities) can be filled today.
 3. A mission is a chain of rooms. Once a room is clear, the doors open; each shows the reward behind it. The boss waits at the end. If you fall, all finds and credits stay.
 

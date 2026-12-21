@@ -8,6 +8,7 @@ import type { Session } from '../../core/session';
 import { h, fmtTime, fmtNum } from '../dom';
 import { glyph } from '../glyphs';
 import { t } from '../../i18n';
+import { masteryChips } from '../mastery';
 import { glowOf, itemIcon, itemName, unitTag } from '../itemui';
 
 /** finds shown as tiles; the rest is counted */
@@ -29,6 +30,7 @@ export function resultScreen(app: App, ss: Session): void {
         stat(t('ui.credits'), h('span', glyph('credits', 16), '+' + fmtNum(r?.credits ?? 0))),
         stat(t('ui.scrap'), h('span', glyph('scrap', 16), '+' + fmtNum(r?.scrap ?? 0))),
       ),
+      masteryChips(r?.mastery ?? []),
       h('small.dim', { style: 'text-align:center' }, t('res.finds') + ' · ' + finds.length),
       h('div.res-finds',
         ...(finds.length ? finds.slice(0, MAX_FINDS).map((f) => h('div.res-find', { 'data-r': glowOf(f) }, itemIcon(f, 28), h('div', h('b', itemName(f)), h('div', unitTag(f))))) : [h('p.dim', t('res.none'))]),

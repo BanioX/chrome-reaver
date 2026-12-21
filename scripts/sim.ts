@@ -5,6 +5,9 @@
  * Same arguments give the same result (fixed tick, seeded randomness, no time stamps in the output).
  */
 import { writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { promisify } from 'node:util';
 import { campaign, type CampaignStats, type KillClass } from '../src/core/simrun';
 import { starterKit } from '../src/core/starter';
 import { World } from '../src/core/world';
@@ -90,8 +93,26 @@ function cell(skill: BotSkillId, profile: BotProfileId, hands?: readonly string[
   };
 }
 
-const cells: Cell[] = [];
-for (const sk of BOT_SKILL_IDS) for (const pr of BOT_PROFILE_IDS) { cells.push(cell(sk, pr)); console.error(`sim ${sk} ${pr} done`); }
+// every cell is independent and seeded: one process per cell, as many at once as the computer has cores
+const CELL = arg('cell', '');
+if (CELL) {
+  const [sk, pr, ...hands] = CELL.split(',');
+  process.stdout.write(JSON.stringify({ ...cell(sk as BotSkillId, pr as BotProfileId, hands.length ? hands : undefined), runs: [] }));
+  process.exit(0);
+}
+const jobs = [
+  ...BOT_SKILL_IDS.flatMap((sk) => BOT_PROFILE_IDS.map((pr) => `${sk},${pr}`)),
+  ...BOT_BUILDS.flatMap((b) => ['mixed', 'both'].map((pr) => `average,${pr},${b.join(',')}`)),
+];
+const done = new Map<string, Cell>(), queue = [...jobs];
+await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, async () => {
+  for (let j = queue.shift(); j; j = queue.shift()) {
+    const { stdout } = await promisify(execFile)(process.execPath, [...process.execArgv, process.argv[1], '--cell', j, '--runs', String(RUNS), '--missions', String(MISSIONS)], { maxBuffer: 1 << 26 });
+    done.set(j, JSON.parse(stdout) as Cell);
+    console.error(`sim ${j} done`);
+  }
+}));
+const cells: Cell[] = BOT_SKILL_IDS.flatMap((sk) => BOT_PROFILE_IDS.map((pr) => done.get(`${sk},${pr}`)!));
 const at = (sk: BotSkillId, pr: BotProfileId): Cell => cells.find((c) => c.skill === sk && c.profile === pr)!;
 
 const L: string[] = [
@@ -170,8 +191,7 @@ L.push(
 const BUILD_DE: Record<string, string> = { fist: 'Faust', blade: 'Klinge', hammer: 'Hammer', pulse: 'Pulsgewehr', scatter: 'Schrotarm' };
 const buildName = (b: readonly string[]): string => (b[0] === b[1] && b[0] !== 'fist' ? `zweimal ${BUILD_DE[b[0]]}` : `${BUILD_DE[b[0]]} und ${BUILD_DE[b[1]]}`);
 const builds = BOT_BUILDS.map((b) => {
-  const cyc = cell('average', 'mixed', b), both = cell('average', 'both', b);
-  console.error(`sim build ${b.join(',')} done`);
+  const cyc = done.get(`average,mixed,${b.join(',')}`)!, both = done.get(`average,both,${b.join(',')}`)!;
   return { b, cyc, both };
 });
 const bestT = Math.min(...builds.map((x) => x.cyc.missionTime)), worstT = Math.max(...builds.map((x) => x.cyc.missionTime));

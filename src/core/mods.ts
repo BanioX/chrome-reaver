@@ -13,6 +13,7 @@ import {
   type NumParam, type ScaledNum, type StatId, type Stats, type TagMod,
 } from './types';
 import { abilityIdx } from '../data/abilities';
+import { MASTERY_FAMILIES } from '../data/mastery';
 import { isStatId, statDef } from '../data/stats';
 import { tl, hasIn, type Lang } from '../i18n';
 
@@ -99,6 +100,7 @@ function compileEffect(id: string, e: EffectDef, tier: number, rank: number, dmg
     cAbility: c?.ability ? abilityIdx(c.ability) : -1,
     cSlot: c?.slot ? PRIMARY_IDX[c.slot] : -1,
     cFrom: c?.from ? FROM_IDX[c.from] : -1,
+    cFam: c?.fam ? (MASTERY_FAMILIES as readonly string[]).indexOf(c.fam) : -1,
     cN: c?.n ?? 0,
     cChance: c?.chance !== undefined ? scaled(c.chance, tier, rank) : 1,
     cIcd: c?.icd ?? 0,
@@ -187,6 +189,7 @@ class Describer {
     if (c.tag) out.push(this.t('mod.c.tag', { tag: this.t(`tag.${c.tag}`) }));
     if (c.ability) out.push(this.t('mod.c.ability', { ability: this.t(`ab.${c.ability}.name`) }));
     if (c.slot) out.push(this.t('mod.c.slot', { slot: this.t(`slot.${c.slot}`) }));
+    if (c.fam) out.push(this.t(`w.${c.fam}`));
     if (c.from) out.push(this.t('mod.c.from', { from: this.t(`mod.cf.${c.from}`) }));
     if (c.below) out.push(this.t('mod.c.below', { below: pct(c.below) }));
     if (c.target) {

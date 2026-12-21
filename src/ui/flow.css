@@ -97,3 +97,11 @@ body.calm .h-stage.on { animation: stageCalm 1.2s linear forwards; }
 .h-stage[data-k=signature].on { animation-duration: 1.8s; }
 #ui > .h-offer { pointer-events: none; }
 #ui > .h-offer.on { pointer-events: auto; }
+
+/* mastery level reached (Teil 3.3): low in the middle, clear of banner, boss bar and hand buttons */
+.h-mast { position: absolute; left: 50%; bottom: calc(118px + var(--sab, 0px)); transform: translate(-50%, 10px); opacity: 0; pointer-events: none; text-align: center; padding: 6px 22px; white-space: nowrap;
+  background: linear-gradient(to right, transparent, rgba(7,8,10,.86) 14%, rgba(7,8,10,.86) 86%, transparent); border-block: 1px solid rgba(63,224,255,.5); transition: opacity .2s, transform .2s; }
+.h-mast.on { opacity: 1; transform: translate(-50%, 0); }
+.h-mast b { display: block; font-size: 20px; letter-spacing: .1em; text-transform: uppercase; color: #dffaff; text-shadow: 0 0 14px rgba(63,224,255,.8); }
+.h-mast i { display: block; font-style: normal; font-size: 13px; color: var(--chromeL); }
+@media (max-height: 520px) { .h-mast { bottom: calc(100px + var(--sab, 0px)); padding: 4px 18px; } .h-mast b { font-size: 16px; } .h-mast i { font-size: 11px; } }

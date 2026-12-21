@@ -6,6 +6,7 @@
 import type { UnitSheet, SheetRow } from '../core/bench';
 import { abilityOptions, chooseAbility } from '../core/bench';
 import { carriersOf } from '../core/abpick';
+import { abilityLevel } from '../core/mastery';
 import type { HandSlot, Item, SaveDataV2, StatId } from '../core/types';
 import { ABILITY_KINDS } from '../core/types/mods';
 import { groundFrame } from '../render/cast';
@@ -15,6 +16,9 @@ import { unitImg } from './pics/pics';
 import { h, toast } from './dom';
 import { glyph } from './glyphs';
 import { t } from '../i18n';
+import { fitted } from './fit';
+import { masteryStrip, masteryTree } from './mastery';
+import { masteryFamilyOf } from '../data/mastery';
 
 /** Large picture of an item; null = the fist (the arms that are worn, else the bare frame) */
 export function unitPicture(it: Pick<Item, 'base' | 'slot' | 'maker'> | null, size: number, armsMaker?: string): HTMLElement {
@@ -49,6 +53,8 @@ export interface SheetOpts {
   acts?: (HTMLElement | null)[];
   armsMaker?: string;
   /** the abilities can be chosen here (the weapon or fist lies in this hand) */
+  /** stores a changed save (the fork of the mastery); without it the tree only shows */
+  set?(next: SaveDataV2): void;
   choose?: { hand: HandSlot; set(next: SaveDataV2): void };
 }
 /** Two rows, one per button of the hand: the active ability with its text, beside it the family to choose from */
@@ -63,7 +69,7 @@ function chooser(o: SheetOpts): HTMLElement[] {
         return h('button.btn.abbtn' + (x.at === idx ? '.on' : '') + (x.unlocked ? '' : '.locked') + (x.at >= 0 && x.at !== idx ? '.used' : ''), {
           'data-key': `ab-${idx}-${x.id}`, 'data-act': 'ability', 'aria-pressed': String(x.at === idx), 'aria-label': name, title: name,
           onclick: () => {
-            if (!x.unlocked) { toast(t('bench.abLocked', { a: name, u: carriersOf(x.id).map((u) => t('u.' + u)).join(' / ') })); return; }
+            if (!x.unlocked) { const ms = abilityLevel(x.id); toast(t('bench.abLocked', { a: name, u: carriersOf(x.id).map((u) => t('u.' + u)).join(' / ') + (ms ? ' ' + t('bench.abMastery', { n: ms.level }) : '') })); return; }
             const next = chooseAbility(o.save, hand, idx, x.id);
             if (next === o.save) return;
             if (other) toast(t('bench.abSwap', { a: name }));
@@ -78,15 +84,22 @@ export function sheetEl(o: SheetOpts): HTMLElement {
   const { sheet: s } = o, it = s.item;
   const effect = s.fx ?? (it ? effectText(it) : t('w.fist.desc'));
   const canChoose = !!o.choose && s.equipped && abilityOptions(o.save, o.choose.hand).length > 0;
+  // a weapon (or the fist) shows the mastery of its family (Teil 3.3)
+  const fam = s.slot === 'handR' || s.slot === 'handL' ? masteryFamilyOf(it?.base ?? 'fist') : null;
   const rows = s.rows.map(valueRow).filter((x): x is HTMLElement => !!x);
+  // keyboard and pad reach the end of the values (nav.ts)
+  const end = rows[rows.length - 1];
+  if (end) { end.dataset.nav = 'read'; end.tabIndex = -1; }
   return h('article.sheet', { 'data-r': it ? glowOf(it) : 'normal', 'data-unit': it?.unit ?? 'fist' },
     h('div.sh-head', unitPicture(it, 76, o.armsMaker),
       h('div.sh-id', h('b.sh-name', unitName(it)), it ? unitTag(it) : h('span.rtag.unit', t('bench.emptyHand'))),
       s.equipped ? h('span.pw.eq', glyph('check', 18), h('small', t('bench.equipped'))) : powerBadge(s.pct)),
-    h('div.sh-body.scroll', { 'data-keep': 'sheet' },
+    fam ? masteryStrip(o.save, fam) : null,
+    h('div.sh-wrap', fitted(h('div.sh-body.scroll', { 'data-keep': 'sheet' },
       effect ? h('p.sh-fx' + (s.fx ? '.acting' : ''), h('small', t('bench.effect')), effect) : null,
       s.abilities.length ? h('div.sh-abs', h('small.sh-t', t(canChoose ? 'bench.abChoose' : 'bench.abilities')),
         ...(canChoose ? chooser(o) : s.abilities.map((a) => h('div.abrow.fix', abilityGlyph(a), h('div.abtx', h('b', t(`ab.${a}.name`)), h('small', t(`ab.${a}.desc`))))))) : null,
-      rows.length ? h('div.sh-vals', h('small.sh-t', t('bench.values')), ...rows) : null),
+      fam ? masteryTree(o.save, fam, o.set) : null,
+      rows.length ? h('div.sh-vals', h('small.sh-t', t('bench.values')), ...rows) : null), 'body')),
     o.acts?.some(Boolean) ? h('div.acts', ...o.acts) : null);
 }

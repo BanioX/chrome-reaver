@@ -102,6 +102,11 @@ export class Bot {
     this.seed = (seed % 2147483646) + 1;
   }
   rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+  private rolled = -1;
+  /** time left to draw a charged heavy to the end (s) */
+  private drawT = 0;
+  /** true once per new chain: whether to open with a heavy is decided once, not again every tick of the first step */
+  private chainRoll(swing: number): boolean { if (this.rolled === swing) return false; this.rolled = swing; return true; }
   /** roughly normal noise (sum of three uniforms), standard deviation sd */
   private noise(sd: number): number { return (this.rnd() + this.rnd() + this.rnd() - 1.5) * 2 * sd; }
 
@@ -362,6 +367,16 @@ export class Bot {
     else if (t.def.id === 'shield_guard' && t.staggerT <= 0) { mx = t.x - Math.cos(t.face) * (t.r + 14); my = t.y - Math.sin(t.face) * (t.r + 14); }
     const md = Math.hypot(mx - p.x, my - p.y);
     const inReach = stand >= 0 ? md < 14 && dEdge < 30 : dEdge < 20 && (md < 16 || t.def.id !== 'shield_guard');
+    // R4: a charged heavy is drawn to the end like a player watching the figure does: held until it is full, also when
+    // the target takes a step back (a half drawn heavy does not discharge, Teil 3.3); being hit or dodging ends it
+    if (this.drawT > 0 && (p.state === 'hurt' || p.state === 'dash' || p.state === 'heavy')) this.drawT = 0;
+    if (this.drawT > 0) {
+      this.drawT -= dt;
+      i.attack = !(p.state === 'heavyCharge' && p.st >= MELEE_FEEL.heavyChargeT && (inReach || p.st > MELEE_FEEL.heavyChargeT + 0.3));
+      if (!i.attack) this.drawT = 0;
+      i.ax = dx / d; i.ay = dy / d; if (!inReach) { i.mx = dx / d; i.my = dy / d; }
+      return i;
+    }
     if (!inReach) {
       if (md > 50) { const st = this.steer(w, mx, my); i.mx = st[0]; i.my = st[1]; } else { i.mx = (mx - p.x) / md; i.my = (my - p.y) / md; }
       if (md > 110 && p.dashCharges > 1 && this.rnd() < 0.01) i.dash = true;
@@ -378,8 +393,8 @@ export class Bot {
         i.attackP = true;
         // R4: a GELADEN bar the gun does not spend (no gun, or not stepping out) goes into charged heavies
         const discharge = !pr.both && p.loaded && !this.spending && heavyCost(w) > 0 && p.charge >= heavyCost(w);
-        if ((p.chainIdx <= 0 || p.state === 'move') && discharge) { this.holdT = HOLD_T + MELEE_FEEL.heavyChargeT + 0.05; i.attack = true; }
-        else if ((p.chainIdx <= 0 || p.state === 'move') && this.rnd() < sk.heavy) { this.holdT = HOLD_T + 0.12; i.attack = true; }
+        if ((p.chainIdx <= 0 || p.state === 'move') && discharge) { this.drawT = HOLD_T * 2 + MELEE_FEEL.heavyChargeT + 0.4; i.attack = true; }
+        else if (p.state === 'move' && this.chainRoll(p.swing) && this.rnd() < sk.heavy) { this.holdT = HOLD_T + 0.12; i.attack = true; }
         else if (p.chainIdx >= 1 && p.chainIdx <= 3 && this.presses % 23 === 0 && !t.boss) { this.holdT = HOLD_T + 0.05; i.attack = true; }
       } else if (p.state === 'airAttack' || p.state === 'air') { i.attackP = true; if (this.presses++ % 5 === 4) i.slam = true; }
     }

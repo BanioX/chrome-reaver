@@ -67,6 +67,7 @@ Seit Teil 3.1a (E-081) gelten feste Einheiten statt Seltenheit (Zielbild R13): S
 | Einsatzbefehl, Peilsender, Boss-Jagd | Mission Order, Tracker, Boss Hunt | `order`, `tracker`, `hunt` |
 | Kodex, Meisterschaft, Kalibrierungsnetz | Codex, Mastery, Calibration Grid | `codex`, `mastery`, `calib` |
 | Werkbank (früher Hangar), Bau (Loadout), Blatt | Workbench (formerly Hangar), Build, Sheet | `bench`, `build`, `sheet` |
+| Stufe der Meisterschaft, Gabelung (Zweig A oder B), Ketten-Ende, Lade-Ende | Mastery level, Fork (branch A or B), Chain ender, Charge ender | `level`, `fork`, `ender` |
 | Rad (das Ringmenü) mit acht Feldern: Rechte Hand, Linke Hand, Schutz, Manöver, Programme, Treibstoff, Ampullen, Gadgets | Wheel: Right hand, Left hand, Guard, Manoeuvres, Programs, Fuel, Vials, Gadgets | `ring`: `handR`, `handL`, `guard`, `move`, `program`, `fuel`, `vial`, `gadget` |
 
 Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache des Service Workers `reaver-vN`).
@@ -76,7 +77,7 @@ Kürzel im Code: `reaver` (Spielstand `reaver-slot-N`, `window.reaver`, Cache de
 | Ordner | Inhalt |
 |---|---|
 | `src/core` | Logik ohne Phaser und DOM: Welt eines Raums (fester Tick), Kampf, Fähigkeiten, Schaden, Zustände, KI, Bosse, Wellen, Einsatz-Graph, Beute, Ausrüstung und Werte, Werkstatt, Spielstand, Bot |
-| `src/data` | Inhalte als Tabellen: Balance, Rahmen, Waffen, Fähigkeiten, Teile, Hersteller, feste Einheiten (`units.ts`), Gegner, Elite, Wächter, Bosse, Zonen, Protokolle … |
+| `src/data` | Inhalte als Tabellen: Balance, Rahmen, Waffen, Fähigkeiten, Teile, Hersteller, feste Einheiten (`units.ts`), Meisterschaft (`mastery.ts`), Gegner, Elite, Wächter, Bosse, Zonen, Protokolle … |
 | `src/game` | Phaser-Szenen |
 | `src/render` | Darstellung: Sicht, Boden, Figuren, Licht, Partikel, Bildeffekte |
 | `src/art` | Voxel-Rezepte: Körperteile je Hersteller, Waffen, Gegner, Kulissen; Laufzeit-Atlas der Spielerfigur |

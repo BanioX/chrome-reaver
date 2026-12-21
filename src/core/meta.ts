@@ -91,6 +91,7 @@ export function startRun(save: SaveDataV2, spec: MissionSpec, graph: MissionGrap
   s.run = {
     spec: structuredClone(spec), graph: structuredClone(graph), node: graph.start, roomSeed: start?.seed ?? spec.seed, drops: 0,
     bag: [], pools: { structure: 1, shield: 1, armor: 1 }, charge: 0, credits: 0, scrap: 0, time: 0, kills: 0, path: [graph.start],
+    mxp: Object.fromEntries(Object.entries(s.mastery).map(([f, m]) => [f, m.xp])),
   };
   s.threat.cur = spec.threat;
   return s;

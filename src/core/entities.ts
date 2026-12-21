@@ -341,7 +341,10 @@ export class Proj {
   /** Schuss-Nummer (Combo zählt je Schuss, nicht je Schrotkugel) */
   shot = 0;
   /** Fähigkeit: Merkmale (Bitmaske), Index, ABILITY_FLAGS, Effekt-Treffer (proc) */
-  tags = 0; ability = -1; abFlags = 0; proc: 0 | 1 = 0;
+  tags = 0; ability = -1; abFlags = 0;
+  /** weapon family (MASTERY_FAMILIES index), see Hit.fam */
+  fam = -1;
+  proc: 0 | 1 = 0;
   /** Trefferliste der letzten Gegner (ActorRef), kein Bitmasken-Aliasing */
   readonly hits = new Int32Array(PROJ_HIT_MEMORY);
   nHit = 0;

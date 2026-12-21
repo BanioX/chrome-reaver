@@ -41,6 +41,18 @@ What an enemy wears, you can have: a tear always drops weapons and body parts, e
 | Shock Palm | Melee | Projectile | 6 | – | A punch into the air sends a pressure wave forward that passes through enemies. |
 | Fist Flurry | Melee | Whirl | 10 | – | A hail of punches in front of you while it lasts. |
 
+## Mastery
+
+Every weapon family improves with use: each point its strikes, shots, abilities and finishers take off an enemy counts. The level belongs to the family, never to the single weapon; the shredder fist counts as a fist. A new level works at once in combat. From level 3 one branch of the fork is active, A without a choice; change it at the workbench at any time for free. Points: Level 2: 2500, Level 3: 8000, Level 4: 22000, Level 5: 45000.
+
+| Family | Per level | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| Fist | +6% damage | **Iron Grip:** A tear-off with the fist refills your shield. | A **Pressure Fist:** Every third punch sends out a shock wave. B **Pacemaker:** Every fourth punch cools your abilities. | **Drag In:** Heavy punches pull enemies in. | **Uppercut:** The fifth punch lifts the enemy up. |
+| Blade | Chain 3% faster | Ability Leap Strike | A **Overcut:** Every third strike cuts again and jumps on. B **Deep Cut:** Every fourth strike opens a leak. | Ability Blade Wave | **Run Through:** The fifth strike thrusts far through the line. |
+| Hammer | +4% posture damage | Ability Hammer Whirl | A **Aftershock:** A heavy strike quakes again shortly after. B **Undertow:** A heavy strike pulls enemies in. | Ability Shock Field | **Impact:** The fifth strike shakes posture all around. |
+| Pulse Rifle | +3% damage | Ability Sentry Drone | A **Ricochet:** Every tenth hit jumps to enemies nearby. B **Target Mark:** Every sixth hit marks: melee hits harder. | Ability Overload Beam | **Last Round:** The last charged shot hits threefold and pierces. |
+| Scatter Arm | +3% damage | Ability Shrapnel Mine | A **Burst Shards:** Every tenth shard explodes. B **Ember Core:** Shards sometimes set enemies on fire. | Ability Ember Breath | **Last Round:** The last charged shot hits threefold and pierces. |
+
 ## Makers and body parts
 
 | Maker | Description |

@@ -54,6 +54,26 @@ export function switchFx(r: Renderer, e: FxEvent): boolean {
       r.onSfx('whoosh', { pitch: 1.6, vol: 0.35 });
       return true;
     }
+    case 'levelUp': {
+      // mastery (Teil 3.3): three rings of light, sparks that rise like filings from a lathe, a warm chord
+      for (let i = 0; i < 3; i++) r.ring(e.x, e.y, 1 + i * 0.6, i === 1 ? 0xffffff : OWN.charged, 0.4 + i * 0.12);
+      r.addLight(e.x, e.y, 130, OWN.charged, 0.6);
+      if (!calm) for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        r.parts.spawn({ x: e.x + Math.cos(a) * 10, y: e.y + Math.sin(a) * 10, z: 2, vx: Math.cos(a) * 26, vy: Math.sin(a) * 26, vz: 130 + Math.random() * 70, life: 0.5 + Math.random() * 0.25, frame: 'fx/spark', color: i % 3 ? OWN.charged : 0xffffff, orient: 1, stretch: 1.6, grav: 160 });
+      }
+      r.dmgText(e.x, e.y, 46, 0, '#8ef0ff', true, t('ms.up'), '#05060c', 1.5);
+      r.onSfx('levelUp');
+      return true;
+    }
+    case 'lastRound': {
+      // mastery level 5 of a gun: the round that empties the bar leaves with a second, bigger flash
+      r.ring(e.x, e.y, 1.5, 0xffffff, 0.25);
+      r.addLight(e.x, e.y, 120, SWITCH_COL.ranged, 0.18);
+      if (!calm) r.kick(SHAKE.heavy);
+      r.onSfx('chargedShot2', { pitch: 0.7 });
+      return true;
+    }
     case 'dry': {
       const mx = e.x + Math.cos(e.a) * 12, my = e.y + Math.sin(e.a) * 12;
       for (let i = 0; i < 3; i++) r.parts.spawn({ x: mx, y: my, z: 12, vx: Math.cos(e.a) * 20 + (Math.random() - 0.5) * 16, vy: Math.sin(e.a) * 20 + (Math.random() - 0.5) * 16, vz: 18, life: 0.4, frame: 'fx/glow', color: 0x7a828c, s0: 0.25, s1: 0.5, a0: 0.45, add: false });

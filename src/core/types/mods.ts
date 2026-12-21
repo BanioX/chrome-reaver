@@ -120,6 +120,8 @@ export const COND_TARGETS = ['stagger', 'elite', 'boss', 'marked'] as const;
 
 export interface Cond {
   tag?: Tag; ability?: string; slot?: PrimarySlot; from?: From;
+  /** only hits of this weapon family (mastery, src/data/mastery.ts); without a hit: the melee weapon in use */
+  fam?: string;
   /** fire on every n-th occurrence of the trigger (nthHit, chainEnd counting ...) */
   n?: number;
   chance?: ScaledNum;
@@ -136,7 +138,7 @@ export interface EffectDef { on: Trigger; cond?: Cond; do: Action }
 /** ONE shape for unit effect, signature passive, frame passive, set bonus, protocol, calibration node, codex bonus */
 export interface ModDef {
   id: string;
-  kind: 'unit' | 'sig' | 'frame' | 'set' | 'protocol' | 'calib' | 'codex';
+  kind: 'unit' | 'sig' | 'frame' | 'set' | 'protocol' | 'calib' | 'codex' | 'mastery';
   /** the primary slot the mod belongs to (signature passives) */
   slot?: PrimarySlot;
   /** for codex and wiki */

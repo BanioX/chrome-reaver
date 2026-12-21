@@ -131,7 +131,7 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
         const h = resetHit(w.hit);
         h.attacker = q.owner === ACTOR_NONE ? ACTOR_PLAYER : q.owner; h.team = 1; h.from = q.from; h.type = q.type; h.amount = q.dmg; h.posture = q.posture;
         h.flags = q.flags; h.x = q.x - q.vx * 0.05; h.y = q.y - q.vy * 0.05; h.dir = Math.atan2(q.vy, q.vx); h.knock = q.knock; h.flinch = 0.12; h.move = q.kind;
-        h.tags = q.tags; h.ability = q.ability; h.abFlags = q.abFlags; h.proc = q.proc;
+        h.tags = q.tags; h.ability = q.ability; h.abFlags = q.abFlags; h.proc = q.proc; h.fam = q.fam;
         h.status = q.status; h.statusT = q.statusT; h.statusChance = q.statusChance;
         // a shot (all pellets) counts once for combo and posture
         let first = false;

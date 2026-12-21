@@ -27,6 +27,8 @@ import type { FxEvent } from './fx';
 import type { EquipSlot, Item, MissionGraph, MissionNode, MissionSpec, RoomKind, SaveDataV2 } from './types';
 import { isSig } from './units';
 import type { Lang } from '../i18n';
+import { bookXp, masteryLevel } from './mastery';
+import { MASTERY_FAMILIES, type MasteryFamily } from '../data/mastery';
 import { CLEAR_REWARD, SAVE_DEBOUNCE_T } from '../data/balance';
 
 export type SessionState = 'room' | 'won' | 'dead';
@@ -38,6 +40,8 @@ export type SessionEvent =
   | { type: 'container'; items: number }
   | { type: 'equip'; slot: string; base: string; unit: string }
   | { type: 'hintDone'; id: HintId }
+  /** a weapon family reached a new mastery level (Teil 3.3) */
+  | { type: 'mastery'; family: MasteryFamily; level: number }
   | { type: 'save'; reason: 'roomEntry' | 'pickup' | 'end' }
   | { type: 'end'; win: boolean }
   /** boss radio line: text key, speaker (KILN orange, Null cyan), delay s after now */
@@ -53,6 +57,8 @@ export interface MissionResult {
   kills: number; credits: number; scrap: number;
   /** items found in this mission (copies; the signature first, then in the order found) */
   finds: Item[];
+  /** weapon families used in this mission: XP before and after */
+  mastery: { family: MasteryFamily; from: number; to: number }[];
 }
 
 export interface SessionOpts {
@@ -204,6 +210,7 @@ export class Session {
     this.staging.update(w, dt);
     w.step(dt, this.intent);
     this.time += dt;
+    this.bookMastery();
     this.loot.pump(w);
     this.scanFx();
     this.room.update(dt * w.slow);
@@ -218,6 +225,18 @@ export class Session {
     const p = w.player;
     if (p.state === 'dead' && p.st > 1.6) { this.end(false); return; }
     if (this.saveT >= 0) { this.saveT -= dt; if (this.saveT < 0) { this.sync(); this.events.push({ type: 'save', reason: 'pickup' }); } }
+  }
+  /** Mastery (Teil 3.3): the damage of the tick as XP; a new level counts at once (kit rebuilt) and is celebrated */
+  private bookMastery(): void {
+    const w = this.world, up = bookXp(this.save, w.famXp);
+    if (!up) return;
+    w.setKit(kitOf(this.save));
+    for (const f of up) {
+      const level = masteryLevel(this.save, f);
+      w.fx.emit('levelUp', w.player.x, w.player.y, 0, level, f);
+      this.events.push({ type: 'mastery', family: f, level });
+    }
+    this.dirty();
   }
   /** Staging: finisher and tear events of the world go into the queue (read without draining the renderer's fx) */
   private scanFx(): void {
@@ -314,7 +333,8 @@ export class Session {
     for (const n of this.graph.nodes) total = Math.max(total, n.layer + 1);
     const finds = this.save.stash.filter((i) => bag.has(i.uid)).map((i) => ({ ...i }))
       .sort((a, b) => Number(isSig(b)) - Number(isSig(a)) || a.uid - b.uid);
-    return { win, time: r.time, rooms: r.path.length, total, kills: r.kills, credits: r.credits, scrap: r.scrap, finds };
+    return { win, time: r.time, rooms: r.path.length, total, kills: r.kills, credits: r.credits, scrap: r.scrap, finds,
+      mastery: MASTERY_FAMILIES.map((family) => ({ family, from: r.mxp?.[family] ?? 0, to: this.save.mastery[family]?.xp ?? 0 })).filter((m) => m.to > m.from + 1).sort((a, b) => (b.to - b.from) - (a.to - a.from)) };
   }
   /** "Nochmal": the same mission spec again at room 1 (after the end) */
   again(): Session {

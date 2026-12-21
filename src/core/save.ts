@@ -17,6 +17,7 @@ import { validateItem } from './items';
 import { scrapSurplusInto, unitSeed } from './units';
 import { sanitizePicks } from './abpick';
 import { defaultRing, sanitizeRing } from './ring';
+import { sanitizeMastery } from './mastery';
 
 /**
  * 3: zwei Hand-Plätze (Zielbild R1): `equip.melee` -> `equip.handR`, `equip.ranged` -> `equip.handL`.
@@ -29,8 +30,10 @@ import { defaultRing, sanitizeRing } from './ring';
  *    `sigMiss` (aus `pity['sig:<boss>']`).
  * 6: Werkbank (Teil 3.2, E-084): gewählte Fähigkeiten (`abPick`, leer = die der Einheit) und die Schnellwahl des
  *    Ringmenüs (`ring`: acht Felder mit je acht Plätzen, Standard aus den Händen, der Sammlung und den Fähigkeiten).
+ * 7: Meisterschaft je Waffenfamilie (Teil 3.3, E-085): `mastery[familie] = { xp, fork? }` (fork = gewählter Zweig der
+ *    Gabelung, ohne Wahl gilt A). Vorher war das Feld leer; die Stufe folgt immer aus `xp`.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const SETTINGS_VERSION = 6;
 
 export type DifficultyId = 'easy' | 'normal' | 'hard';
@@ -231,6 +234,7 @@ export function migrate(raw: unknown, slot = 0): SaveData {
   const maxUid = s.stash.reduce((m, it) => Math.max(m, it.uid), 0);
   s.nextUid = Math.max(Math.round(num(s.nextUid, 1)), maxUid + 1);
   for (const k of ['credits', 'scrap'] as const) s[k] = Math.max(0, num(s[k], 0));
+  s.mastery = sanitizeMastery(v < 7 ? null : raw.mastery);
   if (v < 4) toUnits(s, raw);
   dropDice(s, raw, v);
   // last: both only keep what the collection still has

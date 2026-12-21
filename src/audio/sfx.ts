@@ -280,6 +280,17 @@ const DEFS: Record<Sfx, Def> = {
       return 0.17;
     },
   },
+  /** mastery level: a low servo thump, then a chord that opens upwards (longer and warmer than rankUp) */
+  levelUp: {
+    gap: 400, max: 1, vip: true, vr: VR_SOFT,
+    play(s, o, t, p, v) {
+      const b = 330 * p, chord = [0, 7, 12, 16, 19];
+      s.tone(o, t, { type: 'sine', f: 110 * p, f2: 55 * p, dur: 0.22, vol: 0.12 * v });
+      for (let i = 0; i < chord.length; i++) s.tone(o, t + 0.05 + i * 0.07, { type: 'triangle', f: b * st(chord[i]), dur: 0.62 - i * 0.07, vol: 0.05 * v, sus: 0.7, rel: 0.2 });
+      crackle(s, o, t + 0.36, 4, 0.2, v * 0.6, p);
+      return 0.95;
+    },
+  },
   rankUp: {
     gap: 250, max: 1, vip: true, vr: VR_SOFT,
     play(s, o, t, p, v) {

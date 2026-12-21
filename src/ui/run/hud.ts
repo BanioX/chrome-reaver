@@ -69,6 +69,7 @@ export class Hud {
   colorblind = false;
   private hint: HTMLElement; private hintT = 0;
   private stage: HTMLElement;
+  private mast: HTMLElement;
   /** Tastenbelegung für die Hinweise */
   keys: Record<string, string[]> = DEFAULT_KEYS;
   device: Device = 'kb';
@@ -121,6 +122,14 @@ export class Hud {
     this.banner = el('h-banner', r);
     this.hint = el('h-hint', r);
     this.stage = el('h-stage', r);
+    this.mast = el('h-mast', r);
+  }
+  private masteryT = 0;
+  /** A weapon family rose a level (Teil 3.3): name, level and what it gives, low in the middle */
+  showMastery(title: string, sub: string, ms = 2600): void {
+    this.mast.innerHTML = `<b>${title}</b><i>${sub}</i>`;
+    replay(this.mast, 'on');
+    this.masteryT = performance.now() + ms;
   }
   private popT = 0;
   /** restart the combo pop; a restart forces a layout, so at most once per pop length (0.14 s; the stress scene adds hits every frame) */
@@ -214,6 +223,7 @@ export class Hud {
   update(w: World, dt: number): void {
     const p = w.player;
     if (this.bannerT > 0 && performance.now() >= this.bannerT) { this.bannerT = 0; this.banner.classList.remove('on'); }
+    if (this.masteryT > 0 && performance.now() >= this.masteryT) { this.masteryT = 0; this.mast.classList.remove('on'); }
     if (this.hintT > 0 && performance.now() >= this.hintT) { this.hintT = 0; this.hint.classList.remove('on'); }
     this.set('dev', this.device, () => { this.root.dataset.dev = this.device; });
     // touch controls on screen (also while a keyboard is used): the combo keeps clear of the pause button

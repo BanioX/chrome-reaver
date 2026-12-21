@@ -34,6 +34,8 @@ import { enemyAt } from '../core/actors';
 import { finisherTarget } from '../core/combat/finisher';
 import { CARD_HOLD_T } from '../data/balance';
 import { getLang } from '../i18n';
+import { rewardName } from '../ui/mastery';
+import { FORK_LEVEL } from '../core/mastery';
 import { OfferCard, openCompare } from '../ui/run/offer';
 import { setIconTextures, powerPct, roomIcon } from '../ui/itemui';
 import { glyph, keyCap } from '../ui/glyphs';
@@ -305,6 +307,7 @@ export class RunScene extends Phaser.Scene {
       case 'save': this.cfg.onSave?.(s.save); break;
       case 'container': audio.sfx('pickup'); break;
       case 'equip': audio.sfx('pickup', { pitch: 1.3 }); break;
+      case 'mastery': this.hud.showMastery(t('ms.level', { f: t('w.' + e.family), n: e.level }), t(e.level === FORK_LEVEL ? 'ms.hud.fork' : 'ms.hud', { r: rewardName(e.family, e.level) })); break;
       case 'hintDone': this.hud.showHint('', 0); this.hintOn = null; break;
       case 'door': this.leave(); break;
       case 'radio': this.hud.radio.push(e.who, e.key, e.at); break;
