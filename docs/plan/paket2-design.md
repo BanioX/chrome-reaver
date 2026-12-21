@@ -100,3 +100,13 @@ Entscheide und Annahmen in `docs/DECISIONS.md` (E-076), Messungen in `docs/ROADM
 - **Abnahme-Browser-Test** (`tests/e2e/flow.spec.ts`, Bosssieg): die Figur des Bots nimmt dort keinen Schaden mehr (wie `?safe`), Spielzeit in kleineren Schritten; ein verlorener Kampf kam nie bei «gewonnen» an.
 
 **Offen für 2.3:** `kitPower`, Bot, Simulation und die Waffenzeilen der Vergleichskarte lesen weiter `Kit.melee` und `Kit.gun` (je Art die erste Hand); `DUAL_FIRE.rate` mit den fünf Bauten prüfen; der Abriss bei zwei Fernkampfwaffen liegt auf der Taste Interagieren.
+
+## 11. Teil 2.3 gebaut (21.12.2026)
+
+Entscheide und Annahmen in `docs/DECISIONS.md` (E-079), Werte in `docs/BALANCE.md` (Abschnitt «Fünf Bauten») und `docs/ROADMAP.md` (Abschnitt «Teil 2.3»).
+
+- **Kette (R3):** `useHand` setzt den Merker `swapped`, wenn die Kette die Hand wechselt; `stepTempo` gibt dem nächsten Hieb `HAND_SWAP.tempo` (0,8) und das Signal `handSwap`. Puffer je Hand: `nextHand` in `routeHands`, verbraucht von `takeNext`, wenn der nächste Hieb bereit ist (Befunde der zweiten Sicht aus Abschnitt 9 erledigt).
+- **Ladung (R4):** `Player.shotGain` je Schuss, verbucht beim ersten Treffer (`CS_SHOT`); `chargeHeavy` beim Loslassen eines voll aufgezogenen schweren Hiebs; `unitCost` hält GELADEN ohne Fernkampfwaffe bis unter einen Hieb. Werte in `CHARGE_R4`.
+- **Gegner:** `DUAL_WEAR` (Schlitzer in Ferrox mit zwei Klingen), Zweitwaffe als Eintrag nach den `wears` (`offhandOf`), fällt mit dem Waffenarm (`offhandDrop`); Bild: `EnemyVariantArt.dual` backt die linke Klinge in den Körper.
+- **Bot und Simulation:** `Bot.toHands` und `playAs`, `MissionBot.keepBuild`, `campaign(..., hands)`, `BOT_BUILDS`; die Simulation schreibt die Tabelle der fünf Bauten und zwei Ziele (Faktor, beide Tasten).
+- **Offen für Paket 6:** Faktor 1,43 (Pulsgewehr und Schrotarm am langsamsten); beide Tasten im Bau von heute nur 2 % langsamer als der Zyklus.

@@ -13,6 +13,7 @@ import { enemyAt } from './actors';
 import type { LegacyStatusId as StatusId } from './types';
 import { applyStatus } from './status';
 import { dist2 } from './math';
+import { CS_SHOT, gainCharge } from './combat/charge';
 
 function hitAll(w: World, x: number, y: number, r: number, f: (e: Enemy) => void): number {
   let n = 0;
@@ -133,9 +134,12 @@ export function updateProjs(w: World, edt: number, pdt: number): void {
         h.tags = q.tags; h.ability = q.ability; h.abFlags = q.abFlags; h.proc = q.proc;
         h.status = q.status; h.statusT = q.statusT; h.statusChance = q.statusChance;
         // a shot (all pellets) counts once for combo and posture
-        if (q.shot > 0) { if (p.shotHit === q.shot) h.flags |= HF.NO_COMBO | HF.NO_POSTURE; else p.shotHit = q.shot; }
+        let first = false;
+        if (q.shot > 0) { if (p.shotHit === q.shot) h.flags |= HF.NO_COMBO | HF.NO_POSTURE; else { p.shotHit = q.shot; first = true; } }
         const r = applyDamage(w, e.ref, h);
         if (r.ignored) continue;
+        // R4 (Teil 2.3): the first hit of a normal shot from ranged stance charges a little
+        if (first && p.shotGain[q.shot & 15] > 0) gainCharge(w, p.shotGain[q.shot & 15], CS_SHOT);
         if (--q.pierce < 0) { q.alive = false; break; }
       }
     }

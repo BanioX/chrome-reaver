@@ -12,8 +12,8 @@ import { generateLevel } from '../src/core/levelgen';
 import { emptyIntent } from '../src/core/intent';
 import { TEST_RUN } from '../src/data/arenas';
 import { ENEMY_IDS, canBeElite, enemyById } from '../src/data/enemies';
-import { BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
-import { CYCLE_TARGET, TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
+import { BOT_BUILDS, BOT_PROFILE_IDS, BOT_SKILL_IDS, type BotProfileId, type BotSkillId } from '../src/data/bot';
+import { BUILD_TIME_RATIO, DUAL_FIRE, HAND_SWAP, CHARGE_R4, CYCLE_TARGET, TTK_TARGET, ROOM_TIME_TARGET, REWARD_GAP_TARGET, FIRST_TEAR_TARGET, FIRST_LEGEND_TARGET, PROFILE_TIME_RATIO, TEARS_TARGET, FINDS_TARGET, PERFECT_SHARE_MAX } from '../src/data/balance';
 
 const STEP = 1 / 60;
 const args = process.argv.slice(2);
@@ -24,7 +24,7 @@ const OUT = arg('out', '');
 
 const SKILL_DE: Record<BotSkillId, string> = { novice: 'Anfänger', average: 'Durchschnitt', good: 'Gut' };
 const PROF_DE: Record<BotProfileId, string> = { melee: 'Nahkampf', ranged: 'Fernkampf', mixed: 'Gemischt', both: 'Beide Tasten' };
-const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Fähigkeit'];
+const CHARGE_SRC = ['Nahkampf', 'Perfekt-Ausweichen', 'Konter', 'Finisher', 'Fähigkeit', 'Schüsse'];
 
 const n0 = (v: number): string => (Number.isFinite(v) && v >= 0 ? String(Math.round(v)) : '–');
 const n1 = (v: number): string => (Number.isFinite(v) && v >= 0 ? (Math.round(v * 10) / 10).toString().replace('.', ',') : '–');
@@ -42,23 +42,24 @@ interface Cell {
   kills: Record<KillClass, number>; roomFight: number; roomElite: number; roomAll: number; finPerRoom: number;
   tearsPerElite: number; boss: number; bossN: number; rewardGap: number;
   firstTear: number; firstEquip: number; firstLegend: number; firstSig: number;
-  dmg: { melee: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
+  dmg: { melee: number; heavyCharged: number; shot: number; charged: number; ability: number; rangedAb: number; finisher: number; other: number; all: number };
+  handSwaps: number; heaviesCharged: number;
   charge: number[]; perfectShare: number; meleeShare: number; dodges: number; perfects: number; missionTime: number;
   dashes: number; firstElite: number; firstTears: number; firstFinds: number; sigFirstBoss: number;
   /** charge cycle (E-048): share of fight time with the bar at 95 % or more, mean cycle (s), cues per cycle */
   fullShare: number; cycle: number; cues: [number, number, number];
 }
 
-function cell(skill: BotSkillId, profile: BotProfileId): Cell {
+function cell(skill: BotSkillId, profile: BotProfileId, hands?: readonly string[]): Cell {
   const runs: CampaignStats[] = [];
-  for (let i = 0; i < RUNS; i++) runs.push(campaign(skill, profile, 1000 + i * 7919, MISSIONS));
+  for (let i = 0; i < RUNS; i++) runs.push(campaign(skill, profile, 1000 + i * 7919, MISSIONS, hands));
   const ms = runs.flatMap((r) => r.missions);
   const rooms = ms.flatMap((m) => m.rooms).filter((r) => r.kind !== 'cache');
   const kills = (c: KillClass): number => median(ms.flatMap((m) => m.kills[c]));
   const gaps = runs.flatMap((r) => r.rewards.slice(1).map((t, k) => t - r.rewards[k]));
   const sum = (f: (r: CampaignStats) => number): number => runs.reduce((s, r) => s + f(r), 0);
   const d = (k: number): number => sum((r) => r.dmgBy[k]);
-  const charged = sum((r) => r.dmgCharged), rangedAb = sum((r) => r.dmgRangedAb);
+  const charged = sum((r) => r.dmgCharged), rangedAb = sum((r) => r.dmgRangedAb), heavyCharged = sum((r) => r.dmgHeavyCharged);
   const all = sum((r) => r.dmgBy.reduce((a, b) => a + b, 0));
   const charge = CHARGE_SRC.map((_, k) => sum((r) => r.chargeBy[k]));
   const cAll = charge.reduce((a, b) => a + b, 0) || 1;
@@ -76,7 +77,8 @@ function cell(skill: BotSkillId, profile: BotProfileId): Cell {
     boss: median(bosses), bossN: bosses.length, rewardGap: median(gaps),
     firstTear: firstOf((r) => r.firstTear), firstEquip: firstOf((r) => r.firstEquip),
     firstLegend: firstOf((r) => r.firstLegend), firstSig: firstOf((r) => r.firstSig),
-    dmg: { melee: d(0), shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
+    handSwaps: sum((r) => r.handSwaps), heaviesCharged: sum((r) => r.heaviesCharged),
+    dmg: { melee: d(0) - heavyCharged, heavyCharged, shot: d(1) - charged, charged, ability: d(2) - rangedAb, rangedAb, finisher: d(6), other: d(3) + d(4) + d(5) + d(7), all },
     charge, perfectShare: charge[1] / cAll, meleeShare: charge[0] / cAll,
     dodges: sum((r) => r.dodges), perfects: sum((r) => r.perfects), missionTime: mean(ms.map((m) => m.time)),
     dashes: sum((r) => r.dashes), firstElite: median(runs.map((r) => r.missions[0].firstElite).filter((v) => v >= 0)),
@@ -146,11 +148,11 @@ L.push(
   '',
   '## Schaden und Ladung nach Quelle',
   '',
-  '| Stufe | Profil | Nahkampf | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Dashes | Ausweichversuche | Perfekt |',
-  '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| Stufe | Profil | Nahkampf | Geladene schwere Hiebe | Schüsse | Ladeschüsse | Nahkampf-Fähigkeiten | Fernkampf-Fähigkeiten | Finisher | Sonstiges | Ladung: ' + CHARGE_SRC.join(' / ') + ' | Dashes | Ausweichversuche | Perfekt |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   ...cells.map((c) => {
     const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
-    return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dashes} | ${c.dodges} | ${c.perfects} |`;
+    return `| ${SKILL_DE[c.skill]} | ${PROF_DE[c.profile]} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.heavyCharged, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability, a)} | ${pct(c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.dmg.other, a)} | ${c.charge.map((v) => pct(v, cAll)).join(' / ')} | ${c.dashes} | ${c.dodges} | ${c.perfects} |`;
   }),
   '',
   '## Lade-Zyklus (E-048)',
@@ -162,6 +164,33 @@ L.push(
   `Zyklus: Sekunden von einem GELADEN (Ladung voll) bis zum nächsten im selben Raum, solange der Raum kämpft; das schliesst Wege und Wellen ein. Im Duell (Starter-Build an einer stehenden Puppe: Klingenkette bis GELADEN, dann Feuer bis LEER) dauert ein Zyklus ${n1(DUEL_CYCLE)} s. GELADEN, ENTLADEN (erste starke Kugel einer Entladung) und LEER (die Entladung findet die Ladung leer): Anzahl der Signale über alle Läufe. Beide Tasten: Nahkampfkette mit dauernd gehaltener Feuertaste, ohne je hinauszutreten.`,
   '',
   'Sonstiges: Beschwörungen, Zustände, reflektierte Geschosse, Umgebung. Fähigkeiten des Rahmens und des Kerns zählen zu den Nahkampf-Fähigkeiten. Dashes: alle Dashes der Spielerfigur. Ausweichversuche: Dashes, die der Bot gegen einen angekündigten Angriff plant. Perfekt: Perfekt-Ausweichen, höchstens eines je Dash (auch aus Dashes ohne Plan, etwa aus Bossflächen).',
+  '',
+);
+
+// ---------------------------------------------------------------- the five builds (Teil 2.3, Zielbild R1 to R4)
+const BUILD_DE: Record<string, string> = { fist: 'Faust', blade: 'Klinge', hammer: 'Hammer', pulse: 'Pulsgewehr', scatter: 'Schrotarm' };
+const buildName = (b: readonly string[]): string => (b[0] === b[1] && b[0] !== 'fist' ? `zweimal ${BUILD_DE[b[0]]}` : `${BUILD_DE[b[0]]} und ${BUILD_DE[b[1]]}`);
+const builds = BOT_BUILDS.map((b) => {
+  const cyc = cell('average', 'mixed', b), both = cell('average', 'both', b);
+  console.error(`sim build ${b.join(',')} done`);
+  return { b, cyc, both };
+});
+const bestT = Math.min(...builds.map((x) => x.cyc.missionTime)), worstT = Math.max(...builds.map((x) => x.cyc.missionTime));
+const buildRatio = worstT / Math.max(1e-9, bestT);
+const bothOk = builds.every((x) => x.both.missionTime >= x.cyc.missionTime);
+L.splice(L.indexOf('## Alle Stufen und Profile') - 1, 0,
+  row('Fünf Bauten tragfähig: langsamster gegen schnellsten (Einsatzzeit, Zyklus)', `Faktor höchstens ${n1(BUILD_TIME_RATIO)}`, `Faktor ${n1(buildRatio)}`, buildRatio <= BUILD_TIME_RATIO),
+  row('Beide Tasten halten ist in keinem der fünf Bauten schneller als der Zyklus (Einsatzzeit)', 'ja', builds.filter((x) => x.both.missionTime < x.cyc.missionTime).map((x) => buildName(x.b)).join(', ') || 'in keinem', bothOk),
+);
+L.push(
+  '## Fünf Bauten (Teil 2.3, Stufe Durchschnitt)', '',
+  `Der Bot spielt jeden Bau ab einem neuen Spielstand, rechte Hand zuerst («Faust» ist die leere Hand). Er behält den Bau: eine gefundene Waffe nimmt er nur in die Hand, die schon dieselbe Familie trägt (als Verbesserung). Zyklus: Profil «Gemischt» mit diesen Händen (mit Fernkampfwaffe: laden im Nahkampf, entladen auf Abstand; ohne Fernkampfwaffe: entladen mit geladenen schweren Hieben; zwei Nahkampfwaffen: jeder Hieb aus der anderen Hand; zwei Fernkampfwaffen: der Schrotarm nah, sonst die andere Waffe). Beide Tasten: beide Hand-Tasten dauernd gehalten (im Bau Klinge und Pulsgewehr wie oben: Kette mit gehaltener Feuertaste). Zahlen: Handwechsel ${n1(HAND_SWAP.tempo)}-fache Schrittzeit, Schüsse laden ${n1(CHARGE_R4.shotPerSec)} je Sekunde Feuer, geladener schwerer Hieb kostet ${CHARGE_R4.heavyCost} und trifft ${n1(CHARGE_R4.heavyMul)}-fach, zwei Fernkampfwaffen zugleich je ${n1(DUAL_FIRE.rate)}-faches Tempo.`, '',
+  '| Bau | Siege | Einsatz Zyklus (s) | Faktor zum schnellsten | Einsatz beide Tasten (s) | Boss (s) | Elite (s) | Nahkampf | Geladene schwere Hiebe | Schüsse | Ladeschüsse | Fähigkeiten | Finisher | Ladung aus Schüssen | Handwechsel je Einsatz | Geladene schwere Hiebe je Einsatz |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  ...builds.map(({ b, cyc: c, both }) => {
+    const a = c.dmg.all, cAll = c.charge.reduce((x, y) => x + y, 0);
+    return `| ${buildName(b)} | ${c.wins} von ${c.missions} | ${n0(c.missionTime)} | ${n1(c.missionTime / bestT)} | ${n0(both.missionTime)} | ${n0(c.boss)} | ${n1(c.kills.elite)} | ${pct(c.dmg.melee, a)} | ${pct(c.dmg.heavyCharged, a)} | ${pct(c.dmg.shot, a)} | ${pct(c.dmg.charged, a)} | ${pct(c.dmg.ability + c.dmg.rangedAb, a)} | ${pct(c.dmg.finisher, a)} | ${pct(c.charge[5], cAll)} | ${n0(c.handSwaps / c.missions)} | ${n0(c.heaviesCharged / c.missions)} |`;
+  }),
   '',
 );
 

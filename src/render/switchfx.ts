@@ -47,6 +47,13 @@ export function switchFx(r: Renderer, e: FxEvent): boolean {
       r.onSfx('switchRanged', { vol: 0.9 });
       return true;
     }
+    case 'handSwap': {
+      // the chain changed hands (R3): a small cyan flick on the side of the new hand and a light, quick whoosh
+      const side = e.v ? -1 : 1, a = e.a + side * Math.PI / 2;
+      r.parts.spawn({ x: e.x + Math.cos(a) * 6, y: e.y + Math.sin(a) * 6, z: 12, life: 0.12, frame: 'fx/ring', color: OWN.col, s0: 0.2, s1: 0.6, a0: calm ? 0.4 : 0.8 });
+      r.onSfx('whoosh', { pitch: 1.6, vol: 0.35 });
+      return true;
+    }
     case 'dry': {
       const mx = e.x + Math.cos(e.a) * 12, my = e.y + Math.sin(e.a) * 12;
       for (let i = 0; i < 3; i++) r.parts.spawn({ x: mx, y: my, z: 12, vx: Math.cos(e.a) * 20 + (Math.random() - 0.5) * 16, vy: Math.sin(e.a) * 20 + (Math.random() - 0.5) * 16, vz: 18, life: 0.4, frame: 'fx/glow', color: 0x7a828c, s0: 0.25, s1: 0.5, a0: 0.45, add: false });

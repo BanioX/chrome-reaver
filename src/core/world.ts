@@ -162,6 +162,8 @@ export class World {
   readonly dmgBy = new Float64Array(FROMS.length);
   /** part of dmgBy: charged shots (HF.CHARGED) and ranged abilities (simulation, design 9) */
   dmgCharged = 0; dmgRangedAb = 0;
+  /** part of dmgBy: charged heavies (melee hits with HF.CHARGED, Teil 2.3) */
+  dmgHeavyCharged = 0;
   /** Wer die Spielerfigur zuletzt traf: Akteur, Gegnerart, Angriff ("Zerstoert durch") */
   lastHitBy: ActorRef = ACTOR_NONE; lastHitDef = ''; lastHitMove = '';
   /** Vorbelegter Treffer und Ergebnis (applyDamage); nie über einen Aufruf hinaus festhalten */

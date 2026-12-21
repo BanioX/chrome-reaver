@@ -38,7 +38,8 @@ export interface TearPart {
   /** socket (figure part.socket) where it tears: sparks and the finisher aim there */
   at: string;
 }
-export interface EnemyVariantArt { id: number; maker: string; weapon: string | null; cls: EnemyClass; }
+/** dual (Teil 2.3): the same melee weapon in the left hand too, baked into the body (the right one is its own image) */
+export interface EnemyVariantArt { id: number; maker: string; weapon: string | null; cls: EnemyClass; dual?: boolean }
 export interface HumanoidKind { id: string; tear: TearPart[]; variants: EnemyVariantArt[]; }
 
 const WEAPON_R: TearPart = { id: 'weapon', drop: 'melee', hide: ['armR'], stump: 'R', at: 'torso.shoulderR' };
@@ -49,11 +50,11 @@ const BACK: TearPart = { id: 'back', drop: 'back', hide: [], bare: 'back', at: '
 const SHIELD: TearPart = { id: 'shield', drop: 'arms', hide: ['armL', 'shield'], stump: 'L', at: 'torso.shoulderL' };
 const CHARGE: TearPart = { id: 'charge', drop: null, hide: ['charge'], at: 'charge.lamp' };
 
-const vars = (list: [string, string | null, EnemyClass][]): EnemyVariantArt[] => list.map(([maker, weapon, cls], id) => ({ id, maker, weapon, cls }));
+const vars = (list: [string, string | null, EnemyClass, boolean?][]): EnemyVariantArt[] => list.map(([maker, weapon, cls, dual], id) => (dual ? { id, maker, weapon, cls, dual } : { id, maker, weapon, cls }));
 
 /** The four humanoid kinds of the slice; variant ids are stable (EnemyVariant.id). */
 export const HUMANOIDS: Record<string, HumanoidKind> = {
-  slasher: { id: 'slasher', tear: [WEAPON_R, TORSO, HEAD], variants: vars([['ferrox', 'blade', '1h'], ['ferrox', 'hammer', '2h'], ['nivex', 'blade', '1h'], ['nivex', 'hammer', '2h']]) },
+  slasher: { id: 'slasher', tear: [WEAPON_R, TORSO, HEAD], variants: vars([['ferrox', 'blade', '1h'], ['ferrox', 'hammer', '2h'], ['nivex', 'blade', '1h'], ['nivex', 'hammer', '2h'], ['ferrox', 'blade', '1h', true]]) },
   gunner: { id: 'gunner', tear: [WEAPON_L, BACK, HEAD], variants: vars([['ferrox', 'pulse', 'gun1h'], ['ferrox', 'scatter', 'armgun'], ['nivex', 'pulse', 'gun1h'], ['nivex', 'scatter', 'armgun']]) },
   shield_guard: { id: 'shield_guard', tear: [WEAPON_R, SHIELD, HEAD], variants: vars([['ferrox', 'blade', 'shield'], ['nivex', 'blade', 'shield']]) },
   kamikaze: { id: 'kamikaze', tear: [CHARGE], variants: vars([['ferrox', null, 'charge'], ['nivex', null, 'charge']]) },
@@ -75,6 +76,7 @@ export function variantGear(kind: HumanoidKind, v: EnemyVariantArt): { slot: str
   const lk = variantLook(kind, v), out: { slot: string; model: string; maker: string }[] = [];
   if (lk.handR) out.push({ slot: 'melee', model: lk.handR.model, maker: v.maker });
   if (lk.handL) out.push({ slot: 'ranged', model: lk.handL.model, maker: v.maker });
+  if (v.dual && lk.handR) out.push({ slot: 'melee', model: lk.handR.model, maker: v.maker });
   for (const [s, r] of Object.entries(lk.parts)) if (r) out.push({ slot: s, model: r.model, maker: r.maker });
   return out;
 }
@@ -93,6 +95,8 @@ export function variantRig(kind: HumanoidKind, v: EnemyVariantArt, mask: number,
   if (v.cls === 'shield') extra.push(fp('shield', shieldPiece(style), 'armL', 'hand', 'shield'));
   if (v.cls === 'charge') extra.push(fp('charge', chargePiece(style), 'torso', 'back'));
   for (const t of torn) if (t.stump) extra.push(fp('stump' + t.stump, stumpPiece(off), 'torso', t.stump === 'R' ? 'shoulderR' : 'shoulderL'));
+  // two blades (Teil 2.3): the left one sits in the left hand until the weapon tears (both blades go with it)
+  if (v.dual && v.weapon && !torn.some((t) => t.id === 'weapon')) extra.push(fp('offhand', weaponPieceOf(lw(v.weapon, v.maker), true, off), 'armL', 'hand', 'melee'));
   const hide = torn.flatMap((t) => t.hide);
   const rig = fullRig({ ...look, parts }, { hostile: true, off, hide, extra });
   let use = look.handR ? USE.melee : look.handL ? USE.ranged : 0;

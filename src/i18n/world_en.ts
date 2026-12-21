@@ -1,7 +1,7 @@
 /** World texts (chain C): enemies, elite names, Elite properties. German in world_de.ts. */
 export const worldEn: Record<string, string> = {
   'e.slasher.name': 'Slasher',
-  'e.slasher.desc': 'KILN melee unit. Wears a blade (quick double slash) or a hammer (slow overhead smash with a big area). Both can be parried just before they land.',
+  'e.slasher.desc': 'KILN melee unit. Wears a blade (quick double slash), a hammer (slow overhead smash with a big area) or two blades (a flurry of four slashes). Every slash can be parried just before it lands. Tear off the weapon arm and both blades are yours.',
   'e.gunner.name': 'Gunner',
   'e.gunner.desc': 'Keeps its distance and strafes. A laser line announces the pulse burst; the scatter arm fires a wide cone.',
   'e.ram_drone.name': 'Breaker Drone',

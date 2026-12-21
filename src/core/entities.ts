@@ -134,6 +134,12 @@ export class Player {
   mw: KitMelee | null = null;
   gw: KitGun | null = null;
   mHand = 0; pendHand = 0; gHand = 1;
+  /**
+   * Teil 2.3 (R3): nextHand = Hand eines zweiten Drucks, der kam, während ein Druck noch im Puffer wartete (Puffer je
+   * Hand; -1 keiner; er folgt auf den Hieb des ersten Drucks, ein Dash verwirft ihn). swapped = die Kette wechselte die Hand, der nächste Hieb läuft schneller
+   * (HAND_SWAP); handSwaps zählt die Wechsel.
+   */
+  nextHand = -1; swapped = false; handSwaps = 0;
   fireHeld = false;
   /** Schuss-Nummer, deren Treffer schon für Kombo und Haltung zählte (je Schuss, nicht je Schrotkugel) */
   shotHit = -1;
@@ -178,7 +184,13 @@ export class Player {
   styleTotal = 0; parries = 0; reflects = 0; shots = 0; chargedShots = 0;
   dashes = 0; counters = 0;
   /** Ladung nach Quelle (Simulation): 0 Nahkampf, 1 Perfekt-Ausweichen, 2 Parade/Reflexion, 3 Finisher, 4 Fähigkeit */
-  readonly chargeBy = new Float64Array(5);
+  readonly chargeBy = new Float64Array(6);
+  /** Teil 2.3 (R4): Ladung, die der Schuss Nummer n beim ersten Treffer gibt (Index n & 15; 0 = Schuss von der Schulter oder starke Kugel) */
+  readonly shotGain = new Float32Array(16);
+  /** Teil 2.3 (R4): geladene schwere Hiebe (Zählung) */
+  heaviesCharged = 0;
+  /** der laufende schwere Hieb entlädt die Ladung (R4) */
+  heavyCharged = false;
 }
 
 export class Enemy {

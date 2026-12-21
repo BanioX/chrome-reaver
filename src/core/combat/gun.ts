@@ -17,7 +17,7 @@
 import type { World } from '../world';
 import type { Player } from '../entities';
 import { ACTOR_PLAYER, FROM_IDX, HF } from '../types';
-import { AIM_ASSIST, DISCHARGE_ARM, DUAL_FIRE, MUZZLE, SHOULDER } from '../../data/balance';
+import { AIM_ASSIST, CHARGE_R4, DISCHARGE_ARM, DUAL_FIRE, MUZZLE, SHOULDER } from '../../data/balance';
 import { assistTarget } from './aim';
 import { enemyAt } from '../actors';
 import { endLoaded, switchMode } from './charge';
@@ -112,6 +112,8 @@ export function fireShot(w: World, k = p0Hand(w)): boolean {
   }
   const mul = charged ? def.chargedMul : 1, pmul = charged ? def.chargedPosture : 1;
   p.shotId++; p.shots++;
+  // R4: a normal shot in ranged stance charges a little on its first hit (primitives.ts); none from the shoulder
+  p.shotGain[p.shotId & 15] = !charged && stance && w.autoCharged ? CHARGE_R4.shotPerSec / Math.max(0.1, def.rate) : 0;
   switchMode(w, 2);
   const busy = bodyBusy(p);
   const off = busy ? MUZZLE.shoulder : MUZZLE.ranged;

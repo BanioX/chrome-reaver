@@ -7,7 +7,9 @@
  * - melee chain dps = melee.dmg x (REF_DPS / blade hit) / melee.speed x attackSpeed x meleeDmg x typeMul
  *   (so a gs 1 blade at quality 50 deals REF_DPS before stats).
  * - shot dps = gun.dmg x pellets x rate x fireRate x rangedDmg x typeMul.
- * - weapon dps = time-weighted by POWER_MIX among the equipped weapons (one weapon = all the time).
+ * - weapon dps = per hand (Teil 2.3: both hands, a fist is a melee hand), time-weighted by POWER_MIX among the
+ *   hands; two melee hands alternate (every step a hand swap: / HAND_SWAP.tempo); two guns fire together at
+ *   DUAL_FIRE.rate each when that beats one at a time.
  * - ability dps = sum over equipped abilities of hits per cast x (dmg + then.dmg) x abilityDmg x (1 + tag dmg) x
  *   typeMul / effective cooldown (cd x (1 - cdr - tag cdr), at least 0.5 cd); hits per cast = dur / tick for
  *   ticking abilities, count for shots, else 1.
@@ -16,9 +18,9 @@
  * - score = dps^POWER_SCORE_DPS_EXP x ehp^(1 - POWER_SCORE_DPS_EXP): strictly monotonic in both, so an item that
  *   is better in every number never lowers the score.
  */
-import { DMG_TYPES, LAYER_MUL, TAGS, homeSlot, tagBit, type CompiledAbility, type EquipSlot, type Item, type Kit, type KitCtx, type StatId } from './types';
+import { DMG_TYPES, LAYER_MUL, TAGS, homeSlot, tagBit, type CompiledAbility, type EquipSlot, type Item, type Kit, type KitCtx, type KitHand, type StatId } from './types';
 import {
-  POWER_EHP_REGEN_T, POWER_MIX, POWER_REF_LAYERS, POWER_SCORE_DPS_EXP, REF_DPS, WEAPON_BASE, type TtkClass,
+  DUAL_FIRE, HAND_SWAP, POWER_EHP_REGEN_T, POWER_MIX, POWER_REF_LAYERS, POWER_SCORE_DPS_EXP, REF_DPS, WEAPON_BASE, type TtkClass,
 } from '../data/balance';
 import { STAT_DEFS } from '../data/stats';
 import { buildKit } from './kit';
@@ -65,13 +67,16 @@ function abilityDps(kit: Kit, a: CompiledAbility, vs: EnemyProfile): number {
 
 export function kitPower(kit: Kit, vs: EnemyProfile = REF_ENEMY): KitPower {
   const s = kit.stats;
-  const meleeDps = kit.melee
-    ? kit.melee.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / kit.melee.speed * s.attackSpeed * s.meleeDmg * typeMul(kit, kit.melee.dmgType, vs)
-    : 0;
-  const g = kit.gun;
-  const shotDps = g ? g.dmg * g.def.pellets * g.def.rate * s.fireRate * s.rangedDmg * typeMul(kit, g.dmgType, vs) : 0;
-  const wm = kit.melee ? POWER_MIX.melee : 0, wr = g ? POWER_MIX.ranged : 0;
-  const weapon = wm + wr > 0 ? (meleeDps * wm + shotDps * wr) / (wm + wr) : 0;
+  const handDps = (h: KitHand): number => {
+    const m = h.melee, g = h.gun;
+    if (m) return m.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / m.speed * s.attackSpeed * s.meleeDmg * typeMul(kit, m.dmgType, vs);
+    return g ? g.dmg * g.def.pellets * g.def.rate * s.fireRate * s.rangedDmg * typeMul(kit, g.dmgType, vs) : 0;
+  };
+  const [h0, h1] = kit.hands, d0 = handDps(h0), d1 = handDps(h1);
+  const w0 = h0.melee ? POWER_MIX.melee : POWER_MIX.ranged, w1 = h1.melee ? POWER_MIX.melee : POWER_MIX.ranged;
+  let weapon = (d0 * w0 + d1 * w1) / (w0 + w1);
+  if (h0.melee && h1.melee) weapon /= HAND_SWAP.tempo;
+  else if (h0.gun && h1.gun) weapon = Math.max(weapon, (d0 + d1) * DUAL_FIRE.rate);
   let abil = 0;
   for (const a of kit.abilities) if (a) abil += abilityDps(kit, a, vs);
   const crit = 1 + s.critChance * (s.critDmg - 1);

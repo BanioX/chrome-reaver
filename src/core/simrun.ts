@@ -4,6 +4,7 @@
  * scripts/sim.ts formats the results into docs/BALANCE.md; tests use `campaign` directly.
  */
 import { fresh } from './save';
+import { withHands } from './starter';
 import { Session } from './session';
 import { Bot } from './bot';
 import { MissionBot } from './botmission';
@@ -37,7 +38,7 @@ export interface CampaignStats {
   skill: BotSkillId; profile: BotProfileId; seed: number;
   missions: MissionStats[];
   /** damage: FROMS order plus charged shots and ranged abilities (both are parts of 'ranged' / 'ability') */
-  dmgBy: number[]; dmgCharged: number; dmgRangedAb: number;
+  dmgBy: number[]; dmgCharged: number; dmgRangedAb: number; dmgHeavyCharged: number;
   /** charge per source (melee, perfect, counter, finisher, ability) */
   chargeBy: number[];
   /** game time (s, over all missions) of reward events: item drops staged, tears, equips, containers */
@@ -50,6 +51,8 @@ export interface CampaignStats {
   fightT: number; fullT: number;
   /** seconds from one GELADEN to the next within the fighting of one room; cue counts (loaded, switch, dry) */
   cycles: number[]; cues: [number, number, number];
+  /** Teil 2.3: hand swaps in the chain and charged heavies (sums) */
+  handSwaps: number; heaviesCharged: number;
   /** total game time (s) */
   time: number;
 }
@@ -69,11 +72,12 @@ class Tracker {
   private flush(w: World): void {
     const c = this.c;
     for (let k = 0; k < FROMS.length; k++) c.dmgBy[k] += w.dmgBy[k];
-    c.dmgCharged += w.dmgCharged; c.dmgRangedAb += w.dmgRangedAb;
+    c.dmgCharged += w.dmgCharged; c.dmgRangedAb += w.dmgRangedAb; c.dmgHeavyCharged += w.dmgHeavyCharged;
     const p = w.player;
     for (let k = 0; k < c.chargeBy.length; k++) c.chargeBy[k] += p.chargeBy[k] ?? 0;
     c.perfects += p.perfects;
     c.dashes += p.dashes;
+    c.handSwaps += p.handSwaps; c.heaviesCharged += p.heaviesCharged;
     this.m.tears += p.tears;
   }
   tick(s: Session): void {
@@ -158,16 +162,21 @@ function mission(c: CampaignStats, save: SaveDataV2, seed: number, mb: MissionBo
   return s.state === 'room' ? s.persist() : s.save;
 }
 
-/** A new save plays `missions` missions in a row (the fixed first one, then seeded ones) */
-export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number, missions = 2): CampaignStats {
+/**
+ * A new save plays `missions` missions in a row (the fixed first one, then seeded ones). `hands` (weapon base ids,
+ * right hand first, 'fist' = empty; Teil 2.3): the save starts with this build and keeps it (found weapons only as
+ * upgrades of the same family in the same hand).
+ */
+export function campaign(skill: BotSkillId, profile: BotProfileId, seed: number, missions = 2, hands?: readonly string[]): CampaignStats {
   const c: CampaignStats = {
-    skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, chargeBy: [0, 0, 0, 0, 0],
+    skill, profile, seed, missions: [], dmgBy: FROMS.map(() => 0), dmgCharged: 0, dmgRangedAb: 0, dmgHeavyCharged: 0, chargeBy: [0, 0, 0, 0, 0, 0],
     rewards: [], firstTear: -1, firstEquip: -1, firstLegend: -1, firstSig: -1, dodges: 0, parries: 0, perfects: 0, deaths: 0, equips: 0, dashes: 0, time: 0,
-    fightT: 0, fullT: 0, cycles: [], cues: [0, 0, 0],
+    fightT: 0, fullT: 0, cycles: [], cues: [0, 0, 0], handSwaps: 0, heaviesCharged: 0,
   };
   let save = fresh(1, 'normal');
+  if (hands) save = withHands(save, hands);
   const bot = new Bot(skill, hash2(seed, 0xb07) || 1, profile);
-  const mb = new MissionBot(bot, hash2(seed, 0xd00) || 1);
+  const mb = new MissionBot(bot, hash2(seed, 0xd00) || 1, !!hands);
   for (let k = 0; k < missions; k++) save = mission(c, save, hash2(seed, k + 1) || 1, mb);
   c.dodges = bot.dodges; c.parries = bot.parries;
   return c;

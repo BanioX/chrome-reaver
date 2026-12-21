@@ -58,6 +58,13 @@ export const BOT_PROFILES: Record<BotProfileId, BotProfile> = {
 };
 export const BOT_PROFILE_IDS: readonly BotProfileId[] = ['melee', 'ranged', 'mixed', 'both'];
 
+/**
+ * The five builds the bot plays in the simulation (Teil 2.3): weapon base ids, right hand first, 'fist' = empty hand.
+ * «Zweimal dieselbe Waffe» is blade and blade.
+ */
+export const BOT_BUILDS: readonly (readonly [string, string])[] = [['fist', 'fist'], ['blade', 'hammer'], ['blade', 'pulse'], ['pulse', 'scatter'], ['blade', 'blade']];
+/** two guns (Teil 2.3): the bot fires the scatter hand closer than this (px to the target's edge), else the other gun */
+export const BOT_SCATTER_D = 40;
 /** seconds an aim error is kept before a new one is rolled */
 export const BOT_AIM_HOLD = 0.4;
 /** the bot aims its dodge so that this much windup is left when it dashes (s): the middle of the perfect window */

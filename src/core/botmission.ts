@@ -10,7 +10,8 @@ import type { Session } from './session';
 import type { Intent } from './intent';
 import type { FieldItem } from './entities';
 import { BOT_DOOR_PREF, BOT_TRY_RARER } from '../data/bot';
-import { equippedIn } from './fieldswap';
+import { compareSeed, equippedIn } from './fieldswap';
+import { HAND_SLOTS, type EquipSlot } from './types';
 import { rarityRank } from './items';
 
 /** in the fight: items closer than this (px) are worth a detour when nothing threatens */
@@ -27,7 +28,11 @@ export class MissionBot {
   /** the item it walks to and for how long (gives up after ITEM_GIVE_UP s: blocked or out of reach) */
   private goal: FieldItem['seed'] = null;
   private goalT = 0;
-  constructor(readonly bot: Bot, private seed = 1) {}
+  /**
+   * keepBuild (the five builds of Teil 2.3): a found weapon is only taken into a hand that holds the same family (an
+   * upgrade, compared in that hand), so the build stays what it is; other items as always.
+   */
+  constructor(readonly bot: Bot, private seed = 1, readonly keepBuild = false) {}
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647 || 1; return this.seed / 2147483647; }
 
   /** nearest item on the floor that was not judged yet (within r px), or null */
@@ -46,6 +51,13 @@ export class MissionBot {
   private judge(s: Session, i: Intent): boolean {
     const o = s.offer;
     if (!o) return false;
+    if (this.keepBuild && (o.slot === 'melee' || o.slot === 'ranged')) {
+      const b = s.save.builds[s.save.activeBuild], base = (h: EquipSlot): string => s.save.stash.find((it) => it.uid === b?.equip[h])?.base ?? 'fist';
+      const hand = HAND_SLOTS.find((h) => base(h) === o.seed.base && compareSeed(s.save, o.seed, h).scoreDelta > 0);
+      if (hand) { s.equip(hand); this.equips++; return true; }
+      this.judged.add(o.seed);
+      return false;
+    }
     const worn = equippedIn(s.save, o.slot);
     const rarer = (o.slot === 'melee' || o.slot === 'ranged') && rarityRank(o.seed.rarity) > rarityRank(worn?.rarity ?? 'normal') && o.score > -BOT_TRY_RARER;
     if (o.score > 0 || rarer || o.seed.rarity === 'signature') { i.interact = true; this.equips++; return true; }
@@ -60,6 +72,8 @@ export class MissionBot {
     if (s.state !== 'room') return i;
     const p = w.player;
     if (s.room.phase !== 'clear') {
+      // a tear on interact (no melee hand) must not take an item the bot does not want (interact equips first)
+      if (i.interact && s.offer && (this.judged.has(s.offer.seed) || !this.judge(s, i))) i.interact = false;
       // in the fight: an item close by while it is calm (no dash, dodge or finisher planned this tick)
       if (i.dash || i.attackP || p.state !== 'move') return i;
       if (this.judge(s, i)) return i;

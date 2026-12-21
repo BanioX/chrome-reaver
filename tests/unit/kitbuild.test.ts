@@ -10,6 +10,8 @@ import { ALL_MODS } from '../../src/data/modlist';
 import { findLegend } from '../../src/data/legends';
 import { STAT_DEFS, statDef } from '../../src/data/stats';
 import { CHARGE_MAX, STAT_CAPS, WEAPON_BASE, power } from '../../src/data/balance';
+import { kitOf as saveKit, withHands } from '../../src/core/starter';
+import { fresh } from '../../src/core/save';
 
 let uid = 100;
 const mk = (base: string, slot: SlotId, o: Partial<Item> = {}): Item =>
@@ -208,7 +210,10 @@ describe('kitPower', () => {
     expect(p.ehp).toBeGreaterThan(0);
     const bare = kitPower(buildKit(emptyKitCtx('shade'))).dps;
     expect(bare).toBeGreaterThan(0);
-    expect(bare).toBeLessThan(p.dps);
+    // like with like (Teil 2.3: two melee hands alternate): two fists stay just below two blades
+    const blades = kitPower(saveKit(withHands(fresh(), ['blade', 'blade']))).dps;
+    expect(bare).toBeLessThan(blades);
+    expect(bare).toBeGreaterThan(blades * 0.85);
   });
 
   it('a strictly better item never lowers the score', () => {

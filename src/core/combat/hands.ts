@@ -12,6 +12,7 @@
  */
 import type { World } from '../world';
 import type { Intent } from '../intent';
+import { HAND_SWAP } from '../../data/balance';
 
 /** Copy the device intent into `out`, routed by the weapons in the hands (see header). Returns `out`. */
 export function routeHands(w: World, raw: Intent, out: Intent): Intent {
@@ -24,9 +25,14 @@ export function routeHands(w: World, raw: Intent, out: Intent): Intent {
   const aHeld = raw.attack, aP = raw.attackP, aR = raw.attackR, bHeld = raw.fire;
   // melee buttons: a press picks the hand; holding (heavy, launcher) and releasing count for that hand only, so
   // holding right and tapping left is a tap of the left hand, not a held heavy
-  const was = p.pendHand;
-  if (!gL && (raw.fireP || bP)) p.pendHand = 1;
-  if (!gR && aP) p.pendHand = 0;
+  // a press while another one still waits in the buffer (a step runs) and names the other hand is queued as the next
+  // hand (a buffer per hand, Teil 2.3): right, left fast in one swing gives a right and then a left step
+  const was = p.pendHand, queued = w.buffer.has('attack', w.real);
+  const take = (h: number): void => {
+    if (queued && h !== p.pendHand && p.nextHand < 0) p.nextHand = h; else p.pendHand = h;
+  };
+  if (!gL && (raw.fireP || bP)) take(1);
+  if (!gR && aP) take(0);
   if (p.pendHand !== was) p.heavyHold = 0;
   const right = !gR && (gL || p.pendHand === 0);
   out.attack = right ? aHeld : !gL && bHeld;
@@ -39,12 +45,36 @@ export function routeHands(w: World, raw: Intent, out: Intent): Intent {
   return out;
 }
 
-/** Start the next melee step with the pending hand: its weapon, moves and step tempo */
+/**
+ * Start the next melee step with the pending hand: its weapon, moves and step tempo. A change of hand while the chain
+ * runs (chain step or its grace) marks the hand swap (R3): the next step runs at HAND_SWAP.tempo (stepTempo).
+ */
 export function useHand(w: World): void {
   const p = w.player;
   if (p.pendHand === p.mHand && p.mw) return;
   const m = p.kit.hands[p.pendHand]?.melee;
   if (!m) { p.pendHand = p.mHand; return; }
+  if (p.mw && p.chainIdx >= 0) p.swapped = true;
   p.mHand = p.pendHand; p.mw = m;
   p.stepK = m.speed / Math.max(0.5, p.stats.attackSpeed);
+}
+
+/** Step tempo of the melee step that starts now: the weapon's chain tempo, faster after a hand swap (R3) */
+export function stepTempo(w: World): void {
+  const p = w.player;
+  if (!p.mw) return;
+  p.stepK = p.mw.speed / Math.max(0.5, p.stats.attackSpeed) * (p.swapped ? HAND_SWAP.tempo : 1);
+  if (p.swapped) { p.handSwaps++; w.fx.emit('handSwap', p.x, p.y, p.face, p.mHand); }
+  p.swapped = false;
+}
+
+/**
+ * The queued press of the other hand (buffer per hand): it becomes the next press when the step after the buffered one
+ * is ready (no time limit, it waits behind that step). Returns true when there was one.
+ */
+export function takeNext(w: World): boolean {
+  const p = w.player;
+  if (p.nextHand < 0) return false;
+  p.pendHand = p.nextHand; p.nextHand = -1;
+  return true;
 }

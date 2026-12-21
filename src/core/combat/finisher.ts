@@ -10,8 +10,8 @@
 import type { World } from '../world';
 import type { Enemy } from '../entities';
 import { ACTOR_NONE, ACTOR_PLAYER, FROM_IDX, HF, RARITY_IDX, resetHit, type Rarity } from '../types';
-import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND } from '../../data/balance';
-import { PARTS } from '../../data/enemies';
+import { CHARGE_GAIN, JET, ELITE_PARTS_MAX, FINISHER_CONE, FINISHER_FX, FINISHER_RANGE, FINISHER_SHORT, FINISHER_SLOWMO, FINISHER_T, FINISHER_TEAR_AT, STYLE, TEAR_DMG, TEAR_FLIGHT, TEAR_LAND, TEAR_OFFHAND } from '../../data/balance';
+import { PARTS, offhandOf } from '../../data/enemies';
 import { enemyAt } from '../actors';
 import { applyDamage } from '../damage';
 import { cancelSlow, requestSlow } from './slowmo';
@@ -126,7 +126,7 @@ export function tear(w: World, e: Enemy): void {
     removeCapability(e, part.removes);
     const gi = gearIndex(e, part.wears);
     const g = gi >= 0 ? e.gear[gi] : null;
-    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), fa, fd, false); }
+    if (g) { p.tears++; landAt(w, w.pushDrop('tear', e, gi, g.rarity), fa, fd, false); offhandDrop(w, e, gi, 'normal', fa, fd, false); }
     else w.pushDrop('enemy', e, -1, 'normal'); // nothing wearable on that part (kamikaze charge): the kill drop
     w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[g ? g.rarity : 'normal'], g ? g.base : part.id, 0, e.z + 8, part.bit, fd, e.idx);
     trig(w, T.tearoff, e.ref, null, e.x, e.y);
@@ -201,6 +201,16 @@ export function landAt(w: World, d: { x: number; y: number; at: number }, dir: n
   d.at = w.time + (full ? TEAR_LAND.delay.full : TEAR_LAND.delay.short);
 }
 
+/**
+ * Two weapons (Teil 2.3): when the torn part carried the first weapon, the second one (offhand gear entry) goes with
+ * it and lands on the same free line, shorter (TEAR_OFFHAND of the distance). Leitsatz: what an enemy carries, you can have, both blades.
+ */
+function offhandDrop(w: World, e: Enemy, gi: number, min: Rarity, fa: number, fd: number, full: boolean): void {
+  const oi = offhandOf(e.prof.wears, e.gear);
+  if (oi < 0 || gi !== 0) return;
+  landAt(w, w.pushDrop('tear', e, oi, maxRarity(e.gear[oi].rarity, min)), fa, fd * TEAR_OFFHAND, full);
+}
+
 /** Index of the worn item in slot `slot` (gear is aligned with prof.wears), -1 none */
 function gearIndex(e: Enemy, slot: string | undefined): number {
   if (!slot) return -1;
@@ -223,6 +233,7 @@ function tearElitePart(w: World, e: Enemy, parts: readonly string[], dir: number
     if (g && part.wears === 'back') { p.jetKindTorn = kitJetKind(g.maker); w.fx.emit('jet', p.x, p.y, 0, 0, 'gain', p.jetKindTorn); }
     if (g) {
       landAt(w, w.pushDrop('tear', e, gi, maxRarity(g.rarity, 'rare')), fa, fd, true);
+      offhandDrop(w, e, gi, 'rare', fa, fd, true);
       w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX[maxRarity(g.rarity, 'rare')], g.base, 1, e.z + 8, part.bit, fd, e.idx);
     } else w.fx.emit('tearoff', e.x, e.y, fa, RARITY_IDX.rare, part.id, 1, e.z + 8, part.bit, fd, e.idx);
     removeCapability(e, part.removes);

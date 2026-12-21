@@ -8,7 +8,12 @@ import { kitOf as saveKit, withHands } from '../../src/core/starter';
 import { targetSlot } from '../../src/core/fieldswap';
 import { addPosture } from '../../src/core/combat/posture';
 import type { EquipSlot, Item } from '../../src/core/types';
-import { DUAL_FIRE, WEAPON_BASE } from '../../src/data/balance';
+import { CHARGE_R4, DUAL_FIRE, HAND_SWAP, WEAPON_BASE } from '../../src/data/balance';
+import { CS_SHOT, heavyCost } from '../../src/core/combat/charge';
+import { kitPower } from '../../src/core/power';
+import { compareCard } from '../../src/core/fieldswap';
+import { Bot } from '../../src/core/bot';
+import { STEP } from './helpers';
 import { ACTOR_PLAYER } from '../../src/core/types';
 
 let uid = 500;
@@ -170,5 +175,102 @@ describe('Zwei Hände: Befunde der zweiten Sicht', () => {
     s = withHands(fresh(), ['blade', 'pulse']);
     expect(targetSlot(s, 'melee')).toBe('handR');
     expect(targetSlot(s, 'head')).toBe('head');
+  });
+});
+
+describe('Teil 2.3: Kette über beide Hände und Ladung nach R4', () => {
+  /** each new melee step: the hand it came from */
+  function steps(w: ReturnType<typeof mkWorld>, n: number, mod: Parameters<typeof run>[2] = {}, out: number[] = []): number[] {
+    let swing = w.player.swing;
+    for (let k = 0; k < n; k++) { run(w, 1, k === 0 ? mod : {}); if (w.player.swing !== swing) { swing = w.player.swing; out.push(w.player.mHand); } }
+    return out;
+  }
+  it('ein Handwechsel in der Kette macht den nächsten Hieb schneller (HAND_SWAP), dieselbe Hand nicht', () => {
+    const w = mkWorld({ kit: blades() }), p = w.player, base = p.mw!.speed / Math.max(0.5, p.stats.attackSpeed);
+    dummyAhead(w);
+    tap(w, 0, 14);
+    expect(p.stepK).toBeCloseTo(base, 5);
+    tap(w, 0, 14);
+    expect(p.stepK).toBeCloseTo(base, 5);
+    expect(p.handSwaps).toBe(0);
+    tap(w, 1, 4);
+    expect(p.mHand).toBe(1);
+    expect(p.stepK).toBeCloseTo(base * HAND_SWAP.tempo, 5);
+    expect(p.handSwaps).toBe(1);
+    // the next step from the same hand runs at its own tempo again
+    run(w, 26, { ax: 1 });
+    const sw = p.swing;
+    tap(w, 1, 4);
+    expect(p.swing).toBe(sw + 1);
+    expect(p.stepK).toBeCloseTo(base, 5);
+  });
+  it('ein Puffer je Hand: rechts und links schnell in einem Hieb ergeben einen rechten und dann einen linken Hieb', () => {
+    const w = mkWorld({ kit: blades() });
+    dummyAhead(w);
+    const out = steps(w, 1, { fire: true, fireP: true, ax: 1 });
+    run(w, 2, { ax: 1 });
+    run(w, 1, { attack: true, attackP: true, ax: 1 });
+    run(w, 1, { fire: true, fireP: true, ax: 1 });
+    steps(w, 50, { ax: 1 }, out);
+    expect(out.slice(0, 3)).toEqual([1, 0, 1]);
+  });
+  it('normale Schüsse auf Abstand laden wenig, Schüsse von der Schulter nie (R4)', () => {
+    const w = mkWorld({ kit: kitOf({ handR: mk('pulse', 'ranged', ['burst_volley']), handL: mk('pulse', 'ranged', ['burst_volley']) }) });
+    dummyAhead(w, 'dummy', 40);
+    run(w, 120, { fire: true, fireP: true, ax: 1 });
+    const got = w.player.chargeBy[CS_SHOT];
+    expect(got).toBeGreaterThan(0);
+    // about shotPerSec per second of fire (strong rounds spend it again)
+    expect(got).toBeLessThan(CHARGE_R4.shotPerSec * 2 * w.player.stats.chargeGain + 1);
+    const m = mkWorld();
+    dummyAhead(m);
+    for (let k = 0; k < 12; k++) run(m, 8, { attack: true, attackP: true, fire: true, ax: 1 });
+    expect(m.player.shots).toBeGreaterThan(0);
+    expect(m.player.chargeBy[CS_SHOT]).toBe(0);
+  });
+  it('ein schwerer Hieb bei GELADEN entlädt die Ladung: Kosten, mehr Schaden, Signal ENTLADEN (R4)', () => {
+    const hit = (charged: boolean) => {
+      const w = mkWorld({ kit: blades() }), p = w.player;
+      const e = dummyAhead(w);
+      if (charged) p.charge = p.stats.chargeMax;
+      run(w, 1, { ax: 1 });
+      expect(p.loaded).toBe(charged);
+      const c0 = p.charge;
+      run(w, 1, { attack: true, attackP: true, ax: 1 });
+      run(w, 70, { attack: true, ax: 1 });
+      run(w, 40, { ax: 1 });
+      return { dealt: e.maxHp - e.hp, spent: c0 - p.charge, w, p };
+    };
+    const a = hit(true), b = hit(false);
+    expect(a.p.heaviesCharged).toBe(1);
+    expect(b.p.heaviesCharged).toBe(0);
+    expect(a.spent).toBeCloseTo(heavyCost(a.w), 0);
+    expect(a.dealt / b.dealt).toBeGreaterThan(CHARGE_R4.heavyMul * 0.8);
+    expect(a.w.dmgHeavyCharged).toBeGreaterThan(0);
+    expect(a.p.switches).toBe(1);
+  });
+  it('kitPower und die Waffenzeilen der Vergleichskarte lesen beide Hände', () => {
+    const one = kitPower(kitOf({ handR: mk('blade', 'melee', ['whirl_cut']) })), two = kitPower(blades());
+    expect(two.dps).toBeGreaterThan(one.dps);
+    // a blade into the left hand that holds a pulse: the hit line starts at 0 (the hand had no melee weapon)
+    const s = withHands(fresh(), ['blade', 'pulse']);
+    const card = compareCard(s, { base: 'blade', slot: 'melee', maker: 'nivex', rarity: 'normal', gs: 1, quality: 50, props: [], abilities: ['whirl_cut', 'storm_thrust'] }, 'de', 'handL');
+    const line = card.weapon.find((l) => l.key === 'hit');
+    expect(line?.from).toBe(0);
+    expect(line?.to).toBeGreaterThan(0);
+  });
+  it('der Bot spielt jede Hand: zwei Klingen wechseln die Hand, zwei Fernkampfwaffen feuern, Abriss auf Interagieren', () => {
+    const play = (hands: string[]) => {
+      const w = mkWorld({ kit: saveKit(withHands(fresh(), hands)) });
+      w.immune = true;
+      const e = w.spawnEnemy('slasher', w.player.x + 60, w.player.y, { spawnT: 0 })!;
+      const bot = new Bot('good', 3, 'mixed');
+      for (let k = 0; k < 60 * 6; k++) { e.structure = e.structureMax; e.posture = 0; w.step(STEP, bot.think(w, STEP)); }
+      return w.player;
+    };
+    expect(play(['blade', 'blade']).handSwaps).toBeGreaterThan(3);
+    const g = play(['pulse', 'scatter']);
+    expect(g.shots).toBeGreaterThan(5);
+    expect(g.chargeBy[CS_SHOT]).toBeGreaterThan(0);
   });
 });

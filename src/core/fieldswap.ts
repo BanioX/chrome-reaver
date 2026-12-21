@@ -142,9 +142,9 @@ export interface CompareCard {
 /** One damage line of a weapon: key 'hit' | 'dps' | 'shot' | 'charged' (i18n card.w.<key>) */
 export interface WeaponLine { key: 'hit' | 'dps' | 'shot' | 'charged'; from: number; to: number; better: boolean }
 
-/** damage numbers of the kit's weapons (stats applied, against no particular enemy type) */
-function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: number; strong: number } {
-  const s = k.stats, m = k.melee, g = k.gun;
+/** damage numbers of the weapon in hand `h` (0 right, 1 left; stats applied, against no particular enemy type) */
+function weaponNums(k: Kit, h: number): { hit: number; dps: number; shot: number; shotDps: number; strong: number } {
+  const s = k.stats, m = k.hands[h].melee, g = k.hands[h].gun;
   const hit = m ? m.dmg * s.meleeDmg : 0;
   const dps = m ? m.dmg * (REF_DPS / WEAPON_BASE.blade.dmg) / m.speed * s.attackSpeed * s.meleeDmg : 0;
   const shot = g ? g.dmg * g.def.pellets * s.rangedDmg : 0;
@@ -154,8 +154,8 @@ function weaponNums(k: Kit): { hit: number; dps: number; shot: number; shotDps: 
 /** the weapon lines of a find for the melee or ranged slot (rounded lines that do not change are dropped) */
 function weaponLines(save: SaveDataV2, seed: ItemSeed, hand?: EquipSlot): WeaponLine[] {
   if (seed.slot !== 'melee' && seed.slot !== 'ranged') return [];
-  const ctx = kitCtxOf(save);
-  const a = weaponNums(buildKit(ctx)), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [hand ?? targetSlot(save, seed.slot)]: { ...seed, uid: 0 } } }));
+  const ctx = kitCtxOf(save), hd = hand ?? targetSlot(save, seed.slot), h = hd === 'handL' ? 1 : 0;
+  const a = weaponNums(buildKit(ctx), h), b = weaponNums(buildKit({ ...ctx, items: { ...ctx.items, [hd]: { ...seed, uid: 0 } } }), h);
   const rows: [WeaponLine['key'], number, number][] = seed.slot === 'melee'
     ? [['hit', a.hit, b.hit], ['dps', a.dps, b.dps]]
     : [['shot', a.shot, b.shot], ['dps', a.shotDps, b.shotDps], ['charged', a.strong, b.strong]];

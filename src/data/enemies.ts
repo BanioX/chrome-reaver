@@ -7,7 +7,7 @@
 import type { EnemyAttack, EnemyVariant, FoeDef, GearRef, PartDef, SlotId } from '../core/types';
 import { DMG_TYPES } from '../core/types';
 import {
-  ENEMY_ATK, ENEMY_FIRE_RATE_MUL, ENEMY_RECOVER, KAMIKAZE, POSTURE_MAX, RAM, WEAPON_BASE, ZONE_WEAR, type TtkClass,
+  DUAL_WEAR, ENEMY_ATK, ENEMY_FIRE_RATE_MUL, ENEMY_RECOVER, KAMIKAZE, POSTURE_MAX, RAM, WEAPON_BASE, ZONE_WEAR, type TtkClass,
 } from './balance';
 import { AFFIX_COLOR } from './elites';
 
@@ -80,10 +80,12 @@ const gunCd = (fam: 'pulse' | 'scatter', n: number, gap: number): number =>
 
 /** Enemy attacks per worn weapon family (design 5.1) */
 export const ENEMY_ATTACKS: Readonly<Record<string, readonly EnemyAttack[]>> = (() => {
-  const b = ENEMY_ATK.blade, h = ENEMY_ATK.hammer, p = ENEMY_ATK.pulse, s = ENEMY_ATK.scatter;
+  const b = ENEMY_ATK.blade, b2 = ENEMY_ATK.blade2, h = ENEMY_ATK.hammer, p = ENEMY_ATK.pulse, s = ENEMY_ATK.scatter;
   const pg = gunGap('pulse');
   return {
     blade: [{ id: 'blade', kind: 'melee', windup: b.windup, range: b.range, arc: b.arc, cd: b.cd, dmg: b.dmg, n: b.n, gap: b.gap, type: TY('energy') }],
+    // two blades: the flurry keeps the id 'blade', so tearing the weapon arm disarms it like one blade
+    'blade+blade': [{ id: 'blade', kind: 'melee', windup: b2.windup, range: b2.range, arc: b2.arc, cd: b2.cd, dmg: b2.dmg, n: b2.n, gap: b2.gap, type: TY('energy') }],
     hammer: [{ id: 'hammer', kind: 'melee', windup: h.windup, range: h.range, r: h.r, arc: Math.PI, cd: h.cd, dmg: h.dmg, type: TY('impact') }],
     pulse: [{ id: 'pulse', kind: 'burst', windup: p.windup, range: p.range, cd: gunCd('pulse', p.n, pg), dmg: p.dmg, n: p.n, gap: pg, speed: p.speed, type: TY('energy') }],
     scatter: [{ id: 'scatter', kind: 'cone', windup: s.windup, range: s.range, cd: gunCd('scatter', 1, 0), dmg: s.dmg, n: s.n, arc: s.arc, speed: s.speed, type: TY('kinetic') }],
@@ -113,6 +115,8 @@ export const profileOf = (def: FoeDef, elite: boolean): CombatProfile =>
 /**
  * Prebaked variants per kind (ids as in the cast manifest): makers outer, weapon pool inner; every body part in the
  * maker of the variant. Gear is aligned with `wears` (weapon first). Elites wear at least rare gear.
+ * Two-weapon variants (DUAL_WEAR, Teil 2.3) follow after them: the second weapon is one more gear entry after the
+ * `wears` ones (offhand, `offhandOf`); it belongs to the weapon part and drops with it.
  */
 export interface VariantRow extends EnemyVariant { attacks: readonly EnemyAttack[]; weight: number }
 function bake(d: FoeDef, rarity: GearRef['rarity']): VariantRow[] {
@@ -124,8 +128,14 @@ function bake(d: FoeDef, rarity: GearRef['rarity']): VariantRow[] {
     const attacks = wpn ? [...(ENEMY_ATTACKS[wpn] ?? []), ...d.attacks] : d.attacks;
     out.push({ id: out.length, kind: d.id, gear, attacks, weight: ZONE_WEAR.scrapyard[gear[0].base] ?? 1 });
   }
+  for (const dw of DUAL_WEAR[d.id] ?? []) {
+    const gear: GearRef[] = [...d.wears.map((w, i) => ({ base: i === 0 ? dw.base : `${dw.maker}_${w.slot}`, maker: dw.maker, rarity })), { base: dw.base, maker: dw.maker, rarity }];
+    out.push({ id: out.length, kind: d.id, gear, attacks: [...(ENEMY_ATTACKS[`${dw.base}+${dw.base}`] ?? []), ...d.attacks], weight: dw.weight });
+  }
   return out;
 }
+/** Index of the second weapon (offhand) in an enemy's gear, -1 when it carries one weapon (Teil 2.3) */
+export const offhandOf = (wears: readonly unknown[], gear: readonly unknown[]): number => (gear.length > wears.length ? wears.length : -1);
 const NORMAL_V = new Map<string, VariantRow[]>();
 const ELITE_V = new Map<string, VariantRow[]>();
 for (const d of ENEMIES) { NORMAL_V.set(d.id, bake(d, 'normal')); ELITE_V.set(d.id, bake(d, 'rare')); }
