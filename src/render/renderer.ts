@@ -1490,7 +1490,11 @@ export class Renderer {
     const gt = this.tier.glowMap ? this.glowTex : null, gi = this.glowImg;
     gi?.setVisible(!!gt);
     if (gt && gi && (gt.width !== tw || gt.height !== th)) { gt.setSize(tw, th); gi.setTexture(gt.key); }
-    gt?.clear();
+    // opaque black, not transparent: Phaser's ADD is (ONE, DST_ALPHA), so on a see-through map every stamp would
+    // multiply the glow already there by its alpha across its whole square quad, corners included; Null's light
+    // then cut a darker box with hard edges out of the room's glow and carried it along (playtest 21.12.2026, E-077
+    // addendum). With alpha 1 everywhere the map adds up truly; black adds nothing to the scene.
+    gt?.clear().fill(0x000000, 1);
     const stamp = (x: number, y: number, r: number, c: number, a: number) => {
       const sx = (v.vx(x, y) + hw) * sc, sy = (v.vy(x, y) + hh) * sc;
       const rr = r * sc;
