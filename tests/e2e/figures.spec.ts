@@ -15,7 +15,7 @@ async function slasher(page: Page, elite = false): Promise<number> {
     const r = (window as unknown as RV).reaver as any, w = r.world, p = w.player;
     for (const e of w.enemies) if (e.alive) e.alive = false;
     const e = w.spawnEnemy('slasher', p.x + 4, p.y - 70, { variant: 0, elite: el, spawnT: 0 });
-    (window as any).__hold = () => { e.x = p.x + 4; e.y = p.y - 70; e.vx = e.vy = 0; e.atkCd = 9; e.speed = 0; e.state = 'idle'; e.st = 0; e.face = Math.PI / 2; e.staggerT = 0; };
+    (window as any).__hold = () => { for (const q of w.enemies) if (q.alive && q !== e) q.alive = false; e.alive = true; e.x = p.x + 4; e.y = p.y - 70; e.vx = e.vy = 0; e.atkCd = 9; e.speed = 0; e.state = 'idle'; e.st = 0; e.face = Math.PI / 2; e.staggerT = 0; };
     return e.idx;
   }, elite);
 }

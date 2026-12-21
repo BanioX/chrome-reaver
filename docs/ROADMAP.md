@@ -184,9 +184,42 @@ Wunsch des Besitzers «fliegen und springen», «jetpack mässig», Schubstrahl 
 ### Teil 2.4 Einfache Steuerung (21.12.2026)
 
 - Gebaut: vier Knöpfe am Handy (Hieb, Feuer, Ausweichen, eine Fähigkeit), keine Wischgeste, Feuer als zweiter Stick mit höchstens etwa 10 Grad Zielhilfe, Auto-Hilfsziel als Einstellung (aus), Abriss-Wahl mit 2 bis 3 Karten (2 s, dann das erste Teil), blauer Wegweiser mit drei Pfeilen zur offenen Tür (an), Autopilot im Pausenmenü und in den Einstellungen (aus). Entscheidung E-080.
-- Offen: Die Körperbilder der Gegner sind je Zahl der Abrisse gebacken, nicht je Teil. Nach einem Abriss, der nicht die Waffe trifft, zeigt eine Elite den falschen Arm. Lösung: Masken je Teil im nächsten Bilder-Durchgang.
+- Erledigt mit E-083: Die Körperbilder der Gegner werden je Teil gebacken, nicht mehr je Zahl der Abrisse (vorher zeigte eine Elite nach einem Abriss, der nicht die Waffe traf, den falschen Arm).
 - Offen: Der Fremdentest (`docs/plan/FREMDENTEST.md`) ist noch nicht gemacht.
 - Offen: Das Rad für die vier Fähigkeiten am Handy folgt in Paket 3 (`docs/plan/RINGMENU.md`). Bis dahin liegt die Wahl im Pausenmenü.
+
+### Gegner wie Null gebacken (E-083, 21.12.2026)
+
+Grössen auf dem Schirm (`npm run measure:figures`, deckender Körper im Stand ohne Waffe, Höhe in CSS-Bildpunkten, Verhältnis zu Null):
+
+| Figur | vorher 844x390 | nachher 844x390 | vorher 1280x720 | nachher 1280x720 |
+|---|---|---|---|---|
+| Null | 57.6 | 57.6 | 86.4 | 86.4 |
+| Schlitzer, Schütze normal | 57 bis 65 (0.99 bis 1.13) | 58 bis 65 (1.01 bis 1.13) | 86 bis 98 | 88 bis 101 |
+| Schlitzer, Schütze Elite | 71 bis 81 (1.24 bis 1.41) | 67 bis 79 (1.17 bis 1.37) | 107 bis 122 | 103 bis 115 |
+| Schildwache normal | 60 bis 65 (1.04 bis 1.13) | 67 bis 71 (1.17 bis 1.24) | 90 bis 98 | 100 bis 107 |
+| Schildwache Elite | 75 bis 81 (1.30 bis 1.41) | 79 bis 84 (1.38 bis 1.46) | 113 bis 122 | 118 bis 126 |
+| Kamikaze | 62 bis 64 (1.08 bis 1.11) | 58 (1.01) | 93 bis 96 | 88 |
+| Brecher-Drohne, Reparatur-Drohne | 57, 45 | unverändert | 86, 68 | unverändert |
+
+Die Spanne bei gleicher Art kommt von den Teilen der Hersteller (Ferrox-Helm höher als Nivex). Der Schlitzer mit zwei Klingen misst mit der zweiten Klinge im Bild mehr (1.6 bis 1.9).
+
+Backen (Node, `npm run bench:foe`): ein Satz `live` 170 bis 660 ms, `end` 50 bis 200 ms, 1.6 bis 8.4 MiB je Satz.
+
+Hauptthread (`npm run bench:frame`, p50/p95 bei 1 Tick in ms, SwiftShader, Qualität low; je zwei Läufe, Rauschen dieser Maschine etwa ±1 ms bei 1x und ±5 ms bei 4x):
+
+| Fall | main ohne E-083 | mit E-083 |
+|---|---|---|
+| Stress 844x390, 1x | 6.53/14.6, 6.23/13.37 | 8.17/13.07, 7.03/14.53 |
+| Stress 844x390, 4x | 33.23/64.87, 30.37/52.9 | 40.4/72.8, 33.37/62.8 |
+| Stress 1280x720, 1x | 7.03/13.6, 7.93/17.17 | 7.47/14.7, 6.9/13.17 |
+| Stress 1280x720, 4x | 39.2/80.67, 37.57/72.33 | 29.97/57.43, 36.37/74.33 |
+| Bot 844x390, 1x | 2.73/5.7, 3.0/7.8 | 3.63/7.93, 3.03/6.13 |
+| Bot 1280x720, 1x | 3.77/7.27, 2.87/6.47 | 3.6/7.17, 3.17/7.1 |
+
+Gezielt gemessen (Stress, 116 Einheiten, 4x): Zeichnen und Aktualisieren der Gegner kosten mit E-083 etwa 0.5 ms mehr je Bild (bei 1x etwa 0.1 ms). In den ersten Sekunden, in denen neue Arten erscheinen, gehen ihre Seiten auf die Grafikkarte: Ein solches Bild kostet bei 1x 0.5 bis 1.5 ms mehr. Davon kommt der kleine Rest im Bot-Raum, der kurz nach Raumbeginn misst. `tests/e2e/perf.spec.ts`: p50 13.1 bis 16.6 ms (Grenze 60 ms), mit 4facher Drossel 42.2 ms; die Reihe mit `E2E_CPU=4` ist grün.
+
+Offen: Den Cast-Atlas um die Präfix-Masken der Menschenähnlichen verkleinern, denn er dient nur noch als Rückfall. Das spart Grafikspeicher.
 
 ### Teil 2.3 Kette und Abgleich: fünf Bauten (21.12.2026)
 
